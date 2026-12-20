@@ -8,6 +8,7 @@ import { readBoardBrief } from '../src/kit/process/engine/board.ts';
 import { asksFirst, weigh } from '../src/shared/askFirst.ts';
 import { summaryLines } from '../src/shared/changeSummary.ts';
 import { changeSet, listsOf, recordOf } from '../src/shared/changes.ts';
+import { sitsIn } from '../src/shared/processSeed.ts';
 import { planDo, planUndo } from '../src/shared/replyUndo.ts';
 import { session } from '../src/web/core/state.ts';
 import { namedIn } from '../src/web/myra/plan.ts';
@@ -186,6 +187,32 @@ await c.check('a card the person hid in Layers still holds its section', () => {
     'and so is the card',
   );
 });
+
+await c.check(
+  'a person’s section round some of the steps goes with the flow’s section round it, and the plan names both',
+  () => {
+    const { flow, frame } = flowed();
+    const start = byTitle(flow, 'Start');
+    const phase = lane('Phase 1', start.x - 10, start.y - 10, 600, 170);
+    const own: Lists = { ...flow, cards: [phase, ...flow.cards] };
+    assert.ok(sitsIn(frame, start) && sitsIn(phase, start), 'Start is in both');
+    const plan = planned(own, lanesOfLeave(own)),
+      record = recordOf(listsOf(own), plan.b),
+      set = changeSet(record, { named: namedIn(plan.reply), skipped: [] });
+    readsAs(plan.b, PEOPLE, whoIs());
+    assert.deepStrictEqual(set.removed.toSorted(), [frame.id, 'Phase 1'].toSorted(), 'both sections go, and no other');
+    assert.ok(
+      summaryLines(record, set).some(l => /^− 2 sections removed, “.+” and “.+”$/.test(l)),
+      'and her summary says which',
+    );
+    const locked = { ...own, cards: own.cards.map(k => (k.id === 'Phase 1' ? { ...k, locked: true } : k)) };
+    const kept = planned(locked, lanesOfLeave(own)).b;
+    assert.ok(
+      ['Phase 1', frame.id].every(id => kept.cards.some(k => k.id === id)),
+      'one they locked stays, and the section that holds it',
+    );
+  },
+);
 
 await c.check(
   'a person’s own section that is left with only the steps the chart moves out goes too, and the plan asks first',

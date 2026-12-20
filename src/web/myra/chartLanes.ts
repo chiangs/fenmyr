@@ -60,17 +60,17 @@ function homeOf(
 }
 
 // The sections that framed or grouped the chart's cards before and are none of its lanes now: a flow's section round them all,
-// the section of a lane that was renamed or dropped. Each holds a card of the chart and nothing but cards of the chart, so
-// left where it is it would sit under the new lanes with the same steps in both, and the process kit would read it as a
-// person of its own. One that holds more, a card they hid in Layers included, is the person's own, and so is one they locked
-// or drew a wire to, which would go with it.
+// the section of a lane that was renamed or dropped. Each holds a card of the chart and nothing but cards of the chart, or
+// sections that go with it, so left where it is it would sit under the new lanes with the same steps in both, and the process
+// kit would read it as a person of its own. One that holds more, a card they hid in Layers included, is the person's own, and
+// so is one they locked or drew a wire to, which would go with it.
 function leftBehind(
   homes: readonly (Section | undefined)[],
   old: readonly Card[],
   ids: ReadonlySet<string>,
   room: ChartRoom,
 ): Section[] {
-  return room.b.cards.filter(
+  let going = room.b.cards.filter(
     (s): s is Section =>
       s.type === 'section' &&
       s.look !== 'sketch' &&
@@ -78,9 +78,19 @@ function leftBehind(
       !homes.includes(s) &&
       room.free(s) &&
       !room.b.wires.some(w => w.a === s.id || w.b === s.id) &&
-      old.some(c => sitsIn(s, c)) &&
-      !room.b.cards.some(c => c !== s && !ids.has(c.id) && sitsIn(s, { ...c, hidden: false })),
+      old.some(c => sitsIn(s, c)),
   );
+  // a section round one that goes holds only what goes, so those that hold something else are taken out until none is
+  for (let more = true; more; ) {
+    const goes = new Set(going.map(s => s.id)),
+      kept = going.filter(
+        s =>
+          !room.b.cards.some(c => c !== s && !ids.has(c.id) && !goes.has(c.id) && sitsIn(s, { ...c, hidden: false })),
+      );
+    more = kept.length < going.length;
+    going = kept;
+  }
+  return going;
 }
 
 // The steps wired from one lane to the next that the chart lays out again, and that a wire she drew has not made already: her new
