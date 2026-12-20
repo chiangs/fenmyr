@@ -22,16 +22,23 @@ export function waitsFor(flow: Flow, over: Over): { person: string; wait: number
     : undefined;
 }
 
-/** The person a typical case waits longest for before their day begins, and how long, when that is a tenth or more of what a
- *  typical case takes: time that more people would not shorten. */
-export function waitsForDay(flow: Flow, over: Over): { person: string; wait: number } | undefined {
+/** How long a typical case waits for a person, all told (`wait`), and how much of it is the hours before they could begin
+ *  (`day`) and the hours after (`line`), which add up to it. */
+export type Held = { person: string; wait: number; day: number; line: number };
+
+/** The person a typical case waits longest for, all told, when that is a tenth or more of what a typical case takes, though the
+ *  part of it more people would shorten is not, so that `waitsFor` names no one. The hours before they could begin are what is
+ *  left of the wait when `line` is taken from it, and more people would not shorten them. */
+export function waitsForDay(flow: Flow, over: Over): Held | undefined {
   const typical = over.finished.typical?.middle;
   if (typical === undefined) return undefined;
-  let best: { person: string; wait: number } | undefined;
+  let best: Held | undefined;
   for (const person of metOrder(flow)) {
     const p = over.people.find(x => x.person === person);
-    const wait = p?.wait && p.inLine ? p.wait.middle - p.inLine.middle : 0;
-    if (wait * 10 >= typical && (best === undefined || wait > best.wait)) best = { person, wait };
+    const wait = p?.wait?.middle;
+    const line = p?.inLine?.middle;
+    if (wait === undefined || line === undefined || wait <= line || wait * 10 < typical) continue;
+    if (best === undefined || wait > best.wait) best = { person, wait, day: wait - line, line };
   }
   return best;
 }

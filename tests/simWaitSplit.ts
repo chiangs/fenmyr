@@ -6,6 +6,7 @@
 import assert from 'node:assert';
 import { queueOf } from '../src/kit/process/views/headQueue.ts';
 import { type Done, doneAll } from '../src/kit/process/views/simDone.ts';
+import { splitOf } from '../src/kit/process/views/simSplit.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
@@ -65,7 +66,7 @@ await c.check('Legal at 15 to 19% busy is not blamed for the hours before its da
   assert.equal(say.headline, 'Nothing piles up');
   assert.equal(
     say.line,
-    'No line keeps growing, and no one holds up a typical contract for a tenth of its time. A contract that reaches Legal waits 8.2 hours on average for Legal’s day to begin, which more people wouldn’t shorten.',
+    'No line keeps growing, and no one’s line holds up a typical contract for a tenth of its time. A contract that reaches Legal waits 8.3 hours on average: 8.2 hours for Legal’s day to begin, which more people wouldn’t shorten, and 0.2 hours once Legal could begin.',
   );
 });
 
@@ -90,8 +91,35 @@ await c.check('Legal is named when more people would shorten the wait, in the ho
     'A contract that reaches Legal waits 14.3 hours on average once Legal could begin, a tenth or more of what a typical contract takes.',
   );
   assert.equal(sayOf(contracts(3, work(8))).headline, 'Nothing piles up');
-  assert.match(sayOf(contracts(10, work(8))).line, /waits 8\.1 hours on average for Legal’s day to begin/);
+  assert.match(
+    sayOf(contracts(10, work(8))).line,
+    /: 8\.1 hours for Legal’s day to begin, which more people wouldn’t shorten/,
+  );
 });
+
+await c.check(
+  'a wait that is a tenth of a typical contract only as a whole is said, not left under “no one holds up”',
+  () => {
+    // 3 people, a 3-day review of 10 hours' work: Legal's wait is 15% of a typical contract's time, 8.5 hours for its day to begin
+    // and 4.8 in line, neither a tenth, so no one is named, and the line must not say no one holds up a contract for a tenth
+    const done = contracts(3, { takes: 72, ...work(10) });
+    const { wait, inLine } = legalOf(done);
+    const typical = done.over.finished.typical?.middle ?? assert.fail('no typical contract');
+    assert.ok(wait * 10 >= typical, `${wait} of ${typical} hours is a tenth or more`);
+    assert.ok((wait - inLine) * 10 < typical && inLine * 10 < typical, 'and neither part of it is');
+    const say = sayOf(done);
+    assert.equal(say.headline, 'Nothing piles up');
+    assert.equal(
+      say.line,
+      'No line keeps growing, and no one’s line holds up a typical contract for a tenth of its time. A contract that reaches Legal waits 13.3 hours on average: 8.5 hours for Legal’s day to begin, which more people wouldn’t shorten, and 4.8 hours once Legal could begin.',
+    );
+    assert.match(
+      splitOf(done, null)?.rows[0]?.parts ?? '',
+      /14 hours waiting for Legal/,
+      'as where the time goes says',
+    );
+  },
+);
 
 await c.check('a role that meets is not split: its whole wait is for its next meeting, which it is named for', () => {
   const done = pilotsDone(raw => {

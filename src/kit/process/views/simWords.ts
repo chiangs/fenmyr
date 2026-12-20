@@ -34,8 +34,9 @@ export const LUCK = 'Each range is where 8 in 10 of these runs fall, so it shows
  *    times are for the weeks of cases there are
  *  - none does, but a typical case spends a tenth of its time or more waiting for one person once they could begin: who, and how
  *    long
- *  - otherwise nothing piles up, and with nobody having a limit it says what to write on the board; with someone's day to wait
- *    for a tenth of a typical case's time or more, it says how long, which more people wouldn't shorten. */
+ *  - otherwise nothing piles up, and with nobody having a limit it says what to write on the board; with someone a typical
+ *    case waits for a tenth of its time or more, but in hours before their day begins that more people wouldn't shorten, it says
+ *    how long in all and how much of it is for their day. */
 export function sayOf(done: Done): Say {
   const { flow, results, over } = done;
   const { one, many } = namesOf(flow);
@@ -70,7 +71,7 @@ export function sayOf(done: Done): Say {
     line:
       over.people.length === 0
         ? `Nobody has a limit, so nothing waits. Say what each person can handle, such as ${who} handles 3 a week.`
-        : `No line keeps growing, and no one holds up a typical ${one} for a tenth of its time.${dayWords(flow, over, one)}`,
+        : `No line keeps growing, and no one’s line holds up a typical ${one} for a tenth of its time.${dayWords(flow, over, one)}`,
     count,
   };
 }
@@ -82,13 +83,15 @@ function waitFor(flow: Flow, person: string, name: string): string {
   return flow.people.find(p => p.id === person)?.meets === undefined ? `once ${name} could begin` : 'before it starts';
 }
 
-// a sentence for the hours a typical case waits for a person's day to begin, when they are a tenth or more of what it takes,
-// since the headline names no one for them: more people wouldn't shorten them
+// a sentence for the hours a typical case waits for a person that the headline names no one for, since not enough of them are
+// after the person could begin: how long in all, and how much of it is for their day to begin, which more people wouldn't
+// shorten
 function dayWords(flow: Flow, over: Over, one: string): string {
-  const day = waitsForDay(flow, over);
-  if (!day) return '';
-  const name = personName(flow, day.person);
-  return ` ${capital(withArticle(one))} that reaches ${name} waits ${timeText(day.wait)} on average for ${name}’s day to begin, which more people wouldn’t shorten.`;
+  const held = waitsForDay(flow, over);
+  if (!held) return '';
+  const name = personName(flow, held.person);
+  const [wait, day, line] = [held.wait, held.day, held.line].map(h => timeText(h));
+  return ` ${capital(withArticle(one))} that reaches ${name} waits ${wait} on average: ${day} for ${name}’s day to begin, which more people wouldn’t shorten, and ${line} once ${name} could begin.`;
 }
 
 // what a role whose line keeps growing gets and can take, in words that fit what limits it

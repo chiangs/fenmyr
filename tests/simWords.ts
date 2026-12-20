@@ -72,7 +72,7 @@ await c.check('with no line growing, the person waited for a tenth of the time o
 await c.check('with limits that hold nothing up for a tenth of the time, nothing piles up', () => {
   const say = sayOf(pilotsDone(looseLimits));
   assert.equal(say.headline, 'Nothing piles up');
-  assert.equal(say.line, 'No line keeps growing, and no one holds up a typical idea for a tenth of its time.');
+  assert.equal(say.line, 'No line keeps growing, and no one’s line holds up a typical idea for a tenth of its time.');
 });
 
 await c.check('with nobody having a limit it says so and what to write on the board', () => {
