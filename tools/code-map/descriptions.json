@@ -859,6 +859,7 @@
     "tests/floatRules.ts": "Only a surface that rests on the board draws the raised panel's light and shade: web/style.css fails on a popup rule that reads --raised-shadow, naming the selector and the line.",
     "tests/floatPopups.ts": "In Default light, Polar Night and Fog dark, a menu, Settings and a popover draw a shade and no light, filled lighter than the panel; Clear, Lantern and Glass draw them as before.",
     "tests/cardGround.ts": "A raised look lights and shades a card on a section with a colour from its fill: the innermost wins, white and sketch are none, a drop and a recolour follow, Clear is as before.",
+    "tests/ownWells.ts": "In Fog light and dark, opens each place a well has a fill of its own and fails on one not listed in tools/themes-own-fills.ts, on one listed but shaded from the board, and on an entry it never finds.",
     "tests/raisedSurface.ts": "The raised themes draw the toolbar opaque in the panel colour, lit from the top left from the board's colour; Clear and Lantern draw it as before; more contrast adds an edge to a raised theme only.",
     "tests/accentMark.ts": "With no app: the accent mark, the far end of a raised fill, holds 3:1 on every theme's panel, and themes.css writes it with each theme's kind of surface and fill.",
     "tests/softControls.ts": "A raised theme draws the switch (with its check), slider and segmented control inset, handles with only a shade; Clear and Glass draw them and the picker tabs as before; a custom accent has a 3:1 mark",

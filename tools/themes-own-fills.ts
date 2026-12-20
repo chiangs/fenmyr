@@ -6,9 +6,9 @@ import { DERIVED } from '../src/web/settings/derived.ts';
 // A well with a fill of its own, not the panel's or the board's (a coloured section, a switch's accent), is pressed in with a
 // light and a shade worked out from that fill, by the same formulas the board's wells take from --board, so its edges are its
 // own colour lit and shaded rather than the board's grey laid over it. Each such well is listed here with the colour it is
-// filled with, which style.css gives it as its background; tests/ownWells.ts fails on one that isn't, or that has its own fill
-// and is not listed.
-const OWN_WELLS: [selector: string, fill: string][] = [
+// filled with. tests/ownWells.ts fails on a well that has a fill of its own and is not listed, on one listed that is still shaded
+// from the board, and on an entry it can't find.
+export const OWN_WELLS: [selector: string, fill: string][] = [
   // a section with a colour of its own is a well of that colour; one left white is the panel's colour, as every well is
   ['body .card.section:not(.look-sketch, .c-white) .sec-glass', 'var(--sec-fill)'],
   // Myra's messages and message box are filled with her chat window's colour, which in a light look is lighter than the board

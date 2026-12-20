@@ -3733,7 +3733,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
      accent's text colour at weight 700. The selection bar's sizes are filled with the accent instead, its on and off buttons
      are pressed in (the block on them below), and its popover lists and the board font's list keep their dark wash in the dark
      looks (#853), so they are lifted in the light ones only */
-  .board-row.on, .selbar button.on:not(.sb-ic, .sb-txt, .sb-sizes button, .sb-style button, .sb-sizelist button, .sb-cases button, .seg button, .pop-reset),
+  .board-row.on, .selbar button.on:not(.sb-ic, .sb-txt, .sb-sizes button, .sb-style button, .sb-sizelist button, .sb-cases button, .seg button, .sb-dots button, .pop-reset),
   .shapepick button.on, .sc-dev.on, .db-tool.on, .hub button.on,
   .dp-row.on:not(.board-font .dp-row), .dp-ic.on, .cr-choice, .clash-mark, .np-row.on,
   #mcHist.on, .tag-pop button.on, .pc-menu button.on,
