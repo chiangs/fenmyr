@@ -7,7 +7,8 @@
 // cannot hear, with what its page says of it. A Due is on notes and
 // checklists, and every part is called as the parts table calls it, not by a retired phrase. The lines between cards are
 // her wires, in the board she is shown, and she draws them with connect. Sketches or screens named alike before " · " are
-// alternatives she asks about before a build.
+// alternatives she asks about before a build. She may guess names for the sketches she is shown with none, stating them
+// before a build.
 import assert from 'node:assert';
 import { ask } from '../src/host/prompts.ts';
 import { MAX_MADE } from '../src/shared/myraReply.ts';
@@ -152,6 +153,26 @@ for (const says of [
   'Selecting one of them answers it.',
 ])
   assert.ok(alternatives.includes(says), `for alternatives she is told: ${says}`);
+
+// she may guess names for sketches she was shown a picture of that have none: at most three, only ones she was shown, said
+// in her words (the app offers one button for them all), and before a build she also asks for
+assert.ok(
+  prompt.includes('"nameSketches": [{"strokes": ["the ids of one sketch\'s strokes, exactly as listed"], "name":'),
+  'the reply format has the key',
+);
+const names = prompt.slice(prompt.indexOf('\nSKETCH NAMES:') + 1).split('\n')[0] ?? '';
+assert.ok(names.startsWith('SKETCH NAMES:'), 'she is told of sketch names');
+for (const says of [
+  'an entry of type "sketch" with no "name", or a section with "strokes" and an empty name',
+  'you may guess what it is in "nameSketches" (at most 3): that sketch\'s "strokes" exactly as listed, and a short name',
+  "A picture is named after its sketch, or after its first stroke's id when it has no name.",
+  'Never guess for a sketch you were not shown.',
+  'Say in "say" what you guessed, as a guess',
+  'the app offers one button that names them all',
+  'don\'t name it yourself with "edit" unless they ask.',
+  'When you also build, say your guesses in "say" before you build.',
+])
+  assert.ok(names.includes(says), `for sketch names she is told: ${says}`);
 
 const library = prompt.slice(prompt.indexOf('"library" is their whole Fenmyr'));
 for (const says of [

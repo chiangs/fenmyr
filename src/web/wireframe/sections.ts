@@ -61,29 +61,34 @@ const smallestHolding = (cs: readonly Card[], types: readonly Card['type'][]) =>
     undefined,
   );
 
-export function makeSection(cs: Card[], look?: CardOf<'section'>['look']) {
-  cs = cs.filter(c => !parentOf(c.id));
-  if (!cs.length || !session.board) return;
-  remember();
+// the section itself, placed and drawn, with no undo step, no save and nothing opened for its name: for makeSection, and
+// for naming several sketches in one change
+function addSection(cs: Card[], look: CardOf<'section'>['look'] | undefined, name: string) {
   const s = card('section', {
     ...boxAround(cs, look),
     r: 0,
-    name: look ? '' : 'Section',
+    name,
     color: 'white',
     ...(look ? { look } : {}),
   });
   placeSection(s);
+  return s;
+}
+
+export function makeSection(cs: Card[], look?: CardOf<'section'>['look']) {
+  cs = cs.filter(c => !parentOf(c.id));
+  if (!cs.length || !session.board) return;
+  remember();
+  const s = addSection(cs, look, look ? '' : 'Section');
   save(); // behind everything it holds selectOnly([s.id]); layersSoon();
   setTimeout(() => renameSection(s), 60);
 }
 
-/** Names these pen strokes as one sketch: a light section close round them, opened for its name. When they all sit in a
- * sketch's section, a part of it or its own, that section's name is opened instead if the new one would only repeat it:
- * a box round them that holds every stroke the section has itself, or reaches all four of its edges. Anything less makes
- * a sketch inside it, in front of it. */
-export function nameSketch(strokes: Card[]) {
+// The sketch's section that a name for these strokes would only repeat, if there is one: they all sit in it, and a box
+// round them either holds every stroke the section has itself or reaches all four of its edges. Anything less is a part.
+function repeated(strokes: Card[]) {
   const sec = strokes.length ? smallestHolding(strokes, ['section', 'screen']) : undefined;
-  if (sec?.type !== 'section' || sec.look !== 'sketch') return makeSection(strokes, 'sketch');
+  if (sec?.type !== 'section' || sec.look !== 'sketch') return undefined;
   // a part has to come out smaller than its sketch: strokes that reach all four edges of it make a box as big, and then
   // nothing could tell which of the two holds the other
   const box = { ...boxAround(strokes, 'sketch'), id: '', type: 'section' as const },
@@ -92,8 +97,27 @@ export function nameSketch(strokes: Card[]) {
       const k = byId(id);
       return !k || sitsIn(box, k);
     });
-  if (holdsOwn || area(box) >= area(sec)) renameSection(sec);
-  else makeSection(strokes, 'sketch');
+  return holdsOwn || area(box) >= area(sec) ? sec : undefined;
+}
+
+/** Names these pen strokes as one sketch: a light section close round them, opened for its name. When they all sit in a
+ * sketch's section, a part of it or its own, that section's name is opened instead if the new one would only repeat it.
+ * Anything less makes a sketch inside it, in front of it. With `name`, nothing is opened for typing: the section is named
+ * as given, and nothing is remembered or saved, so whoever names several sketches takes one undo step and saves once. */
+export function nameSketch(strokes: Card[], name?: string) {
+  const sec = repeated(strokes);
+  if (name === undefined) {
+    if (sec) renameSection(sec);
+    else makeSection(strokes, 'sketch');
+    return;
+  }
+  if (sec) {
+    sec.name = name;
+    renderCard(sec);
+    return;
+  }
+  const loose = strokes.filter(c => !parentOf(c.id));
+  if (loose.length) addSection(loose, 'sketch', name);
 }
 
 /** True when there is at least one card and every one is a pen stroke: the selection that is named as a sketch. */
