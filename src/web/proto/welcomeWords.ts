@@ -40,7 +40,7 @@ A Flow wire goes to the next step. It needs words only where the way splits, lik
 
 Rules go in the rules card, and messages in a doc called Messages, with details like {amount}. Say the target time, and how long it takes today, in any note.
 
-I skip notes tagged #ignore when I build. Remove the tag to use one.`;
+I skip notes and Docs tagged #ignore when I build. Remove the tag to use one.`;
 
 const PROCESS_HOW_WE_WORK = `Start with the main path and one decision, then ask me to build it. Select what matters first: I build from what’s selected, or everything when nothing is.
 

@@ -1,5 +1,7 @@
 import { syncBoardTags } from '../../shared/boardTags.ts';
+import { isTagged } from '../../shared/cardTypes.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
+import { syncRepoTag } from '../canvas/docPill.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { appState, byId, session } from '../core/state.ts';
@@ -21,7 +23,7 @@ export const suggestRow = (x: Suggest, i: number, at: number, attrs = '') => {
 // note text boxes already listening for tags
 const wiredTags = new WeakSet<HTMLElement>();
 
-// ---------- tags on notes: kept apart from the words. Each board keeps a list of its tags, which the suggestions come from ----------
+// ---------- tags on notes and Docs: kept apart from the words. Each board keeps a list of its tags, which the suggestions come from ----------
 export const cleanTag = (t: unknown) =>
   String(t || '')
     .replace(/^#+/, '')
@@ -47,7 +49,7 @@ export function tagSuggestions(typed: unknown, exclude: string[] = []): Suggest[
   const n: Record<string, number> = {},
     ex = new Set(exclude.map(x => x.toLowerCase()));
   for (const c of session.board.cards)
-    if (c.type === 'note') for (const t of c.tags || []) n[t.toLowerCase()] = (n[t.toLowerCase()] || 0) + 1;
+    if (isTagged(c.type)) for (const t of c.tags || []) n[t.toLowerCase()] = (n[t.toLowerCase()] || 0) + 1;
   return (session.board.tags || [])
     .filter(t => !ex.has(t.toLowerCase()) && t.toLowerCase().includes(q))
     .sort(
@@ -84,8 +86,12 @@ const addTagBtn = (solo: boolean) => {
   return `<button type="button" class="nt-add${cls}" data-nt="add" aria-label="Add a tag" tabindex="-1">+ tag</button>`;
 };
 
-export const soloTagAdd = (c: Card) => (c.type === 'note' && !(c.tags || []).length ? addTagBtn(true) : '');
+// A note holds its tags under its words. A Doc is a pill with no room inside for them, so its chips hang from its bottom
+// edge, which leaves its title and its size as they were.
+const hangs = (c: Card) => c.type === 'doc';
+
 // no tags yet: the chip sits on the card's bottom edge, so selecting a note never changes its size
+const soloTagAdd = (c: Card) => (isTagged(c.type) && !(c.tags || []).length ? addTagBtn(true) : '');
 export function tagChips(c: Card) {
   const chip = (raw: string) => {
       const t = esc(raw);
@@ -96,15 +102,20 @@ export function tagChips(c: Card) {
   return `<div class="ntags">${chips}${add}</div>`;
 }
 
+/** What a card draws of its tags outside its words, as a direct child of the card: the + tag chip of a card with none,
+ *  and the chips of a Doc that has some. A note with tags draws them inside, with `tagChips`. */
+export const edgeTags = (c: Card) => (hangs(c) && (c.tags || []).length ? tagChips(c) : soloTagAdd(c));
+
 function refreshTagChips(c: Card) {
   const el = cardEl(c.id),
     b = el?.querySelector('.card-content');
   if (!el || !b) return;
   b.querySelector('.ntags')?.remove();
-  el.querySelector(':scope > .nt-add')?.remove();
-  if ((c.tags || []).length) b.insertAdjacentHTML('beforeend', tagChips(c));
-  else if (c.type === 'note') el.insertAdjacentHTML('beforeend', soloTagAdd(c));
+  el.querySelector(':scope > :is(.nt-add, .ntags)')?.remove();
+  if (!hangs(c) && (c.tags || []).length) b.insertAdjacentHTML('beforeend', tagChips(c));
+  else el.insertAdjacentHTML('beforeend', edgeTags(c));
   fitText(c);
+  if (c.type === 'doc') syncRepoTag(c, el); // a Rules or Design Doc tagged #ignore says nothing of its switch
   const bar = $('selbar');
   if (bar && !bar.querySelector('.sb-popw.open')) bar.dataset.key = ''; // the toolbar's tag count follows
 }

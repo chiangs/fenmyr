@@ -46,9 +46,9 @@ function phasePieces(a: BuildRecord): Piece[] {
     use = a.start?.use,
     left = use ? leftWords(use) : [];
   // The first line is always there, so a block with no files yet still draws (a box with no lines draws nothing). The
-  // line of the notes it skipped follows it, then a vibe build's line, then the lines of what was left out, each marked,
+  // line of the cards it skipped follows it, then a vibe build's line, then the lines of what was left out, each marked,
   // and a phase that marks nothing marks them and the first line.
-  const skipped = a.skipped ? [skippedWords(a.skipped)] : [],
+  const skipped = a.skipped ? [skippedWords(a.skipped, a.skippedDocs)] : [],
     vibe = a.vibe ? [VIBE_LINE] : [],
     bad = left.map((): Mark => 'bad');
   const box = (lines: readonly string[], marks?: readonly Mark[], busy?: true): Piece => ({

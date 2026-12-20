@@ -1,9 +1,10 @@
-// A build counts the notes tagged #ignore it left out: those among the selected cards, among the brought ones, or on the
-// whole board when nothing usable is selected, and a selection of only tagged notes builds the whole board, so every
-// one counts. The record keeps the count as a whole number above 0 and reads it back as that alone. The block says it
-// right after the line of what was read, marked done, with a vibe build's line and the lines of what was left out after
-// it, and Myra's line for the block says it too. She is told what the tag means on a prototype of either kind and not
-// on an ordinary board. In Node: the block is the pieces the chat draws from a record.
+// A build counts the notes and Docs tagged #ignore it left out: those among the selected cards, among the brought ones,
+// or on the whole board when nothing usable is selected, and a selection of only tagged cards builds the whole board, so
+// every one counts. The record keeps the count as a whole number above 0, and how many of those were Docs, and reads
+// them back as that alone. The block says it right after the line of what was read, marked done, with a vibe build's
+// line and the lines of what was left out after it, and Myra's line for the block says it too: by kind, so Docs and notes
+// are each counted, and a record from before Docs took tags reads as notes. She is told what the tag means on a prototype
+// of either kind and not on an ordinary board. In Node: the block is the pieces the chat draws from a record.
 import './support/nodePage.ts';
 import assert from 'node:assert';
 import { ask } from '../src/host/prompts.ts';
@@ -30,6 +31,18 @@ const note = (id: string, tags?: string[]): Card => ({
 const board = (cards: Card[], wires: Wire[] = []) => ({ cards, wires });
 const skippedBy = (b: ReturnType<typeof board>, sel: string[], brought = false) =>
   buildBriefs(b, new Set(sel), brought).skipped;
+const docsBy = (b: ReturnType<typeof board>, sel: string[], brought = false) =>
+  buildBriefs(b, new Set(sel), brought).skippedDocs;
+const doc = (id: string, tags?: string[]): Card => ({
+  id,
+  type: 'doc',
+  x: 300,
+  y: 0,
+  w: 240,
+  h: 52,
+  title: id,
+  ...(tags ? { tags } : {}),
+});
 
 // two steps, and three notes tagged in any case
 const plain = board([
@@ -64,16 +77,33 @@ await c.check('brought cards count the tagged ones among them, and nothing else,
   assert.strictEqual(skippedBy(plain, [], true), 0);
 });
 
-await c.check('only a note counts, and not one the build is never sent whatever its tag', () => {
-  const other: Card = { id: 'doc', type: 'doc', x: 0, y: 0, w: 100, h: 100, tags: ['ignore'] };
-  assert.strictEqual(skippedBy(board([note('a'), other]), []), 0, 'a doc has no tags to speak of');
-  const spec = {
-    cards: [note('a'), note('spec', ['ignore']), note('t', ['ignore'])],
-    wires: [],
-    proto: { spec: 'spec' },
-  };
-  assert.strictEqual(skippedBy(spec, []), 1, 'the spec card is left out whatever its tag');
+await c.check('a Doc counts as a Doc and a note as a note, among the selected and the brought', () => {
+  const mixed = board([note('a'), note('t1', ['ignore']), doc('d1', ['Ignore']), doc('d2', ['ignore']), doc('plain')]);
+  assert.deepStrictEqual([skippedBy(mixed, []), docsBy(mixed, [])], [3, 2], 'nothing selected: all of them');
+  assert.deepStrictEqual([skippedBy(mixed, ['a', 'd1']), docsBy(mixed, ['a', 'd1'])], [1, 1], 'only the selected');
+  assert.deepStrictEqual([skippedBy(mixed, ['a', 't1']), docsBy(mixed, ['a', 't1'])], [1, 0], 'a note alone');
+  assert.deepStrictEqual(
+    [skippedBy(mixed, ['d1']), docsBy(mixed, ['d1'])],
+    [3, 2],
+    'only a tagged Doc builds the board',
+  );
+  assert.deepStrictEqual([skippedBy(mixed, ['a', 'd2'], true), docsBy(mixed, ['a', 'd2'], true)], [1, 1], 'brought');
+  assert.deepStrictEqual([skippedBy(plain, []), docsBy(plain, [])], [3, 0], 'a board with no Doc counts none');
 });
+
+await c.check(
+  'a card that is given no tags is no count, and neither is one the build is never sent whatever its tag',
+  () => {
+    const other: Card = { id: 'list', type: 'checklist', x: 0, y: 0, w: 100, h: 100, tags: ['ignore'], items: [] };
+    assert.strictEqual(skippedBy(board([note('a'), other]), []), 0, 'a checklist has no tags to speak of');
+    const spec = {
+      cards: [note('a'), note('spec', ['ignore']), note('t', ['ignore'])],
+      wires: [],
+      proto: { spec: 'spec' },
+    };
+    assert.strictEqual(skippedBy(spec, []), 1, 'the spec card is left out whatever its tag');
+  },
+);
 
 const record = (more: Partial<BuildRecord> = {}, lost: Partial<ContextUse> = {}): BuildRecord => ({
   kind: 'build',
@@ -119,6 +149,16 @@ await c.check('the words for one note and for several', () => {
   assert.strictEqual(skippedWords(1), 'Skipped 1 note tagged #ignore');
   assert.strictEqual(skippedWords(2), 'Skipped 2 notes tagged #ignore');
   assert.strictEqual(skippedWords(5), 'Skipped 5 notes tagged #ignore');
+  assert.strictEqual(skippedWords(5, 0), 'Skipped 5 notes tagged #ignore');
+});
+
+await c.check('the words for Docs alone, for notes alone, and for both', () => {
+  assert.strictEqual(skippedWords(1, 1), 'Skipped 1 doc tagged #ignore');
+  assert.strictEqual(skippedWords(2, 2), 'Skipped 2 docs tagged #ignore');
+  assert.strictEqual(skippedWords(3, 1), 'Skipped 1 doc and 2 notes tagged #ignore');
+  assert.strictEqual(skippedWords(2, 1), 'Skipped 1 doc and 1 note tagged #ignore');
+  assert.strictEqual(skippedWords(4, 2), 'Skipped 2 docs and 2 notes tagged #ignore');
+  assert.strictEqual(skippedWords(2, 5), 'Skipped 2 docs tagged #ignore', 'no more Docs than cards');
 });
 
 await c.check('the record keeps it only as a whole number above 0, through a save and a load', () => {
@@ -131,6 +171,19 @@ await c.check('the record keeps it only as a whole number above 0, through a sav
   assert.ok(!('skipped' in (readBuildRecord(JSON.parse(JSON.stringify(record()))) ?? { skipped: 0 })));
 });
 
+await c.check('the record keeps how many were Docs only as a whole number above 0, within what was skipped', () => {
+  const read = (more: object) => readBuildRecord(JSON.parse(JSON.stringify({ ...record(), ...more })));
+  assert.strictEqual(read({ skipped: 3, skippedDocs: 2 })?.skippedDocs, 2);
+  assert.strictEqual(read({ skipped: 2, skippedDocs: 5 })?.skippedDocs, 2, 'never more than were skipped');
+  for (const x of [0, -1, 1.5, NaN, '2', true, null, {}, [], undefined])
+    assert.ok(!('skippedDocs' in (read({ skipped: 3, skippedDocs: x }) ?? { skippedDocs: 0 })), `${JSON.stringify(x)}`);
+  assert.ok(
+    !('skippedDocs' in (read({ skippedDocs: 2 }) ?? { skippedDocs: 0 })),
+    'with nothing skipped, none were Docs',
+  );
+  assert.strictEqual(read({ skipped: 3 })?.skippedDocs, undefined, 'a record from before Docs took tags');
+});
+
 await c.check('the block says it right after the line of what was read, marked done', () => {
   const seen = block(record({ skipped: 1 }));
   assert.deepStrictEqual(seen.lines, [
@@ -141,6 +194,15 @@ await c.check('the block says it right after the line of what was read, marked d
   ]);
   assert.deepStrictEqual(seen.marks, ['done', 'done', 'done', 'done']);
   assert.strictEqual(block(record({ skipped: 5 })).lines[1], 'Skipped 5 notes tagged #ignore');
+});
+
+await c.check('the block says Docs and notes by kind, and a record from before Docs took tags says notes', () => {
+  assert.strictEqual(
+    block(record({ skipped: 3, skippedDocs: 1 })).lines[1],
+    'Skipped 1 doc and 2 notes tagged #ignore',
+  );
+  assert.strictEqual(block(record({ skipped: 2, skippedDocs: 2 })).lines[1], 'Skipped 2 docs tagged #ignore');
+  assert.strictEqual(block(record({ skipped: 2 })).lines[1], 'Skipped 2 notes tagged #ignore');
 });
 
 await c.check('a build that skipped none reads as it did', () => {
@@ -183,6 +245,10 @@ await c.check('Myra’s line for the block says it after the files and before ho
     buildLine(record({ skipped: 2 }), null),
     'Built in 30 s: src/flow.json +4 −2. Skipped 2 notes tagged #ignore. Preview runs · no errors',
   );
+  assert.strictEqual(
+    buildLine(record({ skipped: 3, skippedDocs: 1 }), null),
+    'Built in 30 s: src/flow.json +4 −2. Skipped 1 doc and 2 notes tagged #ignore. Preview runs · no errors',
+  );
   assert.strictEqual(buildLine(record(), null), 'Built in 30 s: src/flow.json +4 −2. Preview runs · no errors');
 });
 
@@ -202,7 +268,7 @@ const base = {
   plan: undefined,
 };
 const told = (prompt: string) => {
-  const from = prompt.indexOf('IGNORED NOTES:');
+  const from = prompt.indexOf('IGNORED CARDS:');
   return from === -1 ? null : prompt.slice(from, prompt.indexOf('\n', from));
 };
 
@@ -211,13 +277,16 @@ await c.check('she is told what the tag means on a prototype of either kind, and
     process = told(ask({ ...base, prototype: true, process: true }));
   assert.ok(screens && process, 'both kinds are told');
   assert.strictEqual(screens, process, 'the same words');
-  assert.match(screens, /a note tagged "ignore" is left out of every build and is no part of what is being built/);
+  assert.match(
+    screens,
+    /a note or a Doc tagged "ignore" is left out of every build and is no part of what is being built/,
+  );
   assert.match(screens, /never sum it up as a step, never name its words in a build request/);
-  assert.match(screens, /never add the tag to a note or remove it unless they ask/);
-  assert.match(screens, /When a step seems to be missing from a build, look for the tag/);
+  assert.match(screens, /never add the tag to a card or remove it unless they ask/);
+  assert.match(screens, /When a step seems to be missing from a build, look for the tag on its note or Doc/);
   assert.strictEqual(told(ask({ ...base, prototype: false })), null, 'an ordinary board is told nothing');
   const on = ask({ ...base, prototype: true, process: true });
-  assert.ok(on.indexOf('IGNORED NOTES:') < on.indexOf('PROCESS BOARD:'), 'it comes before what she reads of a process');
+  assert.ok(on.indexOf('IGNORED CARDS:') < on.indexOf('PROCESS BOARD:'), 'it comes before what she reads of a process');
 });
 
 c.done();

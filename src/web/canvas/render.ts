@@ -9,7 +9,7 @@ import { cardsEl } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { dueChip } from '../features/due.ts';
 import { isDim } from '../features/focus.ts';
-import { soloTagAdd } from '../features/tags.ts';
+import { edgeTags } from '../features/tags.ts';
 import { mini } from '../library/homeTiles.ts';
 import { fitVoiceMemo } from '../media/audio.ts';
 import { setupVideo } from '../media/video.ts';
@@ -225,7 +225,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     labelText = esc(c.label),
     label = c.label ? `<div class="card-label">${labelText}</div>` : '',
     due = dueChip(c),
-    addTag = soloTagAdd(c),
+    addTag = edgeTags(c),
     tilt = TILTS(c) ? '<i class="rot-h" title="Drag to tilt"></i>' : '';
   el.innerHTML = `<div class="card-paper"></div><div class="card-content">${body}</div>${label}${due}${addTag}<div class="knob"></div><div class="handle"></div>${tilt}`;
   if (c.type === 'video') setupVideo(c, el);

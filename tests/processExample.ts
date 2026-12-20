@@ -144,7 +144,10 @@ try {
     const mine = (await notes()).filter(n => PROCESS_NOTES.some(p => p.title === n.title));
     assert.strictEqual(mine.length, PROCESS_NOTES.length);
     for (const n of mine) assert.deepStrictEqual(n.tags, ['ignore'], `“${n.title}” starts tagged`);
-    assert.match((await byTitle('What to put on the board')).body ?? '', /I skip notes tagged #ignore when I build\./);
+    assert.match(
+      (await byTitle('What to put on the board')).body ?? '',
+      /I skip notes and Docs tagged #ignore when I build\./,
+    );
   });
 
   await c.check(

@@ -44,7 +44,7 @@ const EXAMPLES = {
     w: 836,
     h: 300,
   },
-  doc: { title: 'Zqdocname', body: '<p>Zqdocbody</p>' },
+  doc: { title: 'Zqdocname', body: '<p>Zqdocbody</p>', tags: ['zqdoctag'] },
   canvas: { title: 'Zqcanvas' },
   shape: { shape: 'rect', fill: 'blue', text: 'Zqshape' },
   stamp: { emoji: '⭐' },

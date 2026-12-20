@@ -1,4 +1,4 @@
-import { partName, partWord, typesWith } from '../../shared/cardTypes.ts';
+import { isTagged, partName, partWord, typesWith } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { openCanvas } from '../cards/canvas.ts';
 import { endCrop, startCrop } from '../cards/crop.ts';
@@ -93,13 +93,16 @@ export const label = group({
 });
 
 export const tags = group({
-  on: ctx => only(ctx, 'note'),
+  on: ctx => {
+    const c = one(ctx);
+    return c && isTagged(c.type) ? c : null;
+  },
   html: one => {
     const n = (one.tags || []).length,
       count = n ? `<b>${n}</b>` : '',
       icon = ICON.tags ?? '',
       editor = tagEditor(one),
-      tagsName = partName('note', 'tags'),
+      tagsName = partName(one.type, 'tags'),
       CARET = caret();
     return G(
       2,

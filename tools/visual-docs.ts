@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import type { Card } from '../src/shared/model.ts';
 import { longDocBoard } from '../tests/fixtures/boards.ts';
 import type { Group, Step } from './visual-myra.ts';
 
@@ -23,7 +24,64 @@ const look = (settings: Record<string, unknown>): Group => ({
   states: [['menu', openMenu]],
 });
 
+// Docs with no tag, one tag and three, and a note with one, for the chips that hang from a Doc's bottom edge
+const doc = (id: string, x: number, title: string, tags?: string[]): Card => ({
+  id,
+  type: 'doc',
+  x,
+  y: 0,
+  w: 240,
+  h: 52,
+  r: 0,
+  title,
+  body: '<p>Reference</p>',
+  ...(tags ? { tags } : {}),
+});
+const taggedDocsBoard = () => ({
+  id: 'taggeddocs',
+  name: 'Tagged docs',
+  cards: [
+    doc('plain', -420, 'Background reading'),
+    doc('one', -120, 'Meeting notes', ['ignore']),
+    doc('three', 180, 'How the sign-in works', ['ignore', 'reference', 'meeting']),
+    {
+      id: 'note',
+      type: 'note' as const,
+      x: 480,
+      y: -44,
+      w: 220,
+      h: 140,
+      r: 0,
+      title: 'A note',
+      body: 'Beside them',
+      color: 'butter',
+      tags: ['ignore'],
+    },
+  ],
+  tags: ['ignore', 'reference', 'meeting'],
+  links: [],
+  tray: [],
+});
+
+// Docs with tags, as a board shows them and with the one that has three selected, so the chips that hang from a Doc's bottom
+// edge show their × and the + tag chip on the card's own fill
+const taggedDocs = (settings: Record<string, unknown>): Group => ({
+  board: taggedDocsBoard,
+  settings,
+  states: [
+    ['board', async () => {}],
+    [
+      'selected',
+      async (page: Page) => {
+        await page.evaluate(() => window.__fenmyr.selectOnly(['three']));
+      },
+    ],
+  ],
+});
+
 export const DOC_GROUPS: Record<string, Group> = {
+  'doc-tags': taggedDocs({ theme: 'light' }),
+  'doc-tags-dark': taggedDocs({ theme: 'dark' }),
   'doc-midsummer': look({ theme: 'light', lightTheme: 'midsummer' }),
   'doc-polar-night': look({ theme: 'dark', darkTheme: 'polar-night' }),
   // Lantern's panels are solid until Solid panels is turned off, which is how they are here

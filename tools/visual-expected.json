@@ -7,5 +7,14 @@
   "chart-drawn": "New state. A stubbed reply with a flow and a tree: the base ignores its charts key and draws her notes in a grid, overlapping, with the wires across them; this lays them out evenly in a section each, clear of the card already there.",
   "chart-dark-drawn": "New state, the same in dark.",
   "chart-lanes-drawn": "New state. A stubbed reply that drafts a leave request as four swim lanes: the base does not know a chart of lanes and throws on it, so its picture is the board as it was; this draws a section for each person, one width, with the steps in columns across them and a Big title above.",
-  "chart-lanes-dark-drawn": "New state, the same in dark."
+  "chart-lanes-dark-drawn": "New state, the same in dark.",
+  "doc-tags-board": "New state. Docs with no tag, one and three, and a note with one: the base draws no chips on a Doc, this hangs each tag from the Doc's bottom edge below its title, on the card's own fill.",
+  "doc-tags-selected": "New state. The Doc with three tags selected: its tags show a × and a + tag chip, and the selection bar gains a Tags button with a count of 3.",
+  "doc-tags-dark-board": "New state, the same in dark.",
+  "doc-tags-dark-selected": "New state, the same in dark.",
+  "guides-board-ignored": "A Doc is selected in this state, and a selected Doc now shows a quiet + tag chip on its bottom edge, left of centre, which is all that differs (210 px).",
+  "guides-dark-board-ignored": "The same in dark (162 px).",
+  "panels-myra-chat": "A Doc is selected in this state, so its selection bar gains a Tags button between Label and Open the doc and the bar is one control wider, and the Doc shows a quiet + tag chip on its bottom edge.",
+  "panels-myra-draft": "The same Doc selected with a draft typed: the bar gains the Tags button and the Doc a + tag chip.",
+  "panels-myra-expand": "The same Doc selected with the chat expanded: the bar gains the Tags button and the Doc a + tag chip."
 }
