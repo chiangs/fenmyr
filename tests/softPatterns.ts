@@ -363,13 +363,10 @@ for (const look of LOOKS) {
 {
   const l = await open({ theme: 'light', lightTheme: 'clear' });
   try {
-    await c.check(
-      'Clear: stacked panels are 10 px apart, and Unsorted 30 px under the tools, as they were',
-      async () => {
-        const gaps = await panelGaps(l.page);
-        assert.deepStrictEqual([...gaps.left, ...gaps.right], [10, 10, 30, 10], JSON.stringify(gaps));
-      },
-    );
+    await c.check('Clear: panels stand 10 px apart, and 30 px under the tools, as they did', async () => {
+      const gaps = await panelGaps(l.page);
+      assert.deepStrictEqual([...gaps.left, ...gaps.right], [10, 10, 30, 10], JSON.stringify(gaps));
+    });
 
     await c.check('Clear: the corners are squircles and the radii are the ones it had', async () => {
       const seen = await l.page.evaluate(() => {
