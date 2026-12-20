@@ -54,8 +54,12 @@ function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
       return { lead: `“${stepName(flow, a.id)}” took`, now, was: spanText(a.value.from, a.value.to), at: now };
     }
     case 'work': {
-      const now = timeText(value);
       const who = personName(flow, flow.steps.find(s => s.id === a.id)?.by ?? '');
+      if (a.whole) {
+        const half = `half of its ${timeText(a.value)}`;
+        return { lead: `“${stepName(flow, a.id)}” kept ${who} busy for`, now: half, was: 'all of it', at: half };
+      }
+      const now = timeText(value);
       return {
         lead: `“${stepName(flow, a.id)}” kept ${who} busy for`,
         now,

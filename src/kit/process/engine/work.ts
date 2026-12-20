@@ -15,7 +15,7 @@ export function workIn(flow: Flow, step: Step, takes: Hours): Work | undefined {
   if (step.work !== undefined)
     return { hours: Math.min(step.work, takes), guess: !isSaid(step.workSaid ?? { cards: [] }) };
   const by = flow.people.find(p => p.id === step.by);
-  return by?.people ? { hours: takes, guess: true } : undefined;
+  return by?.people ? { hours: takes * (step.hold ?? 1), guess: true } : undefined;
 }
 
 /** When the work of a visit to `step` begun at `at` is done: in its person's working hours for a step's own work, and from

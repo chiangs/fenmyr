@@ -125,9 +125,10 @@
 //     and the step finishes as any step does: the work comes first, and the rest of `takes` is waiting that keeps nobody
 //     busy. So a step of 2 hours' work that takes 2 days holds a person for 2 working hours and the case for 2 days, and
 //     one of 8 hours' work begun at 15:00 holds them until 15:00 the next working day. A step with no `work` holds them for
-//     its `takes` round the clock, as long as it holds the case, though only their hours count as busy. One with `work: 0`
-//     needs none of them, so it doesn't wait for one: it starts when it is reached, as a step of someone with no limit
-//     does.
+//     its `takes` round the clock, as long as it holds the case, though only their hours count as busy; `hold` (set only
+//     by a guess tried at less) holds them for that share of it, and the step still ends when its `takes` do. One with
+//     `work: 0` needs none of them, so it doesn't wait for one: it starts when it is reached, as a step of someone with
+//     no limit does.
 
 export type Hours = number;
 export type Value = string | number | boolean;
@@ -177,6 +178,8 @@ export type Step = Part & {
   takesRange?: TimeRange;
   // the hours of `takes` that someone is busy for, at most `takes`, and who gave them
   work?: Hours;
+  // the share of its time a step with no work holds one of its role's people for, which only a guess tried at less sets
+  hold?: number;
   workSaid?: Said;
   join: boolean;
   sets: Record<string, Value>;

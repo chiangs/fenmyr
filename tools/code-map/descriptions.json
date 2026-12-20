@@ -771,6 +771,7 @@
     "tests/guessLimits.ts": "No limit as a Simulate guess, with no app: only for someone on the main path, counted, tried at the busiest week the runs show, worded and sent with the steps they do.",
     "tests/guessWords.ts": "Tests with no app the words Simulate gives each kind of guess, and what trying one did: a line that stops or starts growing, a typical case clearly faster or slower, or no difference.",
     "tests/guessMoves.ts": "Which guesses a Simulate result depends on, with no app: each tried lower and higher on the result's own runs, marked when it clearly moves a queue or the time, ranked, worded and sent as facts.",
+    "tests/guessWholeHold.ts": "The Simulate guess that a step of a role with people holds one of them for all its time, with no app: tried by holding them for half of it, never slower than the guess, and set by no flow.json.",
     "tests/guessTimes.ts": "A step time nobody gave as a Simulate guess, with no app: tried at half and double with nothing else changed, marked when it moves the result, worded and sent with who to ask.",
     "tests/processSimulateGuesses.ts": "Simulate says which guesses could change the result, a few runs at a time, and puts them on the board as one checklist of questions: marked, one Undo, made once, read by no build, bad ones refused.",
     "tests/processWaitMarks.ts": "After Simulate, the board's step and lane cards show how long ideas wait, follow pan and zoom, take no press, hide from the preview bar, go on a rebuild, and never reach the board's file or its saves.",
