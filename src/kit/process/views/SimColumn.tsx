@@ -5,7 +5,7 @@ import { SimDots } from './SimDots.tsx';
 import type { ColumnFigures } from './simColumnFigures.ts';
 import type { Scale } from './simDots.ts';
 import type { Line } from './simLines.ts';
-import { type Sure, says } from './simPaired.ts';
+import type { Sure } from './simPaired.ts';
 
 // One column of the side by side: what it is and what it does to the queue, how long a typical case takes (the range 8 in 10
 // runs fall in, the runs one by one as dots on the scale every column shares, then the middle run's) and how sure that is
@@ -28,7 +28,7 @@ export type ColumnProps = {
   // what to say when there are no times: no case reaches the end, the runs are being made, or there is nothing to run
   nothing: string;
   sure: Sure | undefined;
-  // what the slowest tenth does, said under it when it goes another way from a typical case
+  // what the slowest tenth does, when it goes another way from a typical case (simColumns.ts says when)
   tail: Sure | undefined;
   // the cases cut off for reaching one step too often, as the tab with nothing tried counts them; empty when none was
   cut: string;
@@ -73,7 +73,6 @@ const sureLook: Record<Sure['kind'], string> = {
 
 export function SimColumn(c: ColumnProps) {
   const { figures, sure, tail } = c;
-  const tailSays = tail && says(tail) && tail.kind !== sure?.kind ? tail : undefined;
   const apart = c.apart.map(a => (
     <p key={a.what} className={`m-0 text-xs leading-[17px] ${muted}`}>
       “{a.what}” can’t be made on its own, since it {a.why}, so it is only here.
@@ -108,7 +107,7 @@ export function SimColumn(c: ColumnProps) {
           <p className={`m-0 text-[13px] ${muted}`}>{c.nothing}</p>
         )}
         {sure && <p className={`m-0 text-[13px] ${sureLook[sure.kind]}`}>{sure.words}</p>}
-        {tailSays && <p className={`m-0 text-[13px] ${sureLook[tailSays.kind]}`}>{tailSays.words}</p>}
+        {tail && <p className={`m-0 text-[13px] ${sureLook[tail.kind]}`}>{tail.words}</p>}
       </div>
       <Row label={figures?.target?.label} value={figures?.target?.value} />
       <Row label={figures?.times && 'Slowest tenth take over'} value={figures?.times?.slow} />

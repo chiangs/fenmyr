@@ -6,7 +6,7 @@ import { andList } from './roleWords.ts';
 import { SimColumn } from './SimColumn.tsx';
 import { SimGuess } from './SimGuess.tsx';
 import { columnFigures } from './simColumnFigures.ts';
-import { isQuiet, type Judged, judge, variantsOf } from './simColumns.ts';
+import { asideOf, type Judged, judge, shownOf, tailLine, variantsOf } from './simColumns.ts';
 import { cutSay } from './simCut.ts';
 import { capital, namesOf } from './simDone.ts';
 import { scaleOf } from './simDots.ts';
@@ -59,8 +59,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
   const end = picked === null || options.has(picked ?? '') ? picked : undefined;
   const which = end === undefined ? defaultEnd(now) : end;
   const judged = judge(variants, dones, which);
-  const quiet = new Set(judged.filter(isQuiet).map(j => j.variant.id));
-  const shown = variants.filter(v => showAll || !quiet.has(v.id));
+  const shown = shownOf(variants, judged, showAll);
   // a version with no volume has no runs and never will have, so it is not waited for
   const ready = sims.every(s => s.done !== undefined || !s.working);
   const working = sims.some(s => s.working);
@@ -112,7 +111,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
               : 'It doesn’t say how many come in, so there is nothing to run.'
         }
         sure={j?.sure}
-        tail={j?.tail}
+        tail={j && tailLine(j)}
         cut={(done && cutSay(done)?.count) ?? ''}
         lines={plot.columns[at] ?? []}
         top={plot.top}
@@ -125,7 +124,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
     );
   });
 
-  const aside = judged.filter(j => quiet.has(j.variant.id));
+  const aside = asideOf(judged);
   const apartLine = andList(
     aside.map(j => `${j.variant.name}${j.typical === undefined ? '' : ` (${timeText(j.typical.middle)})`}`),
   );

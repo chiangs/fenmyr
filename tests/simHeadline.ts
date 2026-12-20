@@ -4,54 +4,11 @@
 // all together stand in only when none was made on its own. It says what the change saves over the pairs of runs, and how many
 // changes the best was picked from.
 import assert from 'node:assert';
-import type { Spread } from '../src/kit/process/engine/overRuns.ts';
-import type { Judged } from '../src/kit/process/views/simColumns.ts';
-import { headlineOf } from '../src/kit/process/views/simHeadline.ts';
 import type { Effect } from '../src/kit/process/views/simQueue.ts';
 import { checks } from './support/checks.ts';
-import { flow, hundred } from './support/simRuns.ts';
+import { judged, say } from './support/simJudged.ts';
 
 const c = checks();
-
-// a column judged, for the headline: only what the headline reads of it
-const judged = (
-  name: string,
-  kind: Judged['variant']['kind'],
-  sure: 'faster' | 'slower' | 'same',
-  e: Effect,
-  typical: number | Spread,
-  saved?: Spread,
-  apart: Judged['variant']['apart'] = [],
-  tail: 'faster' | 'slower' | 'same' = 'same',
-  tailSaved?: Spread,
-): Judged => {
-  const done = hundred(() => 100);
-  const variant = { id: name, kind, name, said: '', was: '', apart, flow: done.flow };
-  const sureWords = {
-    faster: 'Faster in 90 of 100 runs',
-    slower: 'Slower in 90 of 100 runs',
-    same: 'No clear difference',
-  };
-  const tailWords = {
-    faster: { words: 'Slowest tenth faster in 90 of 100 runs', of: '90 of 100 runs' },
-    slower: { words: 'Slowest tenth slower in 90 of 100 runs', of: '90 of 100 runs' },
-    same: { words: 'No clear difference in the slowest tenth', of: '' },
-  };
-  const spread = typeof typical === 'number' ? { low: typical, middle: typical, high: typical } : typical;
-  return {
-    variant,
-    done,
-    sure: { kind: sure, words: sureWords[sure] },
-    tail: { kind: tail, ...tailWords[tail] },
-    effect: e,
-    typical: spread,
-    slowTenth: spread,
-    ...(saved ? { saved } : {}),
-    ...(tailSaved ? { tailSaved } : {}),
-  };
-};
-// the process as it is now: a typical case takes 90 to 110 hours, 100 in the middle run
-const say = (...columns: Judged[]) => headlineOf(flow, { low: 90, middle: 100, high: 110 }, columns);
 
 await c.check('the headline says what the best change does to the queue: gone, shorter, moved or worse', () => {
   const gone = judged('A', 'own', 'faster', { kind: 'gone', from: ['lead'] }, 40);
@@ -238,108 +195,6 @@ await c.check('a time that reads the same on both sides is not said as a differe
     'the range differs and the middle run does not',
   );
 });
-
-// a column that is faster for the slowest tenth, with the time it takes and what it saves there
-const tenth = (c: Judged, slowTenth: number, tailSaved: Spread, tail: 'faster' | 'slower' = 'faster'): Judged => ({
-  ...c,
-  tail: { kind: tail, words: `Slowest tenth ${tail} in 90 of 100 runs`, of: '90 of 100 runs' },
-  slowTenth: { low: slowTenth, middle: slowTenth, high: slowTenth },
-  tailSaved,
-});
-
-await c.check(
-  'a change that is faster only for the slowest tenth is the best when no typical case is clearly faster',
-  () => {
-    const none: Effect = { kind: 'none' };
-    const saved = { low: 72, middle: 96, high: 120 };
-    const only = tenth(judged('A', 'own', 'same', none, 100), 300, saved);
-    assert.deepEqual(say(only), {
-      text: '“A” makes the slowest tenth of cases faster, and a typical case no slower. It saves the slowest tenth 3 to 5 days in 8 in 10 runs.',
-      best: 'A',
-    });
-    const gone = tenth(judged('A', 'own', 'same', { kind: 'gone', from: ['lead'] }, 100), 300, saved);
-    assert.equal(
-      say(gone).text,
-      '“A” removes the queue. It saves the slowest tenth 3 to 5 days in 8 in 10 runs.',
-      'a queue it removes is said first, and the saving is still the slowest tenth’s',
-    );
-    const worse = tenth(judged('A', 'own', 'same', { kind: 'worse', to: ['boss'] }, 100), 300, saved);
-    assert.equal(
-      say(worse).text,
-      '“A” makes the slowest tenth of cases faster, but the queue in front of Boss is longer. It saves the slowest tenth 3 to 5 days in 8 in 10 runs.',
-    );
-    const mixed = tenth(judged('A', 'own', 'same', none, 100), 300, { low: -24, middle: 96, high: 120 });
-    assert.match(
-      say(mixed).text,
-      /In 8 in 10 runs the difference for the slowest tenth is between 1 day longer and 5 days shorter\.$/,
-    );
-  },
-);
-
-await c.check(
-  'of several that are faster only for the slowest tenth, the one with the shortest slowest tenth is the best',
-  () => {
-    const none: Effect = { kind: 'none' };
-    const saved = { low: 72, middle: 96, high: 120 };
-    const a = tenth(judged('A', 'own', 'same', none, 100), 300, saved);
-    const b = tenth(judged('B', 'own', 'same', none, 100), 200, saved);
-    assert.equal(
-      say(a, b).text,
-      '“B” makes the slowest tenth of cases faster, and a typical case no slower. It saves the slowest tenth 3 to 5 days in 8 in 10 runs. It is the faster of 2 changes tried.',
-    );
-    assert.equal(say(a, b).best, 'B');
-  },
-);
-
-await c.check(
-  'a typical case that is clearly faster is the best before one that is faster only for the slowest tenth',
-  () => {
-    const none: Effect = { kind: 'none' };
-    const saved = { low: 72, middle: 96, high: 120 };
-    const only = tenth(judged('A', 'own', 'same', none, 100), 100, saved);
-    const typical = judged('B', 'own', 'faster', none, 60);
-    assert.equal(say(only, typical).best, 'B');
-    assert.match(say(only, typical).text, /^“B” makes cases faster\./);
-  },
-);
-
-await c.check(
-  'a change whose typical case is clearly slower is not the best for being faster for the slowest tenth',
-  () => {
-    const none: Effect = { kind: 'none' };
-    const slower = tenth(judged('A', 'own', 'slower', none, 160), 100, { low: 72, middle: 96, high: 120 });
-    assert.equal(say(slower).best, undefined);
-    assert.match(say(slower).text, /^“A” makes cases slower\./);
-  },
-);
-
-await c.check(
-  'a change faster for a typical case and slower for the slowest tenth says so, and the other way round',
-  () => {
-    const none: Effect = { kind: 'none' };
-    const saved = { low: 6, middle: 8, high: 10 };
-    const winner = tenth(
-      judged('A', 'own', 'faster', none, 90, saved),
-      400,
-      { low: -96, middle: -72, high: -48 },
-      'slower',
-    );
-    assert.equal(
-      say(winner).text,
-      '“A” makes cases faster. It saves 6 to 10 hours in 8 in 10 runs. Its slowest tenth of cases take longer, in 90 of 100 runs. A typical case takes 3.8 days, not 3.8 to 4.6 days. In the middle run it takes 3.8 days, not 4.2 days.',
-    );
-    const loser = tenth(judged('B', 'own', 'slower', none, 120, { low: -10, middle: -8, high: -6 }), 100, saved);
-    assert.equal(
-      say(loser).text,
-      '“B” makes cases slower. It adds 6 to 10 hours in 8 in 10 runs. Its slowest tenth of cases are faster, in 90 of 100 runs. A typical case takes 5 days, not 3.8 to 4.6 days. In the middle run it takes 5 days, not 4.2 days.',
-    );
-    const same = tenth(judged('C', 'own', 'faster', none, 90, saved), 100, saved);
-    assert.ok(!say(same).text.includes('slowest tenth'), 'going the same way is one sentence, not two');
-    const noCount = judged('D', 'own', 'faster', none, 90, saved);
-    noCount.tail = { kind: 'slower', words: 'Slowest tenth slower', of: '' };
-    assert.match(say(noCount).text, /Its slowest tenth of cases take longer\. /, 'with no count the sentence has none');
-  },
-);
 
 c.done();
 console.log('SIM HEADLINE OK');

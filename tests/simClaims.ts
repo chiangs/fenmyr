@@ -31,6 +31,7 @@ import { readFlow } from './support/readFlow.ts';
 import { type Columns, columns, LEGAL, LOW, SENT_BACK } from './support/simChanges.ts';
 import { edit, sim } from './support/simFlow.ts';
 import { noLimits, pilots } from './support/simPilots.ts';
+import { type Change, claims, claimsColumns, REVIEW, WEEK } from './support/simTailFlow.ts';
 
 const c = checks();
 
@@ -89,7 +90,7 @@ function compared(name: string, cols: Columns): View {
     cols.now,
     cols.variants.map((v, i) => ({ name: v.name, done: cols.dones[i] })),
   );
-  const judged = cols.judged.flatMap(j => [j.sure.words, queueWords(j.effect, j.done.flow)]);
+  const judged = cols.judged.flatMap(j => [j.sure.words, j.tail.words, queueWords(j.effect, j.done.flow)]);
   const each = cols.dones.flatMap((d, i) => {
     const f = columnFigures(d, cols.end, i === 0 ? undefined : cols.now);
     return some(f.times?.range, f.times?.dots?.words, f.times?.middle, f.reach, cutSay(d)?.count);
@@ -121,6 +122,28 @@ const repairs = (perWeek: number): Flow => {
   return readFlow({ ...raw, volume: { ...raw.volume, perWeek } });
 };
 
+// the claims flow, whose slowest tenth is the claims sent back to a fix of 3 weeks, with changes that move only that, only a
+// typical claim or both ways, and an earlier version with a fix of a week
+function slowest(): View[] {
+  const [now, quickReview] = [claims(REVIEW, 3 * WEEK), claims(REVIEW * 0.8, 4 * WEEK)];
+  const week: Change = ['Fix in a week', claims(REVIEW, WEEK)];
+  return [
+    compared(
+      'claims with a fix in a week',
+      claimsColumns(now, [
+        week,
+        ['Fix in 2 weeks', claims(REVIEW, 2 * WEEK)],
+        ['Fix in 4 weeks', claims(REVIEW, 4 * WEEK)],
+      ]),
+    ),
+    compared('claims with a fix in 4 weeks', claimsColumns(now, [['Fix in 4 weeks', claims(REVIEW, 4 * WEEK)]])),
+    compared('claims with a quicker review and a longer fix', claimsColumns(now, [['Quicker review', quickReview]])),
+    compared('claims with a longer review and a shorter fix', claimsColumns(quickReview, [['Longer review', now]])),
+    compared('claims against an earlier version', claimsColumns(now, [['Before', week[1], 'was']])),
+    compared('claims against an earlier version, a trade-off', claimsColumns(now, [['Before', quickReview, 'was']])),
+  ];
+}
+
 const views: View[] = [
   single('pilots', need(doneAll(pilots())), true),
   single('expense', need(doneAll(expense())), true),
@@ -130,6 +153,7 @@ const views: View[] = [
   compared('pilots with three changes', columns([LEGAL, SENT_BACK, LOW])),
   compared('pilots against an earlier version', columns([], pilots(), { label: 'Before', flow: pilots(noLimits) })),
   compared('requests that loop, with fewer sent back', columns([fewerBack], looping(0.95))),
+  ...slowest(),
 ];
 
 // a sentence ends at a full stop, a question or an exclamation followed by a space; a decimal point has none after it
@@ -240,6 +264,50 @@ await c.check(
     );
     assert.match(head('requests that loop, with fewer sent back'), / in 8 in 10 runs\./);
     assert.doesNotMatch(head('requests that loop, with fewer sent back'), /changes tried/, 'one change is no pick');
+  },
+);
+
+await c.check(
+  'what is said of the slowest tenth is read: the headline, the trade-off and the column’s second line',
+  () => {
+    const lines = (name: string) => (views.find(v => v.name === name) ?? assert.fail(`no view ${name}`)).lines;
+    const [head, tenths] = [
+      (name: string) => lines(name)[0] ?? '',
+      (name: string) => lines(name).filter(l => /^Slowest tenth/.test(l)),
+    ];
+    assert.match(
+      head('claims with a fix in a week'),
+      /^“Fix in a week” makes the slowest tenth of claims faster, and a typical claim is not clearly slower\. It saves the slowest tenth [\d.]+ to [\d.]+ days in 8 in 10 runs\. It cuts the slowest tenth most of 3 changes tried\.$/,
+    );
+    assert.match(
+      head('claims with a fix in 4 weeks'),
+      /^“Fix in 4 weeks” makes the slowest tenth of claims slower, and a typical claim is not clearly faster\. It adds the slowest tenth [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+    );
+    assert.match(
+      head('claims with a quicker review and a longer fix'),
+      / Its slowest tenth of claims take longer, in \d+ of 100 runs, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+    );
+    assert.match(
+      head('claims with a longer review and a shorter fix'),
+      / Its slowest tenth of claims are faster, in \d+ of 100 runs, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+    );
+    assert.match(
+      head('claims against an earlier version'),
+      /^The slowest tenth of claims is slower now than in “Before”, and a typical claim is not clearly faster\. /,
+    );
+    assert.match(
+      head('claims against an earlier version, a trade-off'),
+      / Now the slowest tenth of claims are faster, in \d+ of 100 runs, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+    );
+    assert.deepEqual(
+      tenths('claims with a fix in a week').map(l => l.replace(/\d+ of 100/, 'N of 100')),
+      [
+        'Slowest tenth faster in N of 100 runs',
+        'Slowest tenth faster in N of 100 runs',
+        'Slowest tenth slower in N of 100 runs',
+      ],
+      'a column says it for each change that moves it',
+    );
   },
 );
 

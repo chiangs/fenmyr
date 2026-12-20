@@ -126,4 +126,18 @@ export function judge(variants: Variant[], dones: (Done | undefined)[], end: str
 
 /** Whether a column has nothing to say, so it is set aside until asked for: neither a typical case nor the slowest tenth is
  *  clearly faster or slower, and it does nothing to a queue. */
-export const isQuiet = (j: Judged): boolean => j.sure.kind === 'same' && !says(j.tail) && j.effect.kind === 'none';
+const isQuiet = (j: Judged): boolean => j.sure.kind === 'same' && !says(j.tail) && j.effect.kind === 'none';
+
+/** The columns set aside in a line under the others: those with nothing to say. */
+export const asideOf = (judged: Judged[]): Judged[] => judged.filter(isQuiet);
+
+/** The columns drawn: every one when they are asked for, else those with something to say. */
+export function shownOf(variants: Variant[], judged: Judged[], showAll: boolean): Variant[] {
+  const quiet = new Set(asideOf(judged).map(j => j.variant.id));
+  return variants.filter(v => showAll || !quiet.has(v.id));
+}
+
+/** What a column says of the slowest tenth under how sure it is of a typical case: when the slowest tenth is clearly faster or
+ *  slower and that is not what a typical case reads, so the line is not said twice; none otherwise. */
+export const tailLine = ({ sure, tail }: Pick<Judged, 'sure' | 'tail'>): TailSure | undefined =>
+  says(tail) && tail.kind !== sure.kind ? tail : undefined;

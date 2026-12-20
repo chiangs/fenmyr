@@ -119,7 +119,7 @@ export function sureOf(paired: Paired): Sure {
  *  typical case needs 6. Judging on two figures is two looks at the same cases, and the stricter bar keeps the second from
  *  adding false alarms the first did not have, while a change that saves a tenth of the slowest cases still wins about 98 of
  *  100 pairs. Whole numbers, so 70 of 100 is not enough and 71 is. */
-export const TAIL_WINS = 7;
+const TAIL_WINS = 7;
 
 const tailClear = (wins: number, runs: number): boolean => runs > 0 && wins * 10 > runs * TAIL_WINS;
 
