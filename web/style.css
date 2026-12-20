@@ -4029,8 +4029,8 @@ body.cards-grey:not(.exporting) .card.section .sec-name::before { background: va
   #drawbar .db-colors button { position: relative; width: 30px; height: 30px; border-radius: var(--r-full); corner-shape: var(--corner, squircle); background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
   #drawbar .db-colors button::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1px rgb(from var(--shade) r g b / .14); transition: scale .15s; }
   #drawbar .db-colors button[data-ink="white"]::before { box-shadow: inset 0 0 0 1px var(--field-edge); }
-  #drawbar .db-colors button:hover::before { scale: 1.1; }
-  #drawbar .db-colors button:active { box-shadow: var(--inset-shadow); }
+  #drawbar .db-colors button:not(.on):hover::before { scale: 1.1; }   /* the chosen pen can't be turned off, so it has no hover */
+  #drawbar .db-colors button:not(.on):active { box-shadow: var(--inset-shadow); }
   #drawbar .db-colors button.on { box-shadow: var(--inset-shadow); }
   #drawbar .db-colors button.on::before { box-shadow: inset 0 0 0 1px rgb(from var(--shade) r g b / .14), 0 0 0 2px var(--raised-fill), 0 0 0 4px var(--accent-mark); }
   #drawbar .db-colors button.on[data-ink="white"]::before { box-shadow: inset 0 0 0 1px var(--field-edge), 0 0 0 2px var(--raised-fill), 0 0 0 4px var(--accent-mark); }
