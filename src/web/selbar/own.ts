@@ -102,7 +102,7 @@ export const tags = group({
       count = n ? `<b>${n}</b>` : '',
       icon = ICON.tags ?? '',
       editor = tagEditor(one),
-      tagsName = partName(one.type === 'doc' ? 'doc' : 'note', 'tags'),
+      tagsName = partName(one.type, 'tags'),
       CARET = caret();
     return G(
       2,

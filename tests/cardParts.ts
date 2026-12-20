@@ -11,6 +11,7 @@ import {
   isTagged,
   mainKeyOf,
   type PartsTable,
+  partName,
   partsOf,
   typesWith,
   typesWithPart,
@@ -152,6 +153,14 @@ assert.deepStrictEqual(
   [...TYPES.filter(isTagged)],
   ['note', 'doc'],
   'a person gives tags to a note and a Doc, and a vault note’s come from its file',
+);
+// isTagged narrows a type to the ones the table marks, so what a surface calls their tags is asked of the table (tsc
+// fails when it stops narrowing: a plain string is no card type)
+const tagsCalled = (type: string) => (isTagged(type) ? partName(type, 'tags') : undefined);
+assert.deepStrictEqual(
+  ['note', 'doc', 'image', 'vaultNote'].map(tagsCalled),
+  ['Tags', 'Tags', undefined, undefined],
+  'a note and a Doc call their tags what the table says, and no other card is asked',
 );
 assert.deepStrictEqual(
   [hasPart('note', 'due'), hasPart('doc', 'due'), hasPart('hologram', 'due')],

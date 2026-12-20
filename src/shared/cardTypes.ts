@@ -339,8 +339,9 @@ export const isMeasured = (type: string) => !!traits(type).measured;
 export const isFromReading = (type: string) => !!traits(type).fromReading;
 export const isPictured = (type: string) => !!traits(type).pictured;
 export const isMood = (type: string) => !!traits(type).mood;
+type Tagged = { [T in CardType]: (typeof CARD_TYPES)[T] extends { tagged: true } ? T : never }[CardType];
 /** A card of this type is given tags by a person: a note and a Doc. A vault note's tags come from its file instead. */
-export const isTagged = (type: string) => !!traits(type).tagged;
+export const isTagged = (type: string): type is Tagged => !!traits(type).tagged;
 export const missedOf = (type: string): readonly Missed[] => traits(type).missed ?? [];
 
 type Named = { type: string };
