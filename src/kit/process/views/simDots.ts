@@ -10,7 +10,8 @@ import { hoursIn, quantity, rangeText, timeText, type Unit, unitFor } from './si
 // weigh no more than the others. The dots sit on a scale from 0, the same for every strip set side by side, stacked where
 // they would touch, with the middle run marked by a line that its own words name. A strip draws no target: a dot is the
 // typical time of a run, so a target line over the dots reads as a claim about single cases, which the Meet the target card
-// counts. Pure, so Node can read it.
+// counts. A line says what a dot is and which runs they are, from the same counts as its words, so that it holds whether the
+// dots are every run or one in some. Pure, so Node can read it.
 
 export const DOTS = 20;
 
@@ -23,14 +24,13 @@ export function dotValues(sorted: readonly number[], n = DOTS): number[] {
   return Array.from({ length: n }, (_, i) => nearest(sorted, ((i + 0.5) * 100) / n) ?? 0);
 }
 
-/** A strip: the typical time of each run it shows, the middle run's, the same in words for a screen reader, and the line under
- *  it that says what a dot is. */
+/** A strip: the typical time of each run it shows, the middle run's, the same in words for a screen reader, and the line that
+ *  says what a dot is and which runs they are. */
 export type Dots = { values: Hours[]; middle: Hours; words: string; caption: string };
 
-/** The strip of the typical times in `times`, told in `unit`, out of `runs`, the runs made, and `many` what the cases are
- *  called; none when no run has a time. A run with no case of the kind has no typical time, so the strip is then of the runs
- *  that have. */
-export function dotsOf(times: Times, unit: Unit, runs: number, many: string): Dots | undefined {
+/** The strip of the typical times in `times`, told in `unit`, out of `runs`, the runs made; none when no run has a time. A run
+ *  with no case of the kind has no typical time, so the strip is then of the runs that have. */
+export function dotsOf(times: Times, unit: Unit, runs: number): Dots | undefined {
   const { typicals, typical } = times;
   if (!typicals || !typical || typicals.length === 0) return undefined;
   const values = dotValues(typicals);
@@ -44,12 +44,32 @@ export function dotsOf(times: Times, unit: Unit, runs: number, many: string): Do
       : counted === runs
         ? `${n} of ${runs} runs`
         : `${n} of the ${counted} runs that have a time to give`;
+  // the same, shorter, for the line a person reads under the strip, which sits in a card about 150 px wide
+  const which =
+    n === counted
+      ? counted === runs
+        ? `all ${n}`
+        : `the ${n} with a time`
+      : counted === runs
+        ? `${n} of the ${runs}`
+        : `${n} of the ${counted} with a time`;
   const span = rangeText(values[0] ?? 0, values.at(-1) ?? 0, unit);
   const spread = span.includes(' to ')
     ? `from ${span}, half of them within ${timeText(typical.middle, unit)}`
     : `all ${span}`;
-  const caption = `Each dot is one run: the time half its ${many} were done within.`;
-  return { values, middle: typical.middle, words: `${whose}, one dot each: ${spread}.`, caption };
+  return {
+    values,
+    middle: typical.middle,
+    words: `${whose}, one dot each: ${spread}.`,
+    caption: `Each dot is one run: ${which}, quickest to slowest.`,
+  };
+}
+
+/** The one line that says what a dot is for strips set side by side, when each says it the same, which it does when every
+ *  strip is of the same runs; none when they differ, and each is then told under its own strip. */
+export function sharedCaption(strips: readonly Dots[]): string | undefined {
+  const [first] = strips;
+  return first !== undefined && strips.every(s => s.caption === first.caption) ? first.caption : undefined;
 }
 
 /** The scale of strips set side by side: from 0 to a round number of the unit its longest time reads in, at or past every

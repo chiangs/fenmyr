@@ -188,7 +188,7 @@ function Cards({ cards }: { cards: Card[] }) {
       {c.note && <span className={`text-xs ${c.red ? 'font-semibold text-red-900' : muted}`}>{c.note}</span>}
       {c.dots && (
         <div className="min-w-0 pt-1.5">
-          <SimDots dots={c.dots} scale={scaleOf([c.dots.values])} strips={[c.dots.values]} />
+          <SimDots dots={c.dots} scale={scaleOf([c.dots.values])} strips={[c.dots.values]} caption={c.dots.caption} />
         </div>
       )}
       {c.middle && <span className={`text-xs ${muted}`}>{c.middle}</span>}

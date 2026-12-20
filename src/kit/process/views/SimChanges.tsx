@@ -9,7 +9,7 @@ import { columnFigures } from './simColumnFigures.ts';
 import { asideOf, type Judged, judge, shownOf, tailLine, variantsOf } from './simColumns.ts';
 import { cutSay } from './simCut.ts';
 import { capital, namesOf } from './simDone.ts';
-import { scaleOf } from './simDots.ts';
+import { scaleOf, sharedCaption } from './simDots.ts';
 import { defaultEnd, endOptions, timesFor } from './simFigures.ts';
 import { headlineOf } from './simHeadline.ts';
 import { plotOf } from './simPlot.ts';
@@ -84,8 +84,11 @@ export function SimChanges({ trying }: { trying: Trying }) {
     return done && columnFigures(done, which, i === 0 ? undefined : now);
   });
   // the strips of dots of every column are on one scale, as the waiting lines share one height
-  const strips = figuresBy.flatMap(f => (f?.times?.dots ? [f.times.dots.values] : []));
+  const dotted = figuresBy.flatMap(f => (f?.times?.dots ? [f.times.dots] : []));
+  const strips = dotted.map(d => d.values);
   const scale = scaleOf(strips);
+  // what a dot is is said once, over the columns, unless their strips are of different runs and each says its own
+  const dotsLine = sharedCaption(dotted);
   const columns = shown.map((v, at) => {
     const i = variants.indexOf(v);
     const sim = sims[i];
@@ -103,6 +106,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
         figures={figuresBy[at]}
         scale={scale}
         strips={strips}
+        caption={dotsLine === undefined ? figuresBy[at]?.times?.dots?.caption : undefined}
         nothing={
           done
             ? `No ${one} reaches ${which === null ? 'an end' : endName(now.flow, which)} in these runs, so there is no time to give.`
@@ -179,12 +183,15 @@ export function SimChanges({ trying }: { trying: Trying }) {
           </ul>
         )}
       </div>
-      <ul
-        aria-label="Changes side by side"
-        className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-3 gap-y-2.5 p-0"
-      >
-        {columns}
-      </ul>
+      <div className="grid gap-1.5">
+        {dotsLine && <p className={`m-0 text-xs ${muted}`}>{dotsLine}</p>}
+        <ul
+          aria-label="Changes side by side"
+          className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-3 gap-y-2.5 p-0"
+        >
+          {columns}
+        </ul>
+      </div>
       {leftOut && <p className={`m-0 text-xs ${muted}`}>{leftOut}</p>}
       {aside.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] bg-slate-50 px-3.5 py-3 text-[13px]">

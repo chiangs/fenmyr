@@ -4,11 +4,21 @@ import { type Dots, layoutOf, type Scale, tallest } from './simDots.ts';
 import { useWidth } from './useWidth.ts';
 
 // The runs one by one as a strip of dots (simDots.ts), drawn as wide as its box on `scale`, as tall as the tallest stack of
-// any of `strips`, the strips set side by side with it, so that they line up, with a line under it that says what a dot is.
-// The middle run is a solid line named in words, so it isn't told by colour. The line is behind the dots, which are edged in
-// white so it doesn't join them, and it rises over the highest stack, so it shows where a stack is on it. A screen reader gets
-// the strip in words.
-export function SimDots({ dots, scale, strips }: { dots: Dots; scale: Scale; strips: readonly (readonly Hours[])[] }) {
+// any of `strips`, the strips set side by side with it, so that they line up. When it is given `caption`, that goes under it;
+// strips side by side say it once for them all instead. The middle run is a solid line named in words, so it isn't told by
+// colour. The line is behind the dots, which are edged in white so it doesn't join them, and it rises over the highest stack,
+// so it shows where a stack is on it. A screen reader gets the strip in words.
+export function SimDots({
+  dots,
+  scale,
+  strips,
+  caption,
+}: {
+  dots: Dots;
+  scale: Scale;
+  strips: readonly (readonly Hours[])[];
+  caption?: string;
+}) {
   const [box, width] = useWidth();
   const at = width > 0 ? layoutOf(dots, scale, width, tallest(strips, scale, width)) : undefined;
   if (!at) return <div ref={box} className="min-w-0 overflow-hidden" />;
@@ -50,7 +60,7 @@ export function SimDots({ dots, scale, strips }: { dots: Dots; scale: Scale; str
         </text>
         {ends}
       </svg>
-      <span className={`block pt-0.5 text-xs ${muted}`}>{dots.caption}</span>
+      {caption && <span className={`block pt-0.5 text-xs ${muted}`}>{caption}</span>}
     </div>
   );
 }

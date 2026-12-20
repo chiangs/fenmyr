@@ -1,9 +1,9 @@
 // Every sentence Simulate makes about a result claims no more than the model knows, with no app. The words of each view are
 // made from the pilots, expense, requests and repairs flows and from changes tried on them side by side: the headline, the
 // line under it, the count of runs, the guesses and what trying them does, the figures for every end with the words of the
-// strip of dots and the line under it, the bars, where a case's time goes and how busy people are, the rules broken and the
-// cases cut off; and for each column, how sure it is, what it does to the queue, how long a typical case takes, its strip of
-// dots and the line under it, how many reach the end and how many were cut off. None says "will", "chance" or "likely",
+// strip of dots and the line that says what a dot is, the bars, where a case's time goes and how busy people are, the rules
+// broken and the cases cut off; and for each column, how sure it is, what it does to the queue, how long a typical case takes,
+// its strip of dots, how many reach the end and how many were cut off, with the line over the columns that says what a dot is. None says "will", "chance" or "likely",
 // since a run of the model is not a forecast of the process. A count of runs ("96 of 100 runs", "8 in 10 runs", "20 of the
 // 87 runs") says "in this model", in its own sentence or in the one line of its view that says it for all of them, which is
 // the count of runs. No sentence sets a time against itself ("7.4 weeks and not 7.4 weeks"). Each view says how many of its
@@ -21,6 +21,7 @@ import { busyOf } from '../src/kit/process/views/simBusy.ts';
 import { columnFigures } from '../src/kit/process/views/simColumnFigures.ts';
 import { cutSay } from '../src/kit/process/views/simCut.ts';
 import { type Done, doneAll } from '../src/kit/process/views/simDone.ts';
+import { DOTS, sharedCaption } from '../src/kit/process/views/simDots.ts';
 import { endOptions, figuresOf, reachLine } from '../src/kit/process/views/simFigures.ts';
 import { queueWords } from '../src/kit/process/views/simQueue.ts';
 import { ruleRows } from '../src/kit/process/views/simRules.ts';
@@ -93,21 +94,27 @@ function compared(name: string, cols: Columns): View {
     cols.variants.map((v, i) => ({ name: v.name, done: cols.dones[i] })),
   );
   const judged = cols.judged.flatMap(j => [j.sure.words, j.tail.words, queueWords(j.effect, j.done.flow)]);
-  const each = cols.dones.flatMap((d, i) => {
-    const f = columnFigures(d, cols.end, i === 0 ? undefined : cols.now);
-    return some(
-      f.times?.range,
-      f.times?.dots?.words,
-      f.times?.dots?.caption,
-      f.times?.middle,
-      f.reach,
-      cutSay(d)?.count,
-    );
-  });
+  const each = cols.dones.map((d, i) => ({
+    f: columnFigures(d, cols.end, i === 0 ? undefined : cols.now),
+    cut: cutSay(d),
+  }));
+  const dots = each.flatMap(({ f }) => (f.times?.dots ? [f.times.dots] : []));
+  // the columns say what a dot is once, over them all, unless their strips are of different runs
+  const shared = sharedCaption(dots);
+  const said = each.flatMap(({ f, cut }) =>
+    some(f.times?.range, f.times?.dots?.words, f.times?.middle, f.reach, cut?.count),
+  );
   return {
     name,
     flow: cols.after,
-    lines: [cols.headline.text, carrier, ...some(guessLine(cols.after)), ...judged, ...each],
+    lines: [
+      cols.headline.text,
+      carrier,
+      ...some(guessLine(cols.after)),
+      ...judged,
+      ...said,
+      ...(shared === undefined ? dots.map(d => d.caption) : [shared]),
+    ],
     carrier,
   };
 }
@@ -216,6 +223,29 @@ await c.check(
     const counted = (v: View) => v.lines.flatMap(sentences).filter(s => RUN_COUNT.test(s) && s !== v.carrier).length;
     const three = views.find(v => v.name === 'pilots with three changes') ?? assert.fail('no columns');
     assert.ok(counted(three) > 0, 'the columns count the runs a change is faster or slower in');
+  },
+);
+
+await c.check(
+  'the line that says what a dot is counts the runs as the view ran them, never more than it ran or drew',
+  () => {
+    const said =
+      /^Each dot is one run: (?:all (\d+)|the (\d+) with a time|(\d+) of the (\d+)(?: with a time)?), quickest to slowest\.$/;
+    for (const v of views) {
+      const ran = Number(v.carrier.match(/\brun (\d+) times\b/)?.[1]);
+      assert.ok(ran > 0, `${v.name}: the carrier says how many runs: ${v.carrier}`);
+      const lines = v.lines.filter(l => l.startsWith('Each dot is one run'));
+      assert.ok(lines.length > 0, `${v.name}: a strip of dots says what a dot is`);
+      for (const line of lines) {
+        const m = line.match(said);
+        assert.ok(m, `${v.name}: the line counts its runs: ${line}`);
+        const [shown, of] = [Number(m[1] ?? m[2] ?? m[3]), Number(m[4] ?? m[1] ?? m[2])];
+        assert.ok(
+          shown <= DOTS && shown <= of && of <= ran,
+          `${v.name}: ${shown} dots of ${of} of ${ran} runs: ${line}`,
+        );
+      }
+    }
   },
 );
 
