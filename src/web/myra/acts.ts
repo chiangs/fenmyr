@@ -110,6 +110,8 @@ const VIEW: { [K in ChatAction['kind']]: (a: Extract<ChatAction, { kind: K }>) =
   offer: offerPieces,
   context: contextPieces,
   sketches: () => one('other', 'stay', showMeButton()),
+  // draws nothing yet: its one button comes with the prompt text that makes her give guesses
+  nameSketches: () => [],
 };
 
 const viewOf = <K extends ChatAction['kind']>(k: K, a: Extract<ChatAction, { kind: K }>) => VIEW[k](a);
