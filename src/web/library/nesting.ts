@@ -44,7 +44,6 @@ export async function unhook(id: string) {
   redrawIfOpen(p);
 }
 
-// a Canvas card for a board, at a spot or to the right of the cards that are there
 const canvasFor = (cards: readonly Card[], id: string, name: string, at?: { x: number; y: number }) =>
   card('canvas', {
     x: at ? at.x : cards.length ? Math.max(...cards.map(c => c.x + c.w)) + 60 : 0,
