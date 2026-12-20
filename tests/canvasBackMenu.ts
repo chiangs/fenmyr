@@ -21,6 +21,9 @@ const nested = (id: string, parent: string, name: string) => board(id, { v: BOAR
 // the parents have no card for their canvas, which is what the item is for
 const parentOf = (id: string, name: string) => board(id, { v: BOARD_FORMAT, name, cards: [note(`${id}-note`)] });
 
+// words that wrap, and a run too long for the menu to hold on one line
+const LONG = `Quarterly planning for the whole growth team, every region and every owner, ${'Supercalifragilistic'.repeat(3)}`;
+
 const l = await launch({
   boards: [
     parentOf('elsewhere', 'Elsewhere'),
@@ -28,6 +31,8 @@ const l = await launch({
     nested('yc', 'sync', 'Sync kid'),
     parentOf('held', 'Held'),
     nested('hk', 'held', 'Held kid'),
+    parentOf('long', LONG),
+    nested('lk', 'long', 'Long kid'),
   ],
   open: 'elsewhere',
 });
@@ -132,6 +137,38 @@ try {
       }
     },
   );
+
+  await c.check('a long parent name wraps whole in the item, and does not leave the menu', async () => {
+    await open('elsewhere');
+    await rowOf('Long kid').first().click({ button: 'right' });
+    await page.waitForFunction(
+      () => document.querySelector<HTMLButtonElement>('#rowMenu [data-m="back"]')?.disabled === false,
+    );
+    const look = await page.evaluate(() => {
+      const item = document.querySelector<HTMLElement>('#rowMenu [data-m="back"]');
+      const menu = document.querySelector<HTMLElement>('#rowMenu');
+      const text = item?.firstChild;
+      if (!item || !menu || !text) throw new Error('no item to look at');
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const box = item.getBoundingClientRect();
+      const style = getComputedStyle(item);
+      const lines = new Set([...range.getClientRects()].map(r => Math.round(r.top)));
+      return {
+        ratio: Number.parseFloat(style.lineHeight) / Number.parseFloat(style.fontSize),
+        lines: lines.size,
+        within: [...range.getClientRects()].every(r => r.left >= box.left - 0.5 && r.right <= box.right + 0.5),
+        overflows: item.scrollWidth > item.clientWidth,
+        inMenu: box.right <= menu.getBoundingClientRect().right,
+      };
+    });
+    assert.ok(look.lines > 1, 'the name wraps rather than being cut off');
+    assert.ok(look.ratio >= 1.2, `its lines have room between them, not ${look.ratio} of the type`);
+    assert.ok(
+      look.within && !look.overflows && look.inMenu,
+      `all of it shows inside the menu: ${JSON.stringify(look)}`,
+    );
+  });
 
   assert.deepEqual(l.errors, [], 'the page raised no error');
   c.done();

@@ -248,6 +248,7 @@ function offerCardBack(m: HTMLElement, id: string) {
   if (!now || now.lacks === false || !out) return;
   const item = document.createElement('button');
   item.dataset.m = 'back';
+  item.className = 'rm-wrap';
   item.textContent = `Put its card back in “${now.name}”`;
   item.disabled = now.lacks === null;
   out.after(item);
