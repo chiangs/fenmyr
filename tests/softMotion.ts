@@ -34,19 +34,19 @@ async function running(page: Page, selector: string, act: () => Promise<void>): 
     await frame();
     const el = document.querySelector(sel);
     if (!el) throw new Error(`no ${sel}`);
-    const group = el.closest('.seg, .tgl, .slider') ?? el;
-    // a busy machine can draw those frames before a transition's clock has started, so wait for each to have begun
-    for (let n = 0; n < 30 && document.getAnimations().some(a => a.playState === 'running' && !a.currentTime); n++)
-      await frame();
-    return document
-      .getAnimations()
+    const group = el.closest('.seg, .tgl, .slider') ?? el,
+      input = group.querySelector(':scope > input');
+    const own = () =>
+      document.getAnimations().filter(a => {
+        const e = a.effect;
+        return e instanceof KeyframeEffect && (e.target === group || e.target === input);
+      });
+    // a busy machine can draw those frames before a transition's clock has started, so wait for the control's own to begin
+    for (let n = 0; n < 30 && own().some(a => a.playState === 'running' && !a.currentTime); n++) await frame();
+    return own()
       .flatMap(a => {
         const e = a.effect;
-        if (
-          !(e instanceof KeyframeEffect) ||
-          (e.target !== group && e.target !== group.querySelector(':scope > input'))
-        )
-          return [];
+        if (!(e instanceof KeyframeEffect)) return [];
         const t = e.getComputedTiming();
         return [
           {
