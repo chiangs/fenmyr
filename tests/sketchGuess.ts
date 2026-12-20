@@ -31,7 +31,8 @@ const stroke = (id: string, x: number, y: number): Card => ({
     [55, 35, 120],
   ],
 });
-// five loose sketches far apart, each two strokes a pen's reach apart, and a sketch section with no name holding two
+// five loose sketches far apart, each two strokes a pen's reach apart, and two sketch sections with no name, holding two
+// and three
 const cards: Card[] = [
   stroke('a1', 400, 200),
   stroke('a2', 430, 200),
@@ -46,6 +47,10 @@ const cards: Card[] = [
   { id: 'us', type: 'section', x: 1200, y: 500, w: 320, h: 200, r: 0, name: '', look: 'sketch' },
   stroke('u1', 1230, 530),
   stroke('u2', 1400, 600),
+  { id: 'us2', type: 'section', x: 1200, y: 800, w: 340, h: 200, r: 0, name: '', look: 'sketch' },
+  stroke('v1', 1230, 830),
+  stroke('v2', 1380, 900),
+  stroke('v3', 1470, 830),
 ];
 const A = ['a1', 'a2'];
 const B = ['b1', 'b2'];
@@ -177,8 +182,8 @@ try {
     await undo();
     assert.deepStrictEqual(
       (await sections()).map(s => s.id),
-      ['us'],
-      'only the section that was there is left',
+      ['us', 'us2'],
+      'only the sections that were there are left',
     );
     assert.strictEqual((await boardCards()).length, cards.length, 'and every stroke');
   });
@@ -198,16 +203,17 @@ try {
     await reopen();
     const button = await useNames(SAY1).elementHandle();
     assert(button, 'the button is drawn again');
+    const before = (await sections()).length,
+      named = async () => (await sections()).filter(s => s.look === 'sketch' && s.name).map(s => s.name);
     await button.click();
     await quiet(page);
-    const named = async () => (await sections()).filter(s => s.look === 'sketch' && s.name).map(s => s.name);
     assert.deepStrictEqual((await named()).sort(), ['Settings', 'Sign in'], 'the first press names both');
     assert.strictEqual(await button.evaluate(b => b.isConnected), false, 'and takes the button away');
     // a press that reaches the button once it is gone, as two presses close together would
     await button.evaluate(b => b instanceof HTMLElement && b.click());
     await quiet(page);
     assert.deepStrictEqual((await named()).sort(), ['Settings', 'Sign in'], 'the second names nothing more');
-    assert.strictEqual((await sections()).length, 3, 'no section is made twice');
+    assert.strictEqual((await sections()).length, before + 2, 'two sections, none made twice');
     assert(
       (await said()).includes("I couldn't use those names: the sketches already have names, or are gone."),
       'and she says why',
@@ -267,6 +273,28 @@ try {
     const secs = await sections();
     assert.strictEqual(secs.length, before, 'no section is added');
     assert.strictEqual(secs.find(s => s.id === 'us')?.name, 'Totals', 'the one it was in is named');
+    assert.strictEqual(
+      await page.locator('#cards [data-id="us"] .sec-name .text').textContent(),
+      'Totals',
+      'and its tab says so',
+    );
+  });
+
+  await c.check('a guess for part of an unnamed sketch section makes a sketch inside it', async () => {
+    await pick(['v1']);
+    await answer({ say: 'This looks like a logo.', nameSketches: [guess(['v1'], 'Logo')] });
+    await ask('And this?');
+    const before = (await sections()).length;
+    await useNames('This looks like a logo.').click();
+    await quiet(page);
+    const secs = await sections(),
+      logo = secs.find(s => s.name === 'Logo'),
+      found = sketchesOf(await boardCards());
+    assert.strictEqual(secs.length, before + 1, 'a section is added');
+    assert(logo, 'named Logo');
+    assert.deepStrictEqual(found.find(s => s.in?.id === logo.id)?.strokes, ['v1'], 'round exactly its stroke');
+    assert.strictEqual(secs.find(s => s.id === 'us2')?.name, '', 'the sketch it is in is still unnamed');
+    assert.deepStrictEqual(found.find(s => s.in?.id === 'us2')?.strokes, ['v2', 'v3'], 'and has the other two');
   });
 
   // a build that starts from her reply says nothing more of sketches she guessed
