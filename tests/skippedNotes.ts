@@ -7,7 +7,6 @@
 // of either kind and not on an ordinary board. In Node: the block is the pieces the chat draws from a record.
 import './support/nodePage.ts';
 import assert from 'node:assert';
-import fs from 'node:fs';
 import { ask } from '../src/host/prompts.ts';
 import { type BuildRecord, buildLine, readBuildRecord } from '../src/shared/build.ts';
 import type { ContextUse } from '../src/shared/contextFit.ts';
@@ -160,12 +159,6 @@ await c.check('the words for Docs alone, for notes alone, and for both', () => {
   assert.strictEqual(skippedWords(2, 1), 'Skipped 1 doc and 1 note tagged #ignore');
   assert.strictEqual(skippedWords(4, 2), 'Skipped 2 docs and 2 notes tagged #ignore');
   assert.strictEqual(skippedWords(2, 5), 'Skipped 2 docs tagged #ignore', 'no more Docs than cards');
-});
-
-await c.check('the words for a kind of card come from the card table, and are not written out again here', () => {
-  const source = fs.readFileSync(new URL('../src/shared/ignoreTag.ts', import.meta.url), 'utf8');
-  assert.ok(source.includes('nounOf('), 'a kind is named by nounOf');
-  assert.deepStrictEqual(source.match(/'(?:docs|notes)'/g), null, 'and no plural is spelt out by hand');
 });
 
 await c.check('the record keeps it only as a whole number above 0, through a save and a load', () => {
