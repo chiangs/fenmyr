@@ -348,7 +348,12 @@ const floatBlock = () => {
 // own colour lit and shaded rather than the board's grey laid over it. Each such well is listed here with the colour it is
 // filled with, which style.css gives it as its background; tests/ownWells.ts fails on one that isn't, or that has its own fill
 // and is not listed.
-const OWN_WELLS: [selector: string, fill: string][] = [[':is(.tools, .rail) button.on', 'var(--lit-bg)']];
+const OWN_WELLS: [selector: string, fill: string][] = [
+  // a section with a colour of its own is a well of that colour; one left white is the panel's colour, as every well is
+  ['body .card.section:not(.look-sketch, .c-white) .sec-glass', 'var(--sec-fill)'],
+  // Myra's messages and message box are filled with her chat window's colour, which in a light look is lighter than the board
+  ['body .m-chat :is(.mc-list, .mc-form)', 'var(--float-well)'],
+];
 const SINKS = ['--sink-hi', '--sink-lo', '--sink-wash'];
 const ownWellBlock = () => {
   const sinks = (mode: 0 | 1) =>

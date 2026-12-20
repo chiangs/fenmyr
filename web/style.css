@@ -3833,6 +3833,10 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
      columns lie flat in its one well: they have no fill or shade of their own, only their heads and cards */
   body .card.section:not(.look-sketch) .sec-glass { corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .card.section:not(.look-sketch) .sec-glass::before { display: none; }
+  /* a colour chosen for a section fills its well, and in a dark look a share of it in the panel's, as a dark card's own is dimmed */
+  .card.section { --sec-fill: var(--fill); }
+  body.dark .card.section { --sec-fill: color-mix(in oklab, var(--fill) 34%, var(--raised-fill)); }
+  body .card.section:not(.look-sketch, .c-white) .sec-glass { background: var(--sec-fill); }
   .card.collection .collection-paper { corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   .kb-lane { background: none; }
   .collection-paper::before { display: none; }
