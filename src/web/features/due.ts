@@ -150,7 +150,11 @@ export function setDue(c: Card, v: string) {
   const el = cardEl(c.id);
   if (el) {
     for (const d of el.querySelectorAll('.due, .due-row')) d.remove();
-    el.querySelector(':scope > .card-content')?.insertAdjacentHTML('beforeend', dueRow(c));
+    const row = dueRow(c),
+      content = el.querySelector(':scope > .card-content');
+    content?.insertAdjacentHTML('beforeend', row);
+    // web/style.css lays out a list that holds the row by this class
+    content?.classList.toggle('with-due', !!row);
     el.insertAdjacentHTML('beforeend', dueChip(c));
     fitText(c);
   }

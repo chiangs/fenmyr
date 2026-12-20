@@ -3870,8 +3870,11 @@ body:is(.cards-raised, .cards-grey):not(.exporting) .card.doc.drop-in > .card-pa
    still hangs. A flat card, a picture of the board, Clear and Lantern show the chip that hangs below the card */
 .card > .card-content > .due-row { display: none; }
 body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .due { display: none; }
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled.checklist:has(> .card-content > .due-row) > .card-content { display: flex; flex-direction: column; }   /* a list, like a note, so its Due row can sit at the bottom */
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled.checklist:has(> .card-content > .due-row) .add-item { align-self: flex-start; }
+/* a list, like a note, so its Due row can sit at the bottom. The card's insides say they hold the row with a class (due.ts), not with
+   :has(): Chromium keeps one list of what any :has() rule styles and restyles it all whenever a :has() on the page changes, and
+   naming every card's insides there restyled a thousand of them on each frame of a drag (tests/perf.ts) */
+body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled.checklist > .card-content.with-due { display: flex; flex-direction: column; }
+body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled.checklist > .card-content.with-due .add-item { align-self: flex-start; }
 body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .due-row { display: flex; justify-content: flex-end; margin-top: auto; padding-top: 8px; }
 body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .ntags + .due-row { margin-top: 0; padding-top: 6px; }
 body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .due-row > .due { position: static; rotate: 0deg; box-shadow: none; }

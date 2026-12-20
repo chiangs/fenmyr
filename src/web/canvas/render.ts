@@ -229,9 +229,10 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     label = c.label ? `<div class="card-label">${labelText}</div>` : '',
     due = dueChip(c),
     dueIn = dueRow(c),
+    content = dueIn ? 'card-content with-due' : 'card-content',
     addTag = soloTagAdd(c),
     tilt = TILTS(c) ? '<i class="rot-h" title="Drag to tilt"></i>' : '';
-  el.innerHTML = `<div class="card-paper"></div><div class="card-content">${body}${dueIn}</div>${label}${due}${addTag}<div class="knob"></div><div class="handle"></div>${tilt}`;
+  el.innerHTML = `<div class="card-paper"></div><div class="${content}">${body}${dueIn}</div>${label}${due}${addTag}<div class="knob"></div><div class="handle"></div>${tilt}`;
   if (c.type === 'video') setupVideo(c, el);
   if (WF.includes(c.type))
     styleWF(c, el); // after the insides exist
