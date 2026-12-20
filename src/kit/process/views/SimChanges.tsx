@@ -6,7 +6,7 @@ import { andList } from './roleWords.ts';
 import { SimColumn } from './SimColumn.tsx';
 import { SimGuess } from './SimGuess.tsx';
 import { columnFigures } from './simColumnFigures.ts';
-import { type Judged, judge, variantsOf } from './simColumns.ts';
+import { isQuiet, type Judged, judge, variantsOf } from './simColumns.ts';
 import { cutSay } from './simCut.ts';
 import { capital, namesOf } from './simDone.ts';
 import { scaleOf } from './simDots.ts';
@@ -24,8 +24,9 @@ import { useSimulations } from './useSimulation.ts';
 // What Simulate shows while changes are tried or an earlier version is compared with: a column for the process as it is now,
 // for the earlier version, for each change on its own and for all of them together, each worked out from the same made-up
 // cases with the same luck, so that what differs is the change. The headline says what the best change does to the queue. A
-// change that is no clearly faster or slower than the process as it is now goes into a line under the columns, which can show
-// them. The runs are made one column at a time, the first first, each shown as it is ready, and adding a change runs only that.
+// change that is no clearly faster or slower than the process as it is now, for a typical case or for the slowest tenth, goes
+// into a line under the columns, which can show them. The runs are made one column at a time, the first first, each shown as
+// it is ready, and adding a change runs only that.
 // The figures are for one end, which the person picks as on the tab with nothing tried.
 export function SimChanges({ trying }: { trying: Trying }) {
   // the panel hands over a new object each time the page is drawn, so the columns follow what they are made from
@@ -58,7 +59,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
   const end = picked === null || options.has(picked ?? '') ? picked : undefined;
   const which = end === undefined ? defaultEnd(now) : end;
   const judged = judge(variants, dones, which);
-  const quiet = new Set(judged.filter(j => j.sure.kind === 'same' && j.effect.kind === 'none').map(j => j.variant.id));
+  const quiet = new Set(judged.filter(isQuiet).map(j => j.variant.id));
   const shown = variants.filter(v => showAll || !quiet.has(v.id));
   // a version with no volume has no runs and never will have, so it is not waited for
   const ready = sims.every(s => s.done !== undefined || !s.working);
@@ -111,6 +112,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
               : 'It doesn’t say how many come in, so there is nothing to run.'
         }
         sure={j?.sure}
+        tail={j?.tail}
         cut={(done && cutSay(done)?.count) ?? ''}
         lines={plot.columns[at] ?? []}
         top={plot.top}

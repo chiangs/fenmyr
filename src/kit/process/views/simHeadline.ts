@@ -8,7 +8,9 @@ import { rangeText, timeText, type Unit, unitFor } from './simTime.ts';
 
 // What Simulate says first while changes are tried: what the best change does to the queue, from the runs. The best is the
 // change that is clearly faster (simPaired.ts) with the shortest typical time, among the changes made on their own, or the
-// changes all together when there is none on its own. A change that moves a queue says where to, wherever it is named, so every
+// changes all together when there is none on its own. Failing that, it is the change that is clearly faster for the slowest
+// tenth with the shortest time there, when its typical case is not clearly slower; and a change whose typical case and slowest
+// tenth go opposite ways says so. A change that moves a queue says where to, wherever it is named, so every
 // other such change is named first. Where no change is clearly faster, the headline says which is clearly slower, or that none
 // makes a clear difference, and never says a change helps on figures that don't carry it. It says how much the change saves or
 // adds over the pairs of runs, and when it picked the best of several, how many there were, since the fastest of several is
@@ -35,13 +37,25 @@ function times(one: string, is: Spread | undefined, was: Spread | undefined): st
 const amount = (hours: number, unit: Unit): string => timeText(Math.abs(hours), unit);
 
 // how much a change saves a typical case over the pairs of runs, as a sentence: "It saves 2 to 4 days in 8 in 10 runs.", "It
-// adds 2 to 4 days in 8 in 10 runs.", or both ways when the range runs from one to the other. `who` is what saves it.
-function savingText(saved: Spread, who = 'It'): string {
+// adds 2 to 4 days in 8 in 10 runs.", or both ways when the range runs from one to the other. `who` is what saves it, and
+// `tenth` says it is the slowest tenth that it saves it for: "It saves the slowest tenth 2 to 4 days in 8 in 10 runs."
+function savingText(saved: Spread, who = 'It', tenth = false): string {
   const unit = unitFor(Math.abs(saved.middle));
   const { low, high } = saved;
-  if (low >= 0) return `${who} saves ${rangeText(low, high, unit)} in 8 in 10 runs.`;
-  if (high <= 0) return `${who} adds ${rangeText(-high, -low, unit)} in 8 in 10 runs.`;
-  return `In 8 in 10 runs the difference is between ${amount(low, unit)} longer and ${amount(high, unit)} shorter.`;
+  const what = tenth ? 'the slowest tenth ' : '';
+  if (low >= 0) return `${who} saves ${what}${rangeText(low, high, unit)} in 8 in 10 runs.`;
+  if (high <= 0) return `${who} adds ${what}${rangeText(-high, -low, unit)} in 8 in 10 runs.`;
+  const of = tenth ? ' for the slowest tenth' : '';
+  return `In 8 in 10 runs the difference${of} is between ${amount(low, unit)} longer and ${amount(high, unit)} shorter.`;
+}
+
+// that a change's slowest tenth and its typical case go opposite ways: a change that is faster for a typical case and slower for
+// the slowest tenth, or the other way round, which "faster" or "slower" alone would hide. Nothing when they go the same way.
+function tradeOff(many: string, j: Judged): string {
+  const count = j.tail.of === '' ? '' : `, in ${j.tail.of}`;
+  if (j.sure.kind === 'faster' && j.tail.kind === 'slower') return `Its slowest tenth of ${many} take longer${count}.`;
+  if (j.sure.kind === 'slower' && j.tail.kind === 'faster') return `Its slowest tenth of ${many} are faster${count}.`;
+  return '';
 }
 
 // that the best was picked from several changes: "It is the fastest of 3 changes tried.", or by its name when the
@@ -87,7 +101,13 @@ export function headlineOf(flow: Flow, nowTypical: Spread | undefined, judged: J
     pool
       .filter(j => j.sure.kind === kind && j.typical !== undefined)
       .toSorted((a, b) => (a.typical?.middle ?? 0) - (b.typical?.middle ?? 0));
-  const best = sorted('faster')[0];
+  // failing a clearly faster typical case, a change that is clearly faster for the slowest tenth, whose typical case is not
+  // clearly slower, and the one with the shortest slowest tenth of them
+  const tails = pool
+    .filter(j => j.tail.kind === 'faster' && j.sure.kind !== 'slower' && j.slowTenth !== undefined)
+    .toSorted((a, b) => (a.slowTenth?.middle ?? 0) - (b.slowTenth?.middle ?? 0));
+  const [typicalBest, tenthBest] = [sorted('faster')[0], tails[0]];
+  const best = typicalBest ?? tenthBest;
   const shown = best ?? sorted('slower').at(-1);
   const moves = (j: Judged): string =>
     j.effect.kind === 'moved' ? `${quoted(j.variant.name)} moves the queue to ${where(j.effect.to)}.` : '';
@@ -101,6 +121,9 @@ export function headlineOf(flow: Flow, nowTypical: Spread | undefined, judged: J
 
   const name = quoted(shown.variant.name);
   const faster = shown === best;
+  // it is the slowest tenth that is faster, and a typical case is not clearly so
+  const tenth = faster && typicalBest === undefined;
+  const makes = `${name} makes the slowest tenth of ${many} faster`;
   const { effect } = shown;
   // what it does to the queue, when it does something to one that says enough; else faster or slower, and the times
   const queue =
@@ -110,17 +133,22 @@ export function headlineOf(flow: Flow, nowTypical: Spread | undefined, judged: J
         : `${name} makes ${many} slower, and moves the queue to ${where(effect.to)}.`
       : effect.kind === 'worse'
         ? faster
-          ? `${name} is faster, but the queue in front of ${where(effect.to)} is longer.`
+          ? `${tenth ? makes : `${name} is faster`}, but the queue in front of ${where(effect.to)} is longer.`
           : `${name} makes it worse. ${capital(many)} take longer, and the queue in front of ${where(effect.to)} is longer.`
         : faster && effect.kind !== 'none'
           ? `${name} ${effect.kind === 'gone' ? 'removes' : 'shortens'} ${before.length > 0 ? 'it' : 'the queue'}.`
           : '';
-  const first = queue || `${name} makes ${many} ${faster ? 'faster' : 'slower'}.`;
-  const told = queue ? [] : times(one, shown.typical, nowTypical);
+  const noSlower = `${makes}, and a typical ${one} no slower.`;
+  const first = queue || (tenth ? noSlower : `${name} makes ${many} ${faster ? 'faster' : 'slower'}.`);
+  const told = queue || tenth ? [] : times(one, shown.typical, nowTypical);
   // the changes that could only be made together, which the column of all of them lists
   const apart = judged.some(j => j.variant.kind === 'all' && j.variant.apart.length > 0);
   const several = faster && shown.variant.kind === 'own' ? ofSeveral(name, first, pool.length, apart) : '';
-  const saving = shown.saved ? savingText(shown.saved) : '';
-  const last = [first, several, saving, ...told].filter(x => x !== '');
+  const savedBy = tenth ? shown.tailSaved : shown.saved;
+  const saving = savedBy ? savingText(savedBy, 'It', tenth) : '';
+  // the slowest tenth's saving comes straight after what it is the saving of, and then how many changes it was picked from
+  const last = (tenth ? [first, saving, several] : [first, several, saving, tradeOff(many, shown), ...told]).filter(
+    x => x !== '',
+  );
   return { text: [...before, ...last].join(' '), ...(best ? { best: best.variant.id } : {}) };
 }
