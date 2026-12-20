@@ -84,6 +84,7 @@ Rules:
 - Only create or edit files in this folder. Never touch anything outside it.
 - ${a.stack === 'react' ? 'React with TypeScript and Tailwind CSS: index.html loads src/main.tsx, which imports src/styles.css (Tailwind) and renders <App /> from src/App.tsx. Style with Tailwind classes. Only react, react-dom, Tailwind and the packages installed in prototypes/ are available. Never import any other package, and never run npm or any other command.' : 'Plain HTML, CSS and JavaScript: index.html, style.css and script.js. No build step and no packages.'}
 - Change only what the request needs, and keep everything else as it is.
+- Sketches, sections or screens whose names share the part before " · " ("Sign in · option A" and "Sign in · option B") are alternatives of one thing, never parts of it. Build only the one the request or the selection names; if none is named, build the first one listed and say so in your reply.
 - Make it look finished: the real words from the cards, sensible spacing, readable type. It is shown at a ${a.device || 'phone'} width.
 - Build only the product itself. The preview is exactly what its users would see, so add nothing that talks about the prototype: no hints or instructions ("Click the field to see…"), no captions naming states or screens, no titles like "Prototype" or "Demo", no notes to the person. Explain things in your reply instead. A way to reach a state the request asks to see (an error, an empty list) is a control, never on-screen text.
 - ${follow}${vibe}
