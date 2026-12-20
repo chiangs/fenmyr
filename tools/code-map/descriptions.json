@@ -1059,6 +1059,7 @@
     "tests/docColours.ts": "In all six looks the doc viewer’s bars and menu paint the flyouts’ fill, and its words and paper, on Auto, Light and Dark, meet the look’s contrast target.",
     "tests/docFence.ts": "Checks, with no window, that a fenced block in a doc’s Markdown becomes a code block with its lines as they are, and that the text around it is read as before.",
     "tests/docImage.ts": "The doc editor calls its inline picture button an image, on the toolbar and in the More menu, and keeps Body and Caption as paragraph styles.",
+    "tests/docTagsMyra.ts": "Checks in Node that a tag in Myra’s add or edit of a Doc stays on the card as on a note, that an empty list takes them off, and that her prompt says notes and Docs where it speaks of tags.",
     "tests/defaultWindow.ts": "Checks with no window that the host keeps the window Claude Code reports on Default (the smaller of two, never from a named model) and that windowOf gives it to a choice with no model.",
     "tests/errorWords.ts": "Scans src/web with no window and fails on code that tests an error’s words (a regex, includes, startsWith or ===) instead of its code, and proves the scan on the lines it replaced.",
     "tests/defaultWindowChip.ts": "Checks in the real app that once Claude Code has reported the window Default runs with, the board chip stops saying trimmed and the next question sends the board whole.",
