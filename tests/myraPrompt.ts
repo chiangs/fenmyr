@@ -46,7 +46,10 @@ for (const has of [
   '"label": "the little handwritten label above a card ("" removes it)"',
   '"sample": "a short line in their product\'s voice", "label": "why it fits, 2 to 4 words"',
   '"wires" are the lines between cards: a pair [a, b] has no arrowhead and no words, and {"a", "b", "arrow", "label"} has an "arrow"',
-  '"connect": [["card id", "card id"], {"a": "card id", "b": "card id", "arrow"',
+  '"connect": [["card id or key", "card id or key"], {"a": "a card id, or the key of a card you add in this reply", "b": "a card id, or the key of a card you add in this reply", "arrow"',
+  '"key": "optional: your name for this card, so connect can join it in this same reply"',
+  'A card you add has no id yet: give it a "key" and use the key in "connect" to wire it up in the same reply.',
+  '"charts": [{"shape": "flow for steps, laid out left to right, or tree for parts, laid out top down", "name": "optional: what the chart is of, which names the section round it", "cards": ["a key from add, or the id of a card already on the board"]}, {"shape": "lanes, for a process of people or teams", "name": "optional: what the process is, a title above the lanes", "lanes": [{"name": "the person or team, which names the lane\'s section", "cards": ["a key from add, or the id of a card already on the board: their steps"]}]}]',
 ])
   assert.ok(prompt.includes(has), `her reply format keeps ${has}`);
 assert.ok(
@@ -92,6 +95,51 @@ for (const says of [
   'NAMES: a colour, a section, a collection or a screen can have a "name": what a colour is called, the words on a section\'s tab, a collection\'s heading, a screen\'s name. In the board JSON, in "add", in "edit", in "collections" and in "screens" it is always "name". "text" is never a name, and "label" is never a colour\'s name: it is only the handwritten label (see TAGS). A card of any other kind has no "name".',
 ])
   assert.ok(prompt.includes(says), `she is told: ${says}`);
+
+// when to answer with a chart: a note for each box with a key, wires of a kind, words only where the way splits, and the
+// cards named in charts with a shape and no place
+const chart = prompt.slice(prompt.indexOf('\nCHARTS:') + 1).split('\n')[0] ?? '';
+assert.ok(chart.startsWith('CHARTS:'), 'she is told when to answer with a chart');
+for (const says of [
+  'when what they ask about is a process, a flow, how something moves or is approved, a team, a site map or anything made of parts, answer with a chart they can read and edit, all in this one reply',
+  'Add a note for each box, each with a "key" and a short "title"',
+  'Join them with "connect" by key: "kind": "flow" for a step to the next and "kind": "hierarchy" from the whole to its part',
+  'Put words on a wire ("label") only where the way splits, such as the condition for each branch, and "dash": true for an optional path',
+  'Then list the cards in "charts" with their shape and a name',
+  'Give the cards of a chart no "x" and "y": the app lays them out evenly and puts a section with the name round them',
+  'To tidy a chart that is already on the board, list its cards\' ids in "charts" with no "name", and move nothing yourself',
+  'To add to a chart that is already on the board, give the new notes a "key", join each to the card it follows in "connect" (the key and the card\'s id), and list every card of the chart in "charts": the ids of the ones that are there and the keys of the new ones',
+  'so the app lays all of them out again and its section grows to hold them',
+  // swim lanes: when, who each lane is, where a step goes, what a handoff is, where the words and the dash go, what the name is
+  'When it is a process, or work that passes between people or teams, draw it as swim lanes instead: "shape": "lanes"',
+  'a lane for each person or team, in the order the work first reaches them, a lane that only some cases go through, such as an escalation, last, each with the "name" of who it is and the "cards" that are their steps',
+  'The app draws each lane as a section named for them, all the same width',
+  'so a handoff runs from one lane into the next column of another',
+  'Put each step in the lane of whoever does it, once, a note titled Start first and one titled End last',
+  'join the steps by key with "kind": "flow", across lanes wherever the work is handed over',
+  'Put words on a wire only where the way splits, and make the wire to a step that can be skipped "dash": true',
+  'A lanes chart\'s "name" is a title above the lanes, with no section round them',
+  'A flow of steps nobody in particular does stays "flow"',
+  'To redraw or add to lanes that are on the board, list a lane for each of its sections, named as it is, with the ids of every card in it, its steps and the parts hung from them, and the keys of the new ones, so no card is left outside the lane that held it, and the app moves each card into the lane you list it in',
+  "a list, a plan or a moodboard is no chart, and nor are an app's screens, which are WIREFRAMES",
+  'Draw only notes and wires, which they can change',
+])
+  assert.ok(chart.includes(says), `for a chart she is told: ${says}`);
+
+// the two lines either side of it say what a chart is not: "screens" is for an app's screens and how a person moves between
+// them, not for any flow, and "steps" are a chart's, so no collection is offered for them
+assert.ok(
+  prompt.includes(
+    'when they ask for wireframes, screens, mockups, an app\'s screens and how a person moves from one to the next, or an app layout, ALWAYS use "screens"',
+  ),
+  "screens are for an app's screens",
+);
+assert.ok(!prompt.includes('mockups, a flow or an app layout'), 'a flow is no longer a wireframe');
+assert.ok(
+  prompt.includes('Prefer collections for grouping (screen states, themes)'),
+  'collections group states and themes',
+);
+assert.ok(!prompt.includes('themes, steps'), 'and no longer steps');
 
 const library = prompt.slice(prompt.indexOf('"library" is their whole Fenmyr'));
 for (const says of [

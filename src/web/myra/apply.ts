@@ -7,6 +7,7 @@ import {
   landedTouched,
   listsOf,
   recordOf,
+  same,
 } from '../../shared/changes.ts';
 import { storedSet } from '../../shared/chat.ts';
 import type { Card } from '../../shared/model.ts';
@@ -18,6 +19,7 @@ import { openCentre, showPlaced, viewShowing } from '../canvas/handles.ts';
 import { renderAll, renderCard } from '../canvas/render.ts';
 import { renderTray } from '../canvas/tray.ts';
 import { renderWires } from '../canvas/wires.ts';
+import { wordsMeter } from '../canvas/wireWords.ts';
 import { uid } from '../core/base.ts';
 import { remember, save } from '../core/history.ts';
 import { appState, session, stillOn } from '../core/state.ts';
@@ -29,6 +31,7 @@ import { keptSrc } from '../media/keep.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
 import { stopPlacing } from '../tools/place.ts';
 import { cardEl } from '../ui/dom.ts';
+import { motionOff } from '../ui/motion.ts';
 import type { HeldReply, NoteUsed, Picked, Picture } from './applyTypes.ts';
 import { renderChat } from './chatLog.ts';
 import { effectsOf, runEffects } from './effects.ts';
@@ -129,7 +132,9 @@ const viewAt = (): ViewAt => ({
   center: centerWorld(),
   open: openCentre(),
   editing: session.editing,
+  process: session.board.kind === 'prototype' && session.board.proto.kind === 'process',
   centreShowing: (made, box) => centerWorld(viewShowing(made, box)),
+  measure: wordsMeter(),
 });
 
 // The board part of a held reply, planned on a copy of the open board. record: every card and connector it changes, as
@@ -153,7 +158,8 @@ export function planNewBoard(held: HeldReply, t: Template): Pick<Planned, 'recor
     { skipped } = planBoard(
       lists,
       { ...held, template: { mode: 'add', name: t.name, ...instantiate(t, 0, 0) } },
-      viewAt(),
+      // a template opens a board of its own, which is never a process
+      { ...viewAt(), process: false },
     ),
     record = recordOf(none, lists);
   return { record, changes: changeSet(record, { named: namedIn(held.reply), skipped }) };
@@ -268,6 +274,10 @@ function putOnBoard(b: BoardLists, lists: BoardLists) {
   else delete b.trayWires;
 }
 
+// A card glides to where the reply put it, and to the size it gave it, which a chart does to a section it frames again.
+// Motion off and reduced motion have it jump.
+const GLIDE = ['left', 'top', 'width', 'height'].map(p => `${p} .6s cubic-bezier(.2,.8,.3,1)`).join(', ');
+
 function paint(held: HeldReply, before: BoardLists, skipped: ReadonlySet<string>) {
   const r = held.reply,
     b = session.board,
@@ -276,10 +286,15 @@ function paint(held: HeldReply, before: BoardLists, skipped: ReadonlySet<string>
     named = (ids: { id: string }[] = []) =>
       b.cards.filter(c => had.has(c.id) && !skipped.has(c.id) && ids.some(o => o.id === c.id));
   for (const id of had) if (!has.has(id)) cardEl(id)?.remove();
-  for (const c of named(r.move?.filter(o => o.x != null))) {
+  // a chart moves and reframes cards she never named in `move`, so every card the reply left different glides too
+  const was = new Map(before.cards.map(c => [c.id, c])),
+    laidOut = r.charts?.length
+      ? b.cards.filter(c => had.has(c.id) && !skipped.has(c.id) && !same(was.get(c.id), c))
+      : [];
+  for (const c of new Set([...named(r.move?.filter(o => o.x != null)), ...laidOut])) {
     const el = cardEl(c.id);
     if (!el) continue;
-    el.style.transition = 'left .6s cubic-bezier(.2,.8,.3,1), top .6s cubic-bezier(.2,.8,.3,1)';
+    if (!motionOff()) el.style.transition = GLIDE;
     renderCard(c);
     setTimeout(() => {
       el.style.transition = '';
