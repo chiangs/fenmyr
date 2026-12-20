@@ -353,6 +353,8 @@ const OWN_WELLS: [selector: string, fill: string][] = [
   ['body .card.section:not(.look-sketch, .c-white) .sec-glass', 'var(--sec-fill)'],
   // Myra's messages and message box are filled with her chat window's colour, which in a light look is lighter than the board
   ['body .m-chat :is(.mc-list, .mc-form)', 'var(--float-well)'],
+  ['.tgl:checked', 'var(--pink-deep)'],
+  ['.rail .rl-zoom[aria-expanded="true"]', 'var(--lit-bg)'],
 ];
 const SINKS = ['--sink-hi', '--sink-lo', '--sink-wash'];
 const ownWellBlock = () => {
