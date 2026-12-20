@@ -1,6 +1,7 @@
 import { syncBoardTags } from '../../shared/boardTags.ts';
 import { isTagged } from '../../shared/cardTypes.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
+import { syncRepoTag } from '../canvas/docPill.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { appState, byId, session } from '../core/state.ts';
@@ -114,6 +115,7 @@ function refreshTagChips(c: Card) {
   if (!hangs(c) && (c.tags || []).length) b.insertAdjacentHTML('beforeend', tagChips(c));
   else el.insertAdjacentHTML('beforeend', edgeTags(c));
   fitText(c);
+  if (c.type === 'doc') syncRepoTag(c, el); // a Rules or Design Doc tagged #ignore says nothing of its switch
   const bar = $('selbar');
   if (bar && !bar.querySelector('.sb-popw.open')) bar.dataset.key = ''; // the toolbar's tag count follows
 }
