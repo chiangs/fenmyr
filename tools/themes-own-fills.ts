@@ -1,0 +1,65 @@
+// The parts of web/themes.css that light and shade something from a fill of its own rather than from the board's colour: a well
+// filled with its own colour, and a card resting on a section with a colour. tools/themes-css.ts writes them into the file.
+import { PASTELS } from '../src/web/settings/cardFills.ts';
+import { DERIVED } from '../src/web/settings/derived.ts';
+
+// A well with a fill of its own, not the panel's or the board's (a chosen tool's lit fill, a switch's accent), is pressed in with a
+// light and a shade worked out from that fill, by the same formulas the board's wells take from --board, so its edges are its
+// own colour lit and shaded rather than the board's grey laid over it. Each such well is listed here with the colour it is
+// filled with, which style.css gives it as its background; tests/ownWells.ts fails on one that isn't, or that has its own fill
+// and is not listed.
+const OWN_WELLS: [selector: string, fill: string][] = [
+  // a section with a colour of its own is a well of that colour; one left white is the panel's colour, as every well is
+  ['body .card.section:not(.look-sketch, .c-white) .sec-glass', 'var(--sec-fill)'],
+  // Myra's messages and message box are filled with her chat window's colour, which in a light look is lighter than the board
+  ['body .m-chat :is(.mc-list, .mc-form)', 'var(--float-well)'],
+  ['.tgl:checked', 'var(--pink-deep)'],
+  ['.rail .rl-zoom[aria-expanded="true"]', 'var(--lit-bg)'],
+  ['#drawbar .db-colors button.on::before', 'var(--sw)'],
+  ['.sb-pop .sb-dots button.on', 'var(--sw)'],
+];
+const SINKS = ['--sink-hi', '--sink-lo', '--sink-wash'];
+// each of `names` as derived.ts works it out in a mode (0 light, 1 dark), from `fill` in place of the board's colour
+const fromFill = (names: string[], mode: 0 | 1, fill: string) =>
+  names.map(name => {
+    const e = DERIVED[name],
+      v = Array.isArray(e) ? e[mode] : e;
+    if (v === undefined) throw new Error(`no ${name} in derived.ts`);
+    return `${name}: ${v.replaceAll('var(--board)', fill)}`;
+  });
+const rule = (selector: string, lines: string[]) => `  ${selector} {\n${lines.map(l => `    ${l};`).join('\n')}\n  }`;
+/** The rules that press each of OWN_WELLS in with its own fill; `inset` is the raised looks' --inset-shadow line. */
+export const ownWellBlock = (inset: string) => {
+  const all = OWN_WELLS.map(([selector]) => selector);
+  return `@container style(--surface-kind: raised) {\n${[
+    ...OWN_WELLS.map(([selector, fill]) => rule(selector, [`--well-fill: ${fill}`])),
+    rule(all.join(',\n  '), [...fromFill(SINKS, 0, 'var(--well-fill)'), inset]),
+    rule(all.map(selector => `body.dark ${selector}`).join(',\n  '), fromFill(SINKS, 1, 'var(--well-fill)')),
+  ].join('\n')}\n}`;
+};
+
+// What a section with a colour is filled with, from the colour's card fill: the colour itself, and in a dark look a share of it
+// in the panel's, as a dark card's own is dimmed. A section's well takes it as --sec-fill, and a card resting on such a section
+// takes it as --ground (below), so the two can't drift apart.
+const sectionFill = (fill: string): [light: string, dark: string] => [
+  fill,
+  `color-mix(in oklab, ${fill} 34%, var(--raised-fill))`,
+];
+// A card resting on a section with a colour (src/web/canvas/grounds.ts marks it data-ground with the colour's name) is lit and
+// shaded from that section's fill instead of the board's, by the same formulas. A variable that reads another is worked out where
+// it is declared, so every one the card's shadow reads is declared again on the card. White and a sketch section are no ground.
+const LIFTS = ['--lift-hi', '--lift-lo', '--lift-lo-soft', '--lift-rim'];
+const GROUNDS = Object.keys(PASTELS).filter(name => name !== 'white');
+/** The section fill rules, and the light and shade of a card resting on a section with a colour. */
+export const groundBlock = () => {
+  const [light, dark] = sectionFill('var(--fill)'),
+    on = (name: string) => `.card[data-ground="${name}"]`;
+  return `@container style(--surface-kind: raised) {\n${[
+    rule('.card.section', [`--sec-fill: ${light}`]),
+    rule('body.dark .card.section', [`--sec-fill: ${dark}`]),
+    ...GROUNDS.map(name => rule(on(name), [`--ground: ${sectionFill(`var(--card-${name})`)[0]}`])),
+    ...GROUNDS.map(name => rule(`body.dark ${on(name)}`, [`--ground: ${sectionFill(`var(--card-${name})`)[1]}`])),
+    rule('.card[data-ground]', fromFill(LIFTS, 0, 'var(--ground)')),
+    rule('body.dark .card[data-ground]', fromFill(LIFTS, 1, 'var(--ground)')),
+  ].join('\n')}\n}`;
+};

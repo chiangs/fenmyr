@@ -20,6 +20,7 @@ import {
   themeClass,
 } from '../src/web/settings/themes.ts';
 import { CSS_VARS } from '../src/web/settings/themeVars.ts';
+import { groundBlock, ownWellBlock } from './themes-own-fills.ts';
 
 const FILE = path.resolve(import.meta.dirname, '..', 'web', 'themes.css');
 
@@ -343,39 +344,10 @@ const floatBlock = () => {
   return `@container style(--surface-kind: raised) {\n${FLOATING.map(name => `  ${name}`).join(',\n')} {\n${lines.map(l => `    ${l};`).join('\n')}\n  }\n}`;
 };
 
-// A well with a fill of its own, not the panel's or the board's (a chosen tool's lit fill, a switch's accent), is pressed in with a
-// light and a shade worked out from that fill, by the same formulas the board's wells take from --board, so its edges are its
-// own colour lit and shaded rather than the board's grey laid over it. Each such well is listed here with the colour it is
-// filled with, which style.css gives it as its background; tests/ownWells.ts fails on one that isn't, or that has its own fill
-// and is not listed.
-const OWN_WELLS: [selector: string, fill: string][] = [
-  // a section with a colour of its own is a well of that colour; one left white is the panel's colour, as every well is
-  ['body .card.section:not(.look-sketch, .c-white) .sec-glass', 'var(--sec-fill)'],
-  // Myra's messages and message box are filled with her chat window's colour, which in a light look is lighter than the board
-  ['body .m-chat :is(.mc-list, .mc-form)', 'var(--float-well)'],
-  ['.tgl:checked', 'var(--pink-deep)'],
-  ['.rail .rl-zoom[aria-expanded="true"]', 'var(--lit-bg)'],
-  ['#drawbar .db-colors button.on::before', 'var(--sw)'],
-  ['.sb-pop .sb-dots button.on', 'var(--sw)'],
-];
-const SINKS = ['--sink-hi', '--sink-lo', '--sink-wash'];
-const ownWellBlock = () => {
-  const sinks = (mode: 0 | 1) =>
-    SINKS.map(name => {
-      const e = DERIVED[name],
-        v = Array.isArray(e) ? e[mode] : e;
-      if (v === undefined) throw new Error(`no ${name} in derived.ts`);
-      return `${name}: ${v.replaceAll('var(--board)', 'var(--well-fill)')}`;
-    });
+const insetShadow = () => {
   const inset = RAISED.find(l => l.startsWith('--inset-shadow:'));
   if (!inset) throw new Error('no --inset-shadow in RAISED');
-  const rule = (selector: string, lines: string[]) => `  ${selector} {\n${lines.map(l => `    ${l};`).join('\n')}\n  }`;
-  const all = OWN_WELLS.map(([selector]) => selector);
-  return `@container style(--surface-kind: raised) {\n${[
-    ...OWN_WELLS.map(([selector, fill]) => rule(selector, [`--well-fill: ${fill}`])),
-    rule(all.join(',\n  '), [...sinks(0), inset]),
-    rule(all.map(selector => `body.dark ${selector}`).join(',\n  '), sinks(1)),
-  ].join('\n')}\n}`;
+  return inset;
 };
 
 const themesCss = () => {
@@ -388,7 +360,8 @@ const themesCss = () => {
     solidBlock(),
     glassBlock(),
     floatBlock(),
-    ownWellBlock(),
+    ownWellBlock(insetShadow()),
+    groundBlock(),
     edgeBlock(),
   ];
   return `/* Written by tools/themes-css.ts from src/web/settings/themes.ts. Change the table, not this file. */\n${blocks.filter(Boolean).join('\n')}\n`;

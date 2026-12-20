@@ -1998,6 +1998,62 @@ body.dark.theme-lantern.glass-panels {
     --sink-wash: color-mix(in oklab, var(--sink-lo) 24%, transparent);
   }
 }
+@container style(--surface-kind: raised) {
+  .card.section {
+    --sec-fill: var(--fill);
+  }
+  body.dark .card.section {
+    --sec-fill: color-mix(in oklab, var(--fill) 34%, var(--raised-fill));
+  }
+  .card[data-ground="pink"] {
+    --ground: var(--card-pink);
+  }
+  .card[data-ground="butter"] {
+    --ground: var(--card-butter);
+  }
+  .card[data-ground="mint"] {
+    --ground: var(--card-mint);
+  }
+  .card[data-ground="lilac"] {
+    --ground: var(--card-lilac);
+  }
+  .card[data-ground="sky"] {
+    --ground: var(--card-sky);
+  }
+  .card[data-ground="peach"] {
+    --ground: var(--card-peach);
+  }
+  body.dark .card[data-ground="pink"] {
+    --ground: color-mix(in oklab, var(--card-pink) 34%, var(--raised-fill));
+  }
+  body.dark .card[data-ground="butter"] {
+    --ground: color-mix(in oklab, var(--card-butter) 34%, var(--raised-fill));
+  }
+  body.dark .card[data-ground="mint"] {
+    --ground: color-mix(in oklab, var(--card-mint) 34%, var(--raised-fill));
+  }
+  body.dark .card[data-ground="lilac"] {
+    --ground: color-mix(in oklab, var(--card-lilac) 34%, var(--raised-fill));
+  }
+  body.dark .card[data-ground="sky"] {
+    --ground: color-mix(in oklab, var(--card-sky) 34%, var(--raised-fill));
+  }
+  body.dark .card[data-ground="peach"] {
+    --ground: color-mix(in oklab, var(--card-peach) 34%, var(--raised-fill));
+  }
+  .card[data-ground] {
+    --lift-hi: oklch(from var(--ground) calc(l + .07) calc(sqrt(c) * .22) h);
+    --lift-lo: oklch(from var(--ground) calc(l - .22) calc(c * 2) h);
+    --lift-lo-soft: color-mix(in oklab, var(--lift-lo) 75%, transparent);
+    --lift-rim: color-mix(in oklab, var(--lift-hi) 60%, transparent);
+  }
+  body.dark .card[data-ground] {
+    --lift-hi: oklch(from var(--ground) calc(l + .04) calc(c * 1.2) h);
+    --lift-lo: oklch(from var(--ground) calc(l - .14) calc(c * .5) h);
+    --lift-lo-soft: color-mix(in oklab, var(--lift-lo) 75%, transparent);
+    --lift-rim: transparent;
+  }
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
 body:not(.dark):not(.theme-clear):not(.glass-panels):not(.phone) .vitre::after,
 body.dark:not(.theme-lantern):not(.glass-panels):not(.phone) .vitre::after,

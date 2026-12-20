@@ -890,7 +890,7 @@ label.set-row { cursor: pointer; }
    fill says on, and the handle is a raised disc that keeps the check and its slide as every look has them. The track is the
    switch's own background, so both pseudo-elements stay what they were: the fill is a layer that grows from the track's left
    edge with the handle (2.23 is the track's 58 px over the handle's 26 px of travel, so its edge stays under the handle until
-   the last px and then the whole track is the accent's, pressed in and shaded in its own colour, themes-css.ts's OWN_WELLS),
+   the last px and then the whole track is the accent's, pressed in and shaded in its own colour, themes-own-fills.ts's OWN_WELLS),
    and a wash over the whole track lifts on hover as the track did. The 28 px disc fills the track's height, so the press draws
    it in a little instead of larger. */
 @container style(--surface-kind: raised) {
@@ -3834,9 +3834,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
      columns lie flat in its one well: they have no fill or shade of their own, only their heads and cards */
   body .card.section:not(.look-sketch) .sec-glass { corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .card.section:not(.look-sketch) .sec-glass::before { display: none; }
-  /* a colour chosen for a section fills its well, and in a dark look a share of it in the panel's, as a dark card's own is dimmed */
-  .card.section { --sec-fill: var(--fill); }
-  body.dark .card.section { --sec-fill: color-mix(in oklab, var(--fill) 34%, var(--raised-fill)); }
+  /* a colour chosen for a section fills its well (--sec-fill, from tools/themes-own-fills.ts, which lights the cards on it from it) */
   body .card.section:not(.look-sketch, .c-white) .sec-glass { background: var(--sec-fill); }
   .card.collection .collection-paper { corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   .kb-lane { background: none; }
