@@ -5,7 +5,7 @@
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
-import { quiet } from './support/settled.ts';
+import { quiet, rect } from './support/settled.ts';
 
 // the picker that selecting a screen opens would fold the bar into ···, and this checks the bar's own controls
 const l = await launch({ boards: [wireframeBoard()], open: 'wire', settings: { autoPieces: false } });
@@ -146,8 +146,8 @@ try {
   await undo();
 
   await select(['signin']);
-  const rh = await page.locator('#rh').boundingBox();
-  assert.ok(rh, 'the resize corner is up');
+  // read once nothing moves, as the lag run moves the corner to the selection 50 ms late
+  const rh = await rect(page, '#rh');
   await page.mouse.move(rh.x + rh.width / 2, rh.y + rh.height / 2);
   await page.mouse.down();
   await page.mouse.move(rh.x + 60, rh.y + 40, { steps: 6 });
@@ -170,8 +170,8 @@ try {
   await page.keyboard.press('Escape');
 
   await select(['empty', 'signin']);
-  const grh = await page.locator('#rh').boundingBox();
-  assert.ok(grh, 'the resize corner is up for two screens');
+  // the corner of both, once it has moved there
+  const grh = await rect(page, '#rh');
   await page.mouse.move(grh.x + grh.width / 2, grh.y + grh.height / 2);
   await page.mouse.down();
   await page.mouse.move(grh.x + 40, grh.y + 30, { steps: 6 });

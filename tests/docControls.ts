@@ -115,6 +115,7 @@ for (const look of LOOKS) {
           ]);
           assert.strictEqual(chosen[0], true, 'Body is the chosen style');
           await page.$eval(quote, el => el.classList.add('on'));
+          await still(page);
           assert.strictEqual(await fill(page, quote), chosen[1], "chosen, it takes the chosen row's fill");
           await page.$eval(quote, el => el.classList.remove('on'));
           await page.keyboard.press('Escape');

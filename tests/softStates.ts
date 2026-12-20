@@ -92,8 +92,10 @@ for (const look of LOOKS) {
           ]) {
             const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
             await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['hover', 'active'] });
+            await still(page);
             const pressed = await looks(page, selector);
             await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
+            await still(page);
             assert.strictEqual(pressed.shadow, sunk, `${selector} pressed`);
           }
         } finally {

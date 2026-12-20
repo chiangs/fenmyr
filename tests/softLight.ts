@@ -45,6 +45,8 @@ for (const l of LOOKS) {
   try {
     const paints = await page.evaluate(() => {
       const el = document.createElement('div');
+      // the lag run delays every change, so the probe takes none, or it would read each token before it lands
+      el.style.setProperty('transition', 'none', 'important');
       document.body.append(el);
       const of = (name: string) => {
         el.style.color = `var(${name}, transparent)`;

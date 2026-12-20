@@ -83,6 +83,8 @@ export async function scrollers(page: Page): Promise<Scroller[]> {
 export async function scrollColours(page: Page) {
   return page.evaluate(() => {
     const el = document.createElement('div');
+    // the lag run delays every change, so the probe takes none, or it would read each token before it lands
+    el.style.setProperty('transition', 'none', 'important');
     document.body.append(el);
     const paint = (name: string) => {
       el.style.background = `var(${name})`;
