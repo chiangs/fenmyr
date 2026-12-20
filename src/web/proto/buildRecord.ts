@@ -25,7 +25,11 @@ type Found = { m: ChatMsg; a: BuildRecord };
 // what landing a build needs to know of it
 type Landing = Pick<Running, 'board' | 'build' | 'request' | 'cards' | 'asked' | 'start' | 'was' | 'files'>;
 // what its block needs from the moment it is asked for
-type Asked = Pick<Running, 'board' | 'build' | 'request' | 'cards'> & { skipped?: number; vibe?: { reading: string } };
+type Asked = Pick<Running, 'board' | 'build' | 'request' | 'cards'> & {
+  skipped?: number;
+  skippedDocs?: number;
+  vibe?: { reading: string };
+};
 
 function find(msgs: readonly ChatMsg[], build: string): Found | null {
   for (let i = msgs.length - 1; i >= 0; i--) {
@@ -44,6 +48,7 @@ function newBlock(r: Asked, start: Landing['start'] = null): Found {
     request: r.request.slice(0, 200),
     cards: r.cards,
     ...(r.skipped ? { skipped: r.skipped } : {}),
+    ...(r.skipped && r.skippedDocs ? { skippedDocs: r.skippedDocs } : {}),
     ...(start ? { start } : {}),
     ...(r.vibe ? { vibe: r.vibe } : {}),
   };
