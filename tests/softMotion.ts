@@ -29,10 +29,15 @@ async function running(page: Page, selector: string, act: () => Promise<void>): 
   await still(page);
   await act();
   return page.evaluate(async sel => {
-    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const frame = () => new Promise(done => requestAnimationFrame(done));
+    await frame();
+    await frame();
     const el = document.querySelector(sel);
     if (!el) throw new Error(`no ${sel}`);
     const group = el.closest('.seg, .tgl, .slider') ?? el;
+    // a busy machine can draw those frames before a transition's clock has started, so wait for each to have begun
+    for (let n = 0; n < 30 && document.getAnimations().some(a => a.playState === 'running' && !a.currentTime); n++)
+      await frame();
     return document
       .getAnimations()
       .flatMap(a => {

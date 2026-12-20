@@ -125,6 +125,7 @@ for (const look of LOOKS) {
   const { page } = l;
   // wide enough that nothing folds into ···
   await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(2200, 900));
+  await page.waitForFunction(() => innerWidth === 2200);
   await installPaint(page);
   const select = async (pick: Pick) => {
     await page.keyboard.press('Escape');
@@ -185,6 +186,9 @@ for (const look of LOOKS) {
       await select([]);
       await page.locator('#cards [data-id="doc"]').dblclick({ position: { x: 12, y: 15 } });
       await page.waitForSelector('#docview.on .dv-prose p');
+      // opening puts the caret at the end a moment later, which scrolls the doc: the words are chosen after that
+      await page.waitForFunction(() => document.activeElement?.classList.contains('dv-prose') === true);
+      await still(page);
       await page.click('#docview .dv-prose p');
       await page.keyboard.press('End');
       await page.keyboard.press('Shift+Home');
