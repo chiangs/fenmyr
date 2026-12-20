@@ -1,9 +1,10 @@
 // A wire from one swim lane to another never goes through a card (#464). Cards are in columns that follow the flow, so a wire
 // that skips a lane or a column is drawn over the cards between, and is given square corners and a bar that keeps clear:
-// upright between two columns when there is a gap the words fit in, or level between two lanes. The processes are the
-// hand-made ones that went through cards and a few thousand from a fixed seed, as the layout draws them, and the same
-// through the plan of a reply, where the words on a wire keep off the cards, a wire the person drew stays as it was, and
-// drawing the same lanes again changes nothing. In Node: the plan works on a copy of the board's lists.
+// level between two lanes, which holds when the person drags a card, or when that meets a card or has no room for the words,
+// upright between two columns. The processes are the hand-made ones that went through cards and a few thousand from a fixed
+// seed, as the layout draws them, and the same through the plan of a reply, where the words on a wire keep off the cards, a
+// wire the person drew stays as it was, and drawing the same lanes again changes nothing. In Node: the plan works on a copy
+// of the board's lists.
 import './support/nodePage.ts';
 import assert from 'node:assert';
 import type { Card, Wire } from '../src/shared/model.ts';
@@ -12,7 +13,7 @@ import { runsAround } from '../src/web/myra/laneRoutes.ts';
 import { byTitle, type Lists, note, planned } from './support/chartPlan.ts';
 import { checks } from './support/checks.ts';
 import { EMPTY, step } from './support/laneChart.ts';
-import { drawn, generate, HAND, type Process, wiresThrough } from './support/laneProcesses.ts';
+import { afterDrags, doublesBack, drawn, generate, HAND, type Process, wiresThrough } from './support/laneProcesses.ts';
 
 const c = checks();
 
@@ -46,6 +47,26 @@ await c.check('of 2000 processes from a fixed seed, the wires through a card fal
   assert.ok(before > 500, 'the set has many wires that went through a card');
   assert.ok(after * 20 <= before, `and after, ${after} of ${before} do`);
 });
+
+await c.check(
+  'of 2000 processes, most wires given square corners keep clear of their own cards when one is dragged',
+  () => {
+    let wires = 0,
+      pinned = 0,
+      back = 0;
+    for (const p of generate(2000)) {
+      const now = afterDrags(p);
+      wires += now.wires;
+      pinned += now.pinned;
+      back += now.back;
+    }
+    console.log(
+      `${wires} wires given square corners, ${pinned} of them pinned to the sides of their cards; ` +
+        `${back} go back through their own cards after some drag of the card they go to`,
+    );
+    assert.ok(back * 5 <= wires * 2, `at most 2 in 5 go back through their own cards, not ${back} of ${wires}`);
+  },
+);
 
 // a reply drawing a process as the people in it: 'Start Post | Screen' in lanes named for who they are
 const reply = (p: Process, who: string[], labels: Record<string, string> = {}) => ({
@@ -86,6 +107,28 @@ await c.check('the hiring and orders processes Myra draws have no wire over a ca
     );
   }
 });
+
+await c.check(
+  'the wire given square corners in the hiring and orders processes holds when the person drags a card',
+  () => {
+    for (const [p, who] of [
+      [hiring, HIRING],
+      [orders, ORDERS],
+    ] as const) {
+      const { b } = planned(EMPTY, reply(p, who));
+      const [w, ...more] = b.wires.filter(k => k.angled);
+      assert.ok(w && !more.length, `${p.name}: one wire was given square corners`);
+      assert.ok(!w.pa && !w.pb, `${p.name}: and it has no pins`);
+      const [from, to] = [w.a, w.b].map(id => b.cards.find(k => k.id === id));
+      assert.ok(from && to, `${p.name}: its cards are on the board`);
+      const back = doublesBack(from, to, w);
+      assert.ok(
+        back.of > 20 && back.back === 0,
+        `${p.name}: it goes back through its own cards after ${back.back} of ${back.of} drags`,
+      );
+    }
+  },
+);
 
 // where the page puts the words of a wire with square corners: on the longest segment, centred, in a box as wide as they are
 // and 20 tall, cut at the segment's length
@@ -168,25 +211,84 @@ await c.check('a wire the person drew stays as it was, until its cards move and 
   );
 });
 
-await c.check('a gap between columns that is too narrow for the words on a wire is not where its bar goes', () => {
-  const card = (x: number, y: number) => ({ x, y, w: 220, h: 140 });
-  const boxes = new Map([
-    ['a', card(0, 0)],
-    ['x', card(320, 300)],
-    ['b', card(640, 600)],
-  ]);
-  const lanes = new Map([
-    ['a', 0],
-    ['x', 1],
-    ['b', 2],
-  ]);
-  const wire: Wire = { id: 'w', a: 'a', b: 'b' };
-  const plain = runsAround(boxes, lanes, [wire], () => 0).get('w');
-  assert.ok(plain?.pa && plain.pb, 'with no words it leaves by the side, and its bar is upright in a gap of 100');
-  const worded = runsAround(boxes, lanes, [wire], () => 300).get('w');
+const card = (x: number, y: number) => ({ x, y, w: 220, h: 140 });
+const lanesOf = (ids: string[]) => new Map(ids.map((id, i) => [id, i]));
+const through3 = (at: [string, number, number][], words: number) =>
+  runsAround(
+    new Map(at.map(([id, x, y]) => [id, card(x, y)])),
+    lanesOf(at.map(([id]) => id)),
+    [{ id: 'w', a: 'a', b: 'b' }],
+    () => words,
+  ).get('w');
+
+await c.check(
+  'a wire keeps to a level bar between lanes, which holds when a card is dragged, while one is clear',
+  () => {
+    // A to B over X, X a column across and a lane down: a bar between the lanes keeps clear of it
+    const at: [string, number, number][] = [
+      ['a', 0, 0],
+      ['x', 320, 300],
+      ['b', 640, 600],
+    ];
+    const run = through3(at, 0);
+    assert.ok(run && !run.pa && !run.pb, 'it has no pins, so it leaves the sides of its cards that face each other');
+    const wire = { pa: run?.pa, pb: run?.pb, turn: run?.turn };
+    const back = doublesBack(card(0, 0), card(640, 600), wire);
+    assert.ok(back.of > 20, 'it has many drags to the card it goes to');
+    assert.strictEqual(back.back, 0, 'and goes back through its own cards after none');
+  },
+);
+
+await c.check(
+  'a wire is pinned to the sides of its cards only when no level bar is clear, in a gap that has room',
+  () => {
+    // A to B over Z, with X under A and Y over B: a bar between the lanes meets X or Y, but a bar in a gap between the columns,
+    // out of A's side and into B's, is clear
+    const at: [string, number, number][] = [
+      ['a', 0, 0],
+      ['x', 0, 300],
+      ['z', 320, 300],
+      ['y', 640, 300],
+      ['b', 640, 600],
+    ];
+    const run = (words: number) =>
+      runsAround(
+        new Map(at.map(([id, x, y]) => [id, card(x, y)])),
+        new Map(at.map(([id, , y]) => [id, y / 300])),
+        [{ id: 'w', a: 'a', b: 'b' }],
+        () => words,
+      ).get('w');
+    assert.ok(
+      run(0)?.pa && run(0)?.pb,
+      'it leaves A by the side and enters B by the side, its bar upright in a gap of 100',
+    );
+    assert.strictEqual(
+      run(300),
+      undefined,
+      'with words 300 wide that gap is too narrow, and it is left as it is drawn',
+    );
+  },
+);
+
+await c.check('words on a wire go on a level bar only when it is the segment that carries them', () => {
+  // A to B over X, five lanes down and two columns across: a level bar is clear, but its longest segment is upright, where
+  // words would sit over the cards beside it, while the gaps between the columns, 100 wide, hold words 60 wide
+  const at: [string, number, number][] = [
+    ['a', 0, 0],
+    ['x', 320, 600],
+    ['b', 640, 1200],
+  ];
+  const plain = through3(at, 0);
+  assert.ok(plain && !plain.pa && !plain.pb, 'with no words it is level between the lanes');
+  const worded = through3(at, 60);
   assert.ok(
-    worded && !worded.pa && !worded.pb,
-    'with words 300 wide the gaps are too narrow, and its bar is level between lanes',
+    worded?.pa && worded.pb,
+    'with words 60 wide it goes out of the side, its bar upright in a gap that holds them',
+  );
+  const wide = through3(at, 300);
+  assert.ok(
+    wide && !wide.pa && !wide.pb,
+    'with words 300 wide no gap holds them, and it is level whatever the words are',
   );
 });
 

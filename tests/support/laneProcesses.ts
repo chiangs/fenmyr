@@ -131,7 +131,32 @@ export function drawn(p: Process, around: boolean) {
         ];
     return cards.some(c => c.id !== w.a && c.id !== w.b && through(line, boxes.get(c.id) ?? a));
   });
-  return { wires: wires.filter(w => laneOf.get(w.a) !== laneOf.get(w.b)).length, hits, runs };
+  return { wires: wires.filter(w => laneOf.get(w.a) !== laneOf.get(w.b)).length, hits, runs, boxes, wireList: wires };
+}
+
+type Rect = { x: number; y: number; w: number; h: number };
+
+// where a person may drag the card a wire goes to, from where it was: left and right, above and below
+const DRAGS = [-700, -400, -200, -100, 0, 100, 200, 400, 700].flatMap(dx =>
+  [-300, -150, 0, 150, 300].map((dy): [number, number] => [dx, dy]),
+);
+const inside = (r: Rect): Rect => ({ x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 });
+const apart = (p: Rect, q: Rect) => p.x + p.w <= q.x || q.x + q.w <= p.x || p.y + p.h <= q.y || q.y + q.h <= p.y;
+
+/** The drags of the card a wire goes to, where it stays as it is or the other card is not under it, after which the wire,
+ *  as it is set (its pins and its bar do not change, as the page does not change them), runs through a card it joins: it goes
+ *  back through its own cards. `of` is how many drags there were. */
+export function doublesBack(a: Rect, b: Rect, set: { pa?: Run['pa']; pb?: Run['pb']; turn?: number }) {
+  let of = 0,
+    back = 0;
+  for (const [dx, dy] of DRAGS) {
+    const to = { ...b, x: b.x + dx, y: b.y + dy };
+    if (!apart(a, to)) continue;
+    of++;
+    const { pts } = angledRoute(a, to, set.pa, set.pb, set.turn ?? 0.5);
+    if (through(pts, inside(a)) || through(pts, inside(to))) back++;
+  }
+  return { of, back };
 }
 
 // The wires of a board that go through a note they do not join, as they are drawn: between the notes' middles when they are
@@ -150,4 +175,22 @@ export function wiresThrough(b: { cards: readonly Card[]; wires: readonly Wire[]
         ];
     return notes.flatMap(c => (c !== a && c !== z && through(line, c) ? [`${w.a} to ${w.b} over ${c.id}`] : []));
   });
+}
+
+/** How many of a process's wires that were given square corners go back through their own cards after a drag. */
+export function afterDrags(p: Process) {
+  const d = drawn(p, true);
+  let wires = 0,
+    pinned = 0,
+    back = 0;
+  for (const w of d.wireList) {
+    const run = d.runs.get(w.id),
+      a = d.boxes.get(w.a),
+      b = d.boxes.get(w.b);
+    if (!run || !a || !b) continue;
+    wires++;
+    pinned += run.pa || run.pb ? 1 : 0;
+    back += doublesBack(a, b, run).back ? 1 : 0;
+  }
+  return { wires, pinned, back };
 }
