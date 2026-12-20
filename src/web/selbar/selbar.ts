@@ -15,7 +15,7 @@ import { closeSbPops, endVisit, foldSelbar, initIcons, initPops, initTips, snapS
 import { collectionColours, noteColours } from './colours.ts';
 import { type BarContext, barContext, barPaused, type SelBarContext } from './context.ts';
 import { corners } from './corners.ts';
-import { grouping, moreAndDelete, newSection, newSketch, prototype, section, tilt } from './end.ts';
+import { grouping, moreAndDelete, newSection, newSketch, prototype, section, sectionColour, tilt } from './end.ts';
 import { fill, iconFill, shapeFill, textColour } from './fill.ts';
 import { barRoom, floatBar, floatModeBar, floatModeCard } from './float.ts';
 import { initFontPop } from './fontPop.ts';
@@ -92,6 +92,7 @@ const heading = group({
 // Every group the bar can show, in the order it shows them. Each one says for itself whether it shows.
 const GROUPS = [
   heading,
+  sectionColour,
   pieces,
   arrange,
   size,
