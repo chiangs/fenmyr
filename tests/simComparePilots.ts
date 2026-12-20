@@ -37,7 +37,7 @@ await c.check('the page starts on the end that takes longest, and the process as
   });
   assert.equal(
     times?.dots?.words,
-    '20 of 100 runs, one dot each: from 4.7 to 14.4 weeks, half of them within 8.6 weeks, against a target of 6 weeks.',
+    '20 of 100 runs, one dot each: from 4.7 to 14.4 weeks, half of them within 8.6 weeks.',
   );
   assert.deepEqual(
     all.variants.map(v => v.name),

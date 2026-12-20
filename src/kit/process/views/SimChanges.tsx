@@ -83,9 +83,9 @@ export function SimChanges({ trying }: { trying: Trying }) {
     const done = dones[i];
     return done && columnFigures(done, which, i === 0 ? undefined : now);
   });
-  // the strips of dots of every column are on one scale, which reaches the target, as the waiting lines share one height
+  // the strips of dots of every column are on one scale, as the waiting lines share one height
   const strips = figuresBy.flatMap(f => (f?.times?.dots ? [f.times.dots.values] : []));
-  const scale = scaleOf(strips, now.flow.target?.hours);
+  const scale = scaleOf(strips);
   const columns = shown.map((v, at) => {
     const i = variants.indexOf(v);
     const sim = sims[i];

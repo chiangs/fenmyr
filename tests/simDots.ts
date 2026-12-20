@@ -1,9 +1,9 @@
 // The strip of dots Simulate draws for the typical time, with no app: which runs the 20 dots are (the 3rd, 8th, … 98th of 100
 // in order, the middle run of each five, as a quantile dotplot takes them), that the middle run falls between the 10th dot
-// and the 11th, the words a screen reader gets, the scale strips share (from 0 to a round number, reaching the target unless
-// it is far past every dot), and where the dots and words go: no dot over another, none past either side, the same height
-// for strips set side by side, the middle run's line over the stack it stands in, and the numbers at the ends of the scale
-// kept clear of the words under the middle run.
+// and the 11th, the words a screen reader gets, the line under a strip that says what a dot is, the scale strips share (from 0
+// to a round number at or past the slowest dot and no further, with no target), and where the dots and words go: no dot over
+// another, none past either side, the same height for strips set side by side, the middle run's line over the stack it stands
+// in, and the numbers at the ends of the scale kept clear of the words under the middle run.
 import assert from 'node:assert';
 import { overRuns } from '../src/kit/process/engine/overRuns.ts';
 import type { CaseResult, SimResult } from '../src/kit/process/engine/simulate.ts';
@@ -15,6 +15,7 @@ import { pilotsDone } from './support/simPilots.ts';
 const c = checks();
 const need = <T>(x: T | undefined): T => x ?? assert.fail('nothing worked out');
 const WEEK = 168;
+const MANY = 'cases';
 
 // a run whose finished cases took `hours`
 const kase = (n: number, hours: number): CaseResult => ({
@@ -59,7 +60,7 @@ await c.check('the runs are picked in the order of their typical times, whatever
   // run i's one case takes 100 − i hours, so the quickest run is the last
   const o = need(overRuns(runs(100, i => 100 - i)));
   assert.deepEqual(o.finished.typicals?.slice(0, 3), [1, 2, 3]);
-  const dots = need(dotsOf(o.finished, 'hours', 100));
+  const dots = need(dotsOf(o.finished, 'hours', 100, MANY));
   assert.deepEqual(
     dots.values,
     Array.from({ length: 20 }, (_, i) => 5 * i + 3),
@@ -69,20 +70,37 @@ await c.check('the runs are picked in the order of their typical times, whatever
   assert.equal(dots.words, '20 of 100 runs, one dot each: from 3 to 98 hours, half of them within 50 hours.');
 });
 
-await c.check('the words say how many runs, from what to what, the middle run and the target', () => {
+await c.check('the words say how many runs, from what to what and the middle run, and name no target', () => {
   const o = need(overRuns(runs(100, i => (i + 1) * 2.4)));
   assert.equal(
-    need(dotsOf(o.finished, 'days', 100, 6 * WEEK)).words,
-    '20 of 100 runs, one dot each: from 0.3 to 9.8 days, half of them within 5 days, against a target of 6 weeks.',
+    need(dotsOf(o.finished, 'days', 100, MANY)).words,
+    '20 of 100 runs, one dot each: from 0.3 to 9.8 days, half of them within 5 days.',
   );
   // a run with no case finished has no typical time, so the strip is of those that have
   const some = need(overRuns(runs(100, i => (i % 4 === 0 ? undefined : i + 1))));
-  assert.match(need(dotsOf(some.finished, 'hours', 100)).words, /^20 of the 75 runs that have a time to give, /);
+  assert.match(need(dotsOf(some.finished, 'hours', 100, MANY)).words, /^20 of the 75 runs that have a time to give, /);
   const few = need(overRuns(runs(12, i => i + 1)));
-  assert.match(need(dotsOf(few.finished, 'hours', 12)).words, /^The 12 runs, one dot each: from 1 to 12 hours/);
+  assert.match(need(dotsOf(few.finished, 'hours', 12, MANY)).words, /^The 12 runs, one dot each: from 1 to 12 hours/);
   const same = need(overRuns(runs(100, () => 72)));
-  assert.equal(need(dotsOf(same.finished, 'days', 100)).words, '20 of 100 runs, one dot each: all 3 days.');
-  assert.equal(dotsOf(need(overRuns(runs(5, () => undefined))).finished, 'hours', 5), undefined, 'none to draw');
+  assert.equal(need(dotsOf(same.finished, 'days', 100, MANY)).words, '20 of 100 runs, one dot each: all 3 days.');
+  assert.equal(dotsOf(need(overRuns(runs(5, () => undefined))).finished, 'hours', 5, MANY), undefined, 'none to draw');
+});
+
+await c.check('a strip says in its own line that a dot is one run, with what the flow calls its cases', () => {
+  const o = need(overRuns(runs(100, i => (i + 1) * 2.4)));
+  const caption = (many: string) => need(dotsOf(o.finished, 'days', 100, many)).caption;
+  assert.equal(caption('cases'), 'Each dot is one run: the time half its cases were done within.');
+  assert.equal(caption('contracts'), 'Each dot is one run: the time half its contracts were done within.');
+  const some = need(overRuns(runs(100, i => (i % 4 === 0 ? undefined : i + 1))));
+  assert.equal(
+    need(dotsOf(some.finished, 'hours', 100, 'claims')).caption,
+    'Each dot is one run: the time half its claims were done within.',
+    'the line is the same when only some runs have a time',
+  );
+  const done = pilotsDone();
+  const dots = need(need(figuresOf(done, defaultEnd(done))).cards[0]?.dots);
+  assert.match(dots.caption, /^Each dot is one run: the time half its \w+ were done within\.$/, 'a flow names its own');
+  assert.doesNotMatch(dots.caption + dots.words, /target/i, 'a strip says nothing of a target');
 });
 
 await c.check('on the pilots flow the strip is of the typical times the range is taken from', () => {
@@ -109,17 +127,15 @@ await c.check('on the pilots flow the strip is of the typical times the range is
   );
 });
 
-await c.check('the scale is from 0 to a round number, and reaches the target unless it is far past every dot', () => {
-  assert.deepEqual(scaleOf([[5 * WEEK, 14.4 * WEEK]], 6 * WEEK), {
+await c.check('the scale is from 0 to a round number at or past the slowest dot, and reaches no further', () => {
+  assert.deepEqual(scaleOf([[5 * WEEK, 14.4 * WEEK]]), {
     top: 15 * WEEK,
     ticks: [0, 5, 10, 15].map(t => t * WEEK),
     unit: 'weeks',
-    aim: 6 * WEEK,
   });
-  assert.equal(scaleOf([[10 * WEEK]], 18 * WEEK).top, 20 * WEEK, 'a target past the dots stretches it');
-  const far = scaleOf([[16, 65]], 6 * WEEK);
-  assert.equal(far.aim, undefined, 'a target more than twice the slowest dot is left off');
-  assert.deepEqual([far.top, far.unit], [72, 'days']);
+  assert.equal(scaleOf([[10 * WEEK]]).top, 10 * WEEK, 'no target stretches it past the dots');
+  const quick = scaleOf([[16, 65]]);
+  assert.deepEqual([quick.top, quick.unit], [72, 'days'], 'nor does a flow whose target is weeks away');
   assert.equal(
     scaleOf([
       [5, 9],
@@ -131,7 +147,7 @@ await c.check('the scale is from 0 to a round number, and reaches the target unl
 });
 
 // a strip of `values` in hours, with its middle run and words
-const strip = (values: number[], middle: number): Dots => ({ values, middle, words: '' });
+const strip = (values: number[], middle: number): Dots => ({ values, middle, words: '', caption: '' });
 const overlapping = (dots: { x: number; y: number }[], r: number) =>
   dots.flatMap((a, i) => dots.slice(i + 1).filter(b => Math.hypot(a.x - b.x, a.y - b.y) < 2 * r));
 
@@ -139,7 +155,7 @@ await c.check('no dot lies over another or past either side, at a column’s wid
   const done = pilotsDone();
   const dots = need(need(figuresOf(done, defaultEnd(done))).cards[0]?.dots);
   for (const width of [146, 196, 330]) {
-    const scale = scaleOf([dots.values], 6 * WEEK);
+    const scale = scaleOf([dots.values]);
     const at = layoutOf(dots, scale, width, tallest([dots.values], scale, width));
     assert.equal(at.dots.length, 20);
     assert.deepEqual(overlapping(at.dots, at.r), [], `${width} px`);
