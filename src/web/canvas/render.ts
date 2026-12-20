@@ -20,6 +20,7 @@ import { fsMul, SIZED } from '../selbar/textSize.ts';
 import { applyColors } from '../settings/colors.ts';
 import { nudge } from '../ui/away.ts';
 import { cardEl, esc, oneIn } from '../ui/dom.ts';
+import { tabsSoon } from '../wireframe/sectionTabs.ts';
 import { useFont } from '../wireframe/tilt.ts';
 import { styleWF, WF } from '../wireframe/wireframes.ts';
 import { inner } from './cardMarkup.ts';
@@ -232,6 +233,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     styleWF(c, el); // after the insides exist
   else applyStroke(c, el);
   if (c.type === 'image') el.style.setProperty('--img-r', `${c.radius ?? 12}px`);
+  if (c.type === 'section') tabsSoon();
   return waitMark(lockMark(el, c), c.id);
 }
 
