@@ -40,7 +40,7 @@ const boxAround = (cs: readonly Card[], look?: CardOf<'section'>['look']) => {
 // name tab can be clicked.
 function placeSection(s: Card) {
   const cards = session.board.cards,
-    holder = s.type === 'section' && s.look === 'sketch' ? holderOf(s) : undefined,
+    holder = s.type === 'section' && s.look === 'sketch' ? smallestHolding([s], ['section']) : undefined,
     at = holder ? cards.indexOf(holder) + 1 : 0;
   cards.splice(at, 0, s);
   renderCard(s, true);
@@ -50,11 +50,14 @@ function placeSection(s: Card) {
   else if (el) cardsEl.prepend(el);
 }
 
-// the smallest section that holds it, and the later one on a tie, as sketchesOf picks a stroke's container
-const holderOf = (s: Card) =>
+const area = (c: { w: number; h: number }) => c.w * c.h;
+
+// the smallest of these that holds every one of the cards by its middle, and the later one on a tie, as sketchesOf picks a
+// stroke's container
+const smallestHolding = (cs: readonly Card[], types: readonly Card['type'][]) =>
   session.board.cards.reduce<Card | undefined>(
     (best, c) =>
-      c.type === 'section' && !c.hidden && sitsIn(c, s) && (!best || c.w * c.h <= best.w * best.h) ? c : best,
+      types.includes(c.type) && !c.hidden && cs.every(k => sitsIn(c, k)) && (!best || area(c) <= area(best)) ? c : best,
     undefined,
   );
 
@@ -74,19 +77,23 @@ export function makeSection(cs: Card[], look?: CardOf<'section'>['look']) {
   setTimeout(() => renameSection(s), 60);
 }
 
-/** Names these pen strokes as one sketch: a light section close round them, opened for its name. All the strokes of a
- * sketch's section open that section's name. Some of them make a sketch inside it, in front of it. */
+/** Names these pen strokes as one sketch: a light section close round them, opened for its name. When they all sit in a
+ * sketch's section, a part of it or its own, that section's name is opened instead if the new one would only repeat it:
+ * a box round them that holds every stroke the section has itself, or reaches all four of its edges. Anything less makes
+ * a sketch inside it, in front of it. */
 export function nameSketch(strokes: Card[]) {
-  const ids = strokes.map(c => c.id),
-    home = ids.length ? sketchesOf(session.board.cards).find(s => ids.every(id => s.strokes.includes(id))) : undefined,
-    sec = home?.in?.kind === 'section' ? byId(home.in.id) : undefined;
-  if (home && sec?.type === 'section' && sec.look === 'sketch') {
-    // a part has to come out smaller than its sketch: strokes that reach all four edges of it make a box as big, and
-    // then nothing could tell which of the two holds the other
-    const box = boxAround(strokes, 'sketch');
-    if (ids.length < home.strokes.length && box.w * box.h < sec.w * sec.h) makeSection(strokes, 'sketch');
-    else renameSection(sec);
-  } else makeSection(strokes, 'sketch');
+  const sec = strokes.length ? smallestHolding(strokes, ['section', 'screen']) : undefined;
+  if (sec?.type !== 'section' || sec.look !== 'sketch') return makeSection(strokes, 'sketch');
+  // a part has to come out smaller than its sketch: strokes that reach all four edges of it make a box as big, and then
+  // nothing could tell which of the two holds the other
+  const box = { ...boxAround(strokes, 'sketch'), id: '', type: 'section' as const },
+    own = sketchesOf(session.board.cards).find(s => s.in?.id === sec.id)?.strokes ?? [],
+    holdsOwn = own.every(id => {
+      const k = byId(id);
+      return !k || sitsIn(box, k);
+    });
+  if (holdsOwn || area(box) >= area(sec)) renameSection(sec);
+  else makeSection(strokes, 'sketch');
 }
 
 /** True when there is at least one card and every one is a pen stroke: the selection that is named as a sketch. */

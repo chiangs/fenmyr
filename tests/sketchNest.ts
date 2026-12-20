@@ -14,18 +14,18 @@ const PAD = 14;
 const OX = 300;
 const OY = 100;
 const shots = process.env.SKETCH_SHOTS;
-const stroke = (id: string, x: number, y: number): Card => ({
+const stroke = (id: string, x: number, y: number, h = 40): Card => ({
   id,
   type: 'drawing',
   x: x + OX,
   y: y + OY,
   w: 60,
-  h: 40,
+  h,
   ow: 60,
-  oh: 40,
+  oh: h,
   pts: [
     [5, 5, 0],
-    [55, 35, 120],
+    [55, h - 5, 120],
   ],
 });
 // a dashboard: a chart at its left corner and a sidebar, and a page apart from it with a part in its middle, which
@@ -37,6 +37,11 @@ const PART = ['pt1', 'pt2'];
 const PAGE = ['lf', ...PART, 'rt'];
 // three in a row: the two at its ends reach all four edges of the sketch, and a part that big could not be told from it
 const ROW = ['rw1', 'rw2', 'rw3'];
+// a layout whose header is at its top left corner and whose other two strokes are its own
+const HEADER = ['ly1', 'ly2'];
+const LAYOUT = [...HEADER, 'ly3', 'ly4'];
+// three in a row of which the middle one is taller than the ends, so a box round the ends holds it too
+const TALL = ['tl1', 'tl2', 'tl3'];
 const cards: Card[] = [
   stroke('ch1', 100, 100),
   stroke('ch2', 180, 130),
@@ -49,6 +54,13 @@ const cards: Card[] = [
   stroke('rw1', 100, 250),
   stroke('rw2', 200, 250),
   stroke('rw3', 300, 250),
+  stroke('ly1', 100, 550),
+  stroke('ly2', 180, 580),
+  stroke('ly3', 400, 550),
+  stroke('ly4', 480, 580),
+  stroke('tl1', 700, 100),
+  stroke('tl2', 800, 100, 90),
+  stroke('tl3', 900, 100),
 ];
 
 const l = await launch({
@@ -317,6 +329,60 @@ await c.check(
     assert(Math.abs(now.x - card.x - 10) <= 1, `its tab is in its usual place, 10 px in (${now.x - card.x})`);
   },
 );
+
+// the sections there are, for a check that naming made none
+const count = async () => (await sections()).length;
+// the same keys as nameIt, for a selection that opens a name that is there and makes no section
+const opensName = async (ids: string[], section: string) => {
+  const before = await count();
+  await pick(ids);
+  await page.keyboard.press('Control+Alt+g');
+  try {
+    await page.waitForFunction(() => !!window.__fenmyr.editing);
+    assert.strictEqual(await page.evaluate(() => window.__fenmyr.editing), section, 'that section’s name is open');
+    assert.strictEqual(await count(), before, 'and no section was made');
+  } finally {
+    // whatever was found, the name is closed so the check after this one starts clean
+    if (await page.evaluate(() => !!window.__fenmyr.editing)) {
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => window.__fenmyr.editing === null);
+    }
+  }
+};
+
+await c.check('strokes from a sketch and from its part that reach all four edges open the sketch’s name', async () => {
+  await nameIt(LAYOUT, 'Layout');
+  await nameIt(HEADER, 'Header');
+  const layout = await sectionNamed('Layout');
+  // the header's first stroke and the layout's last one are two levels apart and between them reach every edge
+  await opensName(['ly1', 'ly4'], layout.id);
+  const after = await sectionNamed('Layout');
+  assert.deepStrictEqual(boxOf(after), boxOf(layout), 'and the layout is as it was');
+});
+
+await c.check('strokes from both that hold every stroke the sketch has itself open its name', async () => {
+  await nameIt(PART, 'Part');
+  const home = await sectionNamed('Page');
+  // the page's own strokes are at its two ends and one of the part's is in the middle, so the box round the three is
+  // smaller than the page's, as the part's other stroke reaches its bottom edge
+  await opensName(['lf', 'rt', 'pt1'], home.id);
+});
+
+await c.check(
+  'a box round strokes at the two ends holds the one between them, so it opens the sketch’s name',
+  async () => {
+    await nameIt(TALL, 'Tall');
+    // smaller than the sketch, as the middle stroke is taller, but it holds that stroke by its middle
+    await opensName(['tl1', 'tl3'], (await sectionNamed('Tall')).id);
+  },
+);
+
+await c.check('strokes from both that leave out one of the sketch’s own make a sketch of their own', async () => {
+  const before = await count();
+  await nameIt(['lf', 'pt1'], 'Left');
+  assert.strictEqual(await count(), before + 1, 'a section was made');
+  assert.deepStrictEqual(boxOf(await sectionNamed('Left')), boxAround(['lf', 'pt1']), 'round just the two strokes');
+});
 
 assert.deepStrictEqual(l.errors, [], 'the page logged no error');
 await l.close();
