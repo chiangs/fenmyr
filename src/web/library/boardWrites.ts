@@ -1,5 +1,5 @@
 import type { Board, Card } from '../../shared/model.ts';
-import { saveNow } from '../core/history.ts';
+import { save, saveNow } from '../core/history.ts';
 import { session } from '../core/state.ts';
 
 // A board's file is one shared target: the open board's saves, an open that loads it, and a build that lands in it
@@ -36,12 +36,15 @@ export async function holdBoards(ids: readonly string[]): Promise<() => void> {
 }
 
 /** Changes a board whether or not it is open, one change at a time per board, after any hold on it. On the open board
- *  it changes session.board in place and writes it at once with saveNow; on a closed one it loads, changes and saves
- *  the file. change returns false when it had nothing to do, and then nothing is written. */
-export function changeBoard(id: string, change: (b: Board) => boolean): Promise<void> {
+ *  it changes session.board in place and writes it at once with saveNow, which takes no Undo step; with `step` it calls
+ *  save() instead, so Undo can take the change back. On a closed one it loads, changes and saves the file. change
+ *  returns false when it had nothing to do, and then nothing is written. */
+export function changeBoard(id: string, change: (b: Board) => boolean, opts: { step?: true } = {}): Promise<void> {
   return queue(id, async () => {
     if (session.board?.id === id) {
-      if (change(session.board)) await saveNow();
+      if (!change(session.board)) return;
+      if (opts.step) save();
+      else await saveNow();
       return;
     }
     const stored = await Fenmyr.load(id);

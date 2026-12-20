@@ -1,5 +1,5 @@
 import { type ContextUse, leftWords, readContextUse } from './contextFit.ts';
-import { skippedWords } from './ignoreTag.ts';
+import { readSkipped, skippedWords } from './ignoreTag.ts';
 import { type Misread, misreadWords, readMisread } from './misreadWires.ts';
 import { isRecord } from './model.ts';
 import { NO_END_WORDS } from './noEnd.ts';
@@ -184,8 +184,10 @@ export type BuildRecord = {
   request: string;
   // how many cards the builder read
   cards: number;
-  // how many notes tagged #ignore it left out, which a build that lands in a window that didn't ask for it doesn't know
+  // how many notes and Docs tagged #ignore it left out, which a build that lands in a window that didn't ask for it doesn't
+  // know, and how many of those were Docs. A record from before Docs took tags has no second number: they were all notes.
   skipped?: number;
+  skippedDocs?: number;
   start?: { at: number; snapshot: string; use?: ContextUse };
   end?: BuildEnd;
   undone?: true;
@@ -256,7 +258,7 @@ export function readBuildRecord(x: Fields): BuildRecord | null {
     build: x.build,
     request: typeof x.request === 'string' ? x.request.slice(0, MAX_REQUEST) : '',
     cards: isCount(x.cards) ? x.cards : 0,
-    ...(isCount(x.skipped) && x.skipped > 0 ? { skipped: x.skipped } : {}),
+    ...readSkipped(x),
     ...(snapshot && isTime(start.at) ? { start: { at: start.at, snapshot, ...(use ? { use } : {}) } } : {}),
     ...(end ? { end } : {}),
     ...(x.undone === true ? { undone: true } : {}),
@@ -384,7 +386,7 @@ export function buildLine(a: BuildRecord, live: BuildLive | null) {
     head = buildHead(s, !!a.undone),
     files = named(fileLines(s)),
     line = files.length ? `${head}: ${files.join(', ')}` : head,
-    skipped = a.skipped ? skippedWords(a.skipped) : '',
+    skipped = a.skipped ? skippedWords(a.skipped, a.skippedDocs) : '',
     kept = s.phase === 'built' && s.end.putBack?.length ? putBackWords(s.end.putBack) : '',
     unasked = s.phase === 'built' && s.end.unasked ? unaskedWords(s.end.unasked) : '',
     missed = s.phase === 'built' && s.end.missed ? missedWords(s.end.missed) : '',

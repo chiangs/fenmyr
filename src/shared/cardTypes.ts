@@ -25,6 +25,7 @@ type Traits = {
   noun?: readonly [one: string, many: string]; // what a sentence calls it, when that isn't its label in lower case
   fromReading?: boolean; // made from what Myra read, so adding it never makes her reply wait as a plan
   mood?: boolean; // it carries a feeling, so /vibe reads it (see src/shared/vibe.ts)
+  tagged?: boolean; // a person gives it tags, and #ignore keeps it out of a build (see src/shared/ignoreTag.ts)
   // What Myra gets of it besides its words, which her note on a new prototype board tells people (welcomeWords.ts,
   // kept true by tests/myraSees.ts). pictured: a picture of it, in the chat when it is selected and in a build. missed:
   // what she never gets of it, so she has only its words.
@@ -44,6 +45,7 @@ const CARD_TYPES = {
     sized: true,
     fontable: true,
     styled: true,
+    tagged: true,
   },
   checklist: {
     label: 'Checklist',
@@ -77,7 +79,7 @@ const CARD_TYPES = {
     noLabel: true,
     measured: true,
   },
-  doc: { label: 'Doc', size: [240, 52], wordy: true, styled: true, notInTemplates: true },
+  doc: { label: 'Doc', size: [240, 52], wordy: true, styled: true, notInTemplates: true, tagged: true },
   canvas: { label: 'Canvas', size: [260, 180], notInTemplates: true },
   shape: {
     label: 'Shape',
@@ -226,7 +228,7 @@ const PARTS = {
     { key: 'head', name: 'Header' },
     { key: 'count', name: 'Count' },
   ],
-  doc: [TITLE, { key: 'body', name: 'Body', says: true, also: ['doc'] }, LABEL],
+  doc: [TITLE, { key: 'body', name: 'Body', says: true, also: ['doc'] }, TAGS, LABEL],
   canvas: [TITLE, LABEL],
   shape: [TEXT, LABEL],
   stamp: [],
@@ -344,6 +346,9 @@ export const isMeasured = (type: string) => !!traits(type).measured;
 export const isFromReading = (type: string) => !!traits(type).fromReading;
 export const isPictured = (type: string) => !!traits(type).pictured;
 export const isMood = (type: string) => !!traits(type).mood;
+type Tagged = { [T in CardType]: (typeof CARD_TYPES)[T] extends { tagged: true } ? T : never }[CardType];
+/** A card of this type is given tags by a person: a note and a Doc. A vault note's tags come from its file instead. */
+export const isTagged = (type: string): type is Tagged => !!traits(type).tagged;
 export const missedOf = (type: string): readonly Missed[] => traits(type).missed ?? [];
 
 type Named = { type: string };

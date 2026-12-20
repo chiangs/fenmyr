@@ -1,5 +1,6 @@
 import type { GuideRole } from './cardTypes.ts';
 import { rankCards } from './contextFit.ts';
+import { isIgnored } from './ignoreTag.ts';
 import { type Card, isRecord } from './model.ts';
 
 /** What a prototype board says for one of the repo's documents: its text, and whether the repo's own text is left out. */
@@ -9,10 +10,11 @@ export type BoardGuides = Record<GuideRole, BoardGuide>;
 /** A doc card that is the board's own rules or design, not one of the cards the build is about. */
 export const isGuide = (c: Card) => c.type === 'doc' && c.role !== undefined;
 
-/** The doc cards of one role in reading order. */
+/** The doc cards of one role in reading order, but for one tagged #ignore, which a build is not sent, so its words are
+ *  no part of the board's rules or design and its switch for the repo's file changes nothing. */
 export const guideDocs = (cards: readonly Card[], role: GuideRole) =>
   rankCards(
-    cards.flatMap(c => (c.type === 'doc' && c.role === role ? [c] : [])),
+    cards.flatMap(c => (c.type === 'doc' && c.role === role && !isIgnored(c) ? [c] : [])),
     new Set(),
     [],
   );

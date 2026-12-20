@@ -1,4 +1,4 @@
-import { hasName, hasPart, hasTitle, mainKeyOf, setMainWords } from '../../shared/cardTypes.ts';
+import { hasName, hasPart, hasTitle, isTagged, mainKeyOf, setMainWords } from '../../shared/cardTypes.ts';
 import type { BoardLists } from '../../shared/changes.ts';
 import type { Card, CardOf, Wire } from '../../shared/model.ts';
 import { cardsIn, type MyraReply } from '../../shared/myraReply.ts';
@@ -152,7 +152,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     const words = mainKeyOf(type);
     if (words && words !== 'body') setMainWords(c, o[words] || '');
     if (c.type === 'note' && o.body) keepMyraBody(c, o.body);
-    if (c.type === 'note' && cleanTags(o.tags).length) c.tags = cleanTags(o.tags).map(existingTag);
+    if (isTagged(c.type) && cleanTags(o.tags).length) c.tags = cleanTags(o.tags).map(existingTag);
     if (hasDue(c) && o.due && dueDate(o.due)) c.due = o.due;
     add(c);
     if (o.key && !keys.has(o.key)) keys.set(o.key, c.id);
@@ -308,7 +308,7 @@ function edit(c: Card, o: Edit) {
     if (o.label) c.label = o.label;
     else delete c.label;
   }
-  if (Array.isArray(o.tags) && c.type === 'note') {
+  if (Array.isArray(o.tags) && isTagged(c.type)) {
     c.tags = cleanTags(o.tags).map(existingTag);
     if (!c.tags.length) delete c.tags;
   }

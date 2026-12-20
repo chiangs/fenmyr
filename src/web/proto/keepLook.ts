@@ -1,4 +1,5 @@
 import { guideDocs } from '../../shared/guides.ts';
+import { isIgnored } from '../../shared/ignoreTag.ts';
 import { lookGuide } from '../../shared/lookGuide.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import { readTokens, type Token, tokensCss, tokensJson } from '../../shared/tokens.ts';
@@ -35,6 +36,8 @@ const EVERY_BOARD = '*';
 const OFFER =
   'Happy with how it looks? I can keep it as a design guide and tokens on the board, so later builds follow it.';
 const NO_VIBE = 'I have no vibe build here to keep the look of.';
+// said when the board's only Design cards are tagged #ignore: writing into one would leave the guide out of every build
+const NEW_DESIGN = 'I made a new Design card for it, since a Design card tagged #ignore is left out of builds.';
 // beside the card it goes with
 const GAP = 60;
 
@@ -134,13 +137,16 @@ async function keepLook(board: string, replacing = false) {
     ]);
   }
 
-  const shown = write(guide, tokens),
+  // the guide goes in a card of its own, not into one a build leaves out
+  const leftOut = !design && b.cards.some(c => c.type === 'doc' && c.role === 'design' && isIgnored(c)),
+    shown = write(guide, tokens),
     ids = shown.map(c => c.id),
     held = b.cards.some(isTokensCard),
     values = tokens.length
       ? `, and ${TOKENS_TITLE} has ${noun(tokens.length)}`
-      : `. I found no values in the code, so ${held ? `${TOKENS_TITLE} stays as it was` : 'there’s no tokens card'}`;
-  reply(`Kept the look ✦ This prototype’s design now holds the guide${values}.`, 12000, [
+      : `. I found no values in the code, so ${held ? `${TOKENS_TITLE} stays as it was` : 'there’s no tokens card'}`,
+    why = leftOut ? ` ${NEW_DESIGN}` : '';
+  reply(`Kept the look ✦ This prototype’s design now holds the guide${values}.${why}`, 12000, [
     {
       label: 'Show me',
       cls: 'next',

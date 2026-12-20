@@ -2,7 +2,8 @@
 // Myra's notes, empty, clear of every other card, cards brought in included. Opening one shows a band between its title
 // and its words: a hint that follows the Ignore switch, the switch (saved on the card, and the card's pill says "Repo
 // ignored" while it is on) and Show in folder, which reveals the repo's file. A project with no repo says so and has
-// neither. A doc with no role has no band.
+// neither. A doc with no role has no band. A rules doc tagged #ignore is left out of the guides, so its pill drops the
+// mark while the tag is on.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Card } from '../src/shared/model.ts';
@@ -236,6 +237,35 @@ try {
   await saved();
   await close();
   assert.strictEqual(await pillTag(rules), 'Repo ignored', 'the tag stays on the pill once the doc is closed');
+
+  // a Rules Doc tagged #ignore is left out of the guides, so its switch changes nothing and its pill drops the mark, as
+  // the tag goes on and comes off
+  const onCard = (part: string) => page.locator(`#cards [data-id="${rules}"] ${part}`);
+  await page.evaluate(id => {
+    const c = window.__fenmyr.curBoard().cards.find(x => x.id === id);
+    if (c) window.__fenmyr.fit([c]);
+    window.__fenmyr.selectOnly([id]);
+  }, rules);
+  await still(page);
+  await onCard('.nt-add').click();
+  await page.waitForFunction(() => document.activeElement?.matches('#tagAdd input'));
+  await page.keyboard.type('ignore');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(id => !document.querySelector(`#cards [data-id="${id}"] .pill .guide-tag`), rules);
+  assert.strictEqual(await pillTag(rules), null, 'tagged #ignore, its pill no longer says the repo is ignored');
+  assert.strictEqual(
+    roleDocs(await cardsOf()).find(c => c.id === rules)?.ignoreRepo,
+    true,
+    'though the switch is as it was, ready for when the tag comes off',
+  );
+  await page.evaluate(id => {
+    const c = window.__fenmyr.curBoard().cards.find(x => x.id === id);
+    if (c) window.__fenmyr.renderCard(c);
+  }, rules);
+  assert.strictEqual(await pillTag(rules), null, 'and drawn again, as when the board is opened, it still says nothing');
+  await onCard('.nt-x').click();
+  await page.waitForFunction(id => !!document.querySelector(`#cards [data-id="${id}"] .pill .guide-tag`), rules);
+  assert.strictEqual(await pillTag(rules), 'Repo ignored', 'and with the tag off, the mark is back');
   await open(rules);
   assert.deepStrictEqual(
     [(await band()).on, (await band()).hint],

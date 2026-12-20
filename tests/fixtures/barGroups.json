@@ -91,6 +91,7 @@
   "doc": [
     "label 'Doc'",
     "G6: button sb=label \"Add a label\"",
+    "G2: button pop=tags \"Tags\" { input ; button tagadd=idea '#idea' ; button tagadd=bog '#bog' }",
     "button sb=open \"Open the doc\"",
     "G3: | button sb=tiltpop \"Tilt\" '0°'",
     "| hidden",
