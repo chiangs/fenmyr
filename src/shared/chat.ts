@@ -41,7 +41,11 @@ export type ChatAction =
   | { kind: 'context'; use: ContextUse }
   // Show me under her line about sketches with no names, which steps through the board's unnamed sketches as they are
   // when it is drawn and pressed, so it needs nothing kept but its place
-  | { kind: 'sketches' };
+  | { kind: 'sketches' }
+  // Her guesses at names for sketches that have none, kept with her line so they come back with the chat: each is the pen
+  // strokes it goes round and the name. Whether the strokes are still there and still unnamed is looked at when it is used,
+  // on `board`, where they are.
+  | { kind: 'nameSketches'; board: string; guesses: SketchGuess[] };
 
 export type PlanEnd = 'done' | 'left' | 'cancelled' | 'replaced' | 'superseded';
 const ENDS: readonly PlanEnd[] = ['done', 'left', 'cancelled', 'replaced', 'superseded'];
@@ -62,6 +66,9 @@ export type ProtoOffer = {
   build: string;
   vibe?: string;
 };
+
+/** A name she suggests for a sketch: the ids of its pen strokes, as she gave them, and what to call it. */
+export type SketchGuess = { strokes: string[]; name: string };
 
 // vault: the vault's id; rel: the note's path in it
 export type ReadNote = { vault: string; rel: string; title: string };
@@ -88,6 +95,9 @@ export function webPage(url: string, title: string): WebPage | null {
 // it gone. Nothing for a value that is not text.
 export const nameLine = (x: unknown, n: number) =>
   typeof x === 'string' ? clip(x.replace(UNSAFE, ' ').replace(/\s+/g, ' ').trim(), n) : '';
+
+/** The most characters she gives a board, folder, project or sketch for a name. */
+export const NAME_MAX = 60;
 
 // at most `n` characters, the last an ellipsis when it was cut
 export function clip(s: string, n: number) {
@@ -245,6 +255,19 @@ export function readOffer(x: unknown): ProtoOffer | null {
   };
 }
 
+/** At most this many sketches are named from one reply, so one line from her stays a few suggestions. */
+export const MAX_GUESSES = 3;
+
+// a guess with no strokes, a name that says nothing, or either of the wrong kind is no guess
+function readGuess(x: unknown): SketchGuess | null {
+  if (!isRecord(x) || !strings(x.strokes)) return null;
+  const name = nameLine(x.name, NAME_MAX);
+  return x.strokes.length && name ? { strokes: x.strokes, name } : null;
+}
+
+/** Her guesses from her reply or from the board file: a bad entry drops alone, and only the first MAX_GUESSES stay. */
+export const readGuesses = (x: unknown): SketchGuess[] => entries(x, readGuess).slice(0, MAX_GUESSES);
+
 /** How many of a build's files Explain the code names to Claude Code. */
 export const MAX_EXPLAINED = 40;
 
@@ -304,6 +327,10 @@ const READ: { [K in ChatAction['kind']]: (x: Fields) => Extract<ChatAction, { ki
     return use ? { kind: 'context', use } : null;
   },
   sketches: () => ({ kind: 'sketches' }),
+  nameSketches: x => {
+    const guesses = readGuesses(x.guesses);
+    return typeof x.board === 'string' && guesses.length ? { kind: 'nameSketches', board: x.board, guesses } : null;
+  },
 };
 
 const isKind = (k: unknown): k is ChatAction['kind'] => typeof k === 'string' && Object.hasOwn(READ, k);
