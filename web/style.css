@@ -4029,14 +4029,13 @@ body.cards-grey:not(.exporting) .card.section .sec-name::before { background: va
   #drawbar .db-colors button[data-ink="white"]::before { box-shadow: inset 0 0 0 1px var(--field-edge); }
   #drawbar .db-colors button:not(.on):hover::before { scale: 1.1; }   /* the chosen pen can't be turned off, so it has no hover */
   #drawbar .db-colors button:not(.on):active { box-shadow: var(--inset-shadow); }
-  #drawbar .db-colors button.on { box-shadow: var(--inset-shadow); }
-  #drawbar .db-colors button.on::before { box-shadow: inset 0 0 0 1px rgb(from var(--shade) r g b / .14), 0 0 0 2px var(--raised-fill), 0 0 0 4px var(--accent-mark); }
-  #drawbar .db-colors button.on[data-ink="white"]::before { box-shadow: inset 0 0 0 1px var(--field-edge), 0 0 0 2px var(--raised-fill), 0 0 0 4px var(--accent-mark); }
   /* A chosen colour grows from its dot to fill the whole disc as it presses in, shaded in its own colour (OWN_WELLS) */
   #drawbar .db-colors button { transition: box-shadow .2s ease; }
   #drawbar .db-colors button::before { transition: scale .15s, inset .22s cubic-bezier(.3, 1.3, .5, 1), box-shadow .22s ease; }
   #drawbar .db-colors button.on { box-shadow: none; }
-  #drawbar .db-colors button.on::before, #drawbar .db-colors button.on[data-ink="white"]::before { inset: 0; box-shadow: var(--inset-shadow); }
+  #drawbar .db-colors button.on::before { inset: 0; box-shadow: var(--inset-shadow); }
+  /* white keeps the field's edge, which holds 3:1 on a light panel where its own light and shade can't */
+  #drawbar .db-colors button.on[data-ink="white"]::before { box-shadow: inset 0 0 0 1px var(--field-edge), var(--inset-shadow); }
   .sb-pop .sb-dots button { width: 24px; height: 24px; }
   .sb-pop .sb-dots button.on { box-shadow: var(--inset-shadow); }
 
@@ -4373,10 +4372,12 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
      the maker's, Mochiboard's and the licences' boxes. A command to copy and GitHub's code are wells one row high, as a field is.
      Update now's box keeps its tint, which says a new version is ready. The buttons in them keep their roles */
   #settings .usage, #settings .set-update, #settings .set-start, #settings .set-maker { border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
-  /* About's wells stand a well's padding apart, so each reads as its own */
-  #settings :is(.set-update, .set-start) { margin-bottom: var(--well-pad); }
+  /* About's wells stand 16 px apart, so each reads as its own, and a well's edge parts it from the row above, so that row
+     draws no line of its own to run into it */
+  #settings :is(.set-update, .set-start) { margin-bottom: 16px; }
+  #settings .set-body section:has(+ :is(.set-update, .set-start, .set-thanks)) { border-bottom: 0; }
   /* the feedback's box and the maker's share one well, so About has one fewer: they are drawn flat inside it */
-  #settings .set-thanks { display: block; margin-bottom: var(--well-pad); border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  #settings .set-thanks { display: block; margin-bottom: 16px; border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   #settings .set-thanks .set-feedback, #settings .set-thanks .set-maker { margin: 0; border-radius: 0; background: none; box-shadow: none; }
   #settings .set-thanks .set-maker { padding-top: 4px !important; }
   /* Mochiboard's credit and the licences share the last well too, the licences first, so the credit ends the tab */

@@ -3,7 +3,7 @@
 import { PASTELS } from '../src/web/settings/cardFills.ts';
 import { DERIVED } from '../src/web/settings/derived.ts';
 
-// A well with a fill of its own, not the panel's or the board's (a chosen tool's lit fill, a switch's accent), is pressed in with a
+// A well with a fill of its own, not the panel's or the board's (a coloured section, a switch's accent), is pressed in with a
 // light and a shade worked out from that fill, by the same formulas the board's wells take from --board, so its edges are its
 // own colour lit and shaded rather than the board's grey laid over it. Each such well is listed here with the colour it is
 // filled with, which style.css gives it as its background; tests/ownWells.ts fails on one that isn't, or that has its own fill
@@ -13,11 +13,17 @@ const OWN_WELLS: [selector: string, fill: string][] = [
   ['body .card.section:not(.look-sketch, .c-white) .sec-glass', 'var(--sec-fill)'],
   // Myra's messages and message box are filled with her chat window's colour, which in a light look is lighter than the board
   ['body .m-chat :is(.mc-list, .mc-form)', 'var(--float-well)'],
+  // a switch that is on is filled with the accent to the track's edge
   ['.tgl:checked', 'var(--pink-deep)'],
+  // the rail's zoom while its menu is open is filled with the lit colour
   ['.rail .rl-zoom[aria-expanded="true"]', 'var(--lit-bg)'],
+  // a chosen colour fills its disc, on the draw bar, and is the whole dot in a card's colour menu
   ['#drawbar .db-colors button.on::before', 'var(--sw)'],
   ['.sb-pop .sb-dots button.on', 'var(--sw)'],
 ];
+// the same selector in a dark look: one that starts at <body> takes the class there, any other is put under it
+const darkOf = (selector: string) =>
+  selector.startsWith('body ') ? `body.dark ${selector.slice(5)}` : `body.dark ${selector}`;
 const SINKS = ['--sink-hi', '--sink-lo', '--sink-wash'];
 // each of `names` as derived.ts works it out in a mode (0 light, 1 dark), from `fill` in place of the board's colour
 const fromFill = (names: string[], mode: 0 | 1, fill: string) =>
@@ -34,7 +40,7 @@ export const ownWellBlock = (inset: string) => {
   return `@container style(--surface-kind: raised) {\n${[
     ...OWN_WELLS.map(([selector, fill]) => rule(selector, [`--well-fill: ${fill}`])),
     rule(all.join(',\n  '), [...fromFill(SINKS, 0, 'var(--well-fill)'), inset]),
-    rule(all.map(selector => `body.dark ${selector}`).join(',\n  '), fromFill(SINKS, 1, 'var(--well-fill)')),
+    rule(all.map(darkOf).join(',\n  '), fromFill(SINKS, 1, 'var(--well-fill)')),
   ].join('\n')}\n}`;
 };
 

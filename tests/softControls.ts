@@ -251,10 +251,10 @@ for (const [name, settings, id] of [
         );
         assert.match(d.switchOn.fill.image, /^linear-gradient\(135deg/, 'the fill is the accent fill, in the track');
         assert.ok(
-          Math.abs(widthOf(d.switchOn.fill.size) - 50) < 0.1,
-          `inset 4 px, to the track's end (${d.switchOn.fill.size})`,
+          Math.abs(widthOf(d.switchOn.fill.size) - 58) < 0.1,
+          `the whole track, edge to edge, when it is on (${d.switchOn.fill.size})`,
         );
-        assert.strictEqual(widthOf(d.switchOff.fill.size), 12, 'and under the disc when it is off');
+        assert.strictEqual(widthOf(d.switchOff.fill.size), 0, 'and none of it when it is off');
         assert.notStrictEqual(d.switchOn.check.mask, 'none', 'the check is drawn, as in every look');
         assert.strictEqual(d.switchOn.check.opacity, '1');
         assert.strictEqual(d.switchOff.check.opacity, '0', 'and shown only when it is on');

@@ -1987,8 +1987,8 @@ body.dark.theme-lantern.glass-panels {
     --sink-wash: transparent;
     --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   }
-  body.dark body .card.section:not(.look-sketch, .c-white) .sec-glass,
-  body.dark body .m-chat :is(.mc-list, .mc-form),
+  body.dark .card.section:not(.look-sketch, .c-white) .sec-glass,
+  body.dark .m-chat :is(.mc-list, .mc-form),
   body.dark .tgl:checked,
   body.dark .rail .rl-zoom[aria-expanded="true"],
   body.dark #drawbar .db-colors button.on::before,
