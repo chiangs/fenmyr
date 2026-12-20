@@ -21,6 +21,9 @@
    so the places that hide the bar (.side, the phone dock, .dv-tools) still win. A raised look asks for the default bar through
    --scrollbar-width (its scrollbar, at the end of the file) */
 * { box-sizing: border-box; scrollbar-width: var(--scrollbar-width, thin); }
+/* A selector whose last part is a list in :is() alone, such as :is(.tools, .rail), is tried on every element at every restyle, so a
+   list is written out instead. An entry lighter than the list's heaviest keeps the list's weight as :where(entry):is(entry, heaviest),
+   which matches what the entry matches (tests/perf.ts) */
 html, body { margin: 0; height: 100%; overflow: hidden; background: color-mix(in oklab, var(--ink-faint) 8%, var(--snow)); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; }
 button { font: inherit; color: inherit; }
 kbd { font: 500 11px/1 var(--font); padding: 3px 6px; border-radius: 6px; background: var(--raised); border: 1px solid color-mix(in oklab, var(--on-accent) 8%, var(--snow)); }
@@ -224,8 +227,10 @@ body:not(.phone) .vitre .zoom { color: var(--ink); }   /* the zoom percentage si
 /* the flyouts' own soft and faint ink is read off the same board; a control that is hovered or lit sits on its own pill and keeps its ink */
 body:not(.phone) .shapepick.vitre button:not(:hover, .on),
 body:not(.phone) .drawbar.vitre :is(.db-tool:not(:hover, .on), .sc-dev:not(:hover, .on), .fb-b:not(:hover), .dbs-val),
-body:not(.phone) .tplpick.vitre :is(.tp-h, .tp-t b, .tp-t small, .tp-none),
-body:not(.phone) .piece-pick.vitre :is(.pk-x:not(:hover), .pk-h, .pk-none, .pk-th, .pk-cell:not(:hover)) { color: var(--vitre-ink); }
+body:not(.phone) .tplpick.vitre :is(.tp-h, .tp-t b, .tp-t small, .tp-none), body:not(.phone) .piece-pick.vitre .pk-x:not(:hover),
+body:not(.phone) .piece-pick.vitre :where(.pk-h):is(.pk-h, .pk-x:not(:hover)),
+body:not(.phone) .piece-pick.vitre :where(.pk-none):is(.pk-none, .pk-x:not(:hover)),
+body:not(.phone) .piece-pick.vitre :where(.pk-th):is(.pk-th, .pk-x:not(:hover)), body:not(.phone) .piece-pick.vitre .pk-cell:not(:hover) { color: var(--vitre-ink); }
 body:not(.phone) .tplpick.vitre .tp-k { color: var(--vitre-ink); opacity: 1; }   /* the caption's accent colour and its .8 opacity fall below 4.5:1 over some boards */
 body:not(.phone) :is(.tplpick, .piece-pick).vitre input::placeholder { color: color-mix(in oklab, var(--ink) 80%, transparent); }   /* --ink, not --vitre-ink: the field keeps its own light fill under a dark panel colour */
 body:not(.phone) .selbar.vitre { --sb-ink: var(--vitre-ink); }
@@ -564,7 +569,7 @@ body.dark .home-back:hover { background: var(--pn-light-ink); color: var(--pn-da
 .tools { gap: 2px; }
 :is(.tools, .rail) button { position: relative; width: var(--tb-w); height: var(--tb-h); padding: 0; justify-content: center; }
 :is(.tools, .rail) .ic { width: 19px; height: 19px; }
-:is(.tools, .rail) { --tip-bg: var(--m-tools-button-after-bg); --tip-ink: var(--m-tools-button-after-ink); --tip-delay: 0s; }   /* the toolbar's names show at once */
+.tools, .rail { --tip-bg: var(--m-tools-button-after-bg); --tip-ink: var(--m-tools-button-after-ink); --tip-delay: 0s; }   /* the toolbar's names show at once */
 .tools .tb-start { grid-column: 1; margin-top: 11px; }
 .tools .tb-start::before { content: ''; position: absolute; left: 0; top: -7px; width: calc(var(--tools-w) - 12px); height: 1px; background: rgb(from var(--ink) r g b / .1); pointer-events: none; }
 /* ··· lights too (syncMore) while a tool tucked in it is in hand, so drawing with Draw tucked still shows */
@@ -1613,10 +1618,12 @@ body:has(.stage.doc-open) .tplpick { --vitre-shown: 0; box-shadow: none; pointer
 /* ---------- your colors ---------- */
 html, body { background: var(--board, var(--html-bg)); }
 body.dark, body.dark .stage { background: var(--board, var(--body-bg)); }
-body.tint-panels .box, body.tint-panels :is(.tools, .rail), body.tint-panels .tray, body.tint-panels .selbar, body.tint-panels .find-bar, body.tint-panels .drawbar, body.tint-panels .capture,
-body.tint-panels .shapepick, body.tint-panels .tplpick, body.tint-panels .wheel-stamps, body.tint-panels .stamp-pick, body.tint-panels .row-menu, body.tint-panels .m-pill, body.tint-panels .m-chat { background: var(--panel) !important; }
-body.tint-panels :is(.capture, .row-menu) { background: var(--float-fill, var(--panel)) !important; }   /* in a raised look a popup is a step lighter than the panel colour, which the rule above would give it */
-body.tint-panels.panel-dark .box, body.tint-panels.panel-dark :is(.tools, .rail), body.tint-panels.panel-dark .tray, body.tint-panels.panel-dark .find-bar, body.tint-panels.panel-dark .m-pill { color: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); }
+body.tint-panels .box, body.tint-panels .tools, body.tint-panels .rail, body.tint-panels .tray, body.tint-panels .selbar,
+body.tint-panels .find-bar, body.tint-panels .drawbar, body.tint-panels .capture, body.tint-panels .shapepick, body.tint-panels .tplpick,
+body.tint-panels .wheel-stamps, body.tint-panels .stamp-pick, body.tint-panels .row-menu, body.tint-panels .m-pill, body.tint-panels .m-chat { background: var(--panel) !important; }
+body.tint-panels .capture, body.tint-panels .row-menu { background: var(--float-fill, var(--panel)) !important; }   /* in a raised look a popup is a step lighter than the panel colour, which the rule above would give it */
+body.tint-panels.panel-dark .box, body.tint-panels.panel-dark .tools, body.tint-panels.panel-dark .rail, body.tint-panels.panel-dark .tray,
+body.tint-panels.panel-dark .find-bar, body.tint-panels.panel-dark .m-pill { color: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); }
 /* a dark board in light mode (or a light one in dark mode): the words that sit right on the board follow it */
 body.board-dark #boardName, body.board-dark .card.bigTitle .text, body.board-dark .crumbs, body.board-dark .saved { color: color-mix(in oklab, var(--ink-faint) 12%, var(--snow)); }
 body.board-light #boardName, body.board-light .card.bigTitle .text, body.board-light .crumbs { color: var(--on-pastel); }
@@ -2434,11 +2441,11 @@ body.exporting .card .rot-h { display: none !important; }
 .tilt-row { display: flex; align-items: center; gap: 10px; padding: 0 0 10px; }
 .tilt-row .tilt-in { flex: 1; gap: 10px; padding: 0 0 0 4px; font-size: 12.5px; }
 /* Reset in Tilt's popover and in Corners': on the bar, over the bar's own button rules */
-:is(.pop-reset, .selbar button.pop-reset) { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 8px 11px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--m-tp-in-input-bg); font: 700 12px/1 var(--font); color: var(--ink); cursor: pointer; }
+:where(.pop-reset):is(.pop-reset, .selbar button.pop-reset), :is(.selbar button.pop-reset) { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 8px 11px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--m-tp-in-input-bg); font: 700 12px/1 var(--font); color: var(--ink); cursor: pointer; }
 .pop-reset svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #selbar .pop-reset svg.ico { width: 1em !important; height: 1em !important; }   /* as in Tilt's popover, not the bar's icon size */
 :is(.pop-reset, .selbar button.pop-reset).on { background: rgb(from var(--shade) r g b / .05); color: var(--ink-soft); }   /* already straight, or at its own corners */
-:is(.pop-reset, .selbar button.pop-reset):hover { background: var(--blush); color: var(--ink); }   /* after .on, so a pointed-at one reads in full */
+:where(.pop-reset):is(.pop-reset, .selbar button.pop-reset):hover, :is(.selbar button.pop-reset):hover { background: var(--blush); color: var(--ink); }   /* after .on, so a pointed-at one reads in full */
 /* video controls grow with the video: everything is sized from the card's width (cqi), with a comfortable minimum */
 .card.video .card-content { container-type: inline-size; }
 .card.video .vd-bar { height: clamp(50px, 15cqi, 104px); gap: clamp(8px, 2.6cqi, 18px); padding: 0 clamp(10px, 3cqi, 22px); }
@@ -2725,7 +2732,7 @@ body.dark .sb-fsrow { border-color: rgb(from var(--hilite) r g b / .1); }
 .selbar .sb-poptrig .sb-l24 { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .sb-spacing { box-sizing: border-box; width: 300px; }
 /* Settings → Layout → Toolbar → Icon size: Small here, Default in the rules for .tools and .side */
-body[data-tb="s"] :is(.tools, .side, .top) { --tb-w: 34px; --tb-h: 32px; }
+body[data-tb="s"] .tools, body[data-tb="s"] .side, body[data-tb="s"] .top { --tb-w: 34px; --tb-h: 32px; }
 body[data-tb="s"] #tools svg[viewBox="0 0 24 24"], body[data-tb="s"] :is(.tools, .rail) .ic { width: 17px !important; height: 17px !important; }
 /* Myra's box is as tall as the tool buttons at both icon sizes: Small 46, Default 50 */
 body[data-tb="s"] .m-pill { height: 46px; }
@@ -3648,7 +3655,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 .piece-pick .pk-none p { margin: 0 0 10px; }
 .piece-pick .pk-more { padding: 7px 12px; border: 0; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: color-mix(in oklab, var(--ink-faint) 12%, var(--snow)); font: 600 12px/1.2 var(--font); color: var(--ink); cursor: pointer; }
 .piece-pick .pk-more:hover { background: var(--blush); }
-.piece-pick :is(.pk-search, .pk-more) { background: var(--m-piece-pick-bg-2); }
+.piece-pick .pk-search, .piece-pick .pk-more { background: var(--m-piece-pick-bg-2); }
 /* The stamp picker's tabs and the Pieces picker's are the segmented control (seg.ts), so a raised look draws them as every one is
    drawn and they slide as every one does. The other looks keep the flat tabs they had, with the chosen one on a pill and no slide:
    the pill the control draws is off, and each tab says what it said. */
@@ -3744,7 +3751,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 
   /* Reset in Tilt's and Corners' popovers is a raised pill like the other one-line buttons: a wash over the lifted popup is too near
      the hover under it */
-  :is(.pop-reset, .selbar button.pop-reset) { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+  :where(.pop-reset):is(.pop-reset, .selbar button.pop-reset), :is(.selbar button.pop-reset) { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
   :is(.pop-reset, .selbar button.pop-reset).on { box-shadow: none; }
 
   /* Icon buttons in a panel's header are raised circles */
@@ -3825,11 +3832,16 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
      shadow does not, and a focused field takes the ring of --select in its place. Only the fields of panels and dialogs are listed:
      the board's name, the doc's title and a field inside a card or wrapped by another are bare on purpose. Her chat's field is
      the wrapper round its textarea, which has never had a ring of its own, and a well big enough to read as one without the edge */
-  body :is(
-    .set-input, .ob-field input, .tdlg input:not([type="checkbox"], [type="radio"], .tgl), .gs-form input, .vr-f input, .te-in, .ta-in,
-    .kb input[type="text"], .cp-fields input, .capture input, .dp-search, .dp-link input, .tilt-in input, .sbc-top input[type="number"],
-    .sbz-f input, .sb-due input
-  ), body :is(.find-bar .fb-field, .tplpick .tp-search, .piece-pick .pk-search) {
+  body :where(.set-input):is(.set-input, .kb input[type="text"]), body :where(.ob-field input):is(.ob-field input, .kb input[type="text"]),
+  body :is(.tdlg input:not([type="checkbox"], [type="radio"], .tgl)), body :where(.gs-form input):is(.gs-form input, .kb input[type="text"]),
+  body :where(.vr-f input):is(.vr-f input, .kb input[type="text"]), body :where(.te-in):is(.te-in, .kb input[type="text"]),
+  body :where(.ta-in):is(.ta-in, .kb input[type="text"]), body :is(.kb input[type="text"]),
+  body :where(.cp-fields input):is(.cp-fields input, .kb input[type="text"]),
+  body :where(.capture input):is(.capture input, .kb input[type="text"]), body :where(.dp-search):is(.dp-search, .kb input[type="text"]),
+  body :where(.dp-link input):is(.dp-link input, .kb input[type="text"]),
+  body :where(.tilt-in input):is(.tilt-in input, .kb input[type="text"]), body :is(.sbc-top input[type="number"]),
+  body :where(.sbz-f input):is(.sbz-f input, .kb input[type="text"]), body :where(.sb-due input):is(.sb-due input, .kb input[type="text"]),
+  body :is(.find-bar .fb-field), body :is(.tplpick .tp-search), body :is(.piece-pick .pk-search) {
     border-color: transparent; border-radius: var(--row-r); background: var(--raised-fill); box-shadow: inset 0 0 0 1px var(--field-edge), var(--inset-shadow);
   }
   body .m-chat .mc-form { border-color: transparent; border-radius: var(--row-r); background: var(--float-well); }
@@ -3840,14 +3852,23 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   /* A well's light inside its bottom and right edges is what draws them, against a panel's fill, which is darker. In a dark look
      her chat window's fill is a step lighter and as light as that light, so both edges faded into it: a line of the wash just
      outside them steps down from the light as a panel does round its wells. A light look has no wash, so nothing is drawn there */
-  body .m-chat :is(.mc-list, .mc-form) { box-shadow: var(--inset-shadow), 1px 1px 0 color-mix(in oklab, var(--sink-wash) 60%, transparent); }
+  body .m-chat .mc-list, body .m-chat .mc-form { box-shadow: var(--inset-shadow), 1px 1px 0 color-mix(in oklab, var(--sink-wash) 60%, transparent); }
   /* "Myra sees" grows a line at a time as its chips wrap, and the messages' well gives it the room, so no chip is out of sight */
   .mc-sees { max-height: none; overflow: visible; }
-  body :is(
-    .set-input, .ob-field input, .tdlg input:not([type="checkbox"], [type="radio"], .tgl), .gs-form input, .vr-f input, .te-in, .ta-in,
-    .kb input[type="text"], .cp-fields input, .capture input, .dp-search, .dp-link input, .tilt-in input, .sbc-top input[type="number"],
-    .sbz-f input, .sb-due input
-  ):focus, body :is(.tplpick .tp-search, .piece-pick .pk-search):focus-within { box-shadow: inset 0 0 0 2px var(--select), var(--inset-shadow); }
+  body :where(.set-input):is(.set-input, .kb input[type="text"]):focus,
+  body :where(.ob-field input):is(.ob-field input, .kb input[type="text"]):focus,
+  body :is(.tdlg input:not([type="checkbox"], [type="radio"], .tgl)):focus,
+  body :where(.gs-form input):is(.gs-form input, .kb input[type="text"]):focus,
+  body :where(.vr-f input):is(.vr-f input, .kb input[type="text"]):focus, body :where(.te-in):is(.te-in, .kb input[type="text"]):focus,
+  body :where(.ta-in):is(.ta-in, .kb input[type="text"]):focus, body :is(.kb input[type="text"]):focus,
+  body :where(.cp-fields input):is(.cp-fields input, .kb input[type="text"]):focus,
+  body :where(.capture input):is(.capture input, .kb input[type="text"]):focus,
+  body :where(.dp-search):is(.dp-search, .kb input[type="text"]):focus,
+  body :where(.dp-link input):is(.dp-link input, .kb input[type="text"]):focus,
+  body :where(.tilt-in input):is(.tilt-in input, .kb input[type="text"]):focus, body :is(.sbc-top input[type="number"]):focus,
+  body :where(.sbz-f input):is(.sbz-f input, .kb input[type="text"]):focus,
+  body :where(.sb-due input):is(.sb-due input, .kb input[type="text"]):focus, body :is(.tplpick .tp-search):focus-within,
+  body :is(.piece-pick .pk-search):focus-within { box-shadow: inset 0 0 0 2px var(--select), var(--inset-shadow); }
 }
 body:is(.calm, .myra-calm) .m-pill.vitre::before { transition: none; }
 @media (prefers-reduced-motion: reduce) { .m-pill.vitre::before { transition: none; } }
@@ -3885,7 +3906,7 @@ body.cards-grey:not(.exporting) .card.styled {
   --card-ink: var(--ink-page); --card-soft: var(--ink-soft-page); --card-faint: var(--ink-faint-page); --card-link: var(--accent-text);
 }
 body.cards-grey:not(.exporting) .card.styled > .card-paper { background: var(--raised-fill, var(--surface)) !important; }
-body.cards-grey:not(.exporting) .card.styled :is(.due:not(.soon, .over), .nt-add.solo) { background: var(--raised-fill, var(--surface)); }
+body.cards-grey:not(.exporting) .card.styled .due:not(.soon, .over), body.cards-grey:not(.exporting) .card.styled .nt-add.solo { background: var(--raised-fill, var(--surface)); }
 /* the dot, and the room for it that the words keep clear of (a float for the first line was tried: it pushed every block under it down) */
 body.cards-grey:not(.exporting) .card.styled:not(.section) > .card-paper::before {
   content: ""; position: absolute; top: 13px; right: 13px; width: 10px; height: 10px; border-radius: 50%;
@@ -3942,7 +3963,7 @@ body.cards-grey:not(.exporting) .card.section .sec-name::before { background: va
   .shapepick { border-radius: calc(var(--cell-r) + 6px); }
   /* the toolbar holds only cells, so it is concentric with them like the shape picker: their radius plus its padding. 8 px, the
      height it had, since a taller toolbar leaves a new prototype's welcome cards too small to read (tests/welcomeFit.ts) */
-  :is(.tools, .rail) { --tools-pad: 8px; padding: var(--tools-pad); border-radius: calc(var(--cell-r) + var(--tools-pad)); }
+  .tools, .rail { --tools-pad: 8px; padding: var(--tools-pad); border-radius: calc(var(--cell-r) + var(--tools-pad)); }
   .tools .tb-start::before { width: calc(var(--tools-w) - 2 * var(--tools-pad)); }   /* the row's rule spans the cells, inside the padding */
 
   /* Icon buttons are circles, and one line of words is a pill */
@@ -4061,10 +4082,13 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
      (tests/perf.ts, docOpenMs). Opacity, since a transform would move the bubble fixed inside it, and only here, since it would
      stop the frosted desk seeing past itself */
   .docview { will-change: opacity; }
-  body:is(.proto, .phone) :is(.side, .tools, .top, .keys, .myra, .win-ctl) { --frame-in: 0px; }
+  body:is(.proto, .phone) .side, body:is(.proto, .phone) .tools, body:is(.proto, .phone) .top, body:is(.proto, .phone) .keys,
+  body:is(.proto, .phone) .myra, body:is(.proto, .phone) .win-ctl { --frame-in: 0px; }
   body:not(.proto, .phone) .side-r { right: calc(-6px + var(--frame-in)); }
   body:not(.proto, .phone) .tools { right: calc(14px + var(--frame-in)); }
-  html.native.linux.no-win-buttons body:not(.proto, .phone) :is(.side, .tools, #sideR) { --tools-t: 14px; }
+  html.native.linux.no-win-buttons body:not(.proto, .phone) :where(.side):is(.side, #sideR),
+  html.native.linux.no-win-buttons body:not(.proto, .phone) :where(.tools):is(.tools, #sideR),
+  html.native.linux.no-win-buttons body:not(.proto, .phone) #sideR { --tools-t: 14px; }
   html.native.linux.no-win-buttons body:not(.proto, .phone) .side { top: calc(-6px + var(--frame-in)); }
   html.native body:not(.proto, .phone) .top { top: calc(22px + var(--frame-in)); }
   html.linux .win-ctl { left: calc(14px + var(--frame-in)); top: calc(13px + var(--frame-in)); }
@@ -4100,12 +4124,12 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
    toolbar, with a shade and no light as every popup has, and whole even when it is minimised in the column, so its minimise
    button hides. #side shrinks to the rail, so new cards land right of it and the bars keep clear of it and of the popup.
    Clear, Lantern, Glass and every other board keep the column. */
-:is(.side, .top) { --tb-w: 40px; --tb-h: 38px; }
+.side, .top { --tb-w: 40px; --tb-h: 38px; }
 .rail { display: none; }
 .side:has(> [data-box="layers"].wg-off) [data-rail="layers"], .side:has(> [data-box="colors"].wg-off) [data-rail="colors"],
 .side:has(> [data-box="zoom"].wg-off) [data-rail="zoom"], .side:has(> #tray.wg-off) [data-rail="tray"] { display: none; }
 @container style(--surface-kind: raised) {
-  body.proto:not(.phone) :is(.side, .top) { --tools-pad: 8px; --rail-w: calc(var(--tb-w) + 2 * var(--tools-pad)); }
+  body.proto:not(.phone) .side, body.proto:not(.phone) .top { --tools-pad: 8px; --rail-w: calc(var(--tb-w) + 2 * var(--tools-pad)); }
   body.proto:not(.phone) .side {
     left: calc(var(--slot-l) + 14px); top: calc(var(--slot-t) + 14px); bottom: auto; width: auto; padding: 0; margin: 0; overflow: visible; z-index: 22;
   }
@@ -4125,14 +4149,15 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
     left: calc(14px + var(--rail-w) + 12px + 14px); top: 22px; max-width: calc(100% - 2 * (var(--rail-w) + 40px));
   }
 
-  body.proto:not(.phone) .side > :is(.box, .tray):not(.rail-pop) { display: none; }
+  body.proto:not(.phone) .side > .box:not(.rail-pop), body.proto:not(.phone) .side > .tray:not(.rail-pop) { display: none; }
   body.proto:not(.phone) .side > .rail-pop {
     position: fixed; left: calc(var(--slot-l) + 14px + var(--rail-w) + 12px); top: calc(var(--slot-t) + 14px); margin: 0;
     width: min(var(--side), calc(var(--slot-w) - var(--rail-w) - 54px)); min-height: 0; max-height: calc(100vh - var(--slot-t) - 98px);
     display: flex; flex-direction: column; box-shadow: var(--float-shadow);
   }
-  body.proto:not(.phone) .side > .rail-pop > :is(header, .tray-head) { flex: none; cursor: auto; }
-  body.proto:not(.phone) .side > .rail-pop :is(header > .mini:not(.gear), #trayMin) { display: none; }
+  body.proto:not(.phone) .side > .rail-pop > :where(header):is(header, .tray-head), body.proto:not(.phone) .side > .rail-pop > .tray-head { flex: none; cursor: auto; }
+  body.proto:not(.phone) .side > .rail-pop :where(header > .mini:not(.gear)):is(header > .mini:not(.gear), #trayMin),
+  body.proto:not(.phone) .side > .rail-pop #trayMin { display: none; }
   /* the panel scrolls inside: the board list, the layers and Unsorted's ideas */
   body.proto:not(.phone) .side > .rail-pop > .box-body { display: flex; flex-direction: column; min-height: 0; }
   body.proto:not(.phone) .side > .rail-pop > .box-body > * { flex: none; }
@@ -4156,7 +4181,7 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
     background: var(--raised-fill) !important; box-shadow: var(--raised-shadow-sm); color: var(--accent-text) !important; font-weight: 700;
   }
   #selbar .sbc-chips button.on:hover, #tiltPop .tilt-chips button.on:hover { background: var(--lit-hover-bg) !important; }   /* as a chosen row's */
-  #selbar .sb-cases button.on :is(b, small) { color: var(--accent-text) !important; }
+  #selbar .sb-cases button.on b, #selbar .sb-cases button.on small { color: var(--accent-text) !important; }
   #tiltPop .tilt-chips button[data-deg^="-"]:not(.on) { color: var(--ink-soft) !important; }
 }
 
@@ -4193,7 +4218,8 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
      end circles stand as far in from the group's round ends, and the circles are 30 px, as the doc toolbar's are, so a note's
      bar is only 6 px wider and folds nothing more into ··· */
   #selbar .sb-sizes.sb-style:not(.sb-arrange) { gap: 4px; padding: 0 4px; }
-  :is(.dv-tools, .dv-bubble) :is(.dt-t + .dt-t, [data-c="bullet"] + [data-c="ordered"], [data-c="ordered"] + [data-c="task"]) { margin-left: 3px; }
+  :is(.dv-tools, .dv-bubble) :is(.dt-t + .dt-t), :is(.dv-tools, .dv-bubble) :is([data-c="bullet"] + [data-c="ordered"]),
+  :is(.dv-tools, .dv-bubble) :is([data-c="ordered"] + [data-c="task"]) { margin-left: 3px; }
 }
 
 /* ---------- one dropdown (#1041) ----------
@@ -4206,16 +4232,53 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
    the app's own menu, not the system's. The device buttons on a video or voice memo card keep the wash of the card under them
    and take the caret. tests/dropdowns.ts holds it. */
 select, ::picker(select) { appearance: base-select; }
-:is(select, .selbar .sb-popw > .sb-poptrig:has(> .dd-caret), .selbar .sb-font, .selbar .sb-chicon, .dv-tools .dt-drop:has(> .dd-caret), #mcModel, .pc-pick) {
+:where(select):is(select, #mcModel),
+:where(.selbar .sb-popw > .sb-poptrig:has(> .dd-caret)):is(.selbar .sb-popw > .sb-poptrig:has(> .dd-caret), #mcModel),
+:where(.selbar .sb-font):is(.selbar .sb-font, #mcModel), :where(.selbar .sb-chicon):is(.selbar .sb-chicon, #mcModel),
+:where(.dv-tools .dt-drop:has(> .dd-caret)):is(.dv-tools .dt-drop:has(> .dd-caret), #mcModel), #mcModel,
+:where(.pc-pick):is(.pc-pick, #mcModel) {
   border: 0; border-radius: var(--r-full, 14px); corner-shape: var(--corner, squircle); background: var(--m-dropdown-bg); cursor: pointer;
 }
 select { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 12px; color: var(--ink); }
-:is(select, .selbar .sb-popw > .sb-poptrig:has(> .dd-caret), .selbar .sb-font, .selbar .sb-chicon, .dv-tools .dt-drop:has(> .dd-caret), #mcModel, .pc-pick):not(:disabled):hover { background: var(--m-dropdown-hover); }
-:is(select:open, .selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), .selbar .sb-font.open, .selbar .sb-chicon[aria-expanded="true"], .dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"], .pc-pick[aria-expanded="true"]) { background: var(--m-dropdown-open); }
-:is(select:open, .selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), .selbar .sb-font.open, .selbar .sb-chicon[aria-expanded="true"], .dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"], .pc-pick[aria-expanded="true"]):not(:disabled):hover { background: var(--m-dropdown-open-hover); }
-body:not(.dark) :is(select:open, .selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), .selbar .sb-font.open, .selbar .sb-chicon[aria-expanded="true"], .dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"], .pc-pick[aria-expanded="true"]) { background: var(--lit-bg); }
-body:not(.dark) :is(select:open, .selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), .selbar .sb-font.open, .selbar .sb-chicon[aria-expanded="true"], .dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"], .pc-pick[aria-expanded="true"]):not(:disabled):hover { background: var(--lit-hover-bg); }
-:is(select, .selbar .sb-popw > .sb-poptrig:has(> .dd-caret), .selbar .sb-font, .selbar .sb-chicon, .dv-tools .dt-drop:has(> .dd-caret), #mcModel, .pc-pick):focus-visible { outline: 2px solid var(--select); outline-offset: 2px; box-shadow: none; }
+:where(select):is(select, #mcModel):not(:disabled):hover,
+:where(.selbar .sb-popw > .sb-poptrig:has(> .dd-caret)):is(.selbar .sb-popw > .sb-poptrig:has(> .dd-caret), #mcModel):not(:disabled):hover,
+:where(.selbar .sb-font):is(.selbar .sb-font, #mcModel):not(:disabled):hover,
+:where(.selbar .sb-chicon):is(.selbar .sb-chicon, #mcModel):not(:disabled):hover,
+:where(.dv-tools .dt-drop:has(> .dd-caret)):is(.dv-tools .dt-drop:has(> .dd-caret), #mcModel):not(:disabled):hover,
+#mcModel:not(:disabled):hover, :where(.pc-pick):is(.pc-pick, #mcModel):not(:disabled):hover { background: var(--m-dropdown-hover); }
+:where(select:open):is(select:open, #mcModel[aria-expanded="true"]),
+:where(.selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret)):is(.selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), #mcModel[aria-expanded="true"]),
+:where(.selbar .sb-font.open):is(.selbar .sb-font.open, #mcModel[aria-expanded="true"]),
+:where(.selbar .sb-chicon[aria-expanded="true"]):is(.selbar .sb-chicon[aria-expanded="true"], #mcModel[aria-expanded="true"]),
+:where(.dv-tools .dt-drop.open:has(> .dd-caret)):is(.dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"]),
+#mcModel[aria-expanded="true"], :where(.pc-pick[aria-expanded="true"]):is(.pc-pick[aria-expanded="true"], #mcModel[aria-expanded="true"]) { background: var(--m-dropdown-open); }
+:where(select:open):is(select:open, #mcModel[aria-expanded="true"]):not(:disabled):hover,
+:where(.selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret)):is(.selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), #mcModel[aria-expanded="true"]):not(:disabled):hover,
+:where(.selbar .sb-font.open):is(.selbar .sb-font.open, #mcModel[aria-expanded="true"]):not(:disabled):hover,
+:where(.selbar .sb-chicon[aria-expanded="true"]):is(.selbar .sb-chicon[aria-expanded="true"], #mcModel[aria-expanded="true"]):not(:disabled):hover,
+:where(.dv-tools .dt-drop.open:has(> .dd-caret)):is(.dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"]):not(:disabled):hover,
+#mcModel[aria-expanded="true"]:not(:disabled):hover,
+:where(.pc-pick[aria-expanded="true"]):is(.pc-pick[aria-expanded="true"], #mcModel[aria-expanded="true"]):not(:disabled):hover { background: var(--m-dropdown-open-hover); }
+body:not(.dark) :where(select:open):is(select:open, #mcModel[aria-expanded="true"]),
+body:not(.dark) :where(.selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret)):is(.selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), #mcModel[aria-expanded="true"]),
+body:not(.dark) :where(.selbar .sb-font.open):is(.selbar .sb-font.open, #mcModel[aria-expanded="true"]),
+body:not(.dark) :where(.selbar .sb-chicon[aria-expanded="true"]):is(.selbar .sb-chicon[aria-expanded="true"], #mcModel[aria-expanded="true"]),
+body:not(.dark) :where(.dv-tools .dt-drop.open:has(> .dd-caret)):is(.dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"]),
+body:not(.dark) #mcModel[aria-expanded="true"],
+body:not(.dark) :where(.pc-pick[aria-expanded="true"]):is(.pc-pick[aria-expanded="true"], #mcModel[aria-expanded="true"]) { background: var(--lit-bg); }
+body:not(.dark) :where(select:open):is(select:open, #mcModel[aria-expanded="true"]):not(:disabled):hover,
+body:not(.dark) :where(.selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret)):is(.selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), #mcModel[aria-expanded="true"]):not(:disabled):hover,
+body:not(.dark) :where(.selbar .sb-font.open):is(.selbar .sb-font.open, #mcModel[aria-expanded="true"]):not(:disabled):hover,
+body:not(.dark) :where(.selbar .sb-chicon[aria-expanded="true"]):is(.selbar .sb-chicon[aria-expanded="true"], #mcModel[aria-expanded="true"]):not(:disabled):hover,
+body:not(.dark) :where(.dv-tools .dt-drop.open:has(> .dd-caret)):is(.dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"]):not(:disabled):hover,
+body:not(.dark) #mcModel[aria-expanded="true"]:not(:disabled):hover,
+body:not(.dark) :where(.pc-pick[aria-expanded="true"]):is(.pc-pick[aria-expanded="true"], #mcModel[aria-expanded="true"]):not(:disabled):hover { background: var(--lit-hover-bg); }
+:where(select):is(select, #mcModel):focus-visible,
+:where(.selbar .sb-popw > .sb-poptrig:has(> .dd-caret)):is(.selbar .sb-popw > .sb-poptrig:has(> .dd-caret), #mcModel):focus-visible,
+:where(.selbar .sb-font):is(.selbar .sb-font, #mcModel):focus-visible,
+:where(.selbar .sb-chicon):is(.selbar .sb-chicon, #mcModel):focus-visible,
+:where(.dv-tools .dt-drop:has(> .dd-caret)):is(.dv-tools .dt-drop:has(> .dd-caret), #mcModel):focus-visible, #mcModel:focus-visible,
+:where(.pc-pick):is(.pc-pick, #mcModel):focus-visible { outline: 2px solid var(--select); outline-offset: 2px; box-shadow: none; }
 .dd-caret, select::picker-icon {
   content: ""; flex: none; display: inline-block; width: 10px; height: 10px; background: var(--ink-soft);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.25l3.5 3.5 3.5-3.5' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -4235,7 +4298,13 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
 @container style(--surface-kind: raised) {
   /* in a raised look an open dropdown is lit as a chosen control is: a raised piece with its words in the accent's text colour.
      The dark looks keep the wash above, as the selection bar's popover lists do (#853) */
-  body:not(.dark) :is(select:open, .selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), .selbar .sb-font.open, .selbar .sb-chicon[aria-expanded="true"], .dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"], .pc-pick[aria-expanded="true"]) { box-shadow: var(--raised-shadow-sm); color: var(--accent-text); }
+  body:not(.dark) :where(select:open):is(select:open, #mcModel[aria-expanded="true"]),
+  body:not(.dark) :where(.selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret)):is(.selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), #mcModel[aria-expanded="true"]),
+  body:not(.dark) :where(.selbar .sb-font.open):is(.selbar .sb-font.open, #mcModel[aria-expanded="true"]),
+  body:not(.dark) :where(.selbar .sb-chicon[aria-expanded="true"]):is(.selbar .sb-chicon[aria-expanded="true"], #mcModel[aria-expanded="true"]),
+  body:not(.dark) :where(.dv-tools .dt-drop.open:has(> .dd-caret)):is(.dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"]),
+  body:not(.dark) #mcModel[aria-expanded="true"],
+  body:not(.dark) :where(.pc-pick[aria-expanded="true"]):is(.pc-pick[aria-expanded="true"], #mcModel[aria-expanded="true"]) { box-shadow: var(--raised-shadow-sm); color: var(--accent-text); }
   select option:checked { color: var(--accent-text); }
 }
 .vd-dev .dd-caret, .memo-dev .dd-caret { background: currentColor; opacity: .7; }
@@ -4258,8 +4327,10 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
 @container style(--surface-kind: raised) {
   .set-btn:not(.hot, .solid, .sure), .conn button { border-color: transparent; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); color: var(--ink); }
   .set-btn.danger:not(.solid, .sure) { color: var(--danger); }
-  :is(.set-btn:not(.hot, .solid, .sure, .danger), .conn button):not(:disabled):hover { background: var(--blush); color: var(--ink); }
-  :is(.set-btn:not(.hot, .solid, .sure), .conn button):not(:disabled):active { box-shadow: var(--inset-shadow); }
+  .set-btn:not(.hot, .solid, .sure, .danger):not(:disabled):hover,
+  :where(.conn button):is(.conn button, .set-btn:not(.hot, .solid, .sure, .danger)):not(:disabled):hover { background: var(--blush); color: var(--ink); }
+  .set-btn:not(.hot, .solid, .sure):not(:disabled):active,
+  :where(.conn button):is(.conn button, .set-btn:not(.hot, .solid, .sure)):not(:disabled):active { box-shadow: var(--inset-shadow); }
   /* The theme lists are wells, each row flat in it, and the chosen theme rises out of it as a raised row with its name in the
      accent's text colour, as the chosen board does in the board list: no ring round it. The row keeps its radio role, and the
      drawn circle goes, since a row that rises out of a well among others already reads as one of several, as the segmented
@@ -4282,17 +4353,17 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   /* An info box is a well, the panel's colour pressed in, as the board list is: Claude usage, Updates, the tour's, the feedback's,
      the maker's, Mochiboard's and the licences' boxes. A command to copy and GitHub's code are wells one row high, as a field is.
      Update now's box keeps its tint, which says a new version is ready. The buttons in them keep their roles */
-  #settings :is(.usage, .set-update, .set-start, .set-maker) { border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  #settings .usage, #settings .set-update, #settings .set-start, #settings .set-maker { border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   /* the feedback's box and the maker's share one well, so About has one fewer: they are drawn flat inside it */
   #settings .set-thanks { display: block; margin-bottom: 6px; border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
-  #settings .set-thanks :is(.set-feedback, .set-maker) { margin: 0; border-radius: 0; background: none; box-shadow: none; }
+  #settings .set-thanks .set-feedback, #settings .set-thanks .set-maker { margin: 0; border-radius: 0; background: none; box-shadow: none; }
   #settings .set-thanks .set-maker { padding-top: 4px !important; }
   /* Mochiboard's credit and the licences share the last well too, the licences first, so the credit ends the tab */
   #settings .set-made { display: flex; flex-direction: column; }
-  #settings .set-thanks :is(.set-credit, .set-lic) { margin: 0; border-radius: 0; background: none; box-shadow: none; }
+  #settings .set-thanks .set-credit, #settings .set-thanks .set-lic { margin: 0; border-radius: 0; background: none; box-shadow: none; }
   #settings .set-made .set-lic { order: -1; }
   #settings .set-update.ready { background: var(--m-set-update-ready-bg); }
-  #settings :is(.rl-cmd, .gs-code) { border-radius: var(--row-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  #settings .rl-cmd, #settings .gs-code { border-radius: var(--row-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   #settings .su-icon { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
   /* Git's setup steps: a done step's mark is a ✓ on the accent's fill, not the selection's blue; a step still to do has its
      number pressed into the panel in the soft ink; and the step to do now, the first of those, is lit as a chosen control among
