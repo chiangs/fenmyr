@@ -119,6 +119,12 @@ for (const look of LOOKS) {
   });
   const { page } = l;
   try {
+    // this test times the motion itself, frame by frame, so the lag run's late start, in CSS and in script, is taken back off, as
+    // tests/bottomBar.ts does
+    if (process.env.FENMYR_MOTION_DELAY) {
+      await page.addStyleTag({ content: '*, *::before, *::after { transition-delay: 0s !important; }' });
+      await page.evaluate(() => delete document.documentElement.dataset.motionDelay);
+    }
     await page.click('#gearBtn');
     await page.click(`${TABS} [data-tab="myra"]`);
     await still(page);

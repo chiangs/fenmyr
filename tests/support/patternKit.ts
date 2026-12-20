@@ -85,6 +85,8 @@ export async function tokens(page: Page): Promise<Tokens & { corner: string; rou
   return page.evaluate(() => {
     const el = document.createElement('div');
     el.style.cssText = 'position:fixed;left:-99px;top:-99px;width:1px;height:1px';
+    // the lag run delays every change, so the probe takes none, or it would read each token before it lands
+    el.style.setProperty('transition', 'none', 'important');
     document.body.append(el);
     const radius = (name: string) => {
       el.style.borderRadius = `var(${name})`;
