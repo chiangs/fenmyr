@@ -31,6 +31,7 @@ const { page } = l;
 const kit = lookKit(l, repo);
 const { cardsOf, docs, designs, open, happy, said, heard, tap, under, undo } = kit;
 const WROTE = `${KEPT}, and ${TOKENS} has 7 values.`;
+const NEW_DESIGN = 'I made a new Design card for it, since a Design card tagged #ignore is left out of builds.';
 
 try {
   await kit.boards([
@@ -39,6 +40,13 @@ try {
       name: 'Has design',
       cards: [colour, ownDesign],
       chat: chatOf(record('has', 'b1', 'landing page', words), record('has', 'b2', 'make it warmer', words)),
+      css: true,
+    },
+    {
+      id: 'ig',
+      name: 'Ignored design',
+      cards: [colour, { ...ownDesign, tags: ['Ignore'] }],
+      chat: chatOf(record('ig', 'b1', 'landing page', words)),
       css: true,
     },
   ]);
@@ -150,6 +158,22 @@ try {
   );
   await page.click('#dvBack');
   await page.waitForFunction(() => !document.getElementById('docview')?.classList.contains('on'));
+
+  // a Design card tagged #ignore is no part of the board's design, so the guide goes in a card of its own, she says why,
+  // and the tagged card keeps its words
+  await open('ig');
+  await happy('Glad you like it.');
+  await tap('Keep the look');
+  await heard(`${WROTE} ${NEW_DESIGN}`);
+  await still(page);
+  const both = await designs();
+  assert.strictEqual(both.length, 2, 'the tagged card and a new one');
+  const mine = both.find(c => c.id === 'own');
+  assert.deepStrictEqual([mine?.body, mine?.tags], [OWN, ['Ignore']], 'the tagged card is as it was');
+  const fresh = both.find(c => c.id !== 'own');
+  assert.strictEqual(fresh?.body, guideOf([], STYLES + MORE), 'which holds the guide');
+  assert.strictEqual(fresh?.ignoreRepo, true, 'and ignores the repo’s design');
+  assert.deepStrictEqual(overlaps(await cardsOf()), [], 'clear of the others');
 
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('keepLookReplace: ok');
