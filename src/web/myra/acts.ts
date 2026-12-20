@@ -11,7 +11,7 @@ import { planPieces } from './heldPlan.ts';
 import { leftOutButton } from './leftOut.ts';
 import { changesPieces } from './replyUndo.ts';
 import type { SayAction } from './say.ts';
-import { showMeButton } from './sketchAsk.ts';
+import { namesButton, showMeButton } from './sketchAsk.ts';
 
 // A button under one of her lines: a stored kind, kept with the message, or a closure that lasts only as long as the
 // window shows it.
@@ -110,8 +110,7 @@ const VIEW: { [K in ChatAction['kind']]: (a: Extract<ChatAction, { kind: K }>) =
   offer: offerPieces,
   context: contextPieces,
   sketches: () => one('other', 'stay', showMeButton()),
-  // draws nothing yet: its one button comes with the prompt text that makes her give guesses
-  nameSketches: () => [],
+  nameSketches: a => one('other', 'stay', namesButton(a)),
 };
 
 const viewOf = <K extends ChatAction['kind']>(k: K, a: Extract<ChatAction, { kind: K }>) => VIEW[k](a);
