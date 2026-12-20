@@ -206,7 +206,8 @@ await c.check('the guesses are tried: work at half and no more than the time, pe
 
 await c.check('which guesses matter says the work, and it goes on the board as a question for whoever does it', () => {
   // 12 requests a week, each keeping Ana busy all 8 hours: half of that is the difference between keeping up and not. Her
-  // hours are said, so that the office day isn't a guess that moves the result more than this does
+  // hours are said, because her office day is a guess that moves the result by as much (both let her begin 2 checks a day)
+  // and wins the tie, so the line would be about her hours and not about the work
   const flow = requests({ ...one, hours: { from: 9, to: 17, cards: ['h'] } }, {});
   const got = must(guessAll(must(doneAll(flow))));
   const effect = must(got.effects.find(e => e.key === 'work:check'));
