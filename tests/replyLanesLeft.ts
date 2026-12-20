@@ -6,6 +6,7 @@ import './support/nodePage.ts';
 import assert from 'node:assert';
 import { readBoardBrief } from '../src/kit/process/engine/board.ts';
 import { asksFirst, weigh } from '../src/shared/askFirst.ts';
+import { summaryLines } from '../src/shared/changeSummary.ts';
 import { changeSet, listsOf, recordOf } from '../src/shared/changes.ts';
 import { planDo, planUndo } from '../src/shared/replyUndo.ts';
 import { session } from '../src/web/core/state.ts';
@@ -138,6 +139,39 @@ await c.check('a section that holds more than the chart’s cards, or is locked,
     planned(locked, lanesOfLeave(first, { HR: 'People team' })).b.cards.some(k => k.id === hr.id),
     'a locked one stays',
   );
+});
+
+// the board with a flow drawn on it, the section round the flow, and what to add to it of the person's
+const flowed = () => {
+  const flow = planned(EMPTY, {
+    ...LEAVE,
+    charts: [{ shape: 'flow', name: 'Leave request', cards: LEAVE.add.map(s => s.key) }],
+  }).b;
+  const [frame] = sections(flow);
+  assert.ok(frame, 'a flow is framed in a section');
+  return { flow, frame };
+};
+
+await c.check('a wire the person drew to the old section keeps the section, and the wire', () => {
+  const { flow, frame } = flowed();
+  const own: Lists = {
+    ...flow,
+    cards: [...flow.cards, note('policy', frame.x - 400, frame.y)],
+    wires: [...flow.wires, wire('mine', 'policy', frame.id)],
+  };
+  const plan = planned(own, lanesOfLeave(own)),
+    record = recordOf(listsOf(own), plan.b),
+    set = changeSet(record, { named: namedIn(plan.reply), skipped: [] });
+  assert.ok(
+    plan.b.cards.some(k => k.id === frame.id),
+    'the section a wire of theirs goes to is theirs',
+  );
+  assert.ok(
+    plan.b.wires.some(w => w.id === 'mine'),
+    'and their wire is there',
+  );
+  assert.deepStrictEqual(set.removed, [], 'and the plan removes no card');
+  assert.ok(!summaryLines(record, set).some(l => l.includes('removed')), 'so it does not say it removes one');
 });
 
 await c.check(

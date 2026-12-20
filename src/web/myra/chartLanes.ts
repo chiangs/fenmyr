@@ -62,7 +62,8 @@ function homeOf(
 // The sections that framed or grouped the chart's cards before and are none of its lanes now: a flow's section round them all,
 // the section of a lane that was renamed or dropped. Each holds a card of the chart and nothing but cards of the chart, so
 // left where it is it would sit under the new lanes with the same steps in both, and the process kit would read it as a
-// person of its own. One that holds more is the person's own, and so is one they locked.
+// person of its own. One that holds more is the person's own, and so is one they locked or drew a wire to, which would go
+// with it.
 function leftBehind(
   homes: readonly (Section | undefined)[],
   old: readonly Card[],
@@ -76,6 +77,7 @@ function leftBehind(
       !s.locked &&
       !homes.includes(s) &&
       room.free(s) &&
+      !room.b.wires.some(w => w.a === s.id || w.b === s.id) &&
       old.some(c => sitsIn(s, c)) &&
       !room.b.cards.some(c => c !== s && !ids.has(c.id) && sitsIn(s, c)),
   );
