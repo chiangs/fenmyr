@@ -4,44 +4,11 @@
 // all together stand in only when none was made on its own. It says what the change saves over the pairs of runs, and how many
 // changes the best was picked from.
 import assert from 'node:assert';
-import type { Spread } from '../src/kit/process/engine/overRuns.ts';
-import type { Judged } from '../src/kit/process/views/simColumns.ts';
-import { headlineOf } from '../src/kit/process/views/simHeadline.ts';
 import type { Effect } from '../src/kit/process/views/simQueue.ts';
 import { checks } from './support/checks.ts';
-import { flow, hundred } from './support/simRuns.ts';
+import { judged, say } from './support/simJudged.ts';
 
 const c = checks();
-
-// a column judged, for the headline: only what the headline reads of it
-const judged = (
-  name: string,
-  kind: Judged['variant']['kind'],
-  sure: 'faster' | 'slower' | 'same',
-  e: Effect,
-  typical: number | Spread,
-  saved?: Spread,
-  apart: Judged['variant']['apart'] = [],
-): Judged => {
-  const done = hundred(() => 100);
-  const variant = { id: name, kind, name, said: '', was: '', apart, flow: done.flow };
-  const sureWords = {
-    faster: 'Faster in 90 of 100 runs',
-    slower: 'Slower in 90 of 100 runs',
-    same: 'No clear difference',
-  };
-  const spread = typeof typical === 'number' ? { low: typical, middle: typical, high: typical } : typical;
-  return {
-    variant,
-    done,
-    sure: { kind: sure, words: sureWords[sure] },
-    effect: e,
-    typical: spread,
-    ...(saved ? { saved } : {}),
-  };
-};
-// the process as it is now: a typical case takes 90 to 110 hours, 100 in the middle run
-const say = (...columns: Judged[]) => headlineOf(flow, { low: 90, middle: 100, high: 110 }, columns);
 
 await c.check('the headline says what the best change does to the queue: gone, shorter, moved or worse', () => {
   const gone = judged('A', 'own', 'faster', { kind: 'gone', from: ['lead'] }, 40);
