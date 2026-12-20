@@ -98,7 +98,7 @@ function timesOf(runs: readonly CaseResult[][], target: Hours | undefined): Time
 }
 
 const unique = (lists: readonly (readonly string[])[]): string[] => [...new Set(lists.flat())];
-const closed = (c: CaseResult): boolean => c.hours !== undefined;
+const ended = (c: CaseResult): boolean => c.hours !== undefined;
 // the mean of the hours the cases of a run waited for `person`, or with `inLine` only those from when they could have begun,
 // added up in the order the cases come, with no list made of them
 function meanWait(r: SimResult, person: string, inLine = false): number | undefined {
@@ -171,13 +171,13 @@ export function overRuns(results: readonly SimResult[], target?: Hours): Over | 
     rules: unique(results.map(r => r.rules)).map(rule => {
       const share = over(
         results.map(r => {
-          const done = r.cases.filter(closed);
+          const done = r.cases.filter(ended);
           return done.length === 0 ? undefined : done.filter(c => c.broke.includes(rule)).length / done.length;
         }),
       );
       return { rule, ...(share ? { share } : {}) };
     }),
-    open: always(results.map(r => r.cases.filter(c => !closed(c)).length)),
+    open: always(results.map(r => r.cases.filter(c => !ended(c)).length)),
     cut: cutOf(results),
     ...(middle ? { middleRun: middle.run } : {}),
     people: unique(results.map(r => r.queues.map(q => q.person))).map(person => {

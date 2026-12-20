@@ -1848,6 +1848,7 @@
     "tests/processSimulateHeld.ts": "Tests what a process preview does with a number the person set when it is built again or another prototype opens: put back follows its card, unkept stays, and none reaches another prototype.",
     "tests/processSimulateKept.ts": "Tests that a process preview's Simulate tab keeps what a person set with Keep these values, a later build, shares that move together, and a flow with no volume that takes its first number in a box.",
     "tests/processSimulateFrom.ts": "Tests that a process preview's Simulate tab names the card each number came from as the board calls it, follows a rename or a removed card, and sends the preview only the cards the flow names.",
+    "tests/support/simContracts.ts": "A contracts flow, with Legal's people reviewing and steps of Legal that may start only on some days, run 100 times as Simulate does, for the tests of what a wait for a person is blamed on.",
     "tests/support/simPilots.ts": "The AI pilot ideas flow and a busy expense flow for the tests of Simulate, with the changes a test makes to them, read and run 100 times as Simulate does.",
     "tests/support/simPanel.ts": "What the tests of changing Simulate's assumptions share: the pilots flow with shares that move together, the engine's result with controls on, and where the panel's rows and boxes are.",
     "tests/support/simCards.ts": "The cards of the AI pilot ideas board for the tests of Simulate: a note for each card its flow names, the intake and a section named, so a number says which card it came from.",
