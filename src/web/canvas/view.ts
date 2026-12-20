@@ -3,6 +3,7 @@ import { $, grid, stage, world } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { nudge } from '../ui/away.ts';
 import { frameLoop, motionOff } from '../ui/motion.ts';
+import { tabsSoon } from '../wireframe/sectionTabs.ts';
 import { gridLook, isGridShape } from './gridLook.ts';
 import { gridTile, nearestGridSize, onDevicePixel } from './gridTile.ts';
 import { rhEl } from './handles.ts';
@@ -39,7 +40,11 @@ export function applyView(holdMs = 300) {
   nudge();
   const transform = `translate(${session.view.x}px, ${session.view.y}px) scale(${session.view.z})`;
   // section names grow as you zoom out, so a zoomed-out board reads like a big wall of labeled areas
-  world.style.setProperty('--secz', Math.min(4, Math.max(1, 1 / session.view.z)).toFixed(3));
+  const secz = Math.min(4, Math.max(1, 1 / session.view.z)).toFixed(3);
+  if (world.style.getPropertyValue('--secz') !== secz) {
+    world.style.setProperty('--secz', secz);
+    tabsSoon(); // a bigger name tab can reach the tab of a section that holds it
+  }
   world.style.transform = transform;
   if (typeof rhEl !== 'undefined') rhEl.style.setProperty('--iz', (1 / session.view.z).toFixed(4)); // the resize corner stays the same size on screen at any zoom (set on it alone: on the whole board, Safari restyled every card each zoom step)
   stage.classList.toggle('far', session.view.z < 0.55);
