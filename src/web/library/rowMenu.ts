@@ -27,7 +27,7 @@ import { changeBoard } from './boardWrites.ts';
 import { renderCrumbs, where } from './crumbs.ts';
 import { duplicate } from './duplicate.ts';
 import { homeAt, renderHome } from './home.ts';
-import { cardlessParent, dropZone, inlineRename, loadLib, putCardBack } from './nesting.ts';
+import { cardBackNow, cardlessParent, dropZone, inlineRename, loadLib, putCardBack } from './nesting.ts';
 import { boardRow, folderNode, initRowIcons, projectNode } from './sidebarRows.ts';
 import {
   boardsUnder,
@@ -195,11 +195,12 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
     zipMenu(kind);
   m.innerHTML = `${items}<button data-m="dup">Duplicate</button>${del}`;
   document.body.appendChild(m);
+  if (kind === 'board' && obj.parent) offerCardBack(m, obj.id);
   keepOnScreen(m);
-  if (kind === 'board' && obj.parent) void offerCardBack(m, obj.id);
   m.onclick = async ev => {
-    const a = ev.target instanceof Element ? ev.target.closest<HTMLElement>('[data-m]')?.dataset.m : undefined;
-    if (!a) return;
+    const hit = ev.target instanceof Element ? ev.target.closest<HTMLElement>('[data-m]') : null,
+      a = hit?.dataset.m;
+    if (!a || (hit instanceof HTMLButtonElement && hit.disabled)) return;
     if (a === 'ren') {
       m.remove();
       return nameEl && inlineRename(nameEl, obj, kind === 'board' ? v => renameBoard(obj, v) : undefined);
@@ -239,16 +240,22 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
   removeOnOutsidePress(m);
 }
 
-// The parent's cards are on disk, so whether it has one for this canvas is known a moment after the menu opens.
-async function offerCardBack(m: HTMLElement, id: string) {
-  const parent = await cardlessParent(id);
-  const out = m.querySelector('[data-m="out"]');
-  if (!parent || !out) return;
+// The item is there as the menu opens, so no row moves under the pointer once it is known. A closed parent's cards are
+// on disk, so its item waits, disabled, for the read: it is enabled in its place, or taken out when the parent has a card.
+function offerCardBack(m: HTMLElement, id: string) {
+  const now = cardBackNow(id),
+    out = m.querySelector('[data-m="out"]');
+  if (!now || now.lacks === false || !out) return;
   const item = document.createElement('button');
   item.dataset.m = 'back';
-  item.textContent = `Put its card back in “${parent.name}”`;
+  item.textContent = `Put its card back in “${now.name}”`;
+  item.disabled = now.lacks === null;
   out.after(item);
-  keepOnScreen(m);
+  if (now.lacks !== null) return;
+  void cardlessParent(id).then(parent => {
+    if (parent) item.disabled = false;
+    else item.remove();
+  });
 }
 
 export function renameNewFolder(folder: { id: string; name: string }) {

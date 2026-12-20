@@ -1474,6 +1474,7 @@
     "tests/toolHover.ts": "A tool fills its icon in the accent under the pointer or focus (85% pressed, always on the tool in hand) with no fade when motion is off; the library +s and zoom turn accent and stay readable.",
     "tests/canvasColourKeys.ts": "Canvas has Alt+C and Colour has O: each puts its tool in hand with drawing down, a click drops its card, neither acts while typing or with another modifier, and no two tools share a key.",
     "tests/canvasBack.ts": "A deleted Canvas card comes back from its board's row menu or by dropping the board on its parent, only while the parent has none for it, as one Undo step.",
+    "tests/canvasBackMenu.ts": "The row menu's item that puts a Canvas card back is there as the menu opens, disabled until a closed parent is read, so no row moves and an early click does nothing.",
     "tests/iconFill.ts": "Tests with no app that the icon pack gives every icon a hover fill, that a ring fills without its hole, that Note's fills the card, and that Big title's and Link's hold their tone.",
     "tests/iconKey.ts": "The Icon tool has Alt+I: it puts the tool in hand with drawing down, a click drops an icon and opens the picker, it does nothing while typing or with another modifier, and no two tools share a key.",
     "tests/scrollbars.ts": "Every scrollbar is thin: no rule asks for the wide default, and real bars on plain boxes, the app's scrolling classes and a textarea measure the same as a thin one.",

@@ -1,5 +1,5 @@
 import { dropMark } from '../../shared/boardHome.ts';
-import { type Card, parseLibrary } from '../../shared/model.ts';
+import { type Card, parseLibrary, type StoredBoard } from '../../shared/model.ts';
 import { removeCards } from '../../shared/removeCards.ts';
 import { renderAll } from '../canvas/render.ts';
 import { appState, session } from '../core/state.ts';
@@ -53,15 +53,32 @@ const canvasFor = (cards: readonly Card[], id: string, name: string, at?: { x: n
     board: id,
   });
 
-/** The board a canvas sits inside, when no Canvas card there (on the board or in its Unsorted tray) leads to it: the
- *  card was deleted, and the canvas is nested under a board with no way to open it. Null when there's nothing to put back. */
-export async function cardlessParent(id: string) {
+const lacksCard = (parent: StoredBoard, id: string) =>
+  parent.kind !== 'prototype' && !canvases(parent).some(c => c.board === id);
+
+/** What can be said of the board a canvas sits inside without reading anything: its name, and whether it has no card for
+ *  the canvas, which only the open board can say at once (`lacks` is null for a closed one until cardlessParent reads it).
+ *  Null when there is no such board to put a card on. */
+export function cardBackNow(id: string) {
   const kid = known(id),
     p = kid?.parent;
   if (!kid || !p || kid.kind === 'prototype') return null;
-  const parent = session.board && session.board.id === p ? session.board : await Fenmyr.load(p);
-  if (!parent || parent.kind === 'prototype' || canvases(parent).some(c => c.board === id)) return null;
-  return { id: p, name: parent.name || 'Untitled' };
+  if (session.board?.id === p)
+    return session.board.kind === 'prototype'
+      ? null
+      : { id: p, name: session.board.name || 'Untitled', lacks: lacksCard(session.board, id) };
+  const listed = appState.boardList.find(x => x.id === p);
+  return listed && listed.kind !== 'prototype' ? { id: p, name: listed.name || 'Untitled', lacks: null } : null;
+}
+
+/** The board a canvas sits inside, when no Canvas card there (on the board or in its Unsorted tray) leads to it: the
+ *  card was deleted, and the canvas is nested under a board with no way to open it. Null when there's nothing to put back. */
+export async function cardlessParent(id: string) {
+  const now = cardBackNow(id);
+  if (!now) return null;
+  if (now.lacks !== null) return now.lacks ? { id: now.id, name: now.name } : null;
+  const parent = await Fenmyr.load(now.id);
+  return parent && lacksCard(parent, id) ? { id: now.id, name: parent.name || 'Untitled' } : null;
 }
 
 /** Puts a Canvas card for a nested board back on the board it sits inside, when that board has none. The card is new,
