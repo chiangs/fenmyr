@@ -2293,8 +2293,9 @@ body.exporting .sp-frame { visibility: hidden; }
 
 /* the right sidebar: widgets stack like the left one (Unsorted by default) */
 .side-r { left: auto; right: 14px; }
-/* the column's first panel is the tools' --panel-gap below them: .side's margin and padding add 20 px to its top, which comes off here */
-#sideR { top: calc(var(--tools-t) + var(--tools-h, 0px) + var(--panel-gap, 10px) - 20px + var(--frame-in, 0px)); }
+/* the column's first panel is the tools' --panel-gap below them, or 30 px in a look with none: .side's margin and padding add 20 px
+   to its top, which comes off here */
+#sideR { top: calc(var(--tools-t) + var(--tools-h, 0px) + var(--panel-gap, 30px) - 20px + var(--frame-in, 0px)); }
 .side > * { pointer-events: auto; flex: none; }
 .side > .tray { position: relative; inset: auto; width: auto; z-index: auto; transform: none; }
 .side > .tray { flex: 0 1 auto; min-height: 150px; max-height: none; }   /* Unsorted shrinks (and scrolls inside) so every widget in the column fits on screen */
@@ -2951,7 +2952,8 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 /* shortcut hints: a short list down the left, left aligned; the side boxes stop above it */
 .keys { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 5px; width: auto; max-width: none; }
 .keys button { padding: 0; margin-left: 2px; }
-@container not style(--surface-kind: raised) { @media (min-height: 801px) { body:has(.keys:not(.hide)) .side { bottom: 190px; } } }
+/* the column's box ends at the hints' top: its room for shadows (.side's margin) is taken off, so no panel shows under it */
+@container not style(--surface-kind: raised) { @media (min-height: 801px) { body:has(.keys:not(.hide)) .side { bottom: calc(190px + var(--room) - 20px); } } }
 
 /* the template form */
 .tdlg-wrap { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgb(from var(--tdlg-bg) r g b / .28); }
