@@ -30,21 +30,35 @@ type WireTo = { to: string; arrow: Heads; kind?: 'flow' | 'hierarchy'; label?: s
 /** The wires between `items`, each under the id it starts from, which `brief` lists them on, in the order of where their
  *  cards sit (`inBranchOrder`), so a card's branches are read top to bottom and then left to right. A hierarchy wire
  *  starts from its parent whichever end it was drawn from (`parentFirst`). A wire to a card that is not among them is
- *  left out: the builder has nothing to read at its other end. A wire to a stroke goes to its sketch, unless the sketch is
- *  in a section or on a screen: its id is that container's, which a wire to the container already uses, so the two could
- *  not be told apart. */
+ *  left out: the builder has nothing to read at its other end. A wire to a stroke goes to its sketch: the stroke's
+ *  container when it is drawn in a section or on a screen that is sent (the smallest holding it, as `sketchesOf` says),
+ *  which has the id a wire to the container itself uses, and the loose sketch's own id otherwise. A wire between two
+ *  strokes of one sketch, or from one to the container it is in, joins a sketch to itself and is left out, and a wire
+ *  drawn to a stroke is left out when one drawn to the container (or to another stroke of it) already says the same,
+ *  since the builder would read the same branch twice. */
 export function wiresOf(items: readonly SendItem[], wires: readonly Wire[]) {
   const sent = new Map<string, string>(),
     places = new Map<string, Card>(),
+    drawnIn = new Set<string>(),
     from = new Map<string, WireTo[]>();
   for (const item of items) {
-    if (item.type !== 'sketch') sent.set(idOf(item), idOf(item));
-    else if (!item.sketch.in) for (const id of item.sketch.strokes) sent.set(id, item.sketch.id);
-    // a wire's place is the card it ends on, so a stroke's is its own and not its sketch's
-    if (item.type === 'sketch') for (const s of item.strokes) places.set(s.id, s);
-    else places.set(idOf(item), item.type === 'sketched' ? item.container : item);
+    if (item.type === 'sketch') {
+      if (!item.sketch.in) for (const id of item.sketch.strokes) sent.set(id, item.sketch.id);
+      // a wire's place is the card it ends on, so a stroke's is its own and not its sketch's
+      for (const s of item.strokes) places.set(s.id, s);
+      continue;
+    }
+    sent.set(idOf(item), idOf(item));
+    places.set(idOf(item), item.type === 'sketched' ? item.container : item);
+    if (item.type === 'sketched')
+      for (const s of item.strokes) {
+        sent.set(s.id, idOf(item));
+        places.set(s.id, s);
+        drawnIn.add(s.id);
+      }
   }
-  const placeOf = (id: string) => places.get(id);
+  const placeOf = (id: string) => places.get(id),
+    made: { a: string; wire: WireTo; says: string; onStroke: boolean }[] = [];
   for (const listed of inBranchOrder(
     wires.map(w => parentFirst(w, placeOf)),
     placeOf,
@@ -64,8 +78,20 @@ export function wiresOf(items: readonly SendItem[], wires: readonly Wire[]) {
         ...(label ? { label } : {}),
         ...(l.dash ? { optional: true } : {}),
       };
-      from.set(a, [...(from.get(a) ?? []), wire]);
+      made.push({
+        a,
+        wire,
+        says: JSON.stringify([a, wire.to, wire.arrow, wire.kind, wire.label, wire.optional]),
+        onStroke: drawnIn.has(listed.a) || drawnIn.has(listed.b),
+      });
     }
+  }
+  // a wire drawn to the container wins over one drawn to a stroke in it, whichever comes first
+  const said = new Set(made.filter(m => !m.onStroke).map(m => m.says));
+  for (const m of made) {
+    if (m.onStroke && said.has(m.says)) continue;
+    if (m.onStroke) said.add(m.says);
+    from.set(m.a, [...(from.get(m.a) ?? []), m.wire]);
   }
   return from;
 }
