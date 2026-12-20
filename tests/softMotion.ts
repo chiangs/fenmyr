@@ -21,7 +21,8 @@ const TABS = '#setTabs';
 const SWITCH = '#settings section[data-tab="myra"] .tgl[data-set="emoji"]';
 const SLIDER = '#gridSize .slider';
 
-// the pill, the switch's disc, fill and check, and the slider's thumb: what a control starts, by part and property
+// the pill, the switch's disc, fill and check, and the slider's thumb: what a control starts, by part and property. `progress`
+// is the share of its time that has passed, not of its distance, which a spring overshoots past 1 on the way to its end
 type Run = { part: string; property: string; duration: number; progress: number; state: string; easing: string };
 
 // After the click: what is running on a control, two frames later, so a transition that is cut off at once is not counted
@@ -53,7 +54,7 @@ async function running(page: Page, selector: string, act: () => Promise<void>): 
             part: e.pseudoElement ?? 'element',
             property: a instanceof CSSTransition ? a.transitionProperty : '',
             duration: Number(t.duration),
-            progress: Number(t.progress),
+            progress: Number(t.localTime) / Number(t.duration),
             state: a.playState,
             easing: e.getTiming().easing ?? '',
           },
