@@ -3351,7 +3351,7 @@ input:is(:not([type]), [type=text], [type=search]):not(.dv-title, .board-name, [
 /* a Doc is a pill with no room inside, so its chips hang from its bottom edge on the card's own fill, as the lone + tag does; the row grows downward, never over the title */
 .card.doc > .ntags { position: absolute; left: 14px; right: 14px; top: calc(100% - 9px); display: flex; flex-wrap: wrap; gap: 4px; z-index: 2; }
 .card.doc > .ntags :is(i, .nt-add) { background: var(--card-white); box-shadow: 0 2px 6px rgba(var(--sh), calc(.1 * var(--sh-k))); }
-.card.doc > .ntags i { font: 600 10.5px/1 var(--font); font-style: normal; padding: 3px 7px; border-radius: 8px; corner-shape: squircle; color: var(--ink); }
+.card.doc > .ntags i { font: 600 10.5px/1 var(--font); font-style: normal; padding: 3px 7px; border-radius: 8px; corner-shape: var(--corner, squircle); color: var(--ink); }
 .nt-x { width: 14px; height: 14px; margin: -2px -4px -2px 0; padding: 0; border: 0; border-radius: 50%; place-items: center; background: none; color: inherit; font: 700 11px/1 var(--font); opacity: .55; cursor: pointer; position: relative; }
 .nt-x::after { content: ""; position: absolute; inset: -5px; }   /* a bigger hit area than the little glyph */
 .nt-x:hover { opacity: 1; background: rgb(from var(--shade) r g b / .12); }
