@@ -9,6 +9,7 @@ import { settle } from '../tests/support/launch.ts';
 import { split } from './test-parts.ts';
 import { CARD_GROUPS } from './visual-cards.ts';
 import { CHANNEL_GROUPS } from './visual-channels.ts';
+import { CHART_GROUPS } from './visual-chart.ts';
 import { CLASH_GROUPS } from './visual-clash.ts';
 import { DOC_GROUPS } from './visual-docs.ts';
 import { GUIDES_GROUPS } from './visual-guides.ts';
@@ -199,6 +200,7 @@ export const GROUPS: Record<string, Group> = {
   ...RECORDING_GROUPS,
   ...DOC_GROUPS,
   ...WIRE_GROUPS,
+  ...CHART_GROUPS,
   ...SKETCH_GROUPS,
   ...TOOL_GROUPS,
   ...WHISPER_GROUPS,

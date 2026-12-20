@@ -18,7 +18,7 @@ import { looksLikeProcess } from '../src/shared/processSeed.ts';
 import { arrowOf } from '../src/shared/wireArrow.ts';
 import { kindOf } from '../src/shared/wireKind.ts';
 import { wireGeom } from '../src/web/canvas/wires.ts';
-import { wordsAt } from '../src/web/canvas/wireWords.ts';
+import { placeWords, wordsAt } from '../src/web/canvas/wireWords.ts';
 import { session } from '../src/web/core/state.ts';
 import { iconOf, templateEntries } from '../src/web/features/templateList.ts';
 import { TEMPLATES } from '../src/web/model/boards.ts';
@@ -61,7 +61,7 @@ const wireBetween = (name: Name, from: string, to: string) => {
   return found;
 };
 
-await c.check('the picker lists both under Map, between Plan and Look back, with icons that exist', () => {
+await c.check('the picker lists all three under Map, between Plan and Look back, with icons that exist', () => {
   const entries = templateEntries(),
     groups = [...new Set(entries.map(e => e.group))];
   assert.deepStrictEqual(
@@ -75,8 +75,9 @@ await c.check('the picker lists both under Map, between Plan and Look back, with
     [
       ['Org chart', 'starter', 'new'],
       ['Flow chart', 'starter', 'new'],
+      ['Swim lanes', 'starter', 'new'],
     ],
-    'both are starters that open a new board',
+    'all are starters that open a new board',
   );
   const known: unknown = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/host/icon-names.json'), 'utf8'));
   assert.ok(Array.isArray(known), 'icon-names.json lists the icons');
@@ -200,6 +201,7 @@ await c.check('no wire runs under a card it does not join, and no wire’s words
   for (const name of NAMES) {
     const { cards, wires } = BOARDS[name];
     session.board = { id: name, name, cards, wires, tray: [] };
+    placeWords();
     const inside = (k: Card, p: { x: number; y: number }) =>
       p.x > k.x && p.x < k.x + k.w && p.y > k.y && p.y < k.y + heightOf(k);
     for (const l of wires) {

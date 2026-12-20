@@ -149,4 +149,5 @@ export const STARTERS: Record<string, [line: string, icon: string]> = {
   'Beta testing': ["Try Fenmyr's features and send back what you notice", 'bug'],
   'Org chart': ['A team as a hierarchy, with wire moves to try', 'tree'],
   'Flow chart': ['Steps, a decision and a loop, with wire moves to try', 'git-branch'],
+  'Swim lanes': ['Who does each step of a process, lane by lane', 'rows'],
 };

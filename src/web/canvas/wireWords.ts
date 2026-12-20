@@ -1,26 +1,97 @@
-import type { Wire } from '../../shared/model.ts';
+import type { Card, Wire } from '../../shared/model.ts';
 import { cleanLabel, setLabel } from '../../shared/wireLabel.ts';
 import { find } from '../core/base.ts';
 import { wireLabels } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { byId, session, wireById } from '../core/state.ts';
-import { longestLeg } from './wireRoute.ts';
+import { freeLeg, type Leg, newTaken, type Taken, takeLeg, type Words } from './wireRoute.ts';
 import { renderWires, wireGeom } from './wires.ts';
 
-/** Where a wire's words sit: the point of its curve halfway along (t = ½), so they follow its bend, or the middle of the
- *  longest segment of an angled one, and how long the wire (or that segment) is, which is as wide as they may be before
- *  they are cut short. Null when a card it joins is gone. */
-export function wordsAt(l: Wire) {
-  const a = byId(l.a),
-    b = byId(l.b);
-  if (!a || !b) return null;
+// How big words are as their box draws them, for placing them, worked out from their length and not measured: placing is
+// done on every move of a drag, and asking the page for a width would make it lay the wires' boxes out for each. A character
+// is a little more than the 7 px that the font takes on average, so words judged to be apart are apart. The box keeps
+// 8 px each side and is 20 tall (`.wire-label` in web/style.css).
+const GLYPH = 8;
+const PILL_PADDING = 16;
+const PILL_HEIGHT = 20;
+const pillOf = (words: string): Words => ({ w: words.length * GLYPH + PILL_PADDING, h: PILL_HEIGHT });
+
+type Spot = { x: number; y: number; len: number };
+type Placed = Spot & { leg?: Leg };
+
+// Where the words of each wire were put when they were last drawn, for Find to take the board to. An angled wire's words
+// keep off those of the wires before it, so where they sit is known only from drawing them in order.
+const spots = new Map<string, Placed>();
+
+// The point of a curve halfway along (t = ½), so the words follow its bend, or the middle of the longest segment of an
+// angled wire that the words in `taken` are not on, and how long the wire (or that segment) is, which is as wide as the
+// words may be before they are cut short.
+function placed(l: Wire, a: Card, b: Card, taken: Taken, words: Words): Placed {
   const { p0, c1, p2, pts } = wireGeom(l, a, b);
-  if (pts) return longestLeg(pts);
+  if (pts) {
+    const leg = freeLeg(pts, words, taken);
+    return { x: leg?.x ?? pts[0]?.x ?? 0, y: leg?.y ?? pts[0]?.y ?? 0, len: leg?.len ?? 0, leg };
+  }
   return {
     x: 0.25 * p0.x + 0.5 * c1.x + 0.25 * p2.x,
     y: 0.25 * p0.y + 0.5 * c1.y + 0.25 * p2.y,
     len: Math.hypot(p2.x - p0.x, p2.y - p0.y),
   };
+}
+
+/** Where the words of every wire that has any go, and are drawn by `drawWireWords`, in the order the wires are drawn: the
+ *  words of an angled wire go on the longest segment that those of the wires before it are not on. */
+export function placeWords() {
+  spots.clear();
+  const taken = newTaken();
+  // the cards by id, made when the first wire with words needs them, as finding each by looking down the list is as slow
+  // as the number of cards times the number of wires
+  let cards: Map<string, Card> | undefined;
+  for (const l of session.board.wires) {
+    const words = cleanLabel(l.label);
+    if (!words && typing?.id !== l.id) continue;
+    cards ??= new Map(session.board.cards.map(k => [k.id, k]));
+    const a = cards.get(l.a),
+      b = cards.get(l.b);
+    if (!a || !b) continue;
+    const pill = pillOf(words),
+      at = placed(l, a, b, taken, pill);
+    // words being typed, with none yet, are a box to type in and keep nothing off a wire after them
+    if (words && at.leg) takeLeg(taken, at.leg, pill);
+    spots.set(l.id, at);
+  }
+}
+
+/** Where a wire's words sit, as they were last drawn, so that Find brings into view the place the words are in. A wire not
+ *  drawn yet has them where they would sit with no other words on the board. Null when a card it joins is gone. */
+export function wordsAt(l: Wire): Spot | null {
+  const drawn = spots.get(l.id),
+    a = byId(l.a),
+    b = byId(l.b);
+  return drawn ?? (a && b ? placed(l, a, b, newTaken(), pillOf(cleanLabel(l.label))) : null);
+}
+
+let ruler: CanvasRenderingContext2D | null | undefined;
+
+/** How wide words are as a wire draws them, without the room its box keeps round them: in the box's own font, read from a
+ *  box of the page, so a font change in the style sheet is the one place it changes. The font is read the first time words
+ *  are measured and kept by the function this returns, so each plan makes its own and reads it once, not for each wire. */
+export function wordsMeter(): (words: string) => number {
+  let measure: ((words: string) => number) | undefined;
+  const read = () => {
+    ruler ??= document.createElement('canvas').getContext('2d');
+    const probe = document.createElement('div');
+    probe.className = 'wire-label';
+    wireLabels.append(probe);
+    const css = getComputedStyle(probe),
+      font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+    probe.remove();
+    const canvas = ruler;
+    if (!canvas) return (words: string) => words.length * 9;
+    canvas.font = font;
+    return (words: string) => canvas.measureText(words).width;
+  };
+  return words => (measure ??= read())(words);
 }
 
 // The wire whose words are being typed, and what they were. They are typed in the box where they are drawn, and are kept
@@ -39,11 +110,12 @@ export function drawWireWords() {
   if (typing && !wireById(typing.id)) typing = null;
   const had = new Map<string, HTMLElement>();
   for (const e of wireLabels.children) if (e instanceof HTMLElement) had.set(e.dataset.wire ?? '', e);
+  placeWords();
   for (const l of session.board.wires) {
-    const at = wordsAt(l),
-      words = cleanLabel(l.label),
+    const at = spots.get(l.id);
+    if (!at) continue;
+    const words = cleanLabel(l.label),
       editing = typing?.id === l.id;
-    if (!at || !(words || editing)) continue;
     let box = had.get(l.id);
     had.delete(l.id);
     if (!box) {
