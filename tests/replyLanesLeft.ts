@@ -174,6 +174,19 @@ await c.check('a wire the person drew to the old section keeps the section, and 
   assert.ok(!summaryLines(record, set).some(l => l.includes('removed')), 'so it does not say it removes one');
 });
 
+await c.check('a card the person hid in Layers still holds its section', () => {
+  const { flow, frame } = flowed();
+  const own: Lists = { ...flow, cards: [...flow.cards, { ...note('hid', frame.x + 20, frame.y + 20), hidden: true }] };
+  const { b } = planned(own, lanesOfLeave(own));
+  const kept = sections(b).find(k => k.id === frame.id);
+  assert.ok(kept, 'the section a card of theirs is in, hidden or not, is theirs');
+  assert.strictEqual(kept.name, 'Leave request', 'with its name');
+  assert.ok(
+    b.cards.some(k => k.id === 'hid'),
+    'and so is the card',
+  );
+});
+
 await c.check(
   'a person’s own section that is left with only the steps the chart moves out goes too, and the plan asks first',
   () => {
