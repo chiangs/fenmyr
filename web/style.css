@@ -3276,10 +3276,14 @@ body.dark .card .due.over { background: var(--due-over); color: var(--due-over-i
 .clr-btn[hidden] { display: none; }
 /* not a field that holds a number, which gets no × (src/web/ui/clearButton.ts): the doc's 30 px size field had no room left for its digits */
 input:is(:not([type]), [type=text], [type=search]):not(.dv-title, .board-name, [inputmode="numeric"], [inputmode="decimal"]), #mcInput { padding-right: 30px; }
-/* tags on a note: × to remove and a quiet + tag to add, both only while the note is selected */
-.card.note .nt-x, .card.note .nt-add { display: none; }
-.card.note.sel .nt-x { display: inline-grid; } .card.note.sel .nt-add { display: inline-flex; }
-.card.note .ntags i { display: inline-flex; align-items: center; gap: 3px; }
+/* tags on a note or a Doc: × to remove and a quiet + tag to add, both only while the card is selected */
+.card:is(.note, .doc) .nt-x, .card:is(.note, .doc) .nt-add { display: none; }
+.card:is(.note, .doc).sel .nt-x { display: inline-grid; } .card:is(.note, .doc).sel .nt-add { display: inline-flex; }
+.card:is(.note, .doc) .ntags i { display: inline-flex; align-items: center; gap: 3px; }
+/* a Doc is a pill with no room inside, so its chips hang from its bottom edge on the card's own fill, as the lone + tag does; the row grows downward, never over the title */
+.card.doc > .ntags { position: absolute; left: 14px; right: 14px; top: calc(100% - 9px); display: flex; flex-wrap: wrap; gap: 4px; z-index: 2; }
+.card.doc > .ntags :is(i, .nt-add) { background: var(--card-white); box-shadow: 0 2px 6px rgba(var(--sh), calc(.1 * var(--sh-k))); }
+.card.doc > .ntags i { font: 600 10.5px/1 var(--font); font-style: normal; padding: 3px 7px; border-radius: 8px; corner-shape: squircle; color: var(--ink); }
 .nt-x { width: 14px; height: 14px; margin: -2px -4px -2px 0; padding: 0; border: 0; border-radius: 50%; place-items: center; background: none; color: inherit; font: 700 11px/1 var(--font); opacity: .55; cursor: pointer; position: relative; }
 .nt-x::after { content: ""; position: absolute; inset: -5px; }   /* a bigger hit area than the little glyph */
 .nt-x:hover { opacity: 1; background: rgb(from var(--shade) r g b / .12); }

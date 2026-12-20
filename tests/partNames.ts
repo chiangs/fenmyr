@@ -116,6 +116,7 @@ const TIPS: { type: CardType; id: string; under: string; parts: string[]; back?:
 const BAR: Partial<Record<CardType, Record<string, [id: string, tip: (name: string) => string]>>> = {
   note: { tags: ['pop:tags', n => n], due: ['pop:due', n => n] },
   checklist: { due: ['pop:due', n => n] },
+  doc: { tags: ['pop:tags', n => n] },
   colour: {
     name: ['sb:hidename', n => `Hide the ${n.toLowerCase()}`],
     hex: ['sb:hidehex', n => `Hide the ${n.toLowerCase()}`],
