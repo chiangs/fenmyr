@@ -724,6 +724,7 @@
     "src/web/wireframe/screenScope.ts": "Which screen a selection is about: the selected screen, or the one every selected card sits on.",
     "src/web/wireframe/sections.ts": "Sections: dragging a card in or out joins or leaves it.",
     "src/web/wireframe/sectionPad.ts": "The room a glass section leaves round what it holds, shared by makeSection and Myra’s charts.",
+    "src/web/wireframe/sectionTabs.ts": "Moves a section's name tab clear of the tabs of the sections that hold it, so a part started at its sketch's corner can be read.",
     "src/web/wireframe/stack.ts": "Front and back order of cards, and keeping groups together.",
     "src/web/wireframe/tilt.ts": "The tilt popover, frames and snapping of wireframe pieces.",
     "src/web/wireframe/wireframes.ts": "Wireframes: screens, boxes and text, devices, fonts and snapping.",

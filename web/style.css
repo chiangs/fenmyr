@@ -2329,6 +2329,8 @@ body:has(.stage.doc-open) #sideR { z-index: 0; }
 position: absolute; left: 22px; top: 16px; top: auto; bottom: calc(100% - 50px); transform-origin: 0 100%; scale: var(--secz, 1); transition: scale .15s ease; display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px 7px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-card-section-sec-name-bg); box-shadow: var(--m-card-section-sec-name-shadow); font: 700 14px/1.1 var(--font); color: var(--ink); white-space: nowrap;
 }
 .card.section .sec-name::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--fill) 40%, var(--pink-deep)); }
+/* set by wireframe/sectionTabs.ts: the tab of a section inside another moves right, clear of the outer one's tab */
+.card.section .sec-name { margin-left: var(--tab-shift, 0px); }
 .card.section .sec-name .text { outline: none; min-width: 1ch; }
 .card.section .sec-name .text:empty::before { content: "Name"; color: var(--ink-faint); }
 .card.section.sel::after { border-radius: 65px; corner-shape: squircle; }

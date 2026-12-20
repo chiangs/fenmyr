@@ -120,13 +120,13 @@ const hitAt = async (selector: string, dx = 0.5, dy = 0.5) => {
   );
 };
 // the board in Default light or Default dark through Settings' own choice, so every token follows
-const shoot = async (mode: 'light' | 'dark') => {
+const shoot = async (mode: 'light' | 'dark', name = 'nest') => {
   if (!shots) return;
   await page.evaluate(m => document.querySelector<HTMLElement>(`[data-seg="theme"] [data-v="${m}"]`)?.click(), mode);
   await quiet(page, { motion: false });
   await page.evaluate(() => window.__fenmyr.selectOnly([]));
   await still(page);
-  await page.screenshot({ path: `${shots}/nest-${mode}.png`, clip: { x: 360, y: 120, width: 760, height: 600 } });
+  await page.screenshot({ path: `${shots}/${name}-${mode}.png`, clip: { x: 360, y: 120, width: 760, height: 600 } });
 };
 
 await c.check('naming all four strokes of a dashboard makes one sketch section, named Dashboard', async () => {
@@ -179,7 +179,7 @@ await c.check(
   'a click on the part’s name tab and on its empty room lands in the part, and elsewhere in the dashboard',
   async () => {
     const [dash, chart] = [await sectionNamed('Dashboard'), await sectionNamed('Chart')];
-    // the chart sits at the dashboard's corner, so its tab is right over the dashboard's
+    // the chart sits at the dashboard's corner, so its tab would be right over the dashboard's if it were not moved over
     assert.strictEqual(await hitAt(`#cards [data-id="${chart.id}"] .sec-name`), chart.id, 'the part’s name tab');
     assert.strictEqual(
       await hitAt(`#cards [data-id="${chart.id}"]`, 0.5, 0.95),
@@ -256,6 +256,67 @@ await c.check('one Undo takes the part back and leaves the sketch it was in', as
     'the page is still named',
   );
 });
+
+// the room from the end of the sketch's name tab to the start of the part's, in pixels on the screen
+const tabGap = async (outer: string, inner: string) => {
+  const [a, b] = [
+    await rect(page, `#cards [data-id="${outer}"] .sec-name`),
+    await rect(page, `#cards [data-id="${inner}"] .sec-name`),
+  ];
+  return b.x - (a.x + a.width);
+};
+const view = (z: number) =>
+  page.evaluate(z => {
+    Object.assign(window.__fenmyr.view, { x: 80, y: 60, z });
+    window.__fenmyr.applyView();
+  }, z);
+
+await c.check(
+  'a part started at its sketch’s corner has its tab clear of the sketch’s, whatever the name or zoom, and back in its place when moved off',
+  async () => {
+    const [dash, chart] = [await sectionNamed('Dashboard'), await sectionNamed('Chart')];
+    // the strokes of the chart are the sketch's own corner, so both tabs start 10 px in from the same left edge
+    assert.strictEqual(chart.x, dash.x, 'the part starts at the sketch’s left edge');
+    assert((await tabGap(dash.id, chart.id)) >= 3, 'the part’s tab is right of the sketch’s once both are named');
+    assert.strictEqual(await hitAt(`#cards [data-id="${dash.id}"] .sec-name`), dash.id, 'the sketch’s tab is its own');
+    assert.strictEqual(await hitAt(`#cards [data-id="${chart.id}"] .sec-name`), chart.id, 'and the part’s is its own');
+    for (const mode of ['light', 'dark'] as const) await shoot(mode, 'corner');
+    const along = async () =>
+      (await rect(page, `#cards [data-id="${chart.id}"] .sec-name`)).x -
+      (await rect(page, `#cards [data-id="${chart.id}"]`)).x;
+    const before = await along();
+    await pick(SIDE);
+    await page.keyboard.press('Control+Alt+g');
+    await nameOpen(dash.id);
+    await page.keyboard.type('Dashboard of the week');
+    assert((await tabGap(dash.id, chart.id)) >= 3, 'still clear while the longer name is typed');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.__fenmyr.editing === null);
+    await quiet(page, { motion: false });
+    assert((await tabGap(dash.id, chart.id)) >= 3, 'and clear once it is set');
+    const after = await along();
+    assert(after > before + 20, `the part’s tab moved further along for the longer name (${before} to ${after})`);
+    await view(0.5);
+    await still(page);
+    assert((await tabGap(dash.id, chart.id)) >= 3, 'clear when the board is zoomed out and the tabs are bigger');
+    await view(1);
+    await still(page);
+    // the tab is the handle for moving a section: take the part down 40 px, off the sketch's tab and still inside the sketch
+    const tab = await rect(page, `#cards [data-id="${chart.id}"] .sec-name`),
+      [cx, cy] = [tab.x + tab.width / 2, tab.y + tab.height / 2];
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx, cy + 20, { steps: 4 });
+    await page.mouse.move(cx, cy + 40, { steps: 4 });
+    await page.mouse.up();
+    await quiet(page, { motion: false });
+    const moved = await sectionNamed('Chart');
+    assert(moved.y - chart.y >= 30, `the part was moved down (${chart.y} to ${moved.y})`);
+    const card = await rect(page, `#cards [data-id="${chart.id}"]`),
+      now = await rect(page, `#cards [data-id="${chart.id}"] .sec-name`);
+    assert(Math.abs(now.x - card.x - 10) <= 1, `its tab is in its usual place, 10 px in (${now.x - card.x})`);
+  },
+);
 
 assert.deepStrictEqual(l.errors, [], 'the page logged no error');
 await l.close();
