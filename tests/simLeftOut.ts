@@ -6,6 +6,7 @@ import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { LEFT_OUT, leftOutLine, leftOutOf } from '../src/kit/process/engine/leftOut.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
+import { contractsRaw } from './support/simContracts.ts';
 import type { Raw } from './support/simFlow.ts';
 import { pilots } from './support/simPilots.ts';
 
@@ -13,32 +14,13 @@ const without = (...ids: string[]) => LEFT_OUT.filter(i => !ids.includes(i.id));
 const line = (...flows: Flow[]) => leftOutLine(leftOutOf(flows)) ?? '';
 
 const FIVE =
-  'people’s other work, priorities, cases withdrawn before they end, time off and how a case’s details go together';
+  'people’s other work, priorities, cases withdrawn before they end, time off and how a case’s details depend on each other';
 const SIX =
-  'people’s other work, priorities, cases withdrawn before they end, time off, how a case’s details go together';
+  'people’s other work, priorities, cases withdrawn before they end, time off, how a case’s details depend on each other';
 const NO_LIMIT = 'how busy anyone with no limit is';
 
 // contracts that Legal's two people review and that the owner only submits, which takes no time: nobody has no limit
-const contracts = (): Flow =>
-  readFlow({
-    v: 1,
-    name: 'Contracts',
-    people: [
-      { id: 'owner', name: 'Owner' },
-      { id: 'legal', name: 'Legal', people: { count: 2, cards: ['c'] } },
-    ],
-    steps: [
-      { id: 'submit', name: 'Submit', by: 'owner', takes: 0, takesSaid: { cards: ['s'] } },
-      { id: 'review', name: 'Legal review', by: 'legal', takes: 48, takesSaid: { cards: ['r'] } },
-    ],
-    ends: [{ id: 'done', name: 'Done' }],
-    moves: [
-      { id: 'm1', from: 'submit', to: 'review' },
-      { id: 'm2', from: 'review', to: 'done' },
-    ],
-    cases: [{ id: 'k', name: 'K' }],
-    volume: { perWeek: 6, weeks: 26, one: 'contract', many: 'contracts', cards: ['v'] },
-  });
+const contracts = (): Flow => readFlow(contractsRaw(2, {}));
 
 // a request that Ana checks in 8 hours, with the changes a check makes to it: `ana` is what she is, `check` how her step reads
 const requests = (ana: Raw = {}, check: Raw = {}): Flow =>

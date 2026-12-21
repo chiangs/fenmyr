@@ -23,7 +23,7 @@ export const LEFT_OUT: readonly LeftOut[] = [
   // a role's people are there every working day
   { id: 'absence', words: 'time off' },
   // each field, choice and step time is drawn on its own
-  { id: 'together', words: 'how a case’s details go together' },
+  { id: 'together', words: 'how a case’s details depend on each other' },
   { id: 'nolimit', words: 'how busy anyone with no limit is', when: unlimited },
 ];
 
