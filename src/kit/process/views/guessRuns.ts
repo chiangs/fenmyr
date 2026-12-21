@@ -1,5 +1,5 @@
 import type { Flow } from '../engine/flow.ts';
-import { busiestWeeks, guessesOf, type Side, type Tryable, withGuess } from '../engine/guesses.ts';
+import { guessesOf, type Side, type Tryable, withGuess } from '../engine/guesses.ts';
 import { type SimResult, simulate } from '../engine/simulate.ts';
 import { MOST_GUESSES } from './guessFacts.ts';
 import {
@@ -33,10 +33,6 @@ import { defaultEnd } from './simFigures.ts';
  *  judged on the very runs the headline is. */
 const TRIAL_RUNS = RUNS;
 
-/** How many of the runs the busiest week of someone with no limit is read from, which the limit they are tried with is: the
- *  busiest week of all of them is one so rare that a limit of it would hardly ever be met. */
-const BUSIEST_RUNS = 20;
-
 /** One way of trying a guess: the guess (its place among them), which way and the flow with it set so. */
 type Job = { at: number; dir: Dir; side: Side };
 
@@ -47,7 +43,6 @@ export type Plan = {
   seen: Seen;
   tryable: Tryable[];
   jobs: Job[];
-  busiest: Map<string, number>;
   first: number;
 };
 
@@ -55,8 +50,7 @@ export type Plan = {
  *  guess. */
 export function planOf(done: Done, first = 0, count = TRIAL_RUNS): Plan | undefined {
   const runs = doneOf(done.flow, done.results.slice(0, count));
-  const busiest = busiestWeeks(done.flow, done.results.slice(0, BUSIEST_RUNS));
-  const tryable = guessesOf(done.flow, busiest);
+  const tryable = guessesOf(done.flow);
   if (!runs || tryable.length === 0) return undefined;
   const base: Base = { end: defaultEnd(done), headline: queueOf(done.flow, done.over), runs };
   const jobs = tryable.flatMap((t, at) =>
@@ -65,7 +59,7 @@ export function planOf(done: Done, first = 0, count = TRIAL_RUNS): Plan | undefi
       return side ? [{ at, dir, side }] : [];
     }),
   );
-  return { base, seen: seenOf(base), tryable, jobs, busiest, first };
+  return { base, seen: seenOf(base), tryable, jobs, first };
 }
 
 /** How many runs a job of `plan` is made of at most. */
@@ -113,7 +107,7 @@ function jointJobs(plan: Plan, effects: Guessed['effects']): JointJob[] {
   return (['slower', 'quicker'] as const).flatMap(side => {
     const ways = jointWays(effects, side);
     let flow: Flow | undefined = plan.base.runs.flow;
-    for (const w of ways) flow = flow && withGuess(flow, w.guess, w.dir, plan.busiest)?.flow;
+    for (const w of ways) flow = flow && withGuess(flow, w.guess, w.dir)?.flow;
     return flow && ways.length > 0 ? [{ side, ways, flow }] : [];
   });
 }

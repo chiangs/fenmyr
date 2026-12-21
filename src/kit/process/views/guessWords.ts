@@ -88,8 +88,13 @@ function saying(flow: Flow, a: Assumption, value: number, timed?: ReadonlyMap<st
       return { lead: `${personName(flow, a.id)} had`, now, was: String(a.value.count), at: now };
     }
     case 'nolimit': {
-      const now = `${value} a week`;
-      return { lead: `${personName(flow, a.id)} handled`, now: `at most ${now}`, was: 'as many as came', at: now };
+      const now = peopleText(value);
+      return {
+        lead: `${personName(flow, a.id)} were`,
+        now,
+        was: `free for every ${namesOf(flow).one} at once`,
+        at: now,
+      };
     }
     case 'hours': {
       const [one] = a.people;
