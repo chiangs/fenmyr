@@ -20,8 +20,8 @@ const weeksOf = (flow: Flow): string => quantity(flow.volume?.weeks ?? 0, 'weeks
 
 export type Say = { headline: string; line: string; count: string };
 
-/** Where each view says once that its runs are of this model, so that every count of runs in it ("Faster in 96 of 100 runs")
- *  is of them and not a forecast of the process. */
+/** Where each view says once that its runs are of this model, so that every range of runs in it ("8 in 10 runs") is of them
+ *  and not a forecast of the process. A count of the runs something happened in says "of this model" itself. */
 const MODEL = 'in this model';
 
 /** What a range on the page is, said once in each view after the count of runs: luck between them, and not how sure the

@@ -103,13 +103,13 @@ export type Sure = { kind: 'faster' | 'slower' | 'same' | 'unknown'; words: stri
 /** Whether a verdict names a side, so it has something to say; "No clear difference" and "Nothing to compare" have not. */
 export const says = (sure: Sure): boolean => sure.kind === 'faster' || sure.kind === 'slower';
 
-/** What the pairs say, in words: "Faster in 96 of 100 runs" when the change won more than 6 in 10 of the pairs and the middle
- *  pair saves at least CLEAR_SAVING of its typical time, "Slower in 100 of 100 runs" the other way round, "No clear difference"
- *  otherwise, or "Nothing to compare" when no run has a time on both sides. */
+/** What the pairs say, in words: "Faster in 96 of 100 runs of this model" when the change won more than 6 in 10 of the
+ *  pairs and the middle pair saves at least CLEAR_SAVING of its typical time, "Slower in 100 of 100 runs of this model" the
+ *  other way round, "No clear difference" otherwise, or "Nothing to compare" when no run has a time on both sides. */
 export function sureOf(paired: Paired): Sure {
   const { faster, slower, runs } = paired;
   if (runs === 0) return { kind: 'unknown', words: 'Nothing to compare' };
-  const of = `of ${runs} ${runs === 1 ? 'run' : 'runs'}`;
+  const of = `of ${runs} ${runs === 1 ? 'run' : 'runs'} of this model`;
   if (clear(faster, runs) && farEnough(paired, 1)) return { kind: 'faster', words: `Faster in ${faster} ${of}` };
   if (clear(slower, runs) && farEnough(paired, -1)) return { kind: 'slower', words: `Slower in ${slower} ${of}` };
   return { kind: 'same', words: 'No clear difference' };
@@ -123,8 +123,8 @@ const TAIL_WINS = 7;
 
 const tailClear = (wins: number, runs: number): boolean => runs > 0 && wins * 10 > runs * TAIL_WINS;
 
-/** What the pairs of the slowest tenth say, with the count the words rest on ("98 of 100 runs") for a sentence that says it
- *  alone, and none when the words name no side. */
+/** What the pairs of the slowest tenth say, with the count the words rest on ("98 of 100 runs of this model") for a
+ *  sentence that says it alone, and none when the words name no side. */
 export type TailSure = Sure & { of: string };
 
 /** What the pairs of the slowest tenth say, as `sureOf` says it for the typical case: faster in more than 7 in 10 pairs when
@@ -133,7 +133,7 @@ export type TailSure = Sure & { of: string };
 export function tailSureOf(paired: Paired): TailSure {
   const { faster, slower, runs } = paired;
   if (runs === 0) return { kind: 'unknown', words: 'Nothing to compare', of: '' };
-  const of = (n: number) => `${n} of ${runs} ${runs === 1 ? 'run' : 'runs'}`;
+  const of = (n: number) => `${n} of ${runs} ${runs === 1 ? 'run' : 'runs'} of this model`;
   if (tailClear(faster, runs) && farEnough(paired, 1))
     return { kind: 'faster', words: `Slowest tenth faster in ${of(faster)}`, of: of(faster) };
   if (tailClear(slower, runs) && farEnough(paired, -1))

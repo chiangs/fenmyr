@@ -248,7 +248,7 @@ await c.check('cases cut off are counted, and above 1% of them a warning names t
     /^The figures leave out the 2% of cases that were cut off, most of them at Review\./,
   );
   assert.deepEqual(cutSay(runs([1, ...Array<number>(19).fill(0)])), {
-    count: `Some cases were ${CUT}, in 1 of 20 runs.`,
+    count: `Some cases were ${CUT}, in 1 of 20 runs of this model.`,
   });
   assert.equal(cutSay(runs([0, 0])), undefined, 'none cut off, nothing said');
 });
