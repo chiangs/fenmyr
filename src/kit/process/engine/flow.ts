@@ -68,7 +68,8 @@
 //   `takes`, on the 24-hour clock, exactly as the guess has it, and it is no guess. A `work` counts working hours and
 //   cannot say this, since the step's `takes` run round the clock. `workSaid` says who gave it, as it does for `work`;
 //   an `allWork` with no `workSaid`, or one with no cards and no source, is still the guess. It is never written with
-//   `work`, and is left out when nobody said it, as `work` is.
+//   `work`, and is left out when nobody said it, as `work` is. Like `work`, it keeps someone busy only when the step's person
+//   has `people`: on a step of anyone else it does nothing, and nothing lists it as said.
 // - People work their `hours` on the days their role works (below): 09:00 to 17:00 unless a card says otherwise, and round
 //   the clock, every day, for a system. `hours` is `from` and `to` in hours of the day, 0 to 24 with `from` before `to`
 //   ("works 08:00 to 16:00" is {"from": 8, "to": 16}, "part-time, mornings only" {"from": 9, "to": 13}, 0 to 24 round the

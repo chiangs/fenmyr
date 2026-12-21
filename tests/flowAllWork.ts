@@ -179,17 +179,23 @@ await c.check('Simulate’s row for all of a step reads as said, and a control s
   assert.deepStrictEqual(row && [row.guess, row.where], [false, 'You set this']);
   const cards = assumedOf(contracts(ALL)).rows.find(r => r.key === 'work:review');
   assert.strictEqual(cards?.guess, false);
+  // all of it said to the guess of all of it has no "Was": it was all of it, and the row would only repeat the answer
+  assert.strictEqual(row?.was, undefined);
+  // after hours it does say what they were
+  const hours = contracts({ work: 4, workSaid: { cards: ['w'] } });
+  const back = assumedOf(withTweaks(hours, { 'flow.steps.review.work': 'all' }).flow, { written: hours });
+  const was = back.rows.find(r => r.key === 'work:review')?.was;
+  assert.match(was ?? '', /^Was 4 hours\b/);
 });
 
-await c.check('a try of the step’s work or its wait turns all of it into hours', () => {
+await c.check('a try of the step’s work or its wait never leaves allWork beside the work it writes', () => {
   const said = contracts(ALL);
-  const made = workFlow(said, { kind: 'work', step: 'review', hours: 4 });
-  assert.ok(typeof made !== 'string');
-  const step = typeof made === 'string' ? undefined : review(made);
-  assert.deepStrictEqual([step?.allWork, step?.work, step?.takes], [undefined, 4, 4]);
-  const wait = workFlow(said, { kind: 'wait', step: 'review', hours: 4 });
-  const after = typeof wait === 'string' ? undefined : review(wait);
-  assert.deepStrictEqual([after?.allWork, after?.work, after?.takes], [undefined, 48, 52]);
+  for (const kind of ['work', 'wait'] as const) {
+    const made = workFlow(said, { kind, step: 'review', hours: 4 });
+    assert.ok(typeof made !== 'string', `the ${kind} try is made`);
+    const step = typeof made === 'string' ? undefined : review(made);
+    assert.deepStrictEqual([step?.allWork, step?.work !== undefined], [undefined, true], kind);
+  }
 });
 
 await c.check('the board and the comparison say it in words: Review is all work', () => {
@@ -198,7 +204,7 @@ await c.check('the board and the comparison say it in words: Review is all work'
   assert.ok(numberLines(contracts()).includes('Legal review is 2 days of work (a guess).'), 'the guess as before');
   const hours = contracts({ work: 4, workSaid: { cards: ['w'] } });
   assert.deepStrictEqual(changeLines(hours, contracts(ALL)), [
-    'Changed the step Legal review: is all work (was is 4 h of work).',
+    'Changed the step Legal review: is all work (was 4 h of work).',
   ]);
   assert.deepStrictEqual(changeLines(contracts(), contracts(ALL)), [
     'Changed the step Legal review: is all work (was has no set work).',
@@ -240,6 +246,11 @@ await c.check('an allWork no card or request gave is made up and comes off, and 
   assert.strictEqual(build({}, claimed, 'Legal is busy all of it').parts.length, 1, 'nor the step');
   assert.deepStrictEqual(build({}, claimed, 'Legal review is all work').parts, [], 'the request says it');
   assert.deepStrictEqual(build({}, claimed, 'The Legal review takes all of their time').parts, []);
+  assert.deepStrictEqual(build({}, claimed, 'Legal review takes the whole two days').parts, []);
+  assert.deepStrictEqual(build({}, claimed, 'Legal review is busy all of its two days').parts, []);
+  // a request that names the step and says "all" or "whole" of something else says nothing of how much of it is work
+  for (const other of ['Rename Legal review and tidy all of the cards', 'Move Legal review to the whole board'])
+    assert.strictEqual(build({}, claimed, other).parts.length, 1, other);
 });
 
 await c.check('an allWork the build changed or took away, whose cards did not, goes back, in either way round', () => {

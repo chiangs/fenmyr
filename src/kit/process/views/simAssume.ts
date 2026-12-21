@@ -264,7 +264,9 @@ export function assumedOf(flow: Flow, context: Context = {}): Assumed {
     }
     // a limit the person took away leaves no limit, which says what it was
     const set = a.source === 'control' || (a.kind === 'nolimit' && before?.kind !== 'nolimit');
-    const told = written && set ? wasLine(written, before, names) : undefined;
+    // saying all of it to the guess of all of it changes nothing it could say it was: the answer is that the guess is right
+    const same = a.kind === 'work' && a.whole && before?.kind === 'work' && before.whole;
+    const told = written && set && !same ? wasLine(written, before, names) : undefined;
     return [{ ...row, ...(told ? { was: told } : {}) }];
   });
   const { guesses } = countOf(rows);

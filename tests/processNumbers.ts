@@ -83,7 +83,7 @@ await c.check(
       '"Waits two days for the supplier" is "takes": 48 and "work": 0, a wait that keeps nobody busy',
       'A card that says all of a step is someone\'s work ("all of the review is work", "someone is on it the whole two days") is "allWork": true with "workSaid": {"cards": [that card\'s id]}, and never with "work"',
       'one of the role\'s people is busy for all of the step\'s "takes", whatever it is',
-      'A request that says all of a step is work ("assume the review is all work") gives "allWork": true in the same way',
+      'A request that says all of a step is work ("assume the review is all work", or "all of it" for how much of the review is work) gives "allWork": true in the same way',
       'Leave these out when no card or the request says how much is work, as "people" when none says how many',
       '("assume 6 a week", "triage takes 2 hours", "2 hours of work")',
       '("takesSaid": {"cards": [], "source": "request"} for a step\'s time, and "workSaid" the same for its work)',

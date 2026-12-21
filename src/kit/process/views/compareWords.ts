@@ -151,7 +151,9 @@ function changed(was: Flow, now: Flow, part: PartName, id: string, fields: strin
       const say = SAYS[part](k);
       const [to, from] = [say?.(now, id), say?.(was, id)];
       if (to === from && NUMBERS.has(k)) return [];
-      return [to === undefined || from === undefined || to === from ? `its ${k} changed` : `${to} (was ${from})`];
+      if (to === undefined || from === undefined || to === from) return [`its ${k} changed`];
+      // "is all work (was 4 h of work)", and never "(was is 4 h of work)"
+      return [`${to} (was ${from.replace(/^is /, '')})`];
     });
   if (bits.length === 0) return undefined;
   return `Changed ${phrase(now, part, id)}: ${[...new Set(bits)].join('; ')}.`;

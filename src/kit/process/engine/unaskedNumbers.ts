@@ -118,8 +118,14 @@ const VOLUME_WORDS =
 /** What the request says of a step that keeps nobody busy, which is a work of 0. */
 const WAIT_WORDS = /\b(waits?|waiting|waited|no work|nobody works?)\b/i;
 
-/** What the request says of a step that is all work, which is an `allWork`. */
-const ALL_WORDS = /\b(all (of )?(it|the|its|their)|all work|whole|entire(ly)?|throughout|start to (end|finish))\b/i;
+// a length of time or the work in it, as "time", "two days" or "working hours"
+const SPAN = String.raw`(\w+ )?(time|days?|hours?|work)`;
+/** What the request says of a step that is all work, which is an `allWork`: all of it, all work, all of its or their time, and
+ *  the whole or entire time or days, and not "all of the cards" or "the whole board", which say nothing of the step's time. */
+const ALL_WORDS = new RegExp(
+  String.raw`\b(all of it|all work|all (of )?(its|their|the) ${SPAN}|(whole|entire) (${SPAN}|step)|throughout|start to (end|finish))\b`,
+  'i',
+);
 
 export type Context = {
   request: string;

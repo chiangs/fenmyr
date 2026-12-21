@@ -175,7 +175,7 @@ try {
     assert.strictEqual(await panel.getByRole('group').count(), 0, 'it is not asked again');
     const row = sideRow(REVIEW);
     assert.match(await text(row), /You set this/);
-    assert.match(await text(row), /Was all of it\. No card says how much of it is work/);
+    assert.doesNotMatch(await text(row), /Was/, 'it was all of it, so the row has no "Was" to repeat the answer');
     assert.doesNotMatch(await text(row), /Guess/);
     assert.strictEqual(await sideBox(REVIEW).inputValue(), '', 'still no figure');
     assert.strictEqual(tweaksFile(other.tweaks)['flow.steps.review.work'], undefined, 'nothing is kept yet');
