@@ -9,18 +9,22 @@ import type { Card } from './model.ts';
 
 /** A wait over the runs, in hours: the middle run's, and the range 8 in 10 runs fall in. */
 type WaitSpread = { middle: number; low: number; high: number };
-/** One step or person: the ids of the cards it was drawn from, its wait, and whether its person's line keeps growing; and for
- *  a person whose wait in all is the wait of the one step of theirs that has a mark, that step's place in `steps`. */
-export type WaitPart = { cards: string[]; wait: WaitSpread; growing: boolean; inStep?: number };
+/** A wait in two parts: the wait in line, which more people would shorten, and the hours before the role could first begin, which
+ *  they wouldn't. Only for a part whose second part is worth saying. */
+type WaitSplit = { line: WaitSpread; day: WaitSpread };
+/** One step or person: the ids of the cards it was drawn from, its wait, and whether its person's line keeps growing; its wait
+ *  split in two when that is worth saying (`split`); and for a person whose wait in all is the wait of the one step of theirs
+ *  that has a mark, that step's place in `steps`. */
+export type WaitPart = { cards: string[]; wait: WaitSpread; growing: boolean; split?: WaitSplit; inStep?: number };
 /** The waits of one process. */
 export type SimWaits = { steps: WaitPart[]; people: WaitPart[] };
 
-/** The most steps, people and cards to a part that are read at once, and the most their JSON may be. The preview holds to
- *  the same. */
+/** The most steps, people and cards to a part that are read at once, and the most their JSON may be, which allows for a split
+ *  adding two spreads to each part. The preview holds to the same. */
 export const MAX_WAIT_STEPS = 60;
 export const MAX_WAIT_PEOPLE = 30;
 export const MAX_WAIT_CARDS = 12;
-export const MAX_WAITS_JSON = 30_000;
+export const MAX_WAITS_JSON = 50_000;
 const ID = 64;
 // ten years, the longest a simulation runs
 const MOST_HOURS = 24 * 3660;
@@ -42,14 +46,28 @@ function readSpread(x: unknown): WaitSpread | null {
   return hours(middle) && hours(low) && hours(high) && low <= middle && middle <= high ? { middle, low, high } : null;
 }
 
+function readSplit(x: unknown): WaitSplit | null {
+  if (!isRecord(x)) return null;
+  const line = readSpread(x.line),
+    day = readSpread(x.day);
+  return line && day ? { line, day } : null;
+}
+
 function readPart(x: unknown): WaitPart | null {
   if (!isRecord(x)) return null;
   const cards = list(x.cards, MAX_WAIT_CARDS, id),
     wait = readSpread(x.wait),
+    split = x.split === undefined ? undefined : readSplit(x.split),
     { inStep } = x;
   const step = inStep === undefined || (typeof inStep === 'number' && Number.isInteger(inStep) && inStep >= 0);
-  if (!cards || !wait || typeof x.growing !== 'boolean' || !step) return null;
-  return { cards, wait, growing: x.growing, ...(typeof inStep === 'number' ? { inStep } : {}) };
+  if (!cards || !wait || split === null || typeof x.growing !== 'boolean' || !step) return null;
+  return {
+    cards,
+    wait,
+    growing: x.growing,
+    ...(split ? { split } : {}),
+    ...(typeof inStep === 'number' ? { inStep } : {}),
+  };
 }
 
 export type WaitsRead = { kind: 'ok'; waits: SimWaits } | { kind: 'refused'; why: string };
