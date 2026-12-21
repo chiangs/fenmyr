@@ -34,9 +34,9 @@ export const LUCK = 'Each range is where 8 in 10 of these runs fall, so it shows
  *    times are for the weeks of cases there are
  *  - none does, but a typical case spends a tenth of its time or more waiting for one person once they could begin: who, and how
  *    long
- *  - otherwise nothing piles up, and with nobody having a limit it says what to write on the board; with someone a typical
- *    case waits for a tenth of its time or more, but in hours before their day begins that more people wouldn't shorten, it says
- *    how long in all and how much of it is for their day. */
+ *  - otherwise nothing piles up, and with nobody having a limit it says what to write on the board; with someone's day to wait
+ *    for a tenth of a typical case's time or more, which more people wouldn't shorten, it says how long; when only the whole
+ *    wait for someone is that, how long it is in all and in each of its two parts. */
 export function sayOf(done: Done): Say {
   const { flow, results, over } = done;
   const { one, many } = namesOf(flow);
@@ -84,14 +84,27 @@ function waitFor(flow: Flow, person: string, name: string): string {
 }
 
 // a sentence for the hours a typical case waits for a person that the headline names no one for, since not enough of them are
-// after the person could begin: how long in all, and how much of it is for their day to begin, which more people wouldn't
-// shorten
+// after the person could begin: the hours for their day to begin, which more people wouldn't shorten, said alone when those are
+// a tenth of a typical case or more, since the hours after are then too few to say. Only when neither part is a tenth, but the
+// whole wait is, it says how long that is in all and both parts, so that it does not disagree with where the time goes.
 function dayWords(flow: Flow, over: Over, one: string): string {
   const held = waitsForDay(flow, over);
   if (!held) return '';
   const name = personName(flow, held.person);
-  const [wait, day, line] = [held.wait, held.day, held.line].map(h => timeText(h));
-  return ` ${capital(withArticle(one))} that reaches ${name} waits ${wait} on average: ${day} for ${name}’s day to begin, which more people wouldn’t shorten, and ${line} once ${name} could begin.`;
+  const reaches = ` ${capital(withArticle(one))} that reaches ${name} waits`;
+  const begins = `for ${name}’s day to begin, which more people wouldn’t shorten`;
+  switch (held.kind) {
+    case 'day':
+      return `${reaches} ${timeText(held.day)} on average ${begins}.`;
+    case 'whole': {
+      const [wait, day, line] = [held.wait, held.day, held.line].map(h => timeText(h));
+      return `${reaches} ${wait} on average: ${day} ${begins}, and ${line} once ${name} could begin.`;
+    }
+    default: {
+      const unhandled: never = held;
+      return unhandled;
+    }
+  }
 }
 
 // what a role whose line keeps growing gets and can take, in words that fit what limits it

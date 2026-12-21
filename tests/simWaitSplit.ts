@@ -3,7 +3,8 @@
 // a person only for the hours after it, which more people would shorten, and says the others apart. A role that meets has no
 // such hours: it begins a case only at its next meeting, and meeting more often is what shortens that wait. A contracts flow
 // with Legal as people reviewing, run 100 times, with 2 hours of work in a 2-day review, with 8 and with a step that may start
-// only on Mondays, and the pilots flow.
+// only on Mondays, and the pilots flow. The line says the hours before a role's day begins alone when they are a tenth of a typical
+// case, and the whole wait with both its parts only when neither part is but the whole is.
 import assert from 'node:assert';
 import { queueOf } from '../src/kit/process/views/headQueue.ts';
 import type { Done } from '../src/kit/process/views/simDone.ts';
@@ -26,8 +27,26 @@ await c.check('Legal at 15 to 19% busy is not blamed for the hours before its da
   assert.equal(say.headline, 'Nothing piles up');
   assert.equal(
     say.line,
-    'No line keeps growing, and no one’s line holds up a typical contract for a tenth of its time. A contract that reaches Legal waits 8.3 hours on average: 8.2 hours for Legal’s day to begin, which more people wouldn’t shorten, and 0.2 hours once Legal could begin.',
+    'No line keeps growing, and no one’s line holds up a typical contract for a tenth of its time. A contract that reaches Legal waits 8.2 hours on average for Legal’s day to begin, which more people wouldn’t shorten.',
   );
+});
+
+await c.check('the hours for Legal’s day to begin are said alone when they are a tenth of a typical contract', () => {
+  // 3 people, 8 hours of work: 1.7 of Legal's 10 hours of waiting are in line, which is not enough to say, and 8.3 are for its day
+  // to begin, which are, so the line says those and not the 1.7 as well
+  const done = contracts(3, work(8));
+  const { wait, inLine } = legalOf(done);
+  const typical = done.over.finished.typical?.middle ?? assert.fail('no typical contract');
+  assert.ok((wait - inLine) * 10 >= typical, `${wait - inLine} of ${typical} hours is a tenth or more`);
+  assert.ok(inLine > 1 && inLine * 10 < typical, `${inLine} hours in line is not`);
+  const say = sayOf(done);
+  assert.equal(say.headline, 'Nothing piles up');
+  assert.match(
+    say.line,
+    /A contract that reaches Legal waits 8\.3 hours on average for Legal’s day to begin, which more people/,
+  );
+  assert.match(say.line, /wouldn’t shorten\.$/);
+  assert.doesNotMatch(say.line, /once Legal could begin/);
 });
 
 await c.check(
@@ -53,7 +72,7 @@ await c.check('Legal is named when more people would shorten the wait, in the ho
   assert.equal(sayOf(contracts(3, work(8))).headline, 'Nothing piles up');
   assert.match(
     sayOf(contracts(10, work(8))).line,
-    /: 8\.1 hours for Legal’s day to begin, which more people wouldn’t shorten/,
+    /waits 8\.1 hours on average for Legal’s day to begin, which more people wouldn’t shorten\.$/,
   );
 });
 
@@ -88,7 +107,10 @@ await c.check('the days a step may start are before Legal could begin it, not ho
   const { wait, inLine } = legalOf(done);
   assert.ok(wait > 24, `${wait} hours waited, mostly for a Monday`);
   assert.ok(inLine < 0.05, `${inLine} hours in line`);
-  assert.match(sayOf(done).line, /days? for Legal’s day to begin/);
+  assert.match(
+    sayOf(done).line,
+    /waits [\d.]+ days on average for Legal’s day to begin, which more people wouldn’t shorten\.$/,
+  );
 });
 
 await c.check('a role that meets is not split: its whole wait is for its next meeting, which it is named for', () => {

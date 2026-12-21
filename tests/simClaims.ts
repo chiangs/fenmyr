@@ -158,7 +158,7 @@ const views: View[] = [
   single('repairs', need(doneAll(repairs(4))), true),
   single('busy repairs', need(doneAll(repairs(8)))),
   // a headline for the wait more people would shorten, for a role that meets, and the line for Legal's day to begin, which they
-  // wouldn't, in whole and in its two parts
+  // wouldn't, said alone and, when neither part is enough, as a whole with its two parts
   single('a board that is waited for', pilotsDone(waitedFor)),
   single('contracts in a day to wait for', contracts(2, work(2))),
   single('contracts in two parts of a wait', contracts(3, { takes: 72, ...work(10) })),
@@ -261,7 +261,7 @@ await c.check('the words on a wait split at the hour someone could begin are amo
   );
   has(
     'contracts in a day to wait for',
-    /: [\d.]+ hours for Legal’s day to begin, which more people wouldn’t shorten, and [\d.]+ hours once Legal could begin\./,
+    /waits [\d.]+ hours on average for Legal’s day to begin, which more people wouldn’t shorten\./,
   );
   has(
     'contracts in two parts of a wait',

@@ -22,25 +22,36 @@ export function waitsFor(flow: Flow, over: Over): { person: string; wait: number
     : undefined;
 }
 
-/** How long a typical case waits for a person, all told (`wait`), and how much of it is the hours before they could begin
- *  (`day`) and the hours after (`line`), which add up to it. */
-export type Held = { person: string; wait: number; day: number; line: number };
+/** What a typical case waits for a person that `waitsFor` names no one for: only the hours before they could begin (`day`), or
+ *  the whole wait (`wait`) with its two parts, `day` and the hours after they could begin (`line`), which add up to it. */
+export type Held =
+  | { kind: 'day'; person: string; day: number }
+  | { kind: 'whole'; person: string; wait: number; day: number; line: number };
 
-/** The person a typical case waits longest for, all told, when that is a tenth or more of what a typical case takes, though the
- *  part of it more people would shorten is not, so that `waitsFor` names no one. The hours before they could begin are what is
- *  left of the wait when `line` is taken from it, and more people would not shorten them. */
+/** The wait of a typical case for a person that the headline names no one for, since no part of it is a tenth of what a typical
+ *  case takes that more people would shorten. The longest of the hours before they could begin, when those are a tenth or more
+ *  of a typical case, which more people would not shorten. Else the longest whole wait that is, though neither of its two parts
+ *  is, so that it is not left unsaid next to "Where the time goes". The hours before they could begin are what is left of the
+ *  wait when `line` is taken from it. */
 export function waitsForDay(flow: Flow, over: Over): Held | undefined {
   const typical = over.finished.typical?.middle;
   if (typical === undefined) return undefined;
-  let best: Held | undefined;
+  const tenth = (hours: number) => hours * 10 >= typical;
+  let day: Extract<Held, { kind: 'day' }> | undefined;
+  let whole: Extract<Held, { kind: 'whole' }> | undefined;
   for (const person of metOrder(flow)) {
     const p = over.people.find(x => x.person === person);
     const wait = p?.wait?.middle;
     const line = p?.inLine?.middle;
-    if (wait === undefined || line === undefined || wait <= line || wait * 10 < typical) continue;
-    if (best === undefined || wait > best.wait) best = { person, wait, day: wait - line, line };
+    if (wait === undefined || line === undefined || wait <= line || tenth(line)) continue;
+    const before = wait - line;
+    if (tenth(before)) {
+      if (day === undefined || before > day.day) day = { kind: 'day', person, day: before };
+    } else if (tenth(wait)) {
+      if (whole === undefined || wait > whole.wait) whole = { kind: 'whole', person, wait, day: before, line };
+    }
   }
-  return best;
+  return day ?? whole;
 }
 
 /** What the runs `over` say of the queue: lines that keep growing, else the longest wait, else nothing. */
