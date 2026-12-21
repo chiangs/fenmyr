@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { useSaid } from '../checked.ts';
-import type { Flow, Hours } from '../engine/flow.ts';
+import type { Flow } from '../engine/flow.ts';
 import { leftOutLine } from '../engine/leftOut.ts';
 import { checkOwn, doubtOf } from '../engine/ownCases.ts';
 import type { Try } from '../engine/tries.ts';
@@ -159,7 +159,7 @@ function Result({ done, working, onTry }: { done: Done; working: boolean; onTry:
           </p>
         )}
         {figures ? (
-          <Cards cards={figures.cards} target={done.flow.target?.hours} />
+          <Cards cards={figures.cards} />
         ) : (
           <p className={`m-0 text-[13px] ${muted}`}>
             No {namesOf(done.flow).one} reaches an end in these runs, so there is no time to give.
@@ -176,8 +176,8 @@ function Result({ done, working, onTry }: { done: Done; working: boolean; onTry:
   );
 }
 
-// the typical time has the runs one by one over the middle run's figure, on a scale of its own that reaches the target
-function Cards({ cards, target }: { cards: Card[]; target: Hours | undefined }) {
+// the typical time has the runs one by one over the middle run's figure, on a scale of its own
+function Cards({ cards }: { cards: Card[] }) {
   const items = cards.map(c => (
     <li
       key={c.id}
@@ -188,7 +188,7 @@ function Cards({ cards, target }: { cards: Card[]; target: Hours | undefined }) 
       {c.note && <span className={`text-xs ${c.red ? 'font-semibold text-red-900' : muted}`}>{c.note}</span>}
       {c.dots && (
         <div className="min-w-0 pt-1.5">
-          <SimDots dots={c.dots} scale={scaleOf([c.dots.values], target)} strips={[c.dots.values]} />
+          <SimDots dots={c.dots} scale={scaleOf([c.dots.values])} strips={[c.dots.values]} caption={c.dots.caption} />
         </div>
       )}
       {c.middle && <span className={`text-xs ${muted}`}>{c.middle}</span>}

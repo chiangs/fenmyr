@@ -22,9 +22,11 @@ export type ColumnProps = {
   apart: { what: string; why: string }[];
   // none while its first runs are being made
   figures: ColumnFigures | undefined;
-  // the scale the strips of dots of every column share, which marks the target, and those strips
+  // the scale the strips of dots of every column share, and those strips, with the line under this one's that says what a dot
+  // is, none when the columns say it once for them all
   scale: Scale;
   strips: Hours[][];
+  caption: string | undefined;
   // what to say when there are no times: no case reaches the end, the runs are being made, or there is nothing to run
   nothing: string;
   sure: Sure | undefined;
@@ -98,7 +100,7 @@ export function SimColumn(c: ColumnProps) {
             <Range text={figures.times.range} />
             {figures.times.dots && (
               <div className="min-w-0 pt-1.5">
-                <SimDots dots={figures.times.dots} scale={c.scale} strips={c.strips} />
+                <SimDots dots={figures.times.dots} scale={c.scale} strips={c.strips} caption={c.caption} />
               </div>
             )}
             {figures.times.middle && <span className={`text-xs ${muted}`}>{figures.times.middle}</span>}

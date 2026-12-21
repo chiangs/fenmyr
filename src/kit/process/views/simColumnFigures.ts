@@ -32,7 +32,7 @@ export function columnFigures(done: Done, end: string | null, now?: Done): Colum
         ? ', the same number as now'
         : `, ${Math.abs(more)} ${more > 0 ? 'more' : 'fewer'} than now`;
   const range = typical && unit ? rangeText(typical.low, typical.high, unit) : '';
-  const dots = unit === undefined ? undefined : dotsOf(times, unit, done.over.runs, aim);
+  const dots = unit === undefined ? undefined : dotsOf(times, unit, done.over.runs);
   return {
     ...(typical && slowTenth && unit
       ? {
