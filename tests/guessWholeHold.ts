@@ -124,8 +124,12 @@ await c.check('the words for the guesses together say the half of the time the f
     guessesOf(unsaid).some(t => t.key === 'takes:review'),
     'the time of the review is a guess too',
   );
-  const [time, work] = ['“Legal review” took 24 hours', '“Legal review” kept Legal busy for half of its 24 hours'];
-  // whichever is set first, the flow they run holds Legal for half of the 24 hours the time is tried at, not of the 48 it was
+  const [time, work] = [
+    '“Legal review” took 24 hours',
+    '“Legal review” kept Legal busy for half of the 8 hours Legal works in its 24 hours',
+  ];
+  // whichever is set first, the flow they run holds Legal for half of the 8 hours it works in the 24 the time is tried at, not
+  // of the 16 it works in the 48 it was
   const orders = [
     { keys: ['takes:review', 'work:review'], words: `If ${time} and ${work}, ` },
     { keys: ['work:review', 'takes:review'], words: `If ${work} and ${time}, ` },

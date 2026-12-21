@@ -1,3 +1,4 @@
+import { clockOf, workingIn } from './clock.ts';
 import type { Flow, Handles, Meets, Move, Person, Step, Volume } from './flow.ts';
 import { isFull, settle } from './shareMoves.ts';
 import { saidFor } from './shares.ts';
@@ -131,7 +132,12 @@ function work(flow: Flow, was: Flow, id: string, v: unknown): Made {
     return put({ ...withoutWork(step), allWork: true, workSaid: said });
   }
   if (!isNumber(v) || v < 0) return 'needs a number of hours, "all" for all of it, or null to take it away';
-  if (v > step.takes) return `is more than the ${step.takes} hours the step takes: work is part of its time`;
+  // work is done in its role's working hours, so a step holds no more of it than they work while it runs
+  const most = workingIn(clockOf(flow, step.by), step.takes);
+  if (v > most)
+    return most < step.takes
+      ? `is more than the ${most} hours its role works in the ${step.takes} hours the step takes`
+      : `is more than the ${step.takes} hours the step takes: work is part of its time`;
   if (before?.work === v) return flow;
   return put({ ...withoutWork(step), work: v, workSaid: said });
 }

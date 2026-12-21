@@ -105,6 +105,19 @@ try {
       const visit = frame.getByLabel('Visit and fix, work', { exact: true });
       assert.strictEqual(await visit.inputValue(), '', 'all of the step is no figure to type back');
       assert.match((await texts(rowOf(visit)))[0] ?? '', /all of it, or .* of work/);
+      // a day typed is the Fixer's working day of 8 hours, though the visit takes 6 on the clock
+      const unit = frame.getByLabel('Visit and fix, work, in hours, days or weeks');
+      await unit.selectOption('days');
+      await w.until(async () => (await unit.inputValue()) === 'days', 'days are taken');
+      await setBox(visit, '0.5');
+      await w.expectPage(run(repairsRaw(), { 'flow.steps.visit.work': 4 }), 'half a day is 4 hours of work');
+      assert.strictEqual(await visit.inputValue(), '0.5');
+      assert.strictEqual(await unit.inputValue(), 'days', 'and it is shown as it was typed');
+      assert.match((await texts(rowOf(visit)))[0] ?? '', /You set this/);
+      await click(frame.getByRole('button', { name: 'Put back the work of Visit and fix' }));
+      await setIn(visit, false);
+      await unit.selectOption('hours');
+      await w.until(async () => (await unit.inputValue()) === 'hours', 'hours are taken');
       await setBox(visit, '2');
       await setIn(visit, true);
       assert.match(
