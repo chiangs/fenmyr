@@ -190,9 +190,11 @@ try {
       FOUR,
       'a saved order of the old tool ids still sets the order of the tools',
     );
-    const placed = async (tool: string) => {
+    // the Collection tool opens a picker of a collection or a section, and `pick` is the one chosen there
+    const placed = async (tool: string, pick?: string) => {
       const had = new Set((await cardsNow()).map(c => c.id));
       await page.click(`#tools [data-add="${tool}"]`);
+      if (pick) await page.click(`#collPick [data-place="${pick}"]`);
       const stage = await rect(page, '#stage');
       await page.mouse.click(stage.x + stage.width * 0.55, stage.y + stage.height * 0.6);
       await still(page);
@@ -202,7 +204,7 @@ try {
     };
     assert.deepStrictEqual(await placed('todo'), ['checklist'], 'the checklist tool makes a checklist');
     assert.deepStrictEqual(await placed('title'), ['bigTitle'], 'the big title tool makes a big title');
-    assert.deepStrictEqual(await placed('coll'), ['collection'], 'the collection tool makes a collection');
+    assert.deepStrictEqual(await placed('coll', 'coll'), ['collection'], 'the collection tool makes a collection');
     assert.deepStrictEqual(await placed('frame'), ['screen'], 'and the wireframe tool makes a screen');
   });
 
