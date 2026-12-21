@@ -1,6 +1,6 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSaid } from '../checked.ts';
-import type { Flow, Hours } from '../engine/flow.ts';
+import type { Flow } from '../engine/flow.ts';
 import { leftOutLine } from '../engine/leftOut.ts';
 import { checkOwn, doubtOf } from '../engine/ownCases.ts';
 import type { Try } from '../engine/tries.ts';
@@ -28,7 +28,9 @@ import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFi
 import { emptyOf, sayOf } from './simWords.ts';
 import type { Trying } from './tryRun.ts';
 import { useSimulation } from './useSimulation.ts';
+import { useLanding, WorkAsk } from './WorkAsk.tsx';
 import { useWaitsSent } from './waitFacts.ts';
+import { askedWork } from './workAsk.ts';
 
 // Where cases pile up in this model, how long they take and how far luck moves that, from many runs of the flow. It
 // makes the runs a few at a time while the tab is open and keeps the last result on the page, marked as being worked out
@@ -39,7 +41,8 @@ import { useWaitsSent } from './waitFacts.ts';
 // that says how much rests on guesses takes the keyboard there. While changes are tried or an earlier version is compared
 // with, it is those side by side instead (SimChanges), with the same line under them. Each result of the process as it is
 // tells Fenmyr its waits, which the board shows on its cards (waitFacts.ts). Before any of it runs, how the board was read is
-// put to the person (ReadBack), from the flow as built: what the controls set and what is tried are the person's own. While
+// put to the person (ReadBack), from the flow as built: what the controls set and what is tried are the person's own. Then
+// each step that says nothing of how much of its time is work is asked about (WorkAsk), unless they run with the guess. While
 // any of the person's own cases doesn't go as they expect on that flow, a line above the figures says so, with the way to
 // them in Cases (`toCases`).
 type Props = { flow: Flow; edits: Edits; trying: Trying | undefined; onTry: (t: Try) => void; toCases: () => void };
@@ -53,8 +56,15 @@ export function Simulate({ flow, edits, trying, onTry, toCases }: Props) {
   // nothing is asked of a flow that has no runs to make, which says what it lacks instead
   const runs = changes || !emptyOf(flow);
   const gate = gateOf(readings, said, inFenmyr());
+  const work = useMemo(() => askedWork(edits.base, said, inFenmyr()), [edits.base, said]);
+  const landing = useLanding(runs && gate.kind !== 'ask' && work.length > 0);
   if (runs && gate.kind === 'ask') return <ReadBack flow={edits.written} readings={readings} said={said} />;
-  const view = changes ? <SimChanges trying={trying} /> : <Single flow={flow} edits={edits} onTry={onTry} />;
+  if (runs && work.length > 0) return <WorkAsk asked={work} edits={edits} />;
+  const view = changes ? (
+    <SimChanges trying={trying} />
+  ) : (
+    <Single flow={flow} edits={edits} onTry={onTry} landing={landing} />
+  );
   const doubted = doubtLine(doubt.off, doubt.of);
   return (
     <>
@@ -81,7 +91,9 @@ function Doubt({ line, toCases }: { line: string; toCases: () => void }) {
   );
 }
 
-function Single({ flow, edits, onTry }: Omit<Props, 'trying' | 'toCases'>) {
+type Landing = ReturnType<typeof useLanding>;
+
+function Single({ flow, edits, onTry, landing }: Omit<Props, 'trying' | 'toCases'> & { landing: Landing }) {
   const { done, working } = useSimulation(flow);
   useWaitsSent(done, working);
   const empty = emptyOf(flow);
@@ -99,10 +111,20 @@ function Single({ flow, edits, onTry }: Omit<Props, 'trying' | 'toCases'>) {
         Working out the runs…
       </p>
     );
-  return <Result done={done} working={working} onTry={onTry} />;
+  return <Result done={done} working={working} onTry={onTry} landing={landing} />;
 }
 
-function Result({ done, working, onTry }: { done: Done; working: boolean; onTry: (t: Try) => void }) {
+function Result(props: { done: Done; working: boolean; onTry: (t: Try) => void; landing: Landing }) {
+  const { done, working, onTry, landing } = props;
+  const headline = useRef<HTMLHeadingElement>(null);
+  const { land, landed } = landing;
+  // the question's last answer left the keyboard nowhere, unless the person has gone on to something else since
+  useEffect(() => {
+    if (!land) return;
+    landed();
+    const at = document.activeElement;
+    if (at === null || at === document.body) headline.current?.focus();
+  }, [land, landed]);
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const picker = useId();
   const options = endOptions(done);
@@ -122,7 +144,9 @@ function Result({ done, working, onTry }: { done: Done; working: boolean; onTry:
   return (
     <div aria-busy={working} className="grid gap-4">
       <div className="grid gap-1.5">
-        <h2 className="m-0 text-xl font-bold leading-7">{say.headline}</h2>
+        <h2 ref={headline} tabIndex={-1} className="m-0 w-fit rounded text-xl font-bold leading-7">
+          {say.headline}
+        </h2>
         <p className={`m-0 text-[13px] ${muted}`}>{say.line}</p>
         <p className={`m-0 text-[13px] ${muted}`}>{say.count}</p>
         <SimGuess flow={done.flow} />
@@ -159,7 +183,7 @@ function Result({ done, working, onTry }: { done: Done; working: boolean; onTry:
           </p>
         )}
         {figures ? (
-          <Cards cards={figures.cards} target={done.flow.target?.hours} />
+          <Cards cards={figures.cards} />
         ) : (
           <p className={`m-0 text-[13px] ${muted}`}>
             No {namesOf(done.flow).one} reaches an end in these runs, so there is no time to give.
@@ -176,8 +200,8 @@ function Result({ done, working, onTry }: { done: Done; working: boolean; onTry:
   );
 }
 
-// the typical time has the runs one by one over the middle run's figure, on a scale of its own that reaches the target
-function Cards({ cards, target }: { cards: Card[]; target: Hours | undefined }) {
+// the typical time has the runs one by one over the middle run's figure, on a scale of its own
+function Cards({ cards }: { cards: Card[] }) {
   const items = cards.map(c => (
     <li
       key={c.id}
@@ -188,7 +212,7 @@ function Cards({ cards, target }: { cards: Card[]; target: Hours | undefined }) 
       {c.note && <span className={`text-xs ${c.red ? 'font-semibold text-red-900' : muted}`}>{c.note}</span>}
       {c.dots && (
         <div className="min-w-0 pt-1.5">
-          <SimDots dots={c.dots} scale={scaleOf([c.dots.values], target)} strips={[c.dots.values]} />
+          <SimDots dots={c.dots} scale={scaleOf([c.dots.values])} strips={[c.dots.values]} caption={c.dots.caption} />
         </div>
       )}
       {c.middle && <span className={`text-xs ${muted}`}>{c.middle}</span>}

@@ -6,10 +6,10 @@ import { andList } from './roleWords.ts';
 import { SimColumn } from './SimColumn.tsx';
 import { SimGuess } from './SimGuess.tsx';
 import { columnFigures } from './simColumnFigures.ts';
-import { type Judged, judge, variantsOf } from './simColumns.ts';
+import { asideOf, type Judged, judge, shownOf, tailLine, variantsOf } from './simColumns.ts';
 import { cutSay } from './simCut.ts';
 import { capital, namesOf } from './simDone.ts';
-import { scaleOf } from './simDots.ts';
+import { scaleOf, sharedCaption } from './simDots.ts';
 import { defaultEnd, endOptions, timesFor } from './simFigures.ts';
 import { headlineOf } from './simHeadline.ts';
 import { plotOf } from './simPlot.ts';
@@ -24,8 +24,9 @@ import { useSimulations } from './useSimulation.ts';
 // What Simulate shows while changes are tried or an earlier version is compared with: a column for the process as it is now,
 // for the earlier version, for each change on its own and for all of them together, each worked out from the same made-up
 // cases with the same luck, so that what differs is the change. The headline says what the best change does to the queue. A
-// change that is no clearly faster or slower than the process as it is now goes into a line under the columns, which can show
-// them. The runs are made one column at a time, the first first, each shown as it is ready, and adding a change runs only that.
+// change that is no clearly faster or slower than the process as it is now, for a typical case or for the slowest tenth, goes
+// into a line under the columns, which can show them. The runs are made one column at a time, the first first, each shown as
+// it is ready, and adding a change runs only that.
 // The figures are for one end, which the person picks as on the tab with nothing tried.
 export function SimChanges({ trying }: { trying: Trying }) {
   // the panel hands over a new object each time the page is drawn, so the columns follow what they are made from
@@ -58,8 +59,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
   const end = picked === null || options.has(picked ?? '') ? picked : undefined;
   const which = end === undefined ? defaultEnd(now) : end;
   const judged = judge(variants, dones, which);
-  const quiet = new Set(judged.filter(j => j.sure.kind === 'same' && j.effect.kind === 'none').map(j => j.variant.id));
-  const shown = variants.filter(v => showAll || !quiet.has(v.id));
+  const shown = shownOf(variants, judged, showAll);
   // a version with no volume has no runs and never will have, so it is not waited for
   const ready = sims.every(s => s.done !== undefined || !s.working);
   const working = sims.some(s => s.working);
@@ -83,9 +83,12 @@ export function SimChanges({ trying }: { trying: Trying }) {
     const done = dones[i];
     return done && columnFigures(done, which, i === 0 ? undefined : now);
   });
-  // the strips of dots of every column are on one scale, which reaches the target, as the waiting lines share one height
-  const strips = figuresBy.flatMap(f => (f?.times?.dots ? [f.times.dots.values] : []));
-  const scale = scaleOf(strips, now.flow.target?.hours);
+  // the strips of dots of every column are on one scale, as the waiting lines share one height
+  const dotted = figuresBy.flatMap(f => (f?.times?.dots ? [f.times.dots] : []));
+  const strips = dotted.map(d => d.values);
+  const scale = scaleOf(strips);
+  // what a dot is is said once, over the columns, unless their strips are of different runs and each says its own
+  const dotsLine = sharedCaption(dotted);
   const columns = shown.map((v, at) => {
     const i = variants.indexOf(v);
     const sim = sims[i];
@@ -103,6 +106,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
         figures={figuresBy[at]}
         scale={scale}
         strips={strips}
+        caption={dotsLine === undefined ? figuresBy[at]?.times?.dots?.caption : undefined}
         nothing={
           done
             ? `No ${one} reaches ${which === null ? 'an end' : endName(now.flow, which)} in these runs, so there is no time to give.`
@@ -111,6 +115,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
               : 'It doesn’t say how many come in, so there is nothing to run.'
         }
         sure={j?.sure}
+        tail={j && tailLine(j)}
         cut={(done && cutSay(done)?.count) ?? ''}
         lines={plot.columns[at] ?? []}
         top={plot.top}
@@ -123,7 +128,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
     );
   });
 
-  const aside = judged.filter(j => quiet.has(j.variant.id));
+  const aside = asideOf(judged);
   const apartLine = andList(
     aside.map(j => `${j.variant.name}${j.typical === undefined ? '' : ` (${timeText(j.typical.middle)})`}`),
   );
@@ -178,12 +183,15 @@ export function SimChanges({ trying }: { trying: Trying }) {
           </ul>
         )}
       </div>
-      <ul
-        aria-label="Changes side by side"
-        className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-3 gap-y-2.5 p-0"
-      >
-        {columns}
-      </ul>
+      <div className="grid gap-1.5">
+        {dotsLine && <p className={`m-0 text-xs ${muted}`}>{dotsLine}</p>}
+        <ul
+          aria-label="Changes side by side"
+          className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-3 gap-y-2.5 p-0"
+        >
+          {columns}
+        </ul>
+      </div>
       {leftOut && <p className={`m-0 text-xs ${muted}`}>{leftOut}</p>}
       {aside.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] bg-slate-50 px-3.5 py-3 text-[13px]">

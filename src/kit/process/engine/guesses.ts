@@ -8,16 +8,17 @@ import { casesOf, MOST_CASES, withLimit } from './volume.ts';
 // The guesses a simulation rests on, each with the flow as it is when the guess is lower and when it is higher, to see
 // which ones the result depends on. A share is tried at half and at one and a half times, kept within 0 and 1, a number
 // of cases (how many in progress as a run begins whole, at least 1), a step's time and its work at half and at double
-// (work no more than the step's time; a step's range moves with its time), how far a step's time varies narrower and
-// wider (the slowest of 8 in 10 visits over the quickest at its square root and at its square, so half and twice each
-// of its σs, below the usual time and above it, which keeps a skewed range skewed), and how many people a role has at
-// half, at least 1, and double. The hours people work are tried an hour shorter and an hour longer at each end of the
-// day, at least 2 hours and within the day, all of those the guess is for at once. Someone with no limit is tried with
-// one, lower only: what they could take on in the busiest week the runs show (busiestWeeks), so that it asks whether a
-// limit they would only just keep up with moves the result. A way that would change nothing, or that the flow can't
-// take, is left out. The shares at its step follow a share as they do for a control (numberControls.ts), and the flow
-// it is given is changed in the numbers and nowhere else, so the same cases are made. A guess about how a field varies
-// has no number to try. Pure.
+// (work no more than the step's time; a step's range moves with its time; the work of a step with none said is all of
+// its time, tried at half only, by holding its person for half of it with the step's time as it was, since written as
+// work it would end the step later), how far a step's time varies narrower and wider (the slowest of 8 in 10 visits
+// over the quickest at its square root and at its square, so half and twice each of its σs, below the usual time and
+// above it, which keeps a skewed range skewed), and how many people a role has at half, at least 1, and double. The
+// hours people work are tried an hour shorter and an hour longer at each end of the day, at least 2 hours and within
+// the day, all of those the guess is for at once. Someone with no limit is tried with one, lower only: what they could
+// take on in the busiest week the runs show (busiestWeeks), so that it asks whether a limit they would only just keep
+// up with moves the result. A way that would change nothing, or that the flow can't take, is left out. The shares at
+// its step follow a share as they do for a control (numberControls.ts), and the flow it is given is changed in the
+// numbers and nowhere else, so the same cases are made. A guess about how a field varies has no number to try. Pure.
 
 /** One way of trying a guess: the flow with it set to `value`, a share from 0 to 1, a number of cases or of hours, or for how
  *  far a step's time varies, the slowest of 8 in 10 visits over the quickest. */
@@ -133,6 +134,13 @@ function tryOne(flow: Flow, a: Assumption, busiest: ReadonlyMap<string, number>)
         ...flow,
         steps: flow.steps.map(s => (s.id === a.id ? { ...s, work: to } : s)),
       });
+      // all of a step's time holds its person on the clock while it runs, so the less it is tried at holds them for half of it
+      // and leaves when the step ends as it was; writing work instead would hold them in their hours and could end it later
+      if (a.whole)
+        return sides(a.value, round(a.value / 2), a.value, () => ({
+          ...flow,
+          steps: flow.steps.map(s => (s.id === a.id ? { ...s, hold: 0.5 } : s)),
+        }));
       return sides(a.value, round(a.value / 2), Math.min(takes, a.value * 2), make);
     }
     case 'choice': {

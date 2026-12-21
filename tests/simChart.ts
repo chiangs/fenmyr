@@ -39,7 +39,7 @@ await c.check('a line for each person whose queue grows, from the middle run, in
 await c.check('when none grows, the one waited for longest has the line, and with no limits there is none', () => {
   assert.deepEqual(
     linesOf(pilotsDone(looseLimits)).map(l => l.name),
-    ['Assessment team'],
+    ['Triage team'],
   );
   assert.deepEqual(linesOf(pilotsDone(noLimits)), []);
 });

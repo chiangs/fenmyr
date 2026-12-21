@@ -3,9 +3,10 @@ import type { Flow, Hours, Step } from './flow.ts';
 import { isSaid } from './volume.ts';
 
 // How much of a step's time is work, as flow.ts says it, for the figures that set work against waiting: a step's own `work`,
-// or for a step of a person with `people` that has none, all of its time, which is a guess (decision B). A step of anyone
-// else with no `work` doesn't say, so its time is neither work nor waiting. A step's own work is done in its person's
-// working hours (clock.ts), and all of a step's time runs on the clock. Pure.
+// or for a step of a person with `people` that has none, all of its time, which is a guess (decision B) unless the step's
+// `allWork` says it, and then it is the same time and no guess. A step of anyone else with no `work` doesn't say, so its
+// time is neither work nor waiting. A step's own work is done in its person's working hours (clock.ts), and all of a step's
+// time runs on the clock. Pure.
 
 /** The hours of one visit someone works on, at most the visit's time, and whether nobody gave them. */
 export type Work = { hours: Hours; guess: boolean };
@@ -15,8 +16,11 @@ export function workIn(flow: Flow, step: Step, takes: Hours): Work | undefined {
   if (step.work !== undefined)
     return { hours: Math.min(step.work, takes), guess: !isSaid(step.workSaid ?? { cards: [] }) };
   const by = flow.people.find(p => p.id === step.by);
-  return by?.people ? { hours: takes, guess: true } : undefined;
+  return by?.people ? { hours: takes * (step.hold ?? 1), guess: !allWorkSaid(step) } : undefined;
 }
+
+/** Whether a card, the request or a control said that all of the step is work, which is then the guess and no guess. */
+export const allWorkSaid = (step: Step): boolean => step.allWork === true && isSaid(step.workSaid ?? { cards: [] });
 
 /** When the work of a visit to `step` begun at `at` is done: in its person's working hours for a step's own work, and from
  *  `at` on the clock for all of a step's time; none for no work. */

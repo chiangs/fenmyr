@@ -162,7 +162,13 @@ await c.check(
       );
     const nine = overRuns(lines(9));
     assert.deepEqual(nine?.people, [
-      { person: 'legal', wait: spread(25, 5, 45), waitingAtLast: spread(4, 0, 8), growing: true },
+      {
+        person: 'legal',
+        wait: spread(25, 5, 45),
+        inLine: spread(25, 5, 45),
+        waitingAtLast: spread(4, 0, 8),
+        growing: true,
+      },
     ]);
     assert.equal(overRuns(lines(8))?.people[0]?.growing, false, '8 of 10 is not enough');
     assert.equal(overRuns(lines(10))?.people[0]?.growing, true);

@@ -82,9 +82,11 @@ const said = (n: { cards: string[]; source?: Source }, text: string): string =>
 /** How long a step takes, as the spec says it: "2 days", and "2 days (a guess)" when nobody gave it. */
 export const takesText = (step: Step): string => said(step.takesSaid ?? { cards: [] }, hoursText(step.takes));
 
-// how much of a step is work, where it says: "Triage is 2 hours of work", and a pure wait "Wait for parts is no work"
+// how much of a step is work, where it says: "Triage is 2 hours of work", a pure wait "Wait for parts is no work", and a step
+// of someone's all through "Review is all work"
 const workText = (step: Step, work: number): string =>
   said(step.workSaid ?? { cards: [] }, `${step.name} is ${work === 0 ? 'no work' : `${hoursText(work)} of work`}`);
+const allWorkText = (step: Step): string => said(step.workSaid ?? { cards: [] }, `${step.name} is all work`);
 
 // the move that carries the share of each choice at each step, the first that has one, in the order the flow lists them
 const sharing = (flow: Flow): Move[] => {
@@ -100,7 +102,7 @@ const sharing = (flow: Flow): Move[] => {
 /** Each number the flow says, in a line, in the order of the volume, the fields, the choices, the people, the work of steps
  *  and the hours people work. Nothing for a number that isn't there, but no limit for someone on the main path, all of a
  *  step's time as work for someone with people, and an office day for those whose hours matter are guesses
- *  (assumptions.ts), so each has a line. */
+ *  (assumptions.ts), so each has a line, and a step said to be all work has one that says so. */
 export function numberLines(flow: Flow): string[] {
   const { volume: v } = flow;
   const going = v?.inProgress
@@ -124,6 +126,7 @@ export function numberLines(flow: Flow): string[] {
   ]);
   const work = flow.steps.flatMap(s => {
     if (s.work !== undefined) return [workText(s, s.work)];
+    if (s.allWork === true && whole.has(s.id)) return [allWorkText(s)];
     return whole.has(s.id) ? [workText(s, s.takes)] : [];
   });
   const hours = assumed.flatMap(a => {

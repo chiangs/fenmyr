@@ -1,4 +1,5 @@
 import type { Flow } from '../engine/flow.ts';
+import { ALL } from '../engine/numberControls.ts';
 import { isFull } from '../engine/shareMoves.ts';
 import { sharesAt } from '../engine/shares.ts';
 import { withTweaks } from '../engine/tweaks.ts';
@@ -88,6 +89,10 @@ export const takesUpdate = (step: string, figure: number, unit: Unit): Update =>
 export const workUpdate = (step: string, figure: number, unit: Unit): Update => ({
   [`flow.steps.${step}.work`]: Math.round(figure * hoursIn(unit) * 1e6) / 1e6,
 });
+
+/** The control that says all of a step's time is work, one of its role's people busy for all of it on the clock, as the guess
+ *  has it, but said. */
+export const allWorkUpdate = (step: string): Update => ({ [`flow.steps.${step}.work`]: ALL });
 
 /** The controls that set the hours 8 in 10 visits to a step take, from the quickest to the slowest, as `figure`s of `unit`. */
 export const rangeUpdate = (step: string, from: number, to: number, unit: Unit): Update => ({
@@ -182,7 +187,7 @@ export function putBackUpdate(edits: Edits, edit: Edit | { kind: 'limit'; person
     }
     case 'work': {
       const was = written.steps.find(s => s.id === edit.step);
-      return was ? { [`flow.steps.${edit.step}.work`]: was.work ?? null } : {};
+      return was ? { [`flow.steps.${edit.step}.work`]: was.allWork === true ? ALL : (was.work ?? null) } : {};
     }
     case 'spread': {
       const was = written.steps.find(s => s.id === edit.step)?.takesRange;

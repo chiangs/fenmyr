@@ -45,7 +45,8 @@ export const growing = (flow: Flow, over: Over): string[] =>
     over.people.filter(p => p.growing).map(p => p.person),
   );
 
-/** The person a case waits for longest on average, the first met on a tie; none when no case waited for anyone. */
+/** The person a case waits for longest on average once they could have begun it, since that is what more of them would shorten,
+ *  the first met on a tie; none when no case waited for anyone. */
 export function longestWait(flow: Flow, over: Over): string | undefined {
   let best: { person: string; wait: number } | undefined;
   for (const person of inOrder(
@@ -53,7 +54,7 @@ export function longestWait(flow: Flow, over: Over): string | undefined {
     over,
     over.people.map(p => p.person),
   )) {
-    const wait = over.people.find(p => p.person === person)?.wait?.middle;
+    const wait = over.people.find(p => p.person === person)?.inLine?.middle;
     if (wait !== undefined && (best === undefined || wait > best.wait)) best = { person, wait };
   }
   return best?.person;

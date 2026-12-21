@@ -15,7 +15,8 @@ import { clockHoursIn, hasFigure, hasHour, hasRate, hasShare, hasTime, numbersIn
 // always has a time, so one nobody gave is never taken off: it stays without `takesSaid`, which makes it a guess, and one
 // nobody gave that changed while no card said it, and the step's own cards are as they were, goes back. A step's work is
 // not needed, so one nobody gave comes off with who was said to give it, and a work of 0 too: a wait nobody said is a guess,
-// as the work that is left then is. A step's range is not needed either, and one nobody gave comes off, as a mix does, so the
+// as the work that is left then is. So does an `allWork` nobody gave, which the request gives only by naming the step and
+// saying that all of it is work. A step's range is not needed either, and one nobody gave comes off, as a mix does, so the
 // step varies as a single figure does, which is a guess. Pure, over the parsed flows and the raw JSON of the file, which
 // keeps the builder's own shape.
 
@@ -27,7 +28,7 @@ export type Found = { part: string; id: string; kind: 'changed' | 'removed' | 'm
 
 /** The keys of each part that hold a number, as flow.json has them. */
 export const NUMBER_KEYS: Record<string, string[]> = {
-  steps: ['takes', 'takesSaid', 'takesRange', 'work', 'workSaid'],
+  steps: ['takes', 'takesSaid', 'takesRange', 'work', 'allWork', 'workSaid'],
   fields: ['mix'],
   moves: ['share'],
   people: ['handles', 'meets', 'people', 'hours'],
@@ -57,8 +58,9 @@ const LIST: Record<Exclude<Key, InVolume>, 'steps' | 'fields' | 'moves' | 'peopl
   hours: 'people',
 };
 
-// a step's time is the pair of its `takes` and its `takesSaid`, and its work the pair of its `work` and its `workSaid`
-const PAIRS: Partial<Record<Key, [string, string]>> = { takes: ['takes', 'takesSaid'], work: ['work', 'workSaid'] };
+// a step's time is the pair of its `takes` and its `takesSaid`, and how much of it is work the keys of its `work` or its
+// `allWork`, one of them or neither, and its `workSaid`
+const PAIRS: Partial<Record<Key, string[]>> = { takes: ['takes', 'takesSaid'], work: ['work', 'allWork', 'workSaid'] };
 
 const itemIn = (raw: unknown, { key, id }: Slot): unknown => {
   if (key === 'volume') return raw;
@@ -70,14 +72,14 @@ const rawValue = (raw: unknown, slot: Slot): unknown => {
   const item = itemIn(raw, slot);
   if (!isRecord(item)) return undefined;
   const pair = PAIRS[slot.key];
-  return pair ? { [pair[0]]: item[pair[0]], [pair[1]]: item[pair[1]] } : item[slot.key];
+  return pair ? Object.fromEntries(pair.map(key => [key, item[key]])) : item[slot.key];
 };
 
 // A pair with nothing to go back to goes off the file, but for a step's time, which keeps its `takes` as every step needs one,
 // and loses who was said to give it.
-function withPair(step: Raw, [number, said]: [string, string], value: unknown): Raw {
-  const back = isRecord(value) ? value : number === 'takes' ? { takes: step.takes } : {};
-  return withKey(withKey(step, number, back[number]), said, back[said]);
+function withPair(step: Raw, keys: string[], value: unknown): Raw {
+  const back = isRecord(value) ? value : keys[0] === 'takes' ? { takes: step.takes } : {};
+  return keys.reduce((o, key) => withKey(o, key, back[key]), step);
 }
 
 function putRaw(flow: Raw, slot: Slot, value: unknown): Raw {
@@ -115,6 +117,15 @@ const VOLUME_WORDS =
 
 /** What the request says of a step that keeps nobody busy, which is a work of 0. */
 const WAIT_WORDS = /\b(waits?|waiting|waited|no work|nobody works?)\b/i;
+
+// a length of time or the work in it, as "time", "two days" or "working hours"
+const SPAN = String.raw`(\w+ )?(time|days?|hours?|work)`;
+/** What the request says of a step that is all work, which is an `allWork`: all of it, all work, all of its or their time, and
+ *  the whole or entire time or days, and not "all of the cards" or "the whole board", which say nothing of the step's time. */
+const ALL_WORDS = new RegExp(
+  String.raw`\b(all of it|all work|all (of )?(its|their|the) ${SPAN}|(whole|entire) (${SPAN}|step)|throughout|start to (end|finish))\b`,
+  'i',
+);
 
 export type Context = {
   request: string;
@@ -161,8 +172,9 @@ export function numbersUnasked(
     const part = inVolume(slot.key) ? undefined : LIST[slot.key];
     // a work of 0 is said as a wait, of the step the request names
     const says =
-      asksFor(has, asked) ||
-      (slot.key === 'work' && has?.hours === 0 && WAIT_WORDS.test(c.request) && c.named('steps', slot.id));
+      (has?.all !== true && asksFor(has, asked)) ||
+      (slot.key === 'work' && has?.hours === 0 && WAIT_WORDS.test(c.request) && c.named('steps', slot.id)) ||
+      (slot.key === 'work' && has?.all === true && ALL_WORDS.test(c.request) && c.named('steps', slot.id));
     const spoken =
       says ||
       (inVolume(slot.key)

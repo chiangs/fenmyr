@@ -8,7 +8,10 @@ import { hoursIn, quantity, rangeText, timeText, type Unit, unitFor } from './si
 // typical time, the 20 dots are the 3rd, the 8th and so on to the 98th, the middle run of each five, so that each dot stands
 // for a twentieth of the runs, as many dots lie each side of the middle run as runs do, and the quickest and slowest runs
 // weigh no more than the others. The dots sit on a scale from 0, the same for every strip set side by side, stacked where
-// they would touch, with the middle run and the target marked by lines that their own words name. Pure, so Node can read it.
+// they would touch, with the middle run marked by a line that its own words name. A strip draws no target: a dot is the
+// typical time of a run, so a target line over the dots reads as a claim about single cases, which the Meet the target card
+// counts. A line says what a dot is and which runs they are, from the same counts as its words, so that it holds whether the
+// dots are every run or one in some. Pure, so Node can read it.
 
 export const DOTS = 20;
 
@@ -21,12 +24,13 @@ export function dotValues(sorted: readonly number[], n = DOTS): number[] {
   return Array.from({ length: n }, (_, i) => nearest(sorted, ((i + 0.5) * 100) / n) ?? 0);
 }
 
-/** A strip: the typical time of each run it shows, the middle run's, and the same in words for a screen reader. */
-export type Dots = { values: Hours[]; middle: Hours; words: string };
+/** A strip: the typical time of each run it shows, the middle run's, the same in words for a screen reader, and the line that
+ *  says what a dot is and which runs they are. */
+export type Dots = { values: Hours[]; middle: Hours; words: string; caption: string };
 
-/** The strip of the typical times in `times`, told in `unit`, out of `runs`, the runs made; none when no run has one. A
- *  run with no case of the kind has no typical time, so the strip is then of the runs that have. */
-export function dotsOf(times: Times, unit: Unit, runs: number, target?: Hours): Dots | undefined {
+/** The strip of the typical times in `times`, told in `unit`, out of `runs`, the runs made; none when no run has a time. A run
+ *  with no case of the kind has no typical time, so the strip is then of the runs that have. */
+export function dotsOf(times: Times, unit: Unit, runs: number): Dots | undefined {
   const { typicals, typical } = times;
   if (!typicals || !typical || typicals.length === 0) return undefined;
   const values = dotValues(typicals);
@@ -40,29 +44,46 @@ export function dotsOf(times: Times, unit: Unit, runs: number, target?: Hours): 
       : counted === runs
         ? `${n} of ${runs} runs`
         : `${n} of the ${counted} runs that have a time to give`;
+  // the same, shorter, for the line a person reads under the strip. A card is 170 px at its narrowest, 144 px inside its edge
+  // and padding, and the line has to stay in two lines there in DejaVu Sans, the widest font a machine is likely to fall back
+  // to. It doesn't say the dots run from the quickest to the slowest: that is the scale they sit on.
+  const which =
+    n === counted
+      ? counted === runs
+        ? `all ${n}`
+        : `the ${n} with a time`
+      : counted === runs
+        ? `${n} of the ${runs}`
+        : `${n} of the ${counted} with a time`;
   const span = rangeText(values[0] ?? 0, values.at(-1) ?? 0, unit);
   const spread = span.includes(' to ')
     ? `from ${span}, half of them within ${timeText(typical.middle, unit)}`
     : `all ${span}`;
-  const aim = target === undefined ? '' : `, against a target of ${timeText(target)}`;
-  return { values, middle: typical.middle, words: `${whose}, one dot each: ${spread}${aim}.` };
+  return {
+    values,
+    middle: typical.middle,
+    words: `${whose}, one dot each: ${spread}.`,
+    caption: `Each dot is one run: ${which}.`,
+  };
+}
+
+/** The one line that says what a dot is for strips set side by side, when each says it the same, which it does when every
+ *  strip is of the same runs; none when they differ, and each is then told under its own strip. */
+export function sharedCaption(strips: readonly Dots[]): string | undefined {
+  const [first] = strips;
+  return first !== undefined && strips.every(s => s.caption === first.caption) ? first.caption : undefined;
 }
 
 /** The scale of strips set side by side: from 0 to a round number of the unit its longest time reads in, at or past every
- *  dot, with a round step between its ticks. It reaches the target too, which it then marks (`aim`), unless the target is
- *  more than twice the slowest dot, which would crowd every dot into the first part of it. */
-export type Scale = { top: Hours; ticks: Hours[]; unit: Unit; aim?: Hours };
+ *  dot and no further, with a round step between its ticks. */
+export type Scale = { top: Hours; ticks: Hours[]; unit: Unit };
 
-const FAR = 2;
-
-export function scaleOf(strips: readonly (readonly Hours[])[], target?: Hours): Scale {
+export function scaleOf(strips: readonly (readonly Hours[])[]): Scale {
   const slowest = Math.max(0, ...strips.flat());
-  const aim = target !== undefined && target <= FAR * slowest ? target : undefined;
-  const most = Math.max(slowest, aim ?? 0);
-  const unit = unitFor(most);
+  const unit = unitFor(slowest);
   const per = hoursIn(unit);
-  const { top, ticks } = yAxis(most / per);
-  return { top: top * per, ticks: ticks.map(t => t * per), unit, ...(aim === undefined ? {} : { aim }) };
+  const { top, ticks } = yAxis(slowest / per);
+  return { top: top * per, ticks: ticks.map(t => t * per), unit };
 }
 
 // the least width of a bin of dots, the dots' radius, the most a stack of them rises (12 dots, past which they are drawn
@@ -73,7 +94,7 @@ const RADIUS = 4;
 const MOST_HIGH = 12 * (2 * RADIUS + 1);
 const CHAR_PX = 6.5;
 const GAP = 4;
-// the rows of words over and under the dots, and how far the middle run's line rises over the highest stack
+// the row of words under the dots, and how far the middle run's line rises over the highest stack
 const ROW = 14;
 const RISE = 8;
 
@@ -107,17 +128,11 @@ export type StripLayout = {
   over: number;
   // the middle run's line rises from its words to a little over the strip's own highest stack
   middle: { x: number; top: number; label: Label };
-  target?: { x: number; label: Label };
   ticks: number[];
   ends: Label[];
 };
 
 const wide = (text: string) => text.length * CHAR_PX;
-// a label centred on `x` as near as it can be without going past either side
-const centred = (text: string, x: number, width: number): Label => {
-  const half = wide(text) / 2;
-  return { text, x: Math.min(Math.max(x, half), Math.max(half, width - half)), anchor: 'middle' };
-};
 const span = (l: Label): [number, number] => {
   const w = wide(l.text);
   return l.anchor === 'start' ? [l.x, l.x + w] : l.anchor === 'end' ? [l.x - w, l.x] : [l.x - w / 2, l.x + w / 2];
@@ -142,15 +157,14 @@ function underMiddle(x: number, width: number, ends: readonly Label[]): { label:
   return { label: { text: MIDDLE, x: Math.max(0, Math.min(x - w / 2, width - w)), anchor: 'start' }, ends: [] };
 }
 
-/** A strip of `dots` on `scale`, `width` px wide, its stacks as high as `stack` dots, with the target when the scale has it. Each
- *  dot sits at the middle of its bin, one over another from the axis up. The middle run's line runs down to its words under
- *  the axis, and the target's dashed line up to its words over the dots, so the two never meet. */
+/** A strip of `dots` on `scale`, `width` px wide, its stacks as high as `stack` dots. Each dot sits at the middle of its bin,
+ *  one over another from the axis up. The middle run's line runs down to its words under the axis. */
 export function layoutOf(dots: Dots, scale: Scale, width: number, stack: number): StripLayout {
-  const { top, unit, aim: target } = scale;
+  const { top, unit } = scale;
   const at = (h: Hours) => Math.min(width - 1, Math.max(1, (h / top) * width));
   const step = Math.min(2 * RADIUS + 1, MOST_HIGH / stack);
   const r = Math.min(RADIUS, (step - 1) / 2);
-  const over = (target === undefined ? 0 : ROW) + 2;
+  const over = 2;
   const baseline = over + RISE + stack * step + 1;
   const { bins, count } = binsOf(dots.values, top, width);
   const binWidth = width / count;
@@ -172,7 +186,6 @@ export function layoutOf(dots: Dots, scale: Scale, width: number, stack: number)
     baseline,
     over,
     middle: { x: at(dots.middle), top: baseline - Math.max(...held.values()) * step - RISE + 1, label: under.label },
-    ...(target === undefined ? {} : { target: { x: at(target), label: centred('target', at(target), width) } }),
     ticks: scale.ticks.map(at),
     ends: under.ends,
   };

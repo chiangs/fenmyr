@@ -1,14 +1,14 @@
 // Every sentence Simulate makes about a result claims no more than the model knows, with no app. The words of each view are
-// made from the pilots, expense, requests and repairs flows and from changes tried on them side by side: the headline, the line
-// under it, the count of runs, the guesses and what trying them does, the figures for every end with the words of the strip
-// of dots, the bars, where a case's time goes and how busy people are, the rules broken and the cases cut off; and for each
-// column, how sure it is, what it does to the queue, how long a typical case takes, its strip of dots, how many reach
-// the end and how many were cut off. None says "will", "chance" or "likely", since a run of the model is not a forecast of the
-// process. A count of runs ("96 of 100 runs", "8 in 10 runs", "20 of the 87 runs") says "in this model", in its own sentence
-// or in the one line of its view that says it for all of them, which is the count of runs. No sentence sets a time against
-// itself ("7.4 weeks and not 7.4 weeks"). Each view says how many of its numbers are guesses, of how many, as What this
-// assumes counts them. And a headline that names a clearly faster change says what it saves in 8 in 10 runs, and how many
-// changes it was picked from.
+// made from the pilots, expense, requests and repairs flows and from changes tried on them side by side: the headline, the
+// line under it, the count of runs, the guesses and what trying them does, the figures for every end with the words of the
+// strip of dots and the line that says what a dot is, the bars, where a case's time goes and how busy people are, the rules
+// broken and the cases cut off; and for each column, how sure it is, what it does to the queue, how long a typical case takes,
+// its strip of dots, how many reach the end and how many were cut off, with the line over the columns that says what a dot is. None says "will", "chance" or "likely",
+// since a run of the model is not a forecast of the process. A count of runs ("96 of 100 runs", "8 in 10 runs", "20 of the
+// 87 runs") says "in this model", in its own sentence or in the one line of its view that says it for all of them, which is
+// the count of runs. No sentence sets a time against itself ("7.4 weeks and not 7.4 weeks"). Each view says how many of its
+// numbers are guesses, of how many, as What this assumes counts them. And a headline that names a clearly faster change says
+// what it saves in 8 in 10 runs, and how many changes it was picked from.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
@@ -21,6 +21,7 @@ import { busyOf } from '../src/kit/process/views/simBusy.ts';
 import { columnFigures } from '../src/kit/process/views/simColumnFigures.ts';
 import { cutSay } from '../src/kit/process/views/simCut.ts';
 import { type Done, doneAll } from '../src/kit/process/views/simDone.ts';
+import { DOTS, sharedCaption } from '../src/kit/process/views/simDots.ts';
 import { endOptions, figuresOf, reachLine } from '../src/kit/process/views/simFigures.ts';
 import { queueWords } from '../src/kit/process/views/simQueue.ts';
 import { ruleRows } from '../src/kit/process/views/simRules.ts';
@@ -29,8 +30,10 @@ import { countAgainst, sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { type Columns, columns, LEGAL, LOW, SENT_BACK } from './support/simChanges.ts';
-import { edit, sim } from './support/simFlow.ts';
-import { noLimits, pilots } from './support/simPilots.ts';
+import { contracts, work } from './support/simContracts.ts';
+import { edit, type Raw, sim } from './support/simFlow.ts';
+import { noLimits, part, personOf, pilots, pilotsDone } from './support/simPilots.ts';
+import { type Change, claims, claimsColumns, REVIEW, WEEK } from './support/simTailFlow.ts';
 
 const c = checks();
 
@@ -56,7 +59,8 @@ function single(name: string, done: Done, tryGuesses = false): View {
   const ends = [...endOptions(done).map(o => o.id), null];
   const figures = ends.flatMap(end => {
     const f = figuresOf(done, end);
-    const cards = f?.cards.flatMap(k => some(`${k.label}: ${k.range}`, k.note, k.dots?.words, k.middle)) ?? [];
+    const cards =
+      f?.cards.flatMap(k => some(`${k.label}: ${k.range}`, k.note, k.dots?.words, k.dots?.caption, k.middle)) ?? [];
     const split = splitOf(done, end);
     const steps = split ? [split.title, split.line, ...split.rows.map(r => `${r.name}: ${r.parts}`)] : [];
     return [reachLine(done, end), ...cards, ...some(f && barsOf(done, end, f.unit)?.said), ...steps];
@@ -89,15 +93,28 @@ function compared(name: string, cols: Columns): View {
     cols.now,
     cols.variants.map((v, i) => ({ name: v.name, done: cols.dones[i] })),
   );
-  const judged = cols.judged.flatMap(j => [j.sure.words, queueWords(j.effect, j.done.flow)]);
-  const each = cols.dones.flatMap((d, i) => {
-    const f = columnFigures(d, cols.end, i === 0 ? undefined : cols.now);
-    return some(f.times?.range, f.times?.dots?.words, f.times?.middle, f.reach, cutSay(d)?.count);
-  });
+  const judged = cols.judged.flatMap(j => [j.sure.words, j.tail.words, queueWords(j.effect, j.done.flow)]);
+  const each = cols.dones.map((d, i) => ({
+    f: columnFigures(d, cols.end, i === 0 ? undefined : cols.now),
+    cut: cutSay(d),
+  }));
+  const dots = each.flatMap(({ f }) => (f.times?.dots ? [f.times.dots] : []));
+  // the columns say what a dot is once, over them all, unless their strips are of different runs
+  const shared = sharedCaption(dots);
+  const said = each.flatMap(({ f, cut }) =>
+    some(f.times?.range, f.times?.dots?.words, f.times?.middle, f.reach, cut?.count),
+  );
   return {
     name,
     flow: cols.after,
-    lines: [cols.headline.text, carrier, ...some(guessLine(cols.after)), ...judged, ...each],
+    lines: [
+      cols.headline.text,
+      carrier,
+      ...some(guessLine(cols.after)),
+      ...judged,
+      ...said,
+      ...(shared === undefined ? dots.map(d => d.caption) : [shared]),
+    ],
     carrier,
   };
 }
@@ -114,6 +131,12 @@ const looping = (share: number): Flow =>
       share: { of: share, cards: ['x'] },
     }),
   );
+// the pilots flow with the Governance board meeting every 4 weeks for up to 20, which never fills, and Legal 6 a week, so that
+// nothing grows and an idea waits longest for the board's next meeting
+const waitedFor = (raw: Raw): void => {
+  Object.assign(part(personOf(raw, 'board'), 'meets'), { upTo: 20 });
+  Object.assign(part(personOf(raw, 'legal'), 'handles'), { cases: 6 });
+};
 const fewerBack: Try = { kind: 'share', step: 'review', choice: 'Send back', of: 0.5 };
 // the repairs flow, whose roles have people and whose steps have work; at 8 a week the fixer, on an office day, can't keep up
 const repairs = (perWeek: number): Flow => {
@@ -121,15 +144,43 @@ const repairs = (perWeek: number): Flow => {
   return readFlow({ ...raw, volume: { ...raw.volume, perWeek } });
 };
 
+// the claims flow, whose slowest tenth is the claims sent back to a fix of 3 weeks, with changes that move only that, only a
+// typical claim or both ways, and an earlier version with a fix of a week
+function slowest(): View[] {
+  const [now, quickReview] = [claims(REVIEW, 3 * WEEK), claims(REVIEW * 0.8, 4 * WEEK)];
+  const week: Change = ['Fix in a week', claims(REVIEW, WEEK)];
+  return [
+    compared(
+      'claims with a fix in a week',
+      claimsColumns(now, [
+        week,
+        ['Fix in 2 weeks', claims(REVIEW, 2 * WEEK)],
+        ['Fix in 4 weeks', claims(REVIEW, 4 * WEEK)],
+      ]),
+    ),
+    compared('claims with a fix in 4 weeks', claimsColumns(now, [['Fix in 4 weeks', claims(REVIEW, 4 * WEEK)]])),
+    compared('claims with a quicker review and a longer fix', claimsColumns(now, [['Quicker review', quickReview]])),
+    compared('claims with a longer review and a shorter fix', claimsColumns(quickReview, [['Longer review', now]])),
+    compared('claims against an earlier version', claimsColumns(now, [['Before', week[1], 'was']])),
+    compared('claims against an earlier version, a trade-off', claimsColumns(now, [['Before', quickReview, 'was']])),
+  ];
+}
+
 const views: View[] = [
   single('pilots', need(doneAll(pilots())), true),
   single('expense', need(doneAll(expense())), true),
   single('requests that loop', need(doneAll(looping(0.95)))),
   single('repairs', need(doneAll(repairs(4))), true),
   single('busy repairs', need(doneAll(repairs(8)))),
+  // a headline for the wait more people would shorten, for a role that meets, and the line for Legal's day to begin, which they
+  // wouldn't, said alone and, when neither part is enough, as a whole with its two parts
+  single('a board that is waited for', pilotsDone(waitedFor)),
+  single('contracts in a day to wait for', contracts(2, work(2))),
+  single('contracts in two parts of a wait', contracts(3, { takes: 72, ...work(10) })),
   compared('pilots with three changes', columns([LEGAL, SENT_BACK, LOW])),
   compared('pilots against an earlier version', columns([], pilots(), { label: 'Before', flow: pilots(noLimits) })),
   compared('requests that loop, with fewer sent back', columns([fewerBack], looping(0.95))),
+  ...slowest(),
 ];
 
 // a sentence ends at a full stop, a question or an exclamation followed by a space; a decimal point has none after it
@@ -176,6 +227,28 @@ await c.check(
 );
 
 await c.check(
+  'the line that says what a dot is counts the runs as the view ran them, never more than it ran or drew',
+  () => {
+    const said = /^Each dot is one run: (?:all (\d+)|the (\d+) with a time|(\d+) of the (\d+)(?: with a time)?)\.$/;
+    for (const v of views) {
+      const ran = Number(v.carrier.match(/\brun (\d+) times\b/)?.[1]);
+      assert.ok(ran > 0, `${v.name}: the carrier says how many runs: ${v.carrier}`);
+      const lines = v.lines.filter(l => l.startsWith('Each dot is one run'));
+      assert.ok(lines.length > 0, `${v.name}: a strip of dots says what a dot is`);
+      for (const line of lines) {
+        const m = line.match(said);
+        assert.ok(m, `${v.name}: the line counts its runs: ${line}`);
+        const [shown, of] = [Number(m[1] ?? m[2] ?? m[3]), Number(m[4] ?? m[1] ?? m[2])];
+        assert.ok(
+          shown <= DOTS && shown <= of && of <= ran,
+          `${v.name}: ${shown} dots of ${of} of ${ran} runs: ${line}`,
+        );
+      }
+    }
+  },
+);
+
+await c.check(
   'each view says how many of its numbers are guesses, of how many, as What this assumes counts them',
   () => {
     for (const v of views) {
@@ -206,6 +279,31 @@ await c.check('the words on work and waiting are among those read', () => {
     );
   assert.ok(lines('busy repairs').some(l => /^Fixer is busy \d+% of the time, so repairs wait for them\.$/.test(l)));
   assert.ok(lines('busy repairs').some(l => /^Fixer is busy \d+% of the time: about /.test(l)));
+});
+
+await c.check('the words on a wait split at the hour someone could begin are among those read', () => {
+  const lines = (name: string) => (views.find(v => v.name === name) ?? assert.fail(`no view ${name}`)).lines;
+  const has = (name: string, want: RegExp) =>
+    assert.ok(
+      lines(name).some(l => want.test(l)),
+      `${name}: ${want}`,
+    );
+  has(
+    'a board that is waited for',
+    /waits [\d.]+ (?:weeks|days) on average before it starts, a tenth or more of what a typical idea takes\./,
+  );
+  has(
+    'repairs',
+    /waits [\d.]+ (?:hours|days) on average once Fixer could begin, a tenth or more of what a typical repair takes\./,
+  );
+  has(
+    'contracts in a day to wait for',
+    /waits [\d.]+ hours on average for Legal’s day to begin, which more people wouldn’t shorten\./,
+  );
+  has(
+    'contracts in two parts of a wait',
+    /: [\d.]+ hours for Legal’s day to begin, which more people wouldn’t shorten, and [\d.]+ hours once Legal could begin\./,
+  );
 });
 
 await c.check('the rules find what they are for', () => {
@@ -240,6 +338,50 @@ await c.check(
     );
     assert.match(head('requests that loop, with fewer sent back'), / in 8 in 10 runs\./);
     assert.doesNotMatch(head('requests that loop, with fewer sent back'), /changes tried/, 'one change is no pick');
+  },
+);
+
+await c.check(
+  'what is said of the slowest tenth is read: the headline, the trade-off and the column’s second line',
+  () => {
+    const lines = (name: string) => (views.find(v => v.name === name) ?? assert.fail(`no view ${name}`)).lines;
+    const [head, tenths] = [
+      (name: string) => lines(name)[0] ?? '',
+      (name: string) => lines(name).filter(l => /^Slowest tenth/.test(l)),
+    ];
+    assert.match(
+      head('claims with a fix in a week'),
+      /^“Fix in a week” makes the slowest tenth of claims faster, and a typical claim is not clearly slower\. It saves the slowest tenth [\d.]+ to [\d.]+ days in 8 in 10 runs\. It cuts the slowest tenth most of 3 changes tried\.$/,
+    );
+    assert.match(
+      head('claims with a fix in 4 weeks'),
+      /^“Fix in 4 weeks” makes the slowest tenth of claims slower, and a typical claim is not clearly faster\. It adds the slowest tenth [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+    );
+    assert.match(
+      head('claims with a quicker review and a longer fix'),
+      / Its slowest tenth of claims take longer, in \d+ of 100 runs, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+    );
+    assert.match(
+      head('claims with a longer review and a shorter fix'),
+      / Its slowest tenth of claims are faster, in \d+ of 100 runs, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+    );
+    assert.match(
+      head('claims against an earlier version'),
+      /^The slowest tenth of claims is slower now than in “Before”, and a typical claim is not clearly faster\. /,
+    );
+    assert.match(
+      head('claims against an earlier version, a trade-off'),
+      / Now the slowest tenth of claims are faster, in \d+ of 100 runs, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+    );
+    assert.deepEqual(
+      tenths('claims with a fix in a week').map(l => l.replace(/\d+ of 100/, 'N of 100')),
+      [
+        'Slowest tenth faster in N of 100 runs',
+        'Slowest tenth faster in N of 100 runs',
+        'Slowest tenth slower in N of 100 runs',
+      ],
+      'a column says it for each change that moves it',
+    );
   },
 );
 

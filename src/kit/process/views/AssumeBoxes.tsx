@@ -150,28 +150,41 @@ const UNITS: readonly Unit[] = ['hours', 'days', 'weeks'];
 
 /** How long a step takes, or how much of that is work (`part`), typed as a number of hours, days or weeks. The unit chosen
  *  stays while the time reads in it, and a new one keeps the number and changes the time, as a day or a week does for what a
- *  person handles. */
-export function TimeBoxes(props: { edits: Edits; step: string; name: string; hours: number; part: 'takes' | 'work' }) {
+ *  person handles. With no `hours` the box is empty, in hours until another unit is chosen, as when nothing is said yet. */
+export function TimeBoxes(props: {
+  edits: Edits;
+  step: string;
+  name: string;
+  hours: number | undefined;
+  part: 'takes' | 'work';
+}) {
   const { edits, step, name, hours, part } = props;
   const [chosen, setChosen] = useState<Unit | undefined>();
-  const { figure, unit } = timeShown(hours, chosen);
+  const { figure, unit } =
+    hours === undefined ? { figure: undefined, unit: chosen ?? 'hours' } : timeShown(hours, chosen);
   const options = UNITS.map(u => ({ value: u, label: figure === 1 ? u.slice(0, -1) : u }));
   const take = (n: number, u: Unit) => {
     const said = applyTo(edits, part === 'takes' ? takesUpdate(step, n, u) : workUpdate(step, n, u));
     if (said === undefined) setChosen(u);
     return said;
   };
+  // with no number yet a unit is only chosen, for the number typed next
+  const change = (u: Unit) => {
+    if (figure !== undefined) return take(figure, u);
+    setChosen(u);
+    return undefined;
+  };
   const what = part === 'takes' ? `${name} takes` : `${name}, work`;
   return (
     <>
       {part === 'takes' && <span className={words}>takes</span>}
-      <NumberBox label={what} shown={String(figure)} kind="time" take={n => take(n, unit)} />
-      <UnitSelect
-        label={`${what}, in hours, days or weeks`}
-        value={unit}
-        options={options}
-        change={u => take(figure, u)}
+      <NumberBox
+        label={what}
+        shown={figure === undefined ? '' : String(figure)}
+        kind="time"
+        take={n => take(n, unit)}
       />
+      <UnitSelect label={`${what}, in hours, days or weeks`} value={unit} options={options} change={change} />
       {part === 'work' && <span className={words}>of work</span>}
     </>
   );

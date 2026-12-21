@@ -3,7 +3,7 @@ import type { Spread } from '../engine/overRuns.ts';
 import { applyTries } from '../engine/tries.ts';
 import type { Done } from './simDone.ts';
 import { timesFor } from './simFigures.ts';
-import { pairOf, type Sure, sureOf } from './simPaired.ts';
+import { pairOf, pairTenthsOf, type Sure, says, sureOf, type TailSure, tailSureOf } from './simPaired.ts';
 import { type Effect, effectOf } from './simQueue.ts';
 import type { Entry, Trying } from './tryRun.ts';
 
@@ -86,14 +86,17 @@ export function variantsOf({ trial, built }: Pick<Trying, 'trial' | 'built'>): V
 
 /** A column once its runs are done: how sure it is against the process as it is now, what it does to the queue, the time a
  *  typical case takes over its runs and the hours it saves a typical case over the pairs of runs (less when it takes longer),
- *  for the end the figures are for. */
+ *  and the same for the slowest tenth, for the end the figures are for. */
 export type Judged = {
   variant: Variant;
   done: Done;
   sure: Sure;
+  tail: TailSure;
   effect: Effect;
   typical: Spread | undefined;
+  slowTenth: Spread | undefined;
   saved?: Spread;
+  tailSaved?: Spread;
 };
 
 /** Each column that has its runs, judged against the first, which is the process as it is now; none until that has its runs. */
@@ -103,16 +106,38 @@ export function judge(variants: Variant[], dones: (Done | undefined)[], end: str
   return variants.flatMap((variant, i): Judged[] => {
     const done = dones[i];
     if (!done || i === 0) return [];
-    const paired = pairOf(now, done, end);
+    const [paired, tenths] = [pairOf(now, done, end), pairTenthsOf(now, done, end)];
+    const { typical, slowTenth } = timesFor(done, end);
     return [
       {
         variant,
         done,
         sure: sureOf(paired),
+        tail: tailSureOf(tenths),
         effect: effectOf(now, done),
-        typical: timesFor(done, end).typical,
+        typical,
+        slowTenth,
         ...(paired.saved ? { saved: paired.saved } : {}),
+        ...(tenths.saved ? { tailSaved: tenths.saved } : {}),
       },
     ];
   });
 }
+
+/** Whether a column has nothing to say, so it is set aside until asked for: neither a typical case nor the slowest tenth is
+ *  clearly faster or slower, and it does nothing to a queue. */
+const isQuiet = (j: Judged): boolean => j.sure.kind === 'same' && !says(j.tail) && j.effect.kind === 'none';
+
+/** The columns set aside in a line under the others: those with nothing to say. */
+export const asideOf = (judged: Judged[]): Judged[] => judged.filter(isQuiet);
+
+/** The columns drawn: every one when they are asked for, else those with something to say. */
+export function shownOf(variants: Variant[], judged: Judged[], showAll: boolean): Variant[] {
+  const quiet = new Set(asideOf(judged).map(j => j.variant.id));
+  return variants.filter(v => showAll || !quiet.has(v.id));
+}
+
+/** What a column says of the slowest tenth under how sure it is of a typical case: when the slowest tenth is clearly faster or
+ *  slower and that is not what a typical case reads, so the line is not said twice; none otherwise. */
+export const tailLine = ({ sure, tail }: Pick<Judged, 'sure' | 'tail'>): TailSure | undefined =>
+  says(tail) && tail.kind !== sure.kind ? tail : undefined;

@@ -34,7 +34,9 @@ export function workFlow(flow: Flow, t: WorkTry | WaitTry): Flow | string {
   // the work is written out, so a step of a role with people that had none keeps it when its time changes; a work nobody
   // gave keeps saying so
   const workSaid = t.kind === 'work' ? { workSaid: byTry() } : step.workSaid ? { workSaid: step.workSaid } : {};
-  const changed: Step = { ...step, takes: tick(work + wait), takesSaid: byTry(), work, ...workSaid };
+  // all of a step said to be work is a work now, as hours
+  const { allWork: _all, ...kept } = step;
+  const changed: Step = { ...kept, takes: tick(work + wait), takesSaid: byTry(), work, ...workSaid };
   return { ...flow, steps: flow.steps.map(s => (s === step ? changed : s)) };
 }
 

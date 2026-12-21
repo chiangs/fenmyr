@@ -95,7 +95,7 @@ await c.check('the builder is told a range from a single figure, and that one no
     '"2 to 5 days" is a range, "takesRange": {"from": 48, "to": 120, "cards": [that card\'s id]}',
     'with "takes" the usual time within it',
     'a single figure is not a range, so it has no "takesRange"',
-    'a "work" of 0 and a "takesRange" too',
+    'a "work" of 0, an "allWork" and a "takesRange" too',
   ])
     assert.ok(NUMBERS.includes(says), `the builder is told: ${says}`);
   assert.ok(NUMBERS_IN_PLACE.includes('"takesRange"'), 'a change build keeps it in place');

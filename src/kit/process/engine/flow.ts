@@ -63,6 +63,13 @@
 //   both out when no card or request says how much is work. `work` keeps someone busy only when the step's person has
 //   `people` (below); a step of theirs with no `work` keeps one of them busy for all of its `takes`, which is a guess, and
 //   the views ask how much of the step is work. A case's own `takes` for a step caps its work at that.
+// - `allWork: true` says that guess is right: a card or the request says all of the step is someone's work ("all of the
+//   review is work", "someone is on it the whole two days"), so one of the role's people is busy for all of the step's
+//   `takes`, on the 24-hour clock, exactly as the guess has it, and it is no guess. A `work` counts working hours and
+//   cannot say this, since the step's `takes` run round the clock. `workSaid` says who gave it, as it does for `work`;
+//   an `allWork` with no `workSaid`, or one with no cards and no source, is still the guess. It is never written with
+//   `work`, and is left out when nobody said it, as `work` is. Like `work`, it keeps someone busy only when the step's person
+//   has `people`: on a step of anyone else it does nothing, and nothing lists it as said.
 // - People work their `hours` on the days their role works (below): 09:00 to 17:00 unless a card says otherwise, and round
 //   the clock, every day, for a system. `hours` is `from` and `to` in hours of the day, 0 to 24 with `from` before `to`
 //   ("works 08:00 to 16:00" is {"from": 8, "to": 16}, "part-time, mornings only" {"from": 9, "to": 13}, 0 to 24 round the
@@ -125,9 +132,10 @@
 //     and the step finishes as any step does: the work comes first, and the rest of `takes` is waiting that keeps nobody
 //     busy. So a step of 2 hours' work that takes 2 days holds a person for 2 working hours and the case for 2 days, and
 //     one of 8 hours' work begun at 15:00 holds them until 15:00 the next working day. A step with no `work` holds them for
-//     its `takes` round the clock, as long as it holds the case, though only their hours count as busy. One with `work: 0`
-//     needs none of them, so it doesn't wait for one: it starts when it is reached, as a step of someone with no limit
-//     does.
+//     its `takes` round the clock, as long as it holds the case, though only their hours count as busy; `hold` (set only
+//     by a guess tried at less) holds them for that share of it, and the step still ends when its `takes` do. One with
+//     `work: 0` needs none of them, so it doesn't wait for one: it starts when it is reached, as a step of someone with
+//     no limit does.
 
 export type Hours = number;
 export type Value = string | number | boolean;
@@ -177,6 +185,11 @@ export type Step = Part & {
   takesRange?: TimeRange;
   // the hours of `takes` that someone is busy for, at most `takes`, and who gave them
   work?: Hours;
+  // all of the step's time is someone's work, said, as `work` is: never with `work`
+  allWork?: true;
+  // the share of its time a step with no work holds one of its role's people for, which only a guess tried at less sets
+  hold?: number;
+  // who gave `work`, or `allWork`
   workSaid?: Said;
   join: boolean;
   sets: Record<string, Value>;

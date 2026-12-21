@@ -15,7 +15,7 @@ import { tidy } from './shareMoves.ts';
 //                                                        today (howLong.ts): these have no id, and null or 0 takes one away
 //   flow.volume.perWeek, flow.volume.weeks               how many cases start in a week, for how many weeks (numberControls.ts)
 //   flow.steps.<id>.takes                                the hours a step takes
-//   flow.steps.<id>.work                                 the hours of it someone is busy for
+//   flow.steps.<id>.work                                 the hours of it someone is busy for, or "all" for all of it
 //   flow.moves.<id>.share                                how often the move's choice is made, 0 to 1
 //   flow.people.<id>.handles.cases, ...handles.per       what a role begins at most, in a "day" or a "week"
 //   flow.people.<id>.meets.everyWeeks, ...meets.upTo     how often a role meets and how many cases it takes then

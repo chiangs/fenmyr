@@ -1,14 +1,16 @@
-import type { Flow, Handles, Meets, Move, Person, Volume } from './flow.ts';
+import type { Flow, Handles, Meets, Move, Person, Step, Volume } from './flow.ts';
 import { isFull, settle } from './shareMoves.ts';
 import { saidFor } from './shares.ts';
 import { hoursText, withSpan } from './spanControls.ts';
 import { casesOf, DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_PEOPLE, MOST_WEEKS, withLimit } from './volume.ts';
+import { allWorkSaid } from './work.ts';
 
 // The controls of the numbers a simulation is made from (flow.ts), which tweaks.ts hands each key that is not one of its
 // own. A key written after `flow.` as
 //   volume.perWeek, volume.weeks                        how many cases start in a week, and for how many weeks
 //   steps.<id>.takes                                    the hours a step takes, 0 or more, and within its range when it has one
-//   steps.<id>.work                                     the hours of it someone is busy for, 0 up to what it takes
+//   steps.<id>.work                                     the hours of it someone is busy for, 0 up to what it takes, or "all"
+//                                                       when all of it is work, on the clock (`allWork`)
 //   moves.<id>.share                                    how often the move's choice is made, 0 to 1
 //   people.<id>.handles.cases, people.<id>.handles.per  what a role begins at most, and in a "day" or a "week"
 //   people.<id>.meets.everyWeeks, ...meets.upTo         how often a role meets, and how many cases it takes
@@ -22,6 +24,8 @@ import { casesOf, DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_PEOPLE, MOST_WEEKS
 // nothing, so one the person did not move never undoes one they did, whichever is listed first. Pure.
 
 type Made = Flow | string;
+/** The value of the control `steps.<id>.work` that says all of the step is work. */
+export const ALL = 'all';
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const whole = (v: unknown, least: number, most = Number.POSITIVE_INFINITY): v is number =>
   isNumber(v) && Number.isInteger(v) && v >= least && v <= most;
@@ -107,18 +111,29 @@ function takes(flow: Flow, was: Flow, id: string, v: unknown): Made {
   return { ...flow, steps: flow.steps.map(s => (s === step ? { ...s, takes: v, takesSaid: said } : s)) };
 }
 
+// the step without how much of it is work, whether that was hours of it or all of it, and without who said so
+function withoutWork(step: Step): Step {
+  const { work: _hours, allWork: _all, workSaid: _said, ...rest } = step;
+  return rest;
+}
+
+// `all` is a person's answer that all of a step is work: one control with the hours, since a step has the one or the other,
+// and which of them is said is never left to the order the controls are listed in
 function work(flow: Flow, was: Flow, id: string, v: unknown): Made {
   const step = flow.steps.find(s => s.id === id);
   if (!step) return `names no step ${id}`;
-  if (v === null) {
-    const { work: _gone, workSaid: _said, ...rest } = step;
-    return { ...flow, steps: flow.steps.map(s => (s === step ? rest : s)) };
-  }
-  if (!isNumber(v) || v < 0) return 'needs a number of hours, or null to take it away';
-  if (v > step.takes) return `is more than the ${step.takes} hours the step takes: work is part of its time`;
-  if (was.steps.find(s => s.id === id)?.work === v) return flow;
+  const before = was.steps.find(s => s.id === id);
+  const put = (changed: Step): Flow => ({ ...flow, steps: flow.steps.map(s => (s === step ? changed : s)) });
+  if (v === null) return put(withoutWork(step));
   const said = { cards: step.workSaid?.cards ?? [], source: 'control' as const };
-  return { ...flow, steps: flow.steps.map(s => (s === step ? { ...s, work: v, workSaid: said } : s)) };
+  if (v === ALL) {
+    if (before && allWorkSaid(before)) return flow;
+    return put({ ...withoutWork(step), allWork: true, workSaid: said });
+  }
+  if (!isNumber(v) || v < 0) return 'needs a number of hours, "all" for all of it, or null to take it away';
+  if (v > step.takes) return `is more than the ${step.takes} hours the step takes: work is part of its time`;
+  if (before?.work === v) return flow;
+  return put({ ...withoutWork(step), work: v, workSaid: said });
 }
 
 const edit = (flow: Flow, id: string, change: (p: Person) => Person): Flow => ({

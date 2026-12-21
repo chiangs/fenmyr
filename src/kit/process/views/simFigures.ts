@@ -73,7 +73,7 @@ export function figuresOf(done: Done, end: string | null): Figures | undefined {
     const range = rangeText(t.low, t.high, unit);
     return { id, label, range, note, red, middle: middleOf(range, timeText(t.middle, unit)) };
   };
-  const dots = dotsOf(times, unit, done.over.runs, target);
+  const dots = dotsOf(times, unit, done.over.runs);
   const cards: Card[] = [
     {
       ...time(

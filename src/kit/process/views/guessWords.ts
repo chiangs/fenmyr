@@ -19,8 +19,9 @@ export const MARK = 'Could change the result';
 // `at`: what it is tried at, as a line that has said what it is of already says it
 type Said = { lead: string; now: string; was: string; at: string };
 
-// a guess, said as a part of "If ... and not ...": what it is of, what it is tried at and what it was
-function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
+// a guess, said as a part of "If ... and not ...": what it is of, what it is tried at and what it was. `timed`: the time a
+// step is tried at in the same flow, since all of a step's time is held for half of whatever time that flow gives it
+function saying(flow: Flow, a: Assumption, value: number, timed?: ReadonlyMap<string, number>): Said | undefined {
   switch (a.kind) {
     case 'volume': {
       const now = `${value} a week`;
@@ -54,8 +55,12 @@ function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
       return { lead: `“${stepName(flow, a.id)}” took`, now, was: spanText(a.value.from, a.value.to), at: now };
     }
     case 'work': {
-      const now = timeText(value);
       const who = personName(flow, flow.steps.find(s => s.id === a.id)?.by ?? '');
+      if (a.whole) {
+        const half = `half of its ${timeText(timed?.get(a.id) ?? a.value)}`;
+        return { lead: `“${stepName(flow, a.id)}” kept ${who} busy for`, now: half, was: 'all of it', at: half };
+      }
+      const now = timeText(value);
       return {
         lead: `“${stepName(flow, a.id)}” kept ${who} busy for`,
         now,
@@ -147,8 +152,10 @@ export const jointName = (joint: Joint): string =>
 /** What trying the biggest guesses together did, with what each was set to: "If “Detail” took 4 days and Legal handled 1 a
  *  week, a typical idea would take 2.4 weeks longer." */
 export function jointLine(flow: Flow, joint: Joint): string {
+  const timed = new Map<string, number>();
+  for (const w of joint.ways) if (w.guess.kind === 'takes') timed.set(w.guess.id, w.value);
   const set = joint.ways.flatMap(w => {
-    const said = saying(flow, w.guess, w.value);
+    const said = saying(flow, w.guess, w.value, timed);
     return said ? [`${said.lead} ${said.now}`] : [];
   });
   return `If ${andList(set)}, ${does(flow, joint.tried)}.`;

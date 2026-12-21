@@ -1,6 +1,6 @@
 import { hoursText } from '../engine/cond.ts';
 import { type Change, diffFlows } from '../engine/diff.ts';
-import type { Flow } from '../engine/flow.ts';
+import type { Flow, Step } from '../engine/flow.ts';
 import { actualText, targetText } from '../engine/howLong.ts';
 import { handlesWords, meetsWords, mixValues, peopleWords, percent, volumeWhole } from '../engine/numberWords.ts';
 import { condText, endName, fieldLabel, orgName, personName, stepName, targetName } from '../engine/words.ts';
@@ -74,6 +74,12 @@ function sayer<T extends { id: string }>(
 }
 const forStep = (f: Flow, id: string | undefined) => (id === undefined ? '' : stepName(f, id));
 
+// how much of a step is work, whether its hours or all of it, which are one change when a step goes from one to the other
+function workWords(s: Step): string {
+  if (s.work !== undefined) return `is ${hoursText(s.work)} of work`;
+  return s.allWork === true ? 'is all work' : 'has no set work';
+}
+
 const SAYS: Record<PartName, (key: string) => Sayer | undefined> = {
   moves: sayer(f => f.moves, {
     if: (f, m) => (m.if === undefined ? 'taken whatever the case' : `taken when ${condText(m.if, f)}`),
@@ -93,7 +99,8 @@ const SAYS: Record<PartName, (key: string) => Sayer | undefined> = {
       s.takesRange === undefined
         ? 'has no range of its own'
         : `varies from ${hoursText(s.takesRange.from)} to ${hoursText(s.takesRange.to)}`,
-    work: (_, s) => (s.work === undefined ? 'has no set work' : `is ${hoursText(s.work)} of work`),
+    work: (_, s) => workWords(s),
+    allWork: (_, s) => workWords(s),
     by: (f, s) => `done by ${personName(f, s.by)}`,
     days: (_, s) => (s.days.length === 0 ? 'works on any day' : `works on ${s.days.join(', ')}`),
     join: (_, s) => (s.join ? 'waits for every step before it' : 'does not wait for other steps'),
@@ -144,10 +151,12 @@ function changed(was: Flow, now: Flow, part: PartName, id: string, fields: strin
       const say = SAYS[part](k);
       const [to, from] = [say?.(now, id), say?.(was, id)];
       if (to === from && NUMBERS.has(k)) return [];
-      return [to === undefined || from === undefined || to === from ? `its ${k} changed` : `${to} (was ${from})`];
+      if (to === undefined || from === undefined || to === from) return [`its ${k} changed`];
+      // "is all work (was 4 h of work)", and never "(was is 4 h of work)"
+      return [`${to} (was ${from.replace(/^is /, '')})`];
     });
   if (bits.length === 0) return undefined;
-  return `Changed ${phrase(now, part, id)}: ${bits.join('; ')}.`;
+  return `Changed ${phrase(now, part, id)}: ${[...new Set(bits)].join('; ')}.`;
 }
 
 // The target or the actual said again as the person would: that there is one now, that it went, or what it is now and was.
