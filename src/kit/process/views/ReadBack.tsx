@@ -5,11 +5,13 @@ import { button, heading, muted } from './look.ts';
 import { askedOf, checkedLine, introLine, type Reading, type ReadKind, type Said, uncheckedLine } from './readBack.ts';
 import { fromWords } from './simFrom.ts';
 
-// Before Simulate first runs a process, how the board was read: each decision, join and rule in words, with where it came
-// from, for the person to say Yes to or Not right. Simulate runs once every one has a yes, or at once with Run anyway, and
-// then says above its figures how many it ran without. Not right puts the reading in Myra's chat for the person to say what
-// it should be, so the next build fixes it.
+// Before Simulate first runs a process, how the board was read: the order a case goes through the steps, who does each step,
+// and each decision, join and rule in words, with where it came from, for the person to say Yes to or Not right. Simulate
+// runs once every one has a yes, or at once with Run anyway, and then says above its figures how many it ran without. Not
+// right puts the reading in Myra's chat for the person to say what it should be, so the next build fixes it.
 const KINDS: { kind: ReadKind; title: string }[] = [
+  { kind: 'path', title: 'Order' },
+  { kind: 'person', title: 'Who does what' },
   { kind: 'decision', title: 'Decisions' },
   { kind: 'join', title: 'Waits' },
   { kind: 'rule', title: 'Rules' },
