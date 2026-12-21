@@ -3,7 +3,7 @@ import { clockOf, firstAllowed, stepEnd, workedBetween } from './clock.ts';
 import type { Flow, Hours, Step } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases } from './madeCases.ts';
-import { canTake, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
+import { canTake, heldOf, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
 import { visited } from './timeRange.ts';
 import { covered, hasWork, type Work, withWork, workIn, workSpans } from './work.ts';
@@ -40,6 +40,9 @@ export type CaseResult = {
   // day the step may start; none for one who meets, who begins a case only at a meeting, so that all they made it wait is for
   // the next meeting, which meeting more often would shorten
   closed?: Record<string, Hours>;
+  // of the same people, the hours of theirs from when they could first have begun it until they did: the wait in line counted
+  // in their working hours, which more of them would shorten
+  queued?: Record<string, Hours>;
   path: string[];
   broke: string[];
   cut?: Cut;
@@ -64,6 +67,7 @@ export type Queue = {
   people?: number;
   doneAt?: Hours[];
   busy?: number;
+  brings?: number;
 };
 
 /** Where the time of the cases that reached `end` went at `step`, added up over every visit of theirs: the hours they waited in
@@ -229,11 +233,15 @@ function caseOf(r: Run, visits: readonly Visit[], flow: Flow, meets: ReadonlySet
   for (const x of items) waited[x.step.by] = (waited[x.step.by] ?? 0) + ((x.began ?? TEN_YEARS) - x.since);
   for (const [person, hours] of Object.entries(waited)) waited[person] = micro(hours);
   const closed: Record<string, Hours> = {};
+  const queued: Record<string, Hours> = {};
   for (const x of items) {
     const by = x.step.by;
     if (meets.has(by)) continue;
     const to = x.began ?? TEN_YEARS;
-    closed[by] = micro((closed[by] ?? 0) + Math.min(to, firstAllowed(clockOf(flow, by), x.step, x.since)) - x.since);
+    const clock = clockOf(flow, by);
+    const open = Math.min(to, firstAllowed(clock, x.step, x.since));
+    closed[by] = micro((closed[by] ?? 0) + open - x.since);
+    queued[by] = micro((queued[by] ?? 0) + workedBetween(clock, open, to));
   }
   const end = w.ended.at(-1);
   const loop = w.events.findLast(e => e.kind === 'loop');
@@ -246,6 +254,7 @@ function caseOf(r: Run, visits: readonly Visit[], flow: Flow, meets: ReadonlySet
     ...(worked > 0 ? { worked } : {}),
     waited,
     closed,
+    queued,
     path: w.events.flatMap(e => (e.kind === 'start' ? [e.step] : [])),
     broke: w.events.flatMap(e => (e.kind === 'broke' ? [e.rule] : [])),
     ...(loop?.kind === 'loop' ? { cut: { kind: 'visits', step: loop.step, cap: MAX_VISITS } } : {}),
@@ -317,10 +326,12 @@ function queueOf(role: Role, made: readonly Made[], weeks: number, warm: number)
   const first = reachedAt[0];
   const { limit } = role;
   const busy = busyShare(role, weeks, warm);
+  const brings = heldOf(role);
   const people =
     limit.kind === 'people'
       ? {
           people: limit.free.length,
+          ...(brings === undefined ? {} : { brings }),
           doneAt: role.all.flatMap(x => (x.done === undefined ? [] : [x.done])).toSorted((a, b) => a - b),
           ...(busy === undefined ? {} : { busy }),
         }

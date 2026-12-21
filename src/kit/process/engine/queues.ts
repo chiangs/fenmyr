@@ -66,17 +66,24 @@ export function rolesOf(flow: Flow): Role[] {
 }
 
 /** What a role can take in a week. For one with people that is the working hours they have in a week over the working
- *  hours a case it took kept one of them busy, on average (a step that doesn't say how much is work holds its person on past
- *  their hours, which take none of them), and no end (infinity) when its cases brought no work or it took none. */
+ *  hours a case it took kept one of them busy, on average (`heldOf`), and no end (infinity) when its cases brought no work or
+ *  it took none. */
 export function canTake(role: Role): number {
   if (role.limit.kind !== 'people') return role.perWeek;
+  const { clock } = role;
+  const work = heldOf(role) ?? 0;
+  const week = (clock.to - clock.from) * clock.days.length;
+  return work > 0 ? (role.limit.free.length * week) / work : Number.POSITIVE_INFINITY;
+}
+
+/** The working hours a case a role with people took kept one of them busy, on average, from when it began to when its person
+ *  was free again, since all a step's work is done in working hours; none when it took none. */
+export function heldOf(role: Role): number | undefined {
   const { clock } = role;
   const held = role.all.flatMap(x =>
     x.began === undefined || x.done === undefined ? [] : [workedBetween(clock, x.began, x.done)],
   );
-  const work = held.reduce((sum, h) => sum + h, 0) / held.length;
-  const week = (clock.to - clock.from) * clock.days.length;
-  return work > 0 ? (role.limit.free.length * week) / work : Number.POSITIVE_INFINITY;
+  return held.length === 0 ? undefined : held.reduce((sum, h) => sum + h, 0) / held.length;
 }
 
 const order = (a: Item, b: Item): number => a.since - b.since || a.start - b.start || a.run - b.run;
