@@ -32,7 +32,8 @@ const guessed = (w: Work): string => (w.guess ? ', a guess' : '');
 
 /** How a visit's time splits, said after how long it takes: "1 h of work, then 3 h waiting", "8 h of work, paused 16 h
  *  outside working hours", "all of it work, a guess", "all of it waiting", and nothing for a step that doesn't say or takes
- *  no time. `paused` is the time the work stops outside its person's hours. */
+ *  no time. `paused` is the time the work stops outside its person's hours. The work is on the clock with the pause and the
+ *  waiting, so the parts add up to how long the visit takes. */
 export function splitWords(work: Work | undefined, took: Hours, paused = 0): string {
   if (!work || took <= 0) return '';
   if (work.hours >= took) return `all of it work${guessed(work)}`;
@@ -45,7 +46,8 @@ export function splitWords(work: Work | undefined, took: Hours, paused = 0): str
   ].join(', ');
 }
 
-/** The work of a visit as a cell of the table: "1 h", "All, a guess", "None", and "Not said" for a step that doesn't say. */
+/** The work of a visit as a cell of the table: "1 h", "All, a guess", "None", and "Not said" for a step that doesn't say. Its
+ *  hours are on the clock, as in `splitWords`, so the cell reads beside the step's time in the same days. */
 export function workCell(work: Work | undefined, took: Hours): string {
   if (!work) return 'Not said';
   const amount = work.hours <= 0 ? 'None' : work.hours >= took ? 'All' : hoursText(work.hours);
@@ -55,7 +57,7 @@ export function workCell(work: Work | undefined, took: Hours): string {
 /** How much of a case's `hours` someone is working on it, from its visits (`spans`): "Someone is working on it for 20% of its
  *  time, 13 h in all.", with whether some of that is a guess and which steps that take time don't say how much is work, so
  *  count as waiting. None when the flow says nothing of work, or the case takes no time. `own` is the case's own time for each
- *  step it gives one. */
+ *  step it gives one. The hours are a sum over people whose working days differ, so they are told as hours, never days. */
 export function workingLine(
   flow: Flow,
   spans: readonly Span[],
@@ -69,8 +71,9 @@ export function workingLine(
   const untold = [
     ...new Set(works.flatMap(({ s, work }) => (work === undefined && s.end > s.start ? [stepName(flow, s.step)] : []))),
   ];
+  const inAll = hoursText(worked, Number.POSITIVE_INFINITY);
   return [
-    `Someone is working on it for ${percentText(worked / hours)} of its time, ${hoursText(worked)} in all.`,
+    `Someone is working on it for ${percentText(worked / hours)} of its time, ${inAll} in all.`,
     ...(guess ? ['Some of that work is a guess.'] : []),
     ...(untold.length === 0
       ? []

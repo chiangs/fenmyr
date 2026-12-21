@@ -1936,7 +1936,7 @@
     "tests/flowRanges.ts": "Tests with no app a process step's time drawn per visit: a range's ends as the 10th and 90th percentiles, never below 0, the default spread, work in proportion, and paired runs.",
     "tests/guessSpread.ts": "Tests with no app how far a process step's time varies as a guess: in Assumptions and the count, tried narrower and wider, said in words and put on the board as a question.",
     "tests/unaskedRange.ts": "Tests with no app what a build does to a process step's range: one a card gave stays, one nobody gave comes off, one the request says stays, and what the builder is told.",
-    "tests/workDays.ts": "Plain Node: a day in a step's work box or work try is its role's working day, a week their working week, and the guess says the hours its role works in the step.",
+    "tests/workDays.ts": "Plain Node: a day of a step's work is its role's working day in the work box, the tries, the board and the comparison, while Time says every part of a visit on the clock.",
     "tests/workOneClock.ts": "Plain Node: a step's work counts on its role's working hours, so more work is never faster and all of it is its working hours said.",
     "tests/workViews.ts": "Tests with no app what Time and Simulate say of work and waiting on repairs: each bar's split, the share worked on, each step's parts, who cases wait for, and a growing people line.",
     "tests/processWorkWait.ts": "Tests Time and Simulate on the repairs flow at 1100 and 375 px: the share worked on, bars split into work and waiting, each step's parts, how busy people are, and pilots showing none of it.",

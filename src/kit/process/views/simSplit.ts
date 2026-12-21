@@ -2,7 +2,7 @@ import type { Hours } from '../engine/flow.ts';
 import { endName, personName, stepName } from '../engine/words.ts';
 import { hasWork, workIn } from '../engine/work.ts';
 import { type Done, namesOf } from './simDone.ts';
-import { type Scale, timeText, workScale } from './simTime.ts';
+import { timeText } from './simTime.ts';
 
 // Where a case's time goes in Simulate, step by step: what each step adds to a case that reaches the end the figures are for,
 // on average over every such case of every run, split into its work, the wait in line for its person, the hours before their
@@ -34,10 +34,10 @@ const some = (h: Hours): Hours => (h > NONE ? h : 0);
 export const totalOf = (r: Pick<SplitRow, 'work' | 'line' | 'day' | 'rest' | 'untold'>): Hours =>
   r.work + r.line + r.day + r.rest + r.untold;
 
-// the work in `scale`, its role's working days, since it is done in their hours; the waiting runs on the clock's days
-function partsOf(r: Omit<SplitRow, 'parts'>, scale: Scale): string {
+// every part on the clock's days, the work too, so the parts a row says add up to the hours its bar is drawn to
+function partsOf(r: Omit<SplitRow, 'parts'>): string {
   const parts = [
-    r.work > 0 ? `${timeText(r.work, undefined, scale)} of work${r.guess ? ', a guess' : ''}` : '',
+    r.work > 0 ? `${timeText(r.work)} of work${r.guess ? ', a guess' : ''}` : '',
     r.line > 0 ? `${timeText(r.line)} waiting for ${r.who}` : '',
     r.day > 0 ? `${timeText(r.day)} for ${r.who}’s day to begin` : '',
     r.rest > 0 ? `${timeText(r.rest)} waiting, nobody busy` : '',
@@ -83,7 +83,7 @@ export function splitOf(done: Done, end: string | null): Split | undefined {
       untold: some(s.untold / cases),
       guess: workIn(flow, step, step.takes)?.guess ?? false,
     };
-    return totalOf(row) > 0 ? [{ ...row, parts: partsOf(row, workScale(flow, step.id)) }] : [];
+    return totalOf(row) > 0 ? [{ ...row, parts: partsOf(row) }] : [];
   });
   const { one, many } = namesOf(flow);
   const which = end === null ? `that reaches an end` : `that ends at ${endName(flow, end)}`;

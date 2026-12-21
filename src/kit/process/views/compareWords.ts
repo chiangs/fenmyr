@@ -1,3 +1,4 @@
+import { workUnits } from '../engine/clock.ts';
 import { hoursText } from '../engine/cond.ts';
 import { type Change, diffFlows } from '../engine/diff.ts';
 import type { Flow, Step } from '../engine/flow.ts';
@@ -74,9 +75,10 @@ function sayer<T extends { id: string }>(
 }
 const forStep = (f: Flow, id: string | undefined) => (id === undefined ? '' : stepName(f, id));
 
-// how much of a step is work, whether its hours or all of it, which are one change when a step goes from one to the other
-function workWords(s: Step): string {
-  if (s.work !== undefined) return `is ${hoursText(s.work)} of work`;
+// how much of a step is work, whether its hours or all of it, which are one change when a step goes from one to the other. Its
+// hours are in its role's working days, as the box where they are typed counts them
+function workWords(flow: Flow, s: Step): string {
+  if (s.work !== undefined) return `is ${hoursText(s.work, workUnits(flow, s.id).day)} of work`;
   return s.allWork === true ? 'is all work' : 'has no set work';
 }
 
@@ -99,8 +101,8 @@ const SAYS: Record<PartName, (key: string) => Sayer | undefined> = {
       s.takesRange === undefined
         ? 'has no range of its own'
         : `varies from ${hoursText(s.takesRange.from)} to ${hoursText(s.takesRange.to)}`,
-    work: (_, s) => workWords(s),
-    allWork: (_, s) => workWords(s),
+    work: workWords,
+    allWork: workWords,
     by: (f, s) => `done by ${personName(f, s.by)}`,
     days: (_, s) => (s.days.length === 0 ? 'works on any day' : `works on ${s.days.join(', ')}`),
     join: (_, s) => (s.join ? 'waits for every step before it' : 'does not wait for other steps'),

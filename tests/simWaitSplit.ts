@@ -129,18 +129,15 @@ await c.check('Where the time goes says the hours before Legal’s day begins ap
   assert.equal(split.most, totalOf(row), 'the bar is drawn to all its parts');
 });
 
-await c.check(
-  'Where the time goes tells the work in the role’s working days and the waiting in days of the clock',
-  () => {
-    // 2 people of Legal, 16 hours of work in a review of 2 days: Legal's day is 8 hours, so its work is a little over 2 days of
-    // it, and the 8.3 hours before its day begins and the days waiting are on the clock, a day of 24 hours
-    const row = splitOf(contracts(2, work(16)), null)?.rows[0] ?? assert.fail('no row');
-    assert.match(
-      row.parts,
-      /^2\.3 days of work, [\d.]+ weeks waiting for Legal, 8\.3 hours for Legal’s day to begin, 2\.5 days waiting/,
-    );
-  },
-);
+await c.check('Where the time goes tells the work on the clock with the waiting, not in Legal’s working days', () => {
+  // 2 people of Legal, 16 hours of work in a review of 2 days: the work is told in hours, as the 8.3 hours before Legal's day
+  // begins are, and the weeks and days waiting are of the clock's 24 hours, not Legal's 8
+  const row = splitOf(contracts(2, work(16)), null)?.rows[0] ?? assert.fail('no row');
+  assert.match(
+    row.parts,
+    /^18\.1 hours of work, [\d.]+ weeks waiting for Legal, 8\.3 hours for Legal’s day to begin, 2\.5 days waiting/,
+  );
+});
 
 await c.check('a role that meets has no hours for its day to begin, in its row or its words', () => {
   const done = pilotsDone(raw => {
