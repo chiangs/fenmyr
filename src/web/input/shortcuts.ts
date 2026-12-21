@@ -246,9 +246,10 @@ export function initShortcuts() {
       return;
     }
     if ((e.key === 'Backspace' || e.key === 'Delete') && session.sel.size) removeSelected();
-    if ((e.metaKey || e.ctrlKey) && e.altKey && e.code === 'KeyG' && session.sel.size) {
+    if ((e.metaKey || e.ctrlKey) && e.altKey && e.code === 'KeyG') {
       e.preventDefault();
-      wrapSelection();
+      if (session.sel.size) wrapSelection();
+      else startPlacing('section');
       return;
     }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'g' && session.sel.size) {

@@ -3,6 +3,7 @@ import { sitsIn } from '../../shared/processSeed.ts';
 import { heldIn } from '../../shared/sectionHolds.ts';
 import { sketchesOf } from '../../shared/sketches.ts';
 import { renderCard } from '../canvas/render.ts';
+import { selectOnly } from '../canvas/selection.ts';
 import { parentOf } from '../cards/collection.ts';
 import { cardsEl } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
@@ -78,6 +79,14 @@ function addSection(cs: Card[], look: CardOf<'section'>['look'] | undefined, nam
   });
   placeSection(s, cs);
   return s;
+}
+
+/** Puts down a section the Collection tool placed, empty or round what lies under it, and opens its name. */
+export function dropSection(s: Card) {
+  placeSection(s, [s]);
+  save();
+  selectOnly([s.id]);
+  setTimeout(() => renameSection(s), 60);
 }
 
 export function makeSection(cs: Card[], look?: CardOf<'section'>['look']) {

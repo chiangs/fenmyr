@@ -9,4 +9,9 @@ export function initShapeTool() {
     startPlacing('shape', { shape: b.dataset.shape ?? 'rect' });
     $('tools').querySelector('[data-add="shape"]')?.classList.add('on');
   };
+  // the Collection tool's two cards: pick one, then place it
+  $('collPick').onclick = e => {
+    const b = closestTo(e.target, '[data-place]');
+    if (b) startPlacing(b.dataset.place === 'section' ? 'section' : 'coll');
+  };
 }
