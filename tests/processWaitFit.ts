@@ -175,8 +175,8 @@ try {
   );
 
   // For looking at: just the board, light and dark, at its fullest zoom, at half of it and at its least, with the card of Legal's
-  // step pointed at too. The least zoom is MIN_ZOOM in canvas/handles.ts, which a test with no page can't import. The middle one is in a window of 1100 px, where the board has the least room it is shown in (narrower,
-  // it folds).
+  // step pointed at too. The least zoom is MIN_ZOOM in canvas/handles.ts, which a test with no page can't import. The middle
+  // one is in a window of 1100 px, where the board has the least room it is shown in (narrower, it folds).
   if (shots) {
     const pane = page.locator('[data-p="canvas"]');
     const dark = () => page.evaluate(() => document.body.classList.contains('dark'));

@@ -105,12 +105,12 @@ const quantity = (n: number, unit: Unit): string => `${n} ${n === 1 ? unit.slice
 const NO_LINE = 0.05;
 
 // A spread told in the unit its middle reads best in: its range, and the middle run's figure when the range is more than one.
-function said(s: WaitSpread): { range: string; middle: string } {
+function said(s: WaitSpread, what = ''): { range: string; middle: string } {
   const unit = unitFor(s.middle),
     [a, b] = [inUnit(s.low, unit), inUnit(s.high, unit)];
   return {
     range: a === b ? quantity(a, unit) : `${a} to ${quantity(b, unit)}`,
-    middle: a === b ? '' : `${quantity(inUnit(s.middle, unit), unit)} in the middle run`,
+    middle: a === b ? '' : `${quantity(inUnit(s.middle, unit), unit)}${what} in the middle run`,
   };
 }
 
@@ -121,8 +121,8 @@ function said(s: WaitSpread): { range: string; middle: string } {
  *  own (`day`), which comes with `more`, the middle run of the wait in line, when the card is pointed at or chosen. When there
  *  is no wait in line to speak of, those hours lead instead, and `day` is empty. */
 export function waitWords(part: WaitPart, lane: boolean): { shown: string; day: string; more: string } {
-  const lead = (range: string, end = '') => {
-    const waits = `waits ${range}${lane ? ' in all' : ''}${end}`;
+  const lead = (range: string, end = lane ? ' in all' : '') => {
+    const waits = `waits ${range}${end}`;
     return part.growing ? `Piles up: ${waits}` : `${waits.charAt(0).toUpperCase()}${waits.slice(1)}`;
   };
   const { split } = part;
@@ -130,9 +130,12 @@ export function waitWords(part: WaitPart, lane: boolean): { shown: string; day: 
     const all = said(part.wait);
     return { shown: lead(all.range), day: '', more: all.middle };
   }
-  const [line, day] = [said(split.line), said(split.day)];
-  if (split.line.high <= NO_LINE && !part.growing)
+  // the middle, as Where the time goes tells a step's average, so a wait in line it leaves out the pill leaves out too
+  if (split.line.middle <= NO_LINE && !part.growing) {
+    const day = said(split.day);
     return { shown: lead(day.range, ' for the day to begin'), day: '', more: day.middle };
+  }
+  const [line, day] = [said(split.line, ' in line'), said(split.day)];
   return { shown: lead(line.range), day: `and ${day.range} for the day to begin`, more: line.middle };
 }
 

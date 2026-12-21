@@ -368,7 +368,7 @@ await c.check('Legal reviewing 2 hours of work shows its overnight hours apart f
   const review = {
     shown: 'Waits 0.1 to 0.2 hours',
     day: 'and 7 to 9.8 hours for the day to begin',
-    more: '0.2 hours in the middle run',
+    more: '0.2 hours in line in the middle run',
     growing: false,
   };
   assert.deepStrictEqual(waitMarks([card('legal-lane'), card('review-step')], facts).get('review-step'), review);
