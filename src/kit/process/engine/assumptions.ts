@@ -18,6 +18,7 @@ import { mainPath } from './mainPath.ts';
 import { type ShareFrom, sharesAt } from './shares.ts';
 import { DEFAULT_SIGMA, evenly, rangeAt } from './timeRange.ts';
 import { isSaid } from './volume.ts';
+import { allWorkSaid } from './work.ts';
 
 // Every number a simulation of a flow uses, with where it came from, so that a person can see which were said and which
 // were guessed. Data only: a view words it. Pure.
@@ -28,7 +29,8 @@ import { isSaid } from './volume.ts';
  *  a single figure has, which is a guess; none for a step that takes no time) and how much of it someone is busy for, a field's mix (null when it has none, so its value comes from the flow's own cases), a choice at the step `id`
  *  and how often it is made, and for the person `id` what they handle, when they meet, how many people they are or that they
  *  have no limit. A step's work is listed where it has one, and where its person has people and it has none and takes some
- *  time, when one of them is taken to be busy for all of it (`whole`), which is a guess. `cards` are the board cards that
+ *  time, when one of them is taken to be busy for all of it (`whole`), which is a guess unless a card, the request or a control
+ *  said so (`allWork`). `cards` are the board cards that
  *  said it, `source` is who said it when no card did (the person in a request, or with a control they moved), and `guess` is that
  *  nobody did: a number with no cards and no source, or an even share of what is left. No limit is a guess for someone who
  *  does a step on the main path that takes time (mainPath.ts), and `steps` are those steps; nobody else's is, since a person
@@ -65,15 +67,18 @@ const hoursMatter = (flow: Flow, p: Person): boolean =>
   flow.steps.some(s => s.by === p.id && (s.work ?? 0) > 0);
 
 // The work of a step: its own, said or a guess, or for a person with people when it has none, all of its time, which is a
-// guess (flow.ts). None for a step with no work whose person has no people, or that takes no time, since nobody is kept busy.
+// guess unless it says so itself (`allWork`, flow.ts). None for a step with no work whose person has no people, or that
+// takes no time, since nobody is kept busy.
 function workOf(step: Step, by: Person | undefined): Assumption | undefined {
+  const said = step.workSaid ?? { cards: [] };
   if (step.work !== undefined) {
-    const said = step.workSaid ?? { cards: [] };
     const { work: value, id } = step;
     return { kind: 'work', id, value, whole: false, cards: said.cards, ...sourceOf(said), guess: !isSaid(said) };
   }
   if (!by?.people || step.takes === 0) return undefined;
-  return { kind: 'work', id: step.id, value: step.takes, whole: true, cards: [], guess: true };
+  const all = step.allWork === true;
+  const who = all ? { cards: said.cards, ...sourceOf(said) } : { cards: [] };
+  return { kind: 'work', id: step.id, value: step.takes, whole: true, ...who, guess: !allWorkSaid(step) };
 }
 
 // how far a step's time varies: its own range, or the spread a single figure is given, which nobody said

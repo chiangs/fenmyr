@@ -16,9 +16,9 @@ import type {
 
 // The numbers a simulation of many cases is made from, as flow.ts says them: what parseFlow refuses of `volume`, a field's
 // `mix`, a move's `share`, a person's `handles`, `meets` and `people`, who gave a step's `takes` and how far it varies, and a
-// step's `work`, each said so that the builder can act on it. Each names the cards that said it, or has `"source": "request"`
-// and none when the person gave it in the request, and one with neither is a guess. A flow with none of them reads exactly as
-// it did before, with none of their keys. Pure.
+// step's `work` or `allWork`, each said so that the builder can act on it. Each names the cards that said it, or has
+// `"source": "request"` and none when the person gave it in the request, and one with neither is a guess. A flow with none of
+// them reads exactly as it did before, with none of their keys. Pure.
 
 type Raw = Record<string, unknown>;
 type Say = (at: string, what: string) => void;
@@ -263,18 +263,33 @@ function readRange(raw: Raw, at: string, say: Say, cards: Cards): { takesRange?:
 }
 
 /** A step's time, `takes`, with who gave it, `takesSaid`, how far it varies, `takesRange`, and the part of it someone is busy
- *  for, `work`, with who gave that, `workSaid`; each left out when the step has none, and what is wrong with them by `say`. */
+ *  for, `work`, or all of it, `allWork`, with who gave that, `workSaid`; each left out when the step has none, and what is
+ *  wrong with them by `say`. A step with both has neither read. */
 export function readStepTime(
   takes: Hours,
   raw: Raw,
   at: string,
   say: Say,
   cards: Cards,
-): { takes: Hours; takesSaid?: Said; takesRange?: TimeRange; work?: Hours; workSaid?: Said } {
+): { takes: Hours; takesSaid?: Said; takesRange?: TimeRange; work?: Hours; allWork?: true; workSaid?: Said } {
   const takesSaid = readSaid(raw, 'takesSaid', at, say, cards);
   const workSaid = readSaid(raw, 'workSaid', at, say, cards);
-  const { work } = raw;
+  const { work, allWork } = raw;
   const time = { takes, ...(takesSaid ? { takesSaid } : {}), ...readRange(raw, at, say, cards) };
+  if (allWork !== undefined) {
+    if (allWork !== true) {
+      say(at, 'allWork must be true, when all of the step is work, or left out');
+      return time;
+    }
+    if (work !== undefined) {
+      say(
+        at,
+        'allWork and work are both set: allWork says all of the step is work and work says how much, so keep one',
+      );
+      return time;
+    }
+    return { ...time, allWork, ...(workSaid ? { workSaid } : {}) };
+  }
   if (work === undefined) {
     if (workSaid)
       say(at, 'workSaid says who gave the work, and the step has no "work": give it one, or take workSaid off');

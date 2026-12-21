@@ -1831,6 +1831,7 @@
     "tests/processReadBack.ts": "Tests Simulate's read-back in the preview: asked before a first run, each yes kept, only a changed decision asked again, Not right into Myra's chat, Run anyway marked.",
     "tests/processWorkAsk.ts": "Tests Simulate's question of how much of a step is work in the preview: asked in place of the figures, each answer changes the run and is kept, Run with the guess, and the keyboard.",
     "tests/workAsk.ts": "Tests with no app which steps Simulate asks about how much is work, all of a step's time as the hours its role works, and that nothing is asked outside Fenmyr or with the guess run.",
+    "tests/flowAllWork.ts": "Tests with no app a step said to be all work (allWork): read from flow.json, no guess and not tried, run exactly as the whole-step guess, set by the \"all\" control and taken off a build that no card or request gave.",
     "tests/simFigures.ts": "Tests with no app Simulate's figures and bars: the end chosen, the cards and their units (hours, days, weeks), the range across units, the target and red cards, and bar shares that sum to one.",
     "tests/simChart.ts": "Tests with no app Simulate's waiting lines and rules: who gets a line, whole-number axes, the weeks along the bottom, names kept apart, each week read, and the rules broken with one case to show.",
     "tests/simAssumes.ts": "Tests with no app what Simulate assumes: a row for each number with its value and source, a card's own title, a request or control, guesses counted, no limit, and what a tried change sets.",

@@ -18,7 +18,7 @@ export const AN_HOUR: Hours = 1;
 /** The steps of `flow`, in the order a case meets them, whose work is guessed to be all of their time. */
 export function workAskOf(flow: Flow): WorkAsk[] {
   return assumptions(flow).flatMap(a => {
-    if (a.kind !== 'work' || !a.whole) return [];
+    if (a.kind !== 'work' || !a.whole || !a.guess) return [];
     const step = flow.steps.find(s => s.id === a.id);
     if (!step) return [];
     const all = workingIn(clockOf(flow, step.by), step.takes);

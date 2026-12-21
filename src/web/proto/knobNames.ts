@@ -33,7 +33,7 @@ const PEOPLE: Record<string, string> = {
 
 const STEPS: Record<string, string> = {
   takes: 'hours it takes',
-  work: 'hours of work',
+  work: 'how much of it is work',
   'takesRange.from': 'quickest of 8 in 10 visits, in hours',
   'takesRange.to': 'slowest of 8 in 10 visits, in hours',
 };

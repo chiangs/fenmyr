@@ -48,6 +48,8 @@ export type Read = {
   shares: number[];
   words: string;
   owners?: string[];
+  // a step's work that is all of it, which holds no figure for a request to say
+  all?: true;
 };
 
 // each way a slot reads in a flow: who said it, the figures it holds and how it is told
@@ -116,6 +118,15 @@ export function read(f: Flow, { key, id }: Slot): Read | undefined {
     }
     case 'work': {
       const step = f.steps.find(x => x.id === id);
+      if (step?.work === undefined && step?.allWork === true)
+        return {
+          said: step.workSaid ?? { cards: [] },
+          plain: [],
+          shares: [],
+          words: `how much of ${step.name} is work, all of it`,
+          owners: step.cards,
+          all: true,
+        };
       if (step?.work === undefined) return undefined;
       const work = step.work === 0 ? 'none' : hoursText(step.work);
       return {
