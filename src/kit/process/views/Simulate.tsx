@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSaid } from '../checked.ts';
 import type { Flow } from '../engine/flow.ts';
-import { leftOutLine } from '../engine/leftOut.ts';
+import { leftOutLine, leftOutOf } from '../engine/leftOut.ts';
 import { checkOwn, doubtOf } from '../engine/ownCases.ts';
 import type { Try } from '../engine/tries.ts';
 import { useOwnCases } from '../ownCasesStore.ts';
@@ -133,7 +133,7 @@ function Result(props: { done: Done; working: boolean; onTry: (t: Try) => void; 
   const say = sayOf(done);
   const figures = figuresOf(done, which);
   const cut = cutSay(done);
-  const leftOut = leftOutLine();
+  const leftOut = leftOutLine(leftOutOf([done.flow]));
   const told = working ? '' : `${say.headline}. ${say.count}`;
   const every = `Every ${namesOf(done.flow).one} that reaches an end`;
   const choices = options.map(o => (

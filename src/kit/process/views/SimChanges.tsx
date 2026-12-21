@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
-import { leftOutLine } from '../engine/leftOut.ts';
+import { leftOutLine, leftOutOf } from '../engine/leftOut.ts';
 import { endName } from '../engine/words.ts';
 import { button, caption, input, muted } from './look.ts';
 import { andList } from './roleWords.ts';
@@ -74,7 +74,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
   const told = working ? '' : headline.text;
   if (ready) stood.current = headline.text;
   const again = working && stood.current !== '';
-  const leftOut = leftOutLine();
+  const leftOut = leftOutLine(leftOutOf([now.flow, ...dones.flatMap(d => (d ? [d.flow] : []))]));
 
   const plot = plotOf(shown.map(v => dones[variants.indexOf(v)]));
   const judgedBy = new Map<string, Judged>(judged.map(j => [j.variant.id, j]));
