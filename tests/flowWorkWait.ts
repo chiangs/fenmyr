@@ -105,11 +105,12 @@ await c.check('two pieces of work at once count once', () => {
   assert.equal(covered([]), 0);
 });
 
-await c.check('the repairs boiler, alone: 13 of its 79 hours are work, by hand', () => {
+await c.check('the repairs boiler, alone: 13 of its 97 hours are work, by hand', () => {
   const flow = repairs();
   const r = simulateCases(flow, [madeAt(1, 0, { choices: { visit: ['Needs parts', 'Fixed'] } })], 1);
-  // triage 4 (1 work) from Monday 09:00, visit 6 (all work, decision B) from 13:00 to 19:00, parts 48 (a wait) to Wednesday
-  // 19:00, after the fixer's hours, so the visit again waits for Thursday 09:00 (14 hours) and takes 6, and sign 1 (not said)
+  // triage 4 (1 work) from Monday 09:00, visit 6 (all its working hours, a guess) from 13:00 to 17:00 and Tuesday 09:00 to
+  // 11:00, parts 48 (a wait) to Thursday 11:00, the visit again from 11:00 to 17:00, and sign 1 (not said), which waits for
+  // the manager's Friday 09:00 (16 hours)
   const row = (step: string, line: number, work: number, rest: number, untold: number) => ({
     end: 'done',
     step,
@@ -121,13 +122,13 @@ await c.check('the repairs boiler, alone: 13 of its 79 hours are work, by hand',
   assert.deepEqual(steps(r), [
     row('report', 0, 0, 0, 0),
     row('triage', 0, 1, 3, 0),
-    row('visit', 14, 12, 0, 0),
+    row('visit', 0, 12, 16, 0),
     row('parts', 0, 0, 48, 0),
-    row('sign', 0, 0, 0, 1),
+    row('sign', 16, 0, 0, 1),
   ]);
-  assert.deepEqual([r.cases[0]?.hours, r.cases[0]?.worked], [79, 13]);
+  assert.deepEqual([r.cases[0]?.hours, r.cases[0]?.worked], [97, 13]);
   const share = overRuns([r])?.finished.working;
-  assert.deepEqual(share, { middle: 13 / 79, low: 13 / 79, high: 13 / 79 });
+  assert.deepEqual(share, { middle: 13 / 97, low: 13 / 97, high: 13 / 97 });
 });
 
 await c.check('the share worked on is the middle case’s, by that share', () => {

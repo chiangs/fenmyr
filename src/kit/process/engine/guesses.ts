@@ -134,8 +134,8 @@ function tryOne(flow: Flow, a: Assumption, busiest: ReadonlyMap<string, number>)
         ...flow,
         steps: flow.steps.map(s => (s.id === a.id ? { ...s, work: to } : s)),
       });
-      // all of a step's time holds its person on the clock while it runs, so the less it is tried at holds them for half of it
-      // and leaves when the step ends as it was; writing work instead would hold them in their hours and could end it later
+      // all of a step's time is the hours its person works in it, so the less it is tried at holds them for half of those
+      // and leaves the step's own time as it was
       if (a.whole)
         return sides(a.value, round(a.value / 2), a.value, () => ({
           ...flow,

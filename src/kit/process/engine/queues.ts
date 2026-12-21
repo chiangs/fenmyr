@@ -4,28 +4,23 @@ import type { Flow, Hours, Step } from './flow.ts';
 // The people with a limit in a simulation and the line of cases in front of each, and when each case in a line is let go, as
 // flow.ts says. Time is the engine's clock, hours since Monday 09:00 of the first week. A role lets cases go only in its
 // working hours (clock.ts), and a limit counted in days counts only those hours, so a night or a weekend takes none of it. A
-// role with `people` lets a case go when one of them is free, and that person is then busy for the case's work there
-// (busyFor), done in their working hours. Pure but for the role a function is given, which it changes.
+// role with `people` lets a case go when one of them is free, and that person is then busy for the case's work there,
+// done in their working hours (work.ts). Pure but for the role a function is given, which it changes.
 
 /** One step of one case waiting for a person: the case (its place in the run) and the hour it started, the step and which
- *  visit to it this is, the hours someone of a role with people is busy for it once it begins and whether those are work done
- *  in working hours (`clocked`: a step that says how much is work) or all of the step's time on the clock, the hour it began
- *  to wait and, once it was let go, the hour it began and, for a role with people, the hour its person was free again. */
+ *  visit to it this is, the hours of work someone of a role with people is busy for it once it begins, done in their working
+ *  hours, the hour it began to wait and, once it was let go, the hour it began and, for a role with people, the hour its
+ *  person was free again. */
 export type Item = {
   run: number;
   start: Hours;
   step: Step;
   visit: number;
   work: Hours;
-  clocked: boolean;
   since: Hours;
   began?: Hours;
   done?: Hours;
 };
-
-/** The hours a person of a role with `people` is busy for one visit to `step`, which takes `takes` in its case: its `work`, or
- *  all of `takes` when it has none (flow.ts), and never more than `takes`. */
-export const busyFor = (step: Step, takes: Hours): Hours => Math.min(step.work ?? takes * (step.hold ?? 1), takes);
 
 type Limit =
   // `gap` working hours from one begin to the next, and `free` the hour from which the next may be
@@ -152,7 +147,7 @@ export function release(role: Role, at: Hours): Item[] {
     const who = limit.free.indexOf(Math.min(...limit.free));
     if (one) {
       take.push(one);
-      one.done = one.clocked ? workEnd(role.clock, at, one.work) : Math.round((at + one.work) * 1e6) / 1e6;
+      one.done = workEnd(role.clock, at, one.work);
       limit.free[who] = one.done;
     }
   } else {

@@ -206,6 +206,7 @@ await c.check('a person whose wait is their one marked step’s names it, and on
   // the desk triages and signs off as well, and waits in line for both
   const raw = JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8'));
   raw.steps.find((s: { id: string }) => s.id === 'sign').by = 'desk';
+  raw.people.find((p: { id: string }) => p.id === 'fixer').people.count = 2;
   const f = waitFacts(need(doneAll(readFlow(raw))));
   const desk = f.people.find(p => p.cards.includes('desk'));
   assert.ok(desk && !('inStep' in desk), 'the desk’s wait in all is neither step’s');

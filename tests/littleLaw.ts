@@ -6,9 +6,9 @@
 //   - a line: how many wait at each hour, from the hours cases reached it and began (what the waiting chart draws), against
 //     the hours each case says it waited for that role;
 //   - the people: how many are busy at each hour, from the hours a case began and its person was free again, against the
-//     work the flow gives each visit to a step a case went through (its `work`, or all of its time when it has none, as that
-//     visit drew it), worked out here. Work a step says is done in the person's working hours, so for a role whose steps all
-//     say theirs the hours are counted on that clock (engine/clock.ts), which stops outside them, and the law holds there.
+//     work the flow gives each visit to a step a case went through (its `work`, or its working hours when it has none, as that
+//     visit drew it), worked out here. All work is done in the person's working hours, so the hours are counted on that
+//     clock (engine/clock.ts), which stops outside them, and the law holds there.
 // The stretch runs from the first hour anything happens to the last, and every case in these flows closes inside it, so the
 // law holds with nothing cut off at either end, and the only gap left is the engine keeping hours to the millionth: each case
 // can be out by a millionth of an hour, so the sums by the number of cases times that. The people are also never more busy
@@ -19,6 +19,7 @@ import { clockOf, worked } from '../src/kit/process/engine/clock.ts';
 import type { Flow, Hours } from '../src/kit/process/engine/flow.ts';
 import { type SimResult, simulate } from '../src/kit/process/engine/simulate.ts';
 import { visited } from '../src/kit/process/engine/timeRange.ts';
+import { withWork } from '../src/kit/process/engine/work.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { personOf, pilotsRaw, stepOf } from './support/simPilots.ts';
@@ -78,10 +79,9 @@ function checkAll(flow: Flow, r: SimResult, run: number) {
     little(`run ${run}, the line for ${q.person}`, span, line.sum, q.reachedAt.length, waited);
     if (q.people === undefined) continue;
     const { doneAt = [] } = q;
-    // a role whose steps all say their work counts its people's hours on its own clock, and any other on the clock
-    const mine = flow.steps.filter(s => s.by === q.person);
+    // a role's people are busy only in their working hours, so their hours are counted on its own clock
     const clock = clockOf(flow, q.person);
-    const on = mine.every(s => s.work !== undefined) ? (t: Hours) => worked(clock, t) : (t: Hours) => t;
+    const on = (t: Hours) => worked(clock, t);
     const busy = area(q.begunAt.map(on), doneAt.map(on));
     const busySpan = on(Math.max(...ends)) - on(Math.min(...starts));
     assert.ok(busy.most <= q.people, `run ${run}: ${busy.most} of ${q.person}'s ${q.people} people busy at once`);
@@ -94,8 +94,8 @@ function checkAll(flow: Flow, r: SimResult, run: number) {
         visits.set(id, visit);
         const step = flow.steps.find(s => s.id === id);
         if (step?.by !== q.person) return [];
-        const now = visited(step, NO_OWN, visit, { run, n: k.n });
-        const hours = now.work ?? now.takes;
+        const now = visited(withWork(flow, step), NO_OWN, visit, { run, n: k.n });
+        const hours = now.work ?? 0;
         return hours > 0 ? [hours] : [];
       });
     });

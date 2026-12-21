@@ -3,10 +3,10 @@
 // someone is working on it, draws each bar solid for its work and pale for the waiting after it, and has a column for the work
 // in its table. Simulate has a card for the share of a typical repair's time someone is working on it, where a repair's time
 // goes step by step, and how busy each role with people is, the one busier than 85% named; each says what the engine gives
-// for the same runs, and nothing sticks out of the page or lies over another. With the visit's work said, a visit begun at
-// 13:00 stops at 17:00 and goes on the next morning: Time draws its work in two pieces with the night between, and says
-// how long it is paused. The pilots flow, which says nothing of work, shows none of it. Screenshots go in the folder
-// SIM_SHOTS names.
+// for the same runs, and nothing sticks out of the page or lies over another. A visit begun at 13:00, whether its work is
+// said or all of it is the fixer's working hours, stops at 17:00 and goes on the next morning: Time draws its work in two
+// pieces with the night between, and says how long it is paused. The pilots flow, which says nothing of work, shows none
+// of it. Screenshots go in the folder SIM_SHOTS names.
 import assert from 'node:assert';
 import { runCase } from '../src/kit/process/engine/run.ts';
 import { busyOf } from '../src/kit/process/views/simBusy.ts';
@@ -82,8 +82,16 @@ try {
       const triage = await widthOf(bar('Triage the repair'));
       assert.ok(triage.work !== undefined, 'the triage bar has its work in it');
       assert.ok(Math.abs(triage.work / triage.all - 0.25) < 0.03, `1 h of work in 4: ${triage.work} of ${triage.all}`);
+      // the visit is all work, 6 h of its fixer's hours, begun at 13:00: the bar is its work up to 17:00, then the night
+      const first = time.lanes.find(l => l.step === 'visit')?.bars[0] ?? assert.fail('no visit bar');
+      const [from, to] = first.pieces?.[0] ?? assert.fail('the visit has no work piece');
       const visit = await widthOf(bar('Visit and fix'));
-      assert.equal(visit.work, undefined, 'all of the visit is work, so its bar is solid');
+      assert.ok(visit.work !== undefined, 'the visit stops for the night, so its bar is no longer solid');
+      const share = (to - from) / (first.end - first.start);
+      assert.ok(
+        Math.abs(visit.work / visit.all - share) < 0.03,
+        `${to - from} h of ${first.end - first.start}: ${visit.work} of ${visit.all}`,
+      );
       await w.shot('repairs-time-1100');
       await click(panel.getByRole('button', { name: 'Show as a table' }));
       assert.ok((await texts(frame.locator('thead th'))).includes('Of it work'));
@@ -110,7 +118,7 @@ try {
       await texts(steps.locator('ul:not(:first-of-type) > li, ul.grid > li')),
       split.rows.map(r => `${r.name} ${r.who} ${r.parts}`),
     );
-    // the visit's bar: its work and the wait for the fixer, in proportion
+    // the visit's bar: its work, the wait for the fixer and the nights in its work, in proportion
     const visit = split.rows.find(r => r.step === 'visit') ?? assert.fail('no visit');
     const pieces = await steps
       .locator('ul.grid > li')
@@ -119,8 +127,8 @@ try {
       .evaluateAll(all => all.map(el => el.getBoundingClientRect().width));
     const total = pieces.reduce((a, b) => a + b, 0);
     assert.ok(
-      Math.abs((pieces[0] ?? 0) / total - visit.work / (visit.work + visit.line)) < 0.02,
-      `work then the wait: ${pieces}`,
+      Math.abs((pieces[0] ?? 0) / total - visit.work / (visit.work + visit.line + visit.rest + visit.untold)) < 0.02,
+      `work, then the wait and the rest: ${pieces}`,
     );
     assert.deepStrictEqual(await texts(people.locator('p.font-semibold')), busy.named);
     assert.ok(busy.named.length === 1, 'the fixer is named');

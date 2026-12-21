@@ -99,7 +99,7 @@ await c.check('what is said of all of a step is no guess, and is not tried or co
   const key = now && keyOf(now);
   assert.strictEqual(key, 'work:review', 'the same row as the guess');
   const step = review(said);
-  assert.deepStrictEqual(step && workIn(said, step, step.takes), { hours: 48, guess: false });
+  assert.deepStrictEqual(step && workIn(said, step, step.takes), { hours: 16, guess: false });
 });
 
 await c.check('a step said to be all work runs exactly as the guess does, with the same middle and range', () => {
