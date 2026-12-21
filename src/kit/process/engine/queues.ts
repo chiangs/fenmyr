@@ -76,14 +76,33 @@ export function canTake(role: Role): number {
   return work > 0 ? (role.limit.free.length * week) / work : Number.POSITIVE_INFINITY;
 }
 
-/** The working hours a case a role with people took kept one of them busy, on average, from when it began to when its person
- *  was free again, since all a step's work is done in working hours; none when it took none. */
-export function heldOf(role: Role): number | undefined {
+// the working hours a case a role with people took kept one of them busy, on average, from when it began to when its person
+// was free again, since all a step's work is done in working hours; none when it took none
+function heldOf(role: Role): number | undefined {
   const { clock } = role;
   const held = role.all.flatMap(x =>
     x.began === undefined || x.done === undefined ? [] : [workedBetween(clock, x.began, x.done)],
   );
   return held.length === 0 ? undefined : held.reduce((sum, h) => sum + h, 0) / held.length;
+}
+
+/** The working hours each case a role took keeps it from the next: for a role with people, the hours it kept one of them busy
+ *  (`heldOf`), and for one that handles a number, the working hours from one begin to the next. None for one that meets, whose
+ *  cases wait for the next meeting however few come. */
+export function bringsOf(role: Role): number | undefined {
+  const { limit } = role;
+  switch (limit.kind) {
+    case 'people':
+      return heldOf(role);
+    case 'handles':
+      return limit.gap;
+    case 'meets':
+      return undefined;
+    default: {
+      const unhandled: never = limit;
+      return unhandled;
+    }
+  }
 }
 
 const order = (a: Item, b: Item): number => a.since - b.since || a.start - b.start || a.run - b.run;
@@ -111,12 +130,18 @@ function soonest(role: Role, free: Hours): { at: Hours; item: Item } | undefined
   return best && best.at < Number.POSITIVE_INFINITY ? best : undefined;
 }
 
+type Meets = Extract<Limit, { kind: 'meets' }>;
+
+// the hour of meeting k, on its weekday of every `every` weeks as the role's working hours start
+const meetingAt = (clock: Clock, limit: Meets, k: number): Hours =>
+  24 * (7 * k * limit.every + limit.day) + clock.from - 9;
+
 // the next meeting that has someone to take, and its number: the first on or after the hour the first it can take began to wait
-function meeting(role: Role, limit: Extract<Limit, { kind: 'meets' }>): { at: Hours; k: number } | undefined {
+function meeting(role: Role, limit: Meets): { at: Hours; k: number } | undefined {
   const first = role.waiting.find(x => mayStartOn(x.step, limit.day));
   if (!first) return undefined;
   const start = role.clock.from - 9;
-  const at = (k: number) => 24 * (7 * k * limit.every + limit.day) + start;
+  const at = (k: number) => meetingAt(role.clock, limit, k);
   let k = Math.max(limit.next, Math.ceil(((first.since - start) / 24 - limit.day) / (7 * limit.every)));
   while (k > limit.next && at(k - 1) >= first.since) k--;
   while (at(k) < first.since) k++;
@@ -168,4 +193,41 @@ export function release(role: Role, at: Hours): Item[] {
     x.began = at;
   }
   return take;
+}
+
+// how many meetings a role that meets holds from hour `from` to before hour `to`
+function meetingsBetween(clock: Clock, limit: Meets, from: Hours, to: Hours): number {
+  let n = 0;
+  for (let k = 1; meetingAt(clock, limit, k) < to; k++) if (meetingAt(clock, limit, k) >= from) n++;
+  return n;
+}
+
+/** How busy a role was from hour `from` to before hour `to`, at most 1; none when it has no working hours or, for one that
+ *  meets, no meeting in them. For a role with people it is the share of their working hours that one of them was busy (a person
+ *  busy past the end of their hours, for a step that doesn't say how much is work, counts only the part in them). For one that
+ *  handles a number it is the cases it began over those it could have, one every `gap` of its working hours. For one that
+ *  meets it is the cases its meetings took over the places they had. */
+export function busyShare(role: Role, from: Hours, to: Hours): number | undefined {
+  const { clock, limit } = role;
+  if (to <= from || clock.days.length === 0) return undefined;
+  const began = role.all.filter(x => x.began !== undefined && x.began >= from && x.began < to).length;
+  switch (limit.kind) {
+    case 'people': {
+      let busy = 0;
+      for (const x of role.all)
+        if (x.began !== undefined && x.done !== undefined)
+          busy += workedBetween(clock, Math.max(x.began, from), Math.min(x.done, to));
+      return Math.min(1, busy / (limit.free.length * workedBetween(clock, from, to)));
+    }
+    case 'handles':
+      return Math.min(1, (began * limit.gap) / workedBetween(clock, from, to));
+    case 'meets': {
+      const held = meetingsBetween(clock, limit, from, to);
+      return held === 0 ? undefined : Math.min(1, began / (held * limit.upTo));
+    }
+    default: {
+      const unhandled: never = limit;
+      return unhandled;
+    }
+  }
 }

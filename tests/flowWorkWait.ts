@@ -1,7 +1,7 @@
 // Where a case's time goes in a simulation, worked out by hand with no app: each step's time split into the wait in its
 // person's line, its work and the rest of its time, which keeps nobody busy, or left whole when the step doesn't say how much
 // is work; the hours someone was working on each case, two pieces of work at once counting once; the share of its time the
-// middle case is worked on; and how busy a role's people are over the weeks cases come in. The repairs fixture's boiler is
+// middle case is worked on; and how busy a role is over the weeks cases come in. The repairs fixture's boiler is
 // worked through step by step, and on 100 runs of it the steps add up to what each case waited and was worked on.
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -155,9 +155,10 @@ await c.check('work past the last week counts only up to its end, and a role is 
   assert.equal(flood, 1, 'a flooded role is busy all of its hours, and no more');
 });
 
-await c.check('a role with no people has no busy share', () => {
+await c.check('the manager, who handles 40 a week, has the share of them its repairs use', () => {
   const r = simulate(repairs(), 0);
-  assert.equal(busy(r, 'manager'), undefined);
+  const manager = busy(r, 'manager') ?? assert.fail('no share');
+  assert.ok(manager > 0 && manager < 0.5, `${manager}`);
   assert.ok((busy(r, 'desk') ?? 0) > 0);
   assert.ok((busy(r, 'fixer') ?? 0) > 0);
 });

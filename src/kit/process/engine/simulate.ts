@@ -4,7 +4,7 @@ import type { Flow, Hours, Step } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases, type Place, placesFrom } from './madeCases.ts';
 import { mainPath } from './mainPath.ts';
-import { canTake, heldOf, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
+import { bringsOf, busyShare, canTake, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
 import { visited } from './timeRange.ts';
 import { covered, hasWork, type Work, withWork, workIn, workSpans } from './work.ts';
@@ -53,10 +53,12 @@ export type CaseResult = {
  *  start in (week 0 is before any), how many reached them in a week from the hour the first did to the hour the last case
  *  started, how many they can take in a week (meetings count as their share of one, and people the working hours they have over
  *  the working hours a case held one of them), how many still wait as the last case starts, and the hours each case reached
- *  them and began, in order. A role with `people` also has how many, the hours one of them was free again after each case, in
- *  order, so that between a case beginning and its `doneAt` one person was busy with it, and `busy`, the share of its people's
- *  working hours (their `hours` on the days the role works, clock.ts) that one of them was busy, over the weeks cases start
- *  in, at most 1: a person busy all day is busy all of the time. */
+ *  them and began, in order. A role with `people` also has how many, and the hours one of them was free again after each case,
+ *  in order, so that between a case beginning and its `doneAt` one person was busy with it. Each also has `busy`, how busy it
+ *  was over the weeks cases start in, at most 1 (queues.ts `busyShare`: the share of a role with people's working hours, on
+ *  the days the role works, that one of them was busy, of the number a role that handles one can take that it took, of the
+ *  places at the meetings of one that meets that its cases took), and `brings`, the working hours a case it took keeps it
+ *  from the next (queues.ts `bringsOf`; none for a role that meets). */
 export type Queue = {
   person: string;
   waiting: number[];
@@ -323,20 +325,6 @@ function stepTimes(runs: readonly Run[], seen: readonly (readonly Visit[])[]): S
   );
 }
 
-// the share of a role's people's working hours that one of them was busy, over the weeks cases start in after the first
-// `warm`; none with no weeks
-function busyShare(role: Role, weeks: number, warm: number): number | undefined {
-  const { clock } = role;
-  if (role.limit.kind !== 'people' || weeks <= warm || clock.days.length === 0) return undefined;
-  const [from, to] = [warm * WEEK, weeks * WEEK];
-  let busy = 0;
-  for (const x of role.all)
-    if (x.began !== undefined && x.done !== undefined)
-      busy += workedBetween(clock, Math.max(x.began, from), Math.min(x.done, to));
-  const hours = role.limit.free.length * workedBetween(clock, from, to);
-  return Math.min(1, busy / hours);
-}
-
 // how many of a list in order are no later than `at`
 function upTo(sorted: readonly Hours[], at: Hours): number {
   let [low, high] = [0, sorted.length];
@@ -355,15 +343,13 @@ function queueOf(role: Role, made: readonly Made[], weeks: number, warm: number)
   const last = Math.max(0, ...made.map(m => m.at));
   const first = reachedAt[0];
   const { limit } = role;
-  const busy = busyShare(role, weeks, warm);
-  const brings = heldOf(role);
+  const busy = busyShare(role, warm * WEEK, weeks * WEEK);
+  const brings = bringsOf(role);
   const people =
     limit.kind === 'people'
       ? {
           people: limit.free.length,
-          ...(brings === undefined ? {} : { brings }),
           doneAt: role.all.flatMap(x => (x.done === undefined ? [] : [x.done])).toSorted((a, b) => a - b),
-          ...(busy === undefined ? {} : { busy }),
         }
       : {};
   return {
@@ -377,5 +363,7 @@ function queueOf(role: Role, made: readonly Made[], weeks: number, warm: number)
     reachedAt,
     begunAt,
     ...people,
+    ...(busy === undefined ? {} : { busy }),
+    ...(brings === undefined ? {} : { brings }),
   };
 }

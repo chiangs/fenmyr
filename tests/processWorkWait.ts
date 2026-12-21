@@ -2,7 +2,7 @@
 // steps say how much of them is work, in a preview 1100 px wide and then at a phone's 375. Time says how much of the case's time
 // someone is working on it, draws each bar solid for its work and pale for the waiting after it, and has a column for the work
 // in its table. Simulate has a card for the share of a typical repair's time someone is working on it, where a repair's time
-// goes step by step, and how busy each role with people is, the one busier than 85% named; each says what the engine gives
+// goes step by step, and how busy each role with a limit is, the one cases wait for named; each says what the engine gives
 // for the same runs, and nothing sticks out of the page or lies over another. A visit begun at 13:00, whether its work is
 // said or all of it is the fixer's working hours, stops at 17:00 and goes on the next morning: Time draws its work in two
 // pieces with the night between, and says how long it is paused. The pilots flow, which says nothing of work, shows none
@@ -139,7 +139,7 @@ try {
     assert.ok(busy.named.length === 1, 'the fixer is named');
     assert.deepStrictEqual(
       await texts(people.locator('li')),
-      busy.rows.map(r => `${r.name} ${r.people} Busy ${r.range} of the time Add a person`),
+      busy.rows.map(r => `${r.name} ${r.limit} ${r.said}${r.kind === 'people' ? ' Add a person' : ''}`),
     );
     assert.deepStrictEqual(await w.outside(), [], 'nothing sticks out at 1100 px');
     assert.deepStrictEqual(await w.apartOnPage(), [], 'nothing lies over another at 1100 px');
@@ -196,7 +196,13 @@ try {
     await frame.locator('[aria-busy="true"]').waitFor({ state: 'detached', timeout: 30000 });
     assert.ok(!(await texts(cards)).some(t => t.startsWith('Someone is working')));
     assert.strictEqual(await frame.locator('section[aria-label="Where an idea’s time goes"]').count(), 0);
-    assert.strictEqual(await people.count(), 0);
+    // its roles handle a number or meet, so each has a row of how busy it is, and none has people to add one to
+    const rows = need(busyOf(w.given)).rows;
+    assert.deepStrictEqual(
+      await texts(people.locator('li')),
+      rows.map(r => `${r.name} ${r.limit} ${r.said}`),
+    );
+    assert.strictEqual(await people.getByRole('button', { name: /^Add a person/ }).count(), 0);
     await w.shot('pilots-simulate-1100');
     await w.widthTo(PHONE);
     await w.shot('pilots-simulate-375');
