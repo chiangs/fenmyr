@@ -281,7 +281,11 @@ await c.check('the words on work and waiting are among those read', () => {
       lines('repairs').some(l => want.test(l)),
       `repairs: ${want}`,
     );
-  assert.ok(lines('busy repairs').some(l => /^Fixer is busy \d+% of the time, so repairs wait for them\.$/.test(l)));
+  assert.ok(
+    lines('busy repairs').some(l =>
+      /^Fixer is busy \d+% of the time, and repairs wait longer and longer for them\.$/.test(l),
+    ),
+  );
   assert.ok(lines('busy repairs').some(l => /^Fixer is busy \d+% of the time: about /.test(l)));
 });
 
