@@ -29,7 +29,7 @@
     "@tiptap/extension-underline": "^3.32.0",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
-    "docx": "^9.16.2",
+    "docx": "^9.17.0",
     "esbuild": "^0.28.2"
   }
 }
