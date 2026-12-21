@@ -41,8 +41,10 @@ export type Over = {
   cut: { count: Spread; runs: number; share: number; step?: string };
   // the run whose typical time is the middle one, which a view may draw; none when no run has a finished case
   middleRun?: number;
-  // for each person with a limit: the hours a case that reached them waited on average and the part of it from when they could
-  // have begun it (`inLine`, which more people would shorten; all of it for one who meets, and for a case with no `closed`),
+  // for each person with a limit: the hours a case that reached them waited on average, the part of it from when they could
+  // have begun it (`inLine`, which more people would shorten; all of it for one who meets, and for a case with no `closed`)
+  // and the part before that (`day`: the hours until their working day began, on a day the step may start; none for one who
+  // meets),
   // how many wait as the last case starts, whether more reach them than they can take in at least 9 of 10 runs, so that
   // their line keeps growing, how busy they were and the working hours each case they took keeps them from the next (`brings`,
   // none for one who meets), and the part of the wait in line counted in their working hours (`queued`), which a night in line
@@ -51,6 +53,7 @@ export type Over = {
     person: string;
     wait?: Spread;
     inLine?: Spread;
+    day?: Spread;
     queued?: Spread;
     brings?: Spread;
     waitingAtLast: Spread;
@@ -110,21 +113,23 @@ function timesOf(runs: readonly CaseResult[][], target: Hours | undefined): Time
 
 const unique = (lists: readonly (readonly string[])[]): string[] => [...new Set(lists.flat())];
 const ended = (c: CaseResult): boolean => c.hours !== undefined;
-// the mean of the hours the cases of a run waited for `person`, or with `inLine` only those from when they could have begun,
-// or with `queued` those of that part which were the person's working hours, added up in the order the cases come, with no
-// list made of them
-function meanWait(r: SimResult, person: string, part: 'all' | 'inLine' | 'queued' = 'all'): number | undefined {
+// the mean of the hours the cases of a run waited for `person`; with `inLine` only those from when they could have begun, with
+// `day` only those before, and with `queued` the working hours of the `inLine` part, added up in the order the cases come, with
+// no list made of them
+function meanWait(r: SimResult, person: string, part: 'all' | 'inLine' | 'day' | 'queued' = 'all'): number | undefined {
   let sum = 0;
   let n = 0;
   for (const c of r.cases) {
     const waited = c.waited[person];
     if (waited === undefined) continue;
+    const closed = c.closed?.[person] ?? 0;
     if (part === 'queued') {
       // a case made by hand may not say it, and then has none
       const queued = c.queued?.[person];
       if (queued === undefined) continue;
       sum += queued;
-    } else sum += waited - (part === 'inLine' ? (c.closed?.[person] ?? 0) : 0);
+    } else if (part === 'day') sum += closed;
+    else sum += part === 'inLine' ? waited - closed : waited;
     n++;
   }
   return n === 0 ? undefined : sum / n;
@@ -201,6 +206,7 @@ export function overRuns(results: readonly SimResult[], target?: Hours): Over | 
       const queues = results.map(r => r.queues.find(q => q.person === person));
       const wait = over(results.map(r => meanWait(r, person)));
       const inLine = over(results.map(r => meanWait(r, person, 'inLine')));
+      const day = over(results.map(r => meanWait(r, person, 'day')));
       const queued = over(results.map(r => meanWait(r, person, 'queued')));
       const brings = over(queues.map(q => q?.brings));
       const growing = queues.filter(q => q !== undefined && q.reachedPerWeek > q.canTakePerWeek).length;
@@ -209,6 +215,7 @@ export function overRuns(results: readonly SimResult[], target?: Hours): Over | 
         person,
         ...(wait ? { wait } : {}),
         ...(inLine ? { inLine } : {}),
+        ...(day ? { day } : {}),
         ...(queued ? { queued } : {}),
         ...(brings ? { brings } : {}),
         ...(busy ? { busy } : {}),
