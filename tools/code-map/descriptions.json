@@ -1832,6 +1832,7 @@
     "src/web/proto/gapPut.ts": "Asks Myra what might be missing from a process, one ask at a time, with the person's own line in the chat and the facts only in what she is sent.",
     "tests/timeGap.ts": "Tests with no app that the missing-time facts come out of the onboarding process, that the reader refuses what is malformed or too many, and that the question holds the facts in markers.",
     "tests/simWaits.ts": "Tests with no app that the waits come out of the pilots flow as the runs say, that a split wait adds up to the headline's, that the reader refuses what is malformed or too many, and the marks' words.",
+    "tests/simWaitDay.ts": "Tests with no app the words a wait's pill says when it has hours before its role's day begins: the wait in line first, those hours on a line of their own, or leading when no line is left.",
     "tests/processQuestionsKept.ts": "Tests with no app that a build's prompt lists the steps and not the checklist of Myra's questions, selected or not, that copies keep the mark, and that Myra is told they are no steps.",
     "tests/processMissingAsk.ts": "Checks in the app that Ask Myra what might be missing shows only when time is missing, asks once for a double press, lands her checklist clear of the process in one Undo, and that a build skips it.",
     "tests/checklistFit.ts": "Tests with no app that the height worked out for a to-do list card is no shorter than one drawn in the app, not far taller, and moves with the width and the words.",

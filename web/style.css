@@ -3328,6 +3328,7 @@ body.tint-panels .timer-chip { background: var(--panel) !important; } body.tint-
    (canvas/waitMarks.ts). It takes no pointer, so the card under it gets every press. */
 .card > .wait-mark { position: absolute; top: -12px; right: 14px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; padding: 2px 9px 3px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised); color: var(--ink); font: 700 11.5px/1.2 var(--font); white-space: nowrap; box-shadow: 0 0 0 1px rgb(from var(--ink) r g b / .14), 0 3px 8px rgb(from var(--shade) r g b / .16); pointer-events: none; }
 .card > .wait-mark.grows { background: var(--danger-fill); color: var(--on-danger); }
+.wait-mark .wm-day { font-weight: 500; }
 .wait-mark .wm-more { display: none; font-weight: 500; }
 .card:hover > .wait-mark .wm-more:not([hidden]), .card.sel > .wait-mark .wm-more:not([hidden]) { display: block; }
 body.dark .card .due { color: var(--card-ink); }

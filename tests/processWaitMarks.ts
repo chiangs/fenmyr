@@ -1,10 +1,13 @@
 // After Simulate, the cards a process was drawn on say how long its cases wait there. On the AI pilot ideas board, drawn as a
 // lane (a section) for each team with its one step inside, each step that waits shows a pill with the words the engine's
 // runs give, its lane saying nothing more, since the wait is the same, but that its line piles up where it does: Legal's and
-// the Governance board's, standing out as their lines keep growing. The middle run's wait shows when the card is pointed at. The pills sit on their cards' top edges at any pan and zoom and through a redraw, take no press, hide
+// the Governance board's, standing out as their lines keep growing. A pill leads with the wait in line and says the hours before
+// its team's day begins on a line of its own, always shown, where the team doesn't meet. The middle run's wait in line shows when
+// the card is pointed at. The pills sit on their cards' top edges at any pan and zoom and through a redraw, take no press, hide
 // and come back from the preview bar's button, and go when the preview is built again. They are drawn and never saved: the
 // board's file and its count of changes are the same after them, and they are nowhere in the board. Waits the frame sends that
-// Fenmyr can't read are refused with a line in the preview's log. WAIT_SHOTS names a folder for screenshots of the board.
+// Fenmyr can't read are refused with a line in the preview's log. WAIT_SHOTS names a folder for screenshots of the board, at
+// its fullest and least zoom, light and dark.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,6 +56,7 @@ const drawn = () =>
     [...document.querySelectorAll<HTMLElement>('#cards .card > .wait-mark')].map(m => ({
       id: m.parentElement?.dataset.id ?? '',
       shown: m.firstElementChild?.textContent ?? '',
+      day: m.querySelector(':scope > .wm-day')?.textContent ?? '',
       more: m.lastElementChild?.textContent ?? '',
       growing: m.classList.contains('grows'),
     })),
@@ -144,7 +148,7 @@ try {
       assert.match(got.get('triage-step')?.shown ?? '', /^Waits \S+ to \S+ hours$/);
       assert.deepStrictEqual(
         [got.get('legal-team')?.shown, got.get('legal-team')?.more, got.get('legal-step')?.shown],
-        ['Piles up', '', 'Piles up: waits 1.4 to 4.8 weeks'],
+        ['Piles up', '', 'Piles up: waits 1.3 to 4.7 weeks'],
         'a lane whose line grows still says so',
       );
       assert.strictEqual(got.get('governance-board')?.shown, 'Piles up');
@@ -161,6 +165,28 @@ try {
       assert.notStrictEqual(colours.grows, colours.calm, 'a growing line’s pill has its own colour');
     },
   );
+
+  await c.check('the hours before a team’s day begins are on a line of their own, shown with no pointer', async () => {
+    await page.mouse.move(5, 5);
+    const day = await page.evaluate(() =>
+      Object.fromEntries(
+        [...document.querySelectorAll<HTMLElement>('#cards .card > .wait-mark > .wm-day')].map(d => [
+          d.parentElement?.parentElement?.dataset.id ?? '',
+          { text: d.textContent ?? '', height: d.getBoundingClientRect().height },
+        ]),
+      ),
+    );
+    for (const id of ['triage-step', 'assessment-step', 'security-step', 'legal-step'])
+      assert.ok(
+        /^and \S+ to \S+ hours for the day to begin$/.test(day[id]?.text ?? '') && (day[id]?.height ?? 0) > 0,
+        `${id}: ${JSON.stringify(day[id])}`,
+      );
+    assert.deepStrictEqual(
+      day['board-step'],
+      { text: '', height: 0 },
+      'the board meets, so it has no hours before its day',
+    );
+  });
 
   await c.check('the button in the preview bar is there and on', async () => {
     assert.ok(await button.isVisible());
@@ -259,24 +285,33 @@ try {
     await until(async () => (await marks.count()) === expected.size, 'they are back');
   });
 
-  // For looking at: just the board in a window of 1100 px, where the board has the least room
-  // it is shown in (narrower, it folds), and of 1600 px, each with a card pointed at
+  // For looking at: just the board, light and dark, at its fullest zoom, at half of it and at its least, with the card of Legal's
+  // step pointed at too. The least zoom is MIN_ZOOM in canvas/handles.ts, which a test with no page can't import. The middle one is in a window of 1100 px, where the board has the least room it is shown in (narrower,
+  // it folds).
   if (shots) {
     const pane = page.locator('[data-p="canvas"]');
-    for (const [width, z] of [
-      [1100, 0.5],
-      [1600, 0.75],
-    ] as const) {
-      await setSize(width, 900);
-      const box = await pane.boundingBox();
-      assert.ok(box, 'the board shows');
-      await setView(10, 50, z);
+    const dark = () => page.evaluate(() => document.body.classList.contains('dark'));
+    for (const look of ['light', 'dark']) {
+      // ⌥D switches the theme as a person does
+      if ((await dark()) !== (look === 'dark')) await page.keyboard.press('Alt+d');
       await quiet(page);
-      await page.screenshot({ path: path.join(shots, `waits-${width}.png`), clip: box });
-      await pointAt('legal-step');
-      await quiet(page, { motion: false });
-      await page.screenshot({ path: path.join(shots, `waits-${width}-pointed.png`), clip: box });
-      await page.mouse.move(5, 5);
+      assert.strictEqual(await dark(), look === 'dark', `the board is ${look}`);
+      for (const [name, width, height, z] of [
+        ['full', 1600, 1500, 1],
+        ['half', 1100, 900, 0.5],
+        ['least', 1100, 900, 0.15],
+      ] as const) {
+        await setSize(width, height);
+        const box = await pane.boundingBox();
+        assert.ok(box, 'the board shows');
+        await setView(10, 50, z);
+        await quiet(page);
+        await page.screenshot({ path: path.join(shots, `waits-${look}-${name}.png`), clip: box });
+        await pointAt('legal-step');
+        await quiet(page, { motion: false });
+        await page.screenshot({ path: path.join(shots, `waits-${look}-${name}-pointed.png`), clip: box });
+        await page.mouse.move(5, 5);
+      }
     }
   }
 } finally {
