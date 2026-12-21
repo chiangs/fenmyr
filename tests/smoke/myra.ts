@@ -158,12 +158,14 @@ async function curiousOnOpen(t: Smoke) {
   t.checkAll('curiousOnOpen', { empty: empty === 'curious', notWhenNotEmpty: full !== 'curious' });
 }
 
-// Esc closes the chat and takes the cursor out of it, so M opens it again and nothing is typed into the hidden box;
-// "Throw a berry party" plays the party even though it has no "can you" in it
+// Esc closes the chat and gives the cursor back to what had it before it opened, here her box, so M opens it again and
+// nothing is typed into the hidden box; "Throw a berry party" plays the party even though it has no "can you" in it
 async function escAndM(t: Smoke) {
   const { page } = t;
   await rest(t);
   await landedHome(t);
+  // a click on her box gives it the cursor before it opens the chat, which the page's own click doesn't do
+  await page.evaluate(() => window.__t.el('#mPill').focus());
   await pill(t);
   await landedOnPerch(t);
   await page.evaluate(() => window.__t.el('#mcInput').focus());
