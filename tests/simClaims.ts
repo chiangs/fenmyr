@@ -29,8 +29,9 @@ import { countAgainst, sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { type Columns, columns, LEGAL, LOW, SENT_BACK } from './support/simChanges.ts';
-import { edit, sim } from './support/simFlow.ts';
-import { noLimits, pilots } from './support/simPilots.ts';
+import { contracts, work } from './support/simContracts.ts';
+import { edit, type Raw, sim } from './support/simFlow.ts';
+import { noLimits, part, personOf, pilots, pilotsDone } from './support/simPilots.ts';
 import { type Change, claims, claimsColumns, REVIEW, WEEK } from './support/simTailFlow.ts';
 
 const c = checks();
@@ -115,6 +116,12 @@ const looping = (share: number): Flow =>
       share: { of: share, cards: ['x'] },
     }),
   );
+// the pilots flow with the Governance board meeting every 4 weeks for up to 20, which never fills, and Legal 6 a week, so that
+// nothing grows and an idea waits longest for the board's next meeting
+const waitedFor = (raw: Raw): void => {
+  Object.assign(part(personOf(raw, 'board'), 'meets'), { upTo: 20 });
+  Object.assign(part(personOf(raw, 'legal'), 'handles'), { cases: 6 });
+};
 const fewerBack: Try = { kind: 'share', step: 'review', choice: 'Send back', of: 0.5 };
 // the repairs flow, whose roles have people and whose steps have work; at 8 a week the fixer, on an office day, can't keep up
 const repairs = (perWeek: number): Flow => {
@@ -150,6 +157,11 @@ const views: View[] = [
   single('requests that loop', need(doneAll(looping(0.95)))),
   single('repairs', need(doneAll(repairs(4))), true),
   single('busy repairs', need(doneAll(repairs(8)))),
+  // a headline for the wait more people would shorten, for a role that meets, and the line for Legal's day to begin, which they
+  // wouldn't, said alone and, when neither part is enough, as a whole with its two parts
+  single('a board that is waited for', pilotsDone(waitedFor)),
+  single('contracts in a day to wait for', contracts(2, work(2))),
+  single('contracts in two parts of a wait', contracts(3, { takes: 72, ...work(10) })),
   compared('pilots with three changes', columns([LEGAL, SENT_BACK, LOW])),
   compared('pilots against an earlier version', columns([], pilots(), { label: 'Before', flow: pilots(noLimits) })),
   compared('requests that loop, with fewer sent back', columns([fewerBack], looping(0.95))),
@@ -230,6 +242,31 @@ await c.check('the words on work and waiting are among those read', () => {
     );
   assert.ok(lines('busy repairs').some(l => /^Fixer is busy \d+% of the time, so repairs wait for them\.$/.test(l)));
   assert.ok(lines('busy repairs').some(l => /^Fixer is busy \d+% of the time: about /.test(l)));
+});
+
+await c.check('the words on a wait split at the hour someone could begin are among those read', () => {
+  const lines = (name: string) => (views.find(v => v.name === name) ?? assert.fail(`no view ${name}`)).lines;
+  const has = (name: string, want: RegExp) =>
+    assert.ok(
+      lines(name).some(l => want.test(l)),
+      `${name}: ${want}`,
+    );
+  has(
+    'a board that is waited for',
+    /waits [\d.]+ (?:weeks|days) on average before it starts, a tenth or more of what a typical idea takes\./,
+  );
+  has(
+    'repairs',
+    /waits [\d.]+ (?:hours|days) on average once Fixer could begin, a tenth or more of what a typical repair takes\./,
+  );
+  has(
+    'contracts in a day to wait for',
+    /waits [\d.]+ hours on average for Legal’s day to begin, which more people wouldn’t shorten\./,
+  );
+  has(
+    'contracts in two parts of a wait',
+    /: [\d.]+ hours for Legal’s day to begin, which more people wouldn’t shorten, and [\d.]+ hours once Legal could begin\./,
+  );
 });
 
 await c.check('the rules find what they are for', () => {
