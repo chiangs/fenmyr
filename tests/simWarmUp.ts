@@ -7,10 +7,12 @@
 import assert from 'node:assert';
 import { warmWeeks } from '../src/kit/process/engine/arrivals.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
-import { madeCases } from '../src/kit/process/engine/madeCases.ts';
+import { madeCases, type Place } from '../src/kit/process/engine/madeCases.ts';
 import { mainPath } from '../src/kit/process/engine/mainPath.ts';
 import { type SimResult, simulate, simulateCases } from '../src/kit/process/engine/simulate.ts';
 import { type Done, doneAll, doneOf } from '../src/kit/process/views/simDone.ts';
+import { shownCase } from '../src/kit/process/views/simRules.ts';
+import { timeText } from '../src/kit/process/views/simTime.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
@@ -171,7 +173,7 @@ await c.check('the more in progress as it starts, the longer the typical time an
     [
       [25.2, 16.2],
       [47.8, 17.1],
-      [75.6, 22.1],
+      [75.6, 21.7],
     ],
   );
 });
@@ -197,6 +199,85 @@ await c.check(
     assert.ok(mean >= 4, `at least 4 reach the desk in the first week of a run, on average: ${mean}`);
   },
 );
+
+await c.check(
+  'a case opened under the charts is the case the run counted, placed as it was and ending when it did',
+  () => {
+    const flow = going(20);
+    const r = simulate(flow, 0);
+    const before = r.leftOut?.length ?? 0;
+    assert.equal(before, 20);
+    let ended = 0;
+    r.cases.forEach((k, i) => {
+      if (k.hours === undefined) return;
+      ended++;
+      const reached = shownCase(flow, 0, before + i).steps.find(s => s.text.startsWith('Reached'));
+      assert.equal(reached?.when, `after ${timeText(k.hours)}`, `${k.name} reaches its end when the run counted`);
+    });
+    assert.ok(ended > 100, `most of the cases reach an end: ${ended}`);
+  },
+);
+
+await c.check('a case shown is never said to be open when the run had it reach an end', () => {
+  const flow = going(20);
+  const r = simulate(flow, 0);
+  const all = [...(r.leftOut ?? []), ...r.cases];
+  assert.ok(all.length > r.cases.length, 'cases in progress are among those made');
+  const open = all.flatMap((k, i) =>
+    k.end !== undefined && shownCase(flow, 0, i).steps.some(s => s.text.startsWith('Was still open')) ? [k.name] : [],
+  );
+  assert.deepEqual(open, [], 'none of the cases that reached an end is said to be open');
+});
+
+await c.check('a case placed partway through a meeting step is in it at the start, not at the next meeting', () => {
+  const flow = readFlow({
+    v: 1,
+    name: 'Meetings',
+    volume: {
+      perWeek: 3,
+      weeks: 26,
+      one: 'case',
+      many: 'cases',
+      cards: ['v'],
+      inProgress: { count: 6, cards: ['i'] },
+    },
+    people: [
+      { id: 'a', name: 'A' },
+      {
+        id: 'board',
+        name: 'Board',
+        meets: { everyWeeks: 1, upTo: 5, cards: ['m'] },
+        hours: { from: 9, to: 17, cards: ['h'] },
+      },
+    ],
+    fields: [],
+    steps: [
+      { id: 'prep', name: 'Prep', by: 'a', takes: 24, takesSaid: { cards: ['t'] }, days: [] },
+      { id: 'decide', name: 'Decide', by: 'board', takes: 48, takesSaid: { cards: ['t'] }, days: [] },
+    ],
+    moves: [
+      { id: 'm0', from: 'prep', to: 'decide' },
+      { id: 'm1', from: 'decide', to: 'done' },
+    ],
+    ends: [{ id: 'done', name: 'Done' }],
+    cases: [{ id: 'k', name: 'K' }],
+  });
+  const places: Place[] = [{ step: 'decide', where: 'in', weight: 1 }];
+  const made = madeCases(flow, 0, places);
+  const own = made.slice(0, 6);
+  assert.ok(
+    own.every(m => (m.kase.takes.decide ?? 0) > 0),
+    'each has part of the meeting step still to go',
+  );
+  const r = simulateCases(flow, made, undefined, 0);
+  const first = r.events?.find(e => e.kind === 'start');
+  assert.equal(first?.at, 0, 'the first of them begins its step at hour 0');
+  assert.deepEqual(
+    r.leftOut?.map(k => k.waited.board ?? 0),
+    own.map(() => 0),
+    'and none of them waits for a meeting',
+  );
+});
 
 await c.check('twice the count a running process holds reads under twice its long-run wait', () => {
   // the desk is about 80% busy at 3.58 a week, and holds about 10 cases in progress once it has run a while (Little's law:

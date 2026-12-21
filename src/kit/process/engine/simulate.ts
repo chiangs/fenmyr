@@ -95,16 +95,14 @@ export type SimResult = {
 type Run = { i: number; made: Made; w: State; stamp: number; seen: Set<string>; items: Item[] };
 type Wake = { at: Hours; run: Run; stamp: number };
 
-/** The result of run number `run` of `flow`: the cases `madeCases` makes, until every one is done or 10 years have gone by,
+/** The cases run number `run` of `flow` is made of, those in progress placed along its main path, as `simulate` runs them. */
+export const madeFor = (flow: Flow, run: number): Made[] =>
+  madeCases(flow, run, flow.volume?.inProgress ? placesOf(flow) : []);
+
+/** The result of run number `run` of `flow`: the cases `madeFor` makes, until every one is done or 10 years have gone by,
  *  with those of its warm-up left out of the figures. */
 export const simulate = (flow: Flow, run: number): SimResult =>
-  simulateCases(
-    flow,
-    madeCases(flow, run, flow.volume?.inProgress ? placesOf(flow) : []),
-    undefined,
-    undefined,
-    flow.volume ? warmWeeks(flow.volume) : 0,
-  );
+  simulateCases(flow, madeFor(flow, run), undefined, undefined, flow.volume ? warmWeeks(flow.volume) : 0);
 
 const placed = new WeakMap<Flow, Place[]>();
 // Where a case in progress may be as a run of `flow` begins: on its main path, as likely as the cases of its run 0 with none
@@ -166,9 +164,12 @@ export function simulateCases(
         r.seen.add(key);
         const now = visited(withWork(flow, step, r.made.kase.takes[step.id]), r.made.kase, q.visit, r.made.luck);
         const work = Math.min(now.work ?? 0, r.made.kase.takes[step.id] ?? now.takes);
+        // a case placed partway through a step is already in it, so a meeting or a count a week it would have waited for
+        // does not hold it back again
+        const begun = q.visit === 1 && r.made.from === step.id && r.made.kase.takes[step.id] !== undefined;
         // a step that keeps none of a role's people busy needs none of them, so it goes at once, and what that lets
         // happen may queue another
-        if (role.limit.kind === 'people' && work === 0) {
+        if ((role.limit.kind === 'people' && work === 0) || (begun && role.limit.kind !== 'people')) {
           letGo(r.w, q.step, q.visit, q.since);
           fresh = true;
           break;
