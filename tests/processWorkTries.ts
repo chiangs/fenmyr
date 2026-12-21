@@ -159,7 +159,6 @@ try {
       await w.open(legal, 'Contracts');
       await w.widthTo(WIDE);
       await click(tab('Simulate'));
-      await runWithGuess(frame);
       await headline.filter({ hasText: sayOf(contracts(2, work(16))).headline }).waitFor({ timeout: 30000 });
       const form = await openForm('Do the work faster');
       const step = form.getByLabel('Step', { exact: true });
@@ -169,15 +168,16 @@ try {
       assert.strictEqual(await form.getByLabel('Work in, hours').inputValue(), '0');
       await form.getByText('Legal review is 1 day of work.').waitFor();
       await w.shot('contracts-work-days-1100');
+      // 12 hours are a day of Legal's 8 and 4 more, not half a day of the clock's 24
       await form.getByLabel('Work in, days').fill('0');
       await form.getByLabel('Work in, hours').fill('12');
-      await form.getByText('Legal review is 12 h of work.').waitFor();
-      await form.getByLabel('Work in, days').fill('1');
-      await form.getByLabel('Work in, hours').fill('4');
       await form.getByText('Legal review is 1 day 4 h of work.').waitFor();
+      await form.getByLabel('Work in, days').fill('1');
+      await form.getByLabel('Work in, hours').fill('0');
+      await form.getByText('Legal review is 1 day of work.').waitFor();
       await click(form.getByRole('button', { name: 'Try this' }));
       await form.waitFor({ state: 'detached' });
-      assert.match((await said())[0] ?? '', /^Legal review is 1 day 4 h of work Was 2 days/);
+      assert.match((await said())[0] ?? '', /^Legal review is 1 day of work Was 2 days/);
       await undoAll();
       const wait = await openForm('Wait less');
       assert.deepStrictEqual(await texts(wait.getByLabel('Step', { exact: true }).locator('option')), [
