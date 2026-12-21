@@ -115,11 +115,11 @@ function said(s: WaitSpread): { range: string; middle: string } {
 }
 
 /** What a card says of a wait, kept short so it reads on a card at the board's zoom. The range leads, as Simulate's figures
- *  do, so a single figure isn't read as the answer. `shown` is always on the card and `more`, the middle run's wait, shows
+ *  do, so a single figure isn't read as the answer. `shown` is always on the card; `more`, the middle run's wait, shows
  *  when the card is pointed at or chosen. A lane's wait, a person's in all, says so. A line that keeps growing says that
  *  first. A wait with a split leads with the wait in line and says the hours before the role's day begins on a line of its
- *  own (`day`), always shown, with `more` the middle run of the wait in line. When there is no wait in line to speak of, those
- *  hours lead instead, and `day` is empty. */
+ *  own (`day`), which comes with `more`, the middle run of the wait in line, when the card is pointed at or chosen. When there
+ *  is no wait in line to speak of, those hours lead instead, and `day` is empty. */
 export function waitWords(part: WaitPart, lane: boolean): { shown: string; day: string; more: string } {
   const lead = (range: string, end = '') => {
     const waits = `waits ${range}${lane ? ' in all' : ''}${end}`;

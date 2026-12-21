@@ -3325,14 +3325,14 @@ body.tint-panels .timer-chip { background: var(--panel) !important; } body.tint-
 .card .due { position: absolute; right: 14px; bottom: -12px; display: flex; align-items: center; gap: 4px; padding: 2px 9px 3px 7px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--fill, var(--snow)); color: var(--ink-soft); font: 700 11.5px/1.2 var(--font); white-space: nowrap; rotate: 2deg; box-shadow: 0 3px 8px rgba(var(--sh), calc(.12 * var(--sh-k))), inset 0 0 0 1px rgb(from var(--shade) r g b / .06); pointer-events: none; }
 .card .due .ico { width: 12px; height: 12px; flex: none; }
 /* How long a process's cases wait at a step or for a person, from its preview's last simulation: drawn, never saved
-   (canvas/waitMarks.ts). It takes no pointer, so the card under it gets every press. */
-/* Anchored by its bottom, 6.8px below the card's top edge: a pill of one line (18.8px) has always stood 12px above it, so a line added
-   (the hours before the day begins, the middle run's wait on hover) grows upward and never covers the title under it. */
+   (canvas/waitMarks.ts). It takes no pointer, so the card under it gets every press. It is anchored by its bottom, 6.8px below the
+   card's top edge: a pill of one line (18.8px) has always stood 12px above it. It rests on that line, the wait in line, and the
+   lines added when the card is pointed at or chosen (the hours before the day begins, the middle run's wait) grow upward and never
+   cover the title under it. At rest a second line would cover its lane's name tab. */
 .card > .wait-mark { position: absolute; bottom: calc(100% - 6.8px); right: 14px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; padding: 2px 9px 3px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised); color: var(--ink); font: 700 11.5px/1.2 var(--font); white-space: nowrap; box-shadow: 0 0 0 1px rgb(from var(--ink) r g b / .14), 0 3px 8px rgb(from var(--shade) r g b / .16); pointer-events: none; }
 .card > .wait-mark.grows { background: var(--danger-fill); color: var(--on-danger); }
-.wait-mark .wm-day { font-weight: 500; }
-.wait-mark .wm-more { display: none; font-weight: 500; }
-.card:hover > .wait-mark .wm-more:not([hidden]), .card.sel > .wait-mark .wm-more:not([hidden]) { display: block; }
+.wait-mark .wm-day, .wait-mark .wm-more { display: none; font-weight: 500; }
+.card:hover > .wait-mark :is(.wm-day, .wm-more):not([hidden]), .card.sel > .wait-mark :is(.wm-day, .wm-more):not([hidden]) { display: block; }
 body.dark .card .due { color: var(--card-ink); }
 .card .due.soon { background: var(--due-soon); color: var(--due-soon-ink); }
 body.dark .card .due.soon { background: var(--due-soon); color: var(--due-soon-ink); } .card .due.over { background: var(--due-over); color: var(--due-over-ink); }
