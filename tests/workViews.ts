@@ -139,13 +139,22 @@ await c.check('Simulate: where a repair’s time goes, step by step, on average 
   );
   // triage: 1 h of work then 3 h each, and the second waits 1 h for the desk; visit: 6 h of work each, the first from 13:00
   // to 17:00 and Tuesday 09:00 to 11:00, and the second reaching the fixer at 14:00 and waiting for Tuesday 11:00, 21 h;
-  // sign: 1 h each, the first reached Tuesday 11:00, the second at 17:00 and waiting for Wednesday 09:00, 16 h
+  // sign: 1 h each, the first reached Tuesday 11:00, the second at 17:00 and waiting for Wednesday 09:00, 16 h, which is all
+  // before the Manager's day begins and so is not a wait in line
   assert.deepEqual(
-    split.rows.map(r => [r.step, r.work, r.line, r.rest, r.untold, r.parts]),
+    split.rows.map(r => [r.step, r.work, r.line, r.day, r.rest, r.untold, r.parts]),
     [
-      ['triage', 1, 0.5, 3, 0, '1 hour of work, 0.5 hours waiting for Repairs desk, 3 hours waiting, nobody busy'],
-      ['visit', 6, 10.5, 8, 0, '6 hours of work, a guess, 10.5 hours waiting for Fixer, 8 hours waiting, nobody busy'],
-      ['sign', 0, 8, 0, 1, '8 hours waiting for Manager, 1 hour, work not said'],
+      ['triage', 1, 0.5, 0, 3, 0, '1 hour of work, 0.5 hours waiting for Repairs desk, 3 hours waiting, nobody busy'],
+      [
+        'visit',
+        6,
+        10.5,
+        0,
+        8,
+        0,
+        '6 hours of work, a guess, 10.5 hours waiting for Fixer, 8 hours waiting, nobody busy',
+      ],
+      ['sign', 0, 0, 8, 0, 1, '8 hours for Manager’s day to begin, 1 hour, work not said'],
     ],
   );
   assert.equal(split.most, 24.5);

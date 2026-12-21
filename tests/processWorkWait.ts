@@ -2,8 +2,9 @@
 // steps say how much of them is work, in a preview 1100 px wide and then at a phone's 375. Time says how much of the case's time
 // someone is working on it, draws each bar solid for its work and pale for the waiting after it, and has a column for the work
 // in its table. Simulate has a card for the share of a typical repair's time someone is working on it, where a repair's time
-// goes step by step, and how busy each role with a limit is, the one cases wait for named; each says what the engine gives
-// for the same runs, and nothing sticks out of the page or lies over another. A visit begun at 13:00, whether its work is
+// goes step by step, with the hours before a role's day begins in a piece of each bar apart from the wait in line, and how
+// busy each role with a limit is, the one cases wait for named; each says what the engine gives for the same runs, and
+// nothing sticks out of the page or lies over another. A visit begun at 13:00, whether its work is
 // said or all of it is the fixer's working hours, stops at 17:00 and goes on the next morning: Time draws its work in two
 // pieces with the night between, and says how long it is paused. The pilots flow, which says nothing of work, shows none
 // of it. Screenshots go in the folder SIM_SHOTS names.
@@ -12,7 +13,7 @@ import { runCase } from '../src/kit/process/engine/run.ts';
 import { busyOf } from '../src/kit/process/views/simBusy.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { defaultEnd, figuresOf } from '../src/kit/process/views/simFigures.ts';
-import { splitOf } from '../src/kit/process/views/simSplit.ts';
+import { splitOf, totalOf } from '../src/kit/process/views/simSplit.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { caseTime, longestCase } from '../src/kit/process/views/timeWords.ts';
 import { checks } from './support/checks.ts';
@@ -123,7 +124,21 @@ try {
       await texts(steps.locator('ul:not(:first-of-type) > li, ul.grid > li')),
       split.rows.map(r => `${r.name} ${r.who} ${r.parts}`),
     );
-    // the visit's bar: its work, the wait for the fixer and the nights in its work, in proportion
+    // every part a row says has its piece of the bar, among them the hours before the role's day begins, and the legend names it
+    const drawn = await steps
+      .locator('ul.grid > li')
+      .evaluateAll(all => all.map(li => li.querySelectorAll('[aria-hidden] > span').length));
+    assert.deepStrictEqual(
+      drawn,
+      split.rows.map(r => [r.work, r.line, r.day, r.rest, r.untold].filter(h => h > 0).length),
+    );
+    assert.ok(
+      split.rows.some(r => r.day > 0),
+      'a repair’s steps have hours before their role’s day begins',
+    );
+    assert.ok((await texts(steps.locator('ul.flex > li'))).includes('Waiting for the day to begin'));
+    // the visit's bar: its work, the wait for the fixer, the hours before their day begins and the nights in its work, in
+    // proportion
     const visit = split.rows.find(r => r.step === 'visit') ?? assert.fail('no visit');
     const pieces = await steps
       .locator('ul.grid > li')
@@ -132,7 +147,7 @@ try {
       .evaluateAll(all => all.map(el => el.getBoundingClientRect().width));
     const total = pieces.reduce((a, b) => a + b, 0);
     assert.ok(
-      Math.abs((pieces[0] ?? 0) / total - visit.work / (visit.work + visit.line + visit.rest + visit.untold)) < 0.02,
+      Math.abs((pieces[0] ?? 0) / total - visit.work / totalOf(visit)) < 0.02,
       `work, then the wait and the rest: ${pieces}`,
     );
     assert.deepStrictEqual(await texts(people.locator('p.font-semibold')), busy.named);
