@@ -16,6 +16,7 @@ import { splitOf } from '../src/kit/process/views/simSplit.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { caseTime, longestCase } from '../src/kit/process/views/timeWords.ts';
 import { checks } from './support/checks.ts';
+import { runWithGuess } from './support/prototype.ts';
 import { readFlow } from './support/readFlow.ts';
 import { need, PHONE, raw, simWorld, WIDE } from './support/simWorld.ts';
 
@@ -100,6 +101,7 @@ try {
 
   await c.check('Simulate: the share worked on, where a repair’s time goes, and how busy people are', async () => {
     await click(tab('Simulate'));
+    await runWithGuess(frame);
     await simulated();
     const card = (await texts(cards)).find(t => t.startsWith(working.label));
     assert.strictEqual(card, [working.label, working.range, working.note, working.middle].join(' '));

@@ -150,12 +150,14 @@ export function readChecked(message: unknown): string[] | undefined {
 }
 
 /** What the person has said of the readings: those they said are right, by key, those of them said on this page, those they
- *  said are not right, and whether they chose to run before saying yes to all. */
+ *  said are not right, whether they chose to run before saying yes to all, and whether they chose to run with the guess of
+ *  how much of a step is work, which workAsk.ts asks about once the readings are done. */
 export type Said = {
   yes: ReadonlySet<string>;
   here: ReadonlySet<string>;
   wrong: ReadonlySet<string>;
   anyway: boolean;
+  withGuess: boolean;
 };
 
 /** Whether Simulate runs: it asks first while a reading has no yes, unless the person chose to run anyway, and then the run

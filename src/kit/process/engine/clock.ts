@@ -89,6 +89,13 @@ export const workEnd = (clock: Clock, at: Hours, work: Hours): Hours =>
 export const workedBetween = (clock: Clock, from: Hours, to: Hours): Hours =>
   to <= from ? 0 : worked(clock, to) - worked(clock, from);
 
+/** The hours of work in a step that takes `takes` and is all work, begun when `clock` first opens: what a person on it works
+ *  from then until the step has run for `takes`. Two days at 09:00 to 17:00 are 16. */
+export const workingIn = (clock: Clock, takes: Hours): Hours => {
+  const open = openAt(clock, 0);
+  return tick(workedBetween(clock, open, open + takes));
+};
+
 /** The pieces of time, in order, that `work` hours begun at `at` are done in: one for each working day it runs into. */
 export function workPieces(clock: Clock, at: Hours, work: Hours): [Hours, Hours][] {
   const pieces: [Hours, Hours][] = [];

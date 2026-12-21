@@ -13,7 +13,7 @@ import type { Locator } from 'playwright';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { launch } from './support/launch.ts';
-import { buildFlow } from './support/prototype.ts';
+import { buildFlow, runWithGuess } from './support/prototype.ts';
 import { readFlow } from './support/readFlow.ts';
 import { quiet } from './support/settled.ts';
 
@@ -239,11 +239,12 @@ try {
   await tab('Time').dispatchEvent('click');
   await frame.locator('[role="tabpanel"] h2').first().waitFor();
   await tab('Simulate').dispatchEvent('click');
+  await runWithGuess(frame);
   const repaired = sayOf(need(doneAll(readFlow(JSON.parse(fixture('repairs'))))));
   await frame.locator('[role="tabpanel"] h2').filter({ hasText: repaired.headline }).waitFor({ timeout: 30000 });
-  // a step's work and a role's people are in boxes that change them
+  // a step's work and a role's people are in boxes that change them, the work empty while all of the step is guessed to be work
   const boxes: [string, string][] = [
-    ['Visit and fix, work', '6'],
+    ['Visit and fix, work', ''],
     ['Wait for parts, work', '0'],
     ['Repairs desk, how many people', '2'],
     ['Fixer, how many people', '1'],

@@ -81,10 +81,13 @@ await c.check(
       'How much of a step is work, when a card says it: "work" in hours, with "workSaid": {"cards": [that card\'s id]} as for "takes"',
       '"Triage takes 2 hours of work" or "2 hours of someone\'s time" is "work": 2, and "takes": 2 when nothing else says how long the step takes',
       '"Waits two days for the supplier" is "takes": 48 and "work": 0, a wait that keeps nobody busy',
-      'Leave both out when no card or the request says how much is work, as "people" when none says how many',
+      'A card that says all of a step is someone\'s work ("all of the review is work", "someone is on it the whole two days") is "allWork": true with "workSaid": {"cards": [that card\'s id]}, and never with "work"',
+      'one of the role\'s people is busy for all of the step\'s "takes", whatever it is',
+      'A request that says all of a step is work ("assume the review is all work", or "all of it" for how much of the review is work) gives "allWork": true in the same way',
+      'Leave these out when no card or the request says how much is work, as "people" when none says how many',
       '("assume 6 a week", "triage takes 2 hours", "2 hours of work")',
       '("takesSaid": {"cards": [], "source": "request"} for a step\'s time, and "workSaid" the same for its work)',
-      'a number that no card and nothing in the request gave is taken off the file, a "work" of 0 and a "takesRange" too',
+      'a number that no card and nothing in the request gave is taken off the file, a "work" of 0, an "allWork" and a "takesRange" too',
     ])
       assert.ok(prompt.includes(says), `the builder is told: ${says}`);
     assert.ok(!prompt.includes('waits two days" are how long a step waits'), 'a wait is no longer only a time');
@@ -109,7 +112,7 @@ await c.check(
 await c.check('a change build keeps the numbers in place, and the controls that set them are named', () => {
   assert.ok(
     prompt.includes(
-      'The numbers are parts here too ("volume", every step\'s "takes", "takesSaid", "takesRange", "work" and "workSaid", every "mix", "share", "handles", "meets", "people" and "hours")',
+      'The numbers are parts here too ("volume", every step\'s "takes", "takesSaid", "takesRange", "work", "allWork" and "workSaid", every "mix", "share", "handles", "meets", "people" and "hours")',
     ),
   );
   for (const key of [
@@ -153,7 +156,7 @@ await c.check(
       '("Legal handles 3 a week", "can do 3 a day")',
       '("every 4 weeks, up to 10 ideas")',
       'how many people they are ("Legal has 2 people")',
-      'how much of a step is work ("triage is 2 hours of work", and none in "waits two days for the supplier")',
+      'how much of a step is work ("triage is 2 hours of work", all of it in "someone is on it the whole two days", and none in "waits two days for the supplier")',
       '"takes a day" is how long a step takes and never a limit',
       'before a first build, when people share cases and no card says how many come in, what they can take on, how many people do a step or how much of it is work, ask for them once, in one question and never as a list of demands',
       'put what they answer in the build request as theirs, and build without them when they let it go',
@@ -204,7 +207,7 @@ await c.check('the controls that set the numbers are named plainly, and a key th
   assert.equal(ownKnobLabel('flow.people.board.meets.upTo'), 'Board: cases taken at a meeting');
   // and those What this assumes sets beside them
   assert.equal(ownKnobLabel('flow.steps.triage.takes'), 'Triage: hours it takes');
-  assert.equal(ownKnobLabel('flow.steps.triage.work'), 'Triage: hours of work');
+  assert.equal(ownKnobLabel('flow.steps.triage.work'), 'Triage: how much of it is work');
   assert.equal(ownKnobLabel('flow.steps.triage.takesRange.from'), 'Triage: quickest of 8 in 10 visits, in hours');
   assert.equal(ownKnobLabel('flow.steps.triage.takesRange.to'), 'Triage: slowest of 8 in 10 visits, in hours');
   assert.equal(ownKnobLabel('flow.people.legal.people.count'), 'Legal: how many people');

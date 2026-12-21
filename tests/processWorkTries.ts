@@ -9,6 +9,7 @@ import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { partSteps } from '../src/kit/process/views/tryOptions.ts';
 import { checks } from './support/checks.ts';
+import { runWithGuess } from './support/prototype.ts';
 import { readFlow } from './support/readFlow.ts';
 import { panelOf, run } from './support/simPanel.ts';
 import { need, PHONE, raw, simWorld, WIDE } from './support/simWorld.ts';
@@ -53,6 +54,7 @@ try {
   await w.open(repairsRaw(), 'Home repairs');
   await w.widthTo(WIDE);
   await click(tab('Simulate'));
+  await runWithGuess(frame);
   await headline.filter({ hasText: sayOf(given).headline }).waitFor({ timeout: 30000 });
 
   await c.check('Add a person beside the Fixer tries the Fixer with 2 people', async () => {
@@ -101,12 +103,13 @@ try {
     async () => {
       await headline.filter({ hasText: sayOf(given).headline }).waitFor({ timeout: 30000 });
       const visit = frame.getByLabel('Visit and fix, work', { exact: true });
-      assert.strictEqual(await visit.inputValue(), '6');
+      assert.strictEqual(await visit.inputValue(), '', 'all of the step is no figure to type back');
+      assert.match((await texts(rowOf(visit)))[0] ?? '', /all of it, or .* of work/);
       await setBox(visit, '2');
       await setIn(visit, true);
       assert.match(
         (await texts(rowOf(visit)))[0] ?? '',
-        /You set this Was 6 hours\. No card says how much of it is work/,
+        /You set this Was all of it\. No card says how much of it is work, so someone is busy for all of its 6 hours/,
       );
       await w.expectPage(run(repairsRaw(), { 'flow.steps.visit.work': 2 }), 'the visit is 2 h of work');
       const fixer = frame.getByLabel('Fixer, how many people', { exact: true });

@@ -51,7 +51,12 @@ function Controls({ row, edit, edits }: { row: Row; edit: Edit; edits: Edits }) 
     }
     case 'takes':
     case 'work':
-      return <TimeBoxes edits={edits} step={edit.step} name={edit.name} hours={edit.hours} part={edit.kind} />;
+      return (
+        <>
+          {edit.kind === 'work' && edit.hours === undefined && <span className={words}>all of it, or</span>}
+          <TimeBoxes edits={edits} step={edit.step} name={edit.name} hours={edit.hours} part={edit.kind} />
+        </>
+      );
     case 'spread':
       return <RangeBoxes edits={edits} step={edit.step} name={edit.name} from={edit.from} to={edit.to} />;
     case 'hours':
