@@ -44,7 +44,9 @@ export function dotsOf(times: Times, unit: Unit, runs: number): Dots | undefined
       : counted === runs
         ? `${n} of ${runs} runs`
         : `${n} of the ${counted} runs that have a time to give`;
-  // the same, shorter, for the line a person reads under the strip, which sits in a card about 150 px wide
+  // the same, shorter, for the line a person reads under the strip. A card is 170 px at its narrowest, 144 px inside its edge
+  // and padding, and the line has to stay in two lines there in DejaVu Sans, the widest font a machine is likely to fall back
+  // to. It doesn't say the dots run from the quickest to the slowest: that is the scale they sit on.
   const which =
     n === counted
       ? counted === runs
@@ -61,7 +63,7 @@ export function dotsOf(times: Times, unit: Unit, runs: number): Dots | undefined
     values,
     middle: typical.middle,
     words: `${whose}, one dot each: ${spread}.`,
-    caption: `Each dot is one run: ${which}, quickest to slowest.`,
+    caption: `Each dot is one run: ${which}.`,
   };
 }
 

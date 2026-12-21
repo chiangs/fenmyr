@@ -137,7 +137,7 @@ await c.check('a strip says in a line that a dot is one run and which runs they 
   ];
   for (const [what, dots, words, which] of cases) {
     assert.match(dots.words, words, `${what}: the words`);
-    assert.equal(dots.caption, `Each dot is one run: ${which}, quickest to slowest.`, `${what}: the line`);
+    assert.equal(dots.caption, `Each dot is one run: ${which}.`, `${what}: the line`);
     assert.equal(
       dots.values.length,
       Number(which.match(/^(?:all |the )?(\d+)/)?.[1]),
@@ -146,7 +146,7 @@ await c.check('a strip says in a line that a dot is one run and which runs they 
   }
   const done = pilotsDone();
   const dots = need(need(figuresOf(done, defaultEnd(done))).cards[0]?.dots);
-  assert.equal(dots.caption, 'Each dot is one run: 20 of the 100, quickest to slowest.', 'the pilots flow');
+  assert.equal(dots.caption, 'Each dot is one run: 20 of the 100.', 'the pilots flow');
   assert.doesNotMatch(dots.caption + dots.words, /target/i, 'a strip says nothing of a target');
 });
 

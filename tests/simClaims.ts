@@ -229,8 +229,7 @@ await c.check(
 await c.check(
   'the line that says what a dot is counts the runs as the view ran them, never more than it ran or drew',
   () => {
-    const said =
-      /^Each dot is one run: (?:all (\d+)|the (\d+) with a time|(\d+) of the (\d+)(?: with a time)?), quickest to slowest\.$/;
+    const said = /^Each dot is one run: (?:all (\d+)|the (\d+) with a time|(\d+) of the (\d+)(?: with a time)?)\.$/;
     for (const v of views) {
       const ran = Number(v.carrier.match(/\brun (\d+) times\b/)?.[1]);
       assert.ok(ran > 0, `${v.name}: the carrier says how many runs: ${v.carrier}`);

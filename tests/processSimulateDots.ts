@@ -1,8 +1,8 @@
 // The runs one by one as a strip of dots, in a process prototype's Simulate tab on the AI pilot ideas flow at 1100 px and at a
 // phone's 375: the "Half are done within" card has 20 dots over the middle run's figure, with the words the engine gives for a
-// screen reader, the middle run marked where its scale puts it, and a line under the dots, in two lines at most, that says
-// each is one run and that they are 20 of the 100 runs the page says it ran; no strip draws a target, which the "Meet the
-// target" card keeps. With three changes tried, each column has its own strip, all on one scale and as tall as each other,
+// screen reader, the middle run marked where its scale puts it, and a line under the dots, in two lines at most even in the
+// narrowest card and the widest usual font, that says each is one run and that they are 20 of the 100 runs the page says it
+// ran; no strip draws a target, which the "Meet the target" card keeps. With three changes tried, each column has its own strip, all on one scale and as tall as each other,
 // and one line over the columns says what a dot is, not one under every strip. Nothing sticks out of the page, no dot lies
 // over another or over words, and the middle run's line is named in words. Screenshots go in the folder SIM_SHOTS names.
 import assert from 'node:assert';
@@ -25,17 +25,77 @@ const dots = need(figures.cards[0]?.dots);
 // the strip in `where`, told from a chart of the waiting lines by its words
 const STRIP = 'svg[role="img"][aria-label*="one dot each"]';
 
+// the least width a card's words have: its columns are 170 px at least (Simulate.tsx), less 12 px of padding and 1 px of
+// border on each side
+const NARROWEST = 144;
+
+// The page's Tailwind gives a class its rule a moment after the class is drawn, so a strip is first drawn in a card with no
+// style and again at each width the card takes as its rules arrive; and with --lag every change of style is held back a
+// further 50 ms, so its box is the old width for that long after its width has changed. A strip is read once every class in
+// its card has a rule, nothing in the page is moving, and it is as wide as the box it was drawn for, twice, a frame apart.
+const drawn = (where: Locator) =>
+  w.until(
+    () =>
+      where.locator(STRIP).evaluate(async svg => {
+        const card = svg.closest('li') ?? svg;
+        const ready = () => {
+          const rules = [...document.styleSheets]
+            .flatMap(sheet => [...sheet.cssRules])
+            .map(rule => rule.cssText)
+            .join('\n');
+          const known = new Set(
+            [...rules.matchAll(/\.((?:\\.|[\w-])+)/g)].map(m => (m[1] ?? '').replace(/\\(.)/g, '$1')),
+          );
+          const used = [card, ...card.querySelectorAll('[class]')].flatMap(el => [...el.classList]);
+          const moving = document.getAnimations().some(a => a.effect?.getComputedTiming().endTime !== Infinity);
+          const wide = svg.parentElement?.clientWidth ?? 0;
+          return (
+            used.every(name => known.has(name)) &&
+            !moving &&
+            wide > 0 &&
+            svg.getAttribute('width') === String(wide) &&
+            Math.abs(svg.getBoundingClientRect().width - wide) < 0.5
+          );
+        };
+        const frame = () => new Promise<void>(done => requestAnimationFrame(() => done()));
+        if (!ready()) return false;
+        await frame();
+        await frame();
+        return ready();
+      }),
+    'the strip is drawn at the width of its box',
+  );
+
 // a strip as drawn: its words, how many dots, every mark on it and where the middle run's is across it (0 at its left, 1 at its
 // right), how it is drawn, its height, and the line under it, if it has one, with whether that is on show and below the dots,
-// and how many lines it takes
-const stripOf = (where: Locator) =>
-  where.locator(STRIP).evaluate(svg => {
+// and how many lines it takes, in its card and in the narrowest one
+const stripOf = async (where: Locator) => {
+  await drawn(where);
+  return where.locator(STRIP).evaluate((svg, narrowest) => {
     const box = svg.getBoundingClientRect();
     const line = svg.querySelector('[data-mark="middle"]');
     const r = line?.getBoundingClientRect();
     const under = svg.nextElementSibling;
     const said = under instanceof HTMLElement ? under.getBoundingClientRect() : undefined;
     const shown = under instanceof HTMLElement ? getComputedStyle(under) : undefined;
+    const linesOf = (height: number, look: CSSStyleDeclaration) =>
+      Math.round(
+        (height - Number.parseFloat(look.paddingTop) - Number.parseFloat(look.paddingBottom)) /
+          Number.parseFloat(look.lineHeight),
+      );
+    // the same line in a box as wide as the narrowest card's words, out of the page's way
+    const inNarrowest = () => {
+      if (!(under instanceof HTMLElement)) return 0;
+      const holder = document.createElement('div');
+      holder.style.cssText = `position:absolute;visibility:hidden;width:${narrowest}px`;
+      const copy = under.cloneNode(true);
+      holder.append(copy);
+      document.body.append(holder);
+      const lines =
+        copy instanceof HTMLElement ? linesOf(copy.getBoundingClientRect().height, getComputedStyle(copy)) : 0;
+      holder.remove();
+      return lines;
+    };
     return {
       words: svg.getAttribute('aria-label') ?? '',
       dots: svg.querySelectorAll('circle').length,
@@ -46,11 +106,13 @@ const stripOf = (where: Locator) =>
       width: box.width,
       height: box.height,
       caption: under instanceof HTMLElement ? under.innerText : '',
-      captionLines: said && shown ? Math.round(said.height / Number.parseFloat(shown.lineHeight)) : 0,
+      captionLines: said && shown ? linesOf(said.height, shown) : 0,
+      captionLinesNarrowest: inNarrowest(),
       captionShown: !!said && said.width > 0 && said.height > 0 && shown?.visibility === 'visible',
       captionBelow: !!said && said.top >= box.bottom - 0.5,
     };
-  });
+  }, NARROWEST);
+};
 
 // the dots that lie over another dot or over any words in `where`
 async function crowded(where: Locator): Promise<string[]> {
@@ -84,8 +146,8 @@ const ranOnPage = async () =>
 
 // a line that says what a dot is counts as the page does: as many dots as it says, out of the runs the page says it ran
 const counts = async (line: string, dotsDrawn: number, why: string) => {
-  assert.match(line, /^Each dot is one run: \d+ of the \d+, quickest to slowest\.$/, `${why}: the line`);
-  const [shown, of] = (line.match(/: (\d+) of the (\d+),/) ?? []).slice(1).map(Number);
+  assert.match(line, /^Each dot is one run: \d+ of the \d+\.$/, `${why}: the line`);
+  const [shown, of] = (line.match(/: (\d+) of the (\d+)\./) ?? []).slice(1).map(Number);
   assert.strictEqual(shown, dotsDrawn, `${why}: it says ${shown} dots, and ${dotsDrawn} are drawn`);
   assert.strictEqual(
     of,
@@ -107,12 +169,17 @@ const plain = (strip: Awaited<ReturnType<typeof stripOf>>, why: string) => {
   assert.ok(strip.labels.includes('middle run'), `${why}: the line is named in words`);
 };
 
-// the line under a strip that stands alone: shown, below the dots, and as short as the card it is in allows
+// the line under a strip that stands alone: shown, below the dots, and short enough for the card it is in and for the narrowest
+// card, so that the font a machine falls back to, which is wider on some, doesn't make a note of it
 const lineUnder = (strip: Awaited<ReturnType<typeof stripOf>>, caption: string, most: number, why: string) => {
   assert.strictEqual(strip.caption, caption, `${why}: the line under it`);
   assert.ok(strip.captionShown, `${why}: the line shows`);
   assert.ok(strip.captionBelow, `${why}: and is under the dots`);
   assert.ok(strip.captionLines <= most, `${why}: the line is ${strip.captionLines} lines, over ${most}`);
+  assert.ok(
+    strip.captionLinesNarrowest <= most,
+    `${why}: the line is ${strip.captionLinesNarrowest} lines in a card ${NARROWEST} px wide, over ${most}`,
+  );
 };
 
 try {
@@ -134,7 +201,7 @@ try {
     near(strip.middle, dots.middle / scale.top, strip.width, 'the middle run');
     plain(strip, 'the single strip');
     lineUnder(strip, dots.caption, 2, 'the single strip');
-    assert.strictEqual(strip.caption, 'Each dot is one run: 20 of the 100, quickest to slowest.');
+    assert.strictEqual(strip.caption, 'Each dot is one run: 20 of the 100.');
     await counts(strip.caption, strip.dots, 'the single strip');
     // the strip comes after the range and before the middle run's figure
     const order = await typical.evaluate(li =>
