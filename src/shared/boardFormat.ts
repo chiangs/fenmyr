@@ -144,6 +144,9 @@ const STEPS: readonly Renames[] = [
   // #518: the lists whose order means something carry order keys, and a kanban column and a checklist item an id
   // (orderOnBoard.ts). Nothing is renamed: the arrays keep their order, and the first save gives an older board its keys.
   { cards: [], board: [] },
+  // A card made with corners keeps them in `startRadius`, which the selection bar's Corners Reset goes back to. Nothing is
+  // renamed: an older card has none, and Reset gives it what a new one of its kind is made with.
+  { cards: [], board: [] },
 ];
 
 export const BOARD_FORMAT = STEPS.length + 1;

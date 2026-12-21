@@ -100,3 +100,10 @@ export async function buildFlow(
   await page.click('[data-pv="refresh"]');
   await previewOf(page).getByRole('heading', { level: 1, name }).waitFor({ timeout: 20000 });
 }
+
+/** Shows the board list, with Settings' gear, on a prototype board in a raised look, where the column is folded into a
+ *  rail and the list opens from its first button. Elsewhere, and while it is open, it is already showing. */
+export async function showBoards(page: Page) {
+  const button = page.locator('#rail [data-rail="boards"]');
+  if ((await button.isVisible()) && (await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+}

@@ -148,7 +148,7 @@ await c.check('Plain takes the kind off and keeps the look, and the next wire is
 await c.check('Undo and Redo put back the kind and the look together', async () => {
   const w5 = await drawWire('K1', 'X');
   await pick(w5.id);
-  await page.click('#selbar [data-wb="curve"]');
+  await page.click('#selbar [data-wshape] [data-v="curve"]');
   await quiet(page);
   const began = await wireNow(w5.id);
   assert.deepStrictEqual([began?.kind, began?.angled, began?.arrow], [undefined, undefined, undefined]);

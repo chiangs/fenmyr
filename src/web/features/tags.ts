@@ -112,7 +112,9 @@ function refreshTagChips(c: Card) {
   if (!el || !b) return;
   b.querySelector('.ntags')?.remove();
   el.querySelector(':scope > :is(.nt-add, .ntags)')?.remove();
-  if (!hangs(c) && (c.tags || []).length) b.insertAdjacentHTML('beforeend', tagChips(c));
+  // the tags go above the card's Due row (src/web/features/due.ts), so as they wrap they push it down
+  const row = b.querySelector(':scope > .due-row');
+  if (!hangs(c) && (c.tags || []).length) (row ?? b).insertAdjacentHTML(row ? 'beforebegin' : 'beforeend', tagChips(c));
   else el.insertAdjacentHTML('beforeend', edgeTags(c));
   fitText(c);
   if (c.type === 'doc') syncRepoTag(c, el); // a Rules or Design Doc tagged #ignore says nothing of its switch

@@ -88,14 +88,17 @@ function paintSize() {
 }
 
 function renderDrawbar() {
-  $('dbColors').innerHTML = Object.entries(INKS)
-    .map(([n, c]) => {
-      const label = colorLabel(n),
-        bg = n === 'ink' ? 'var(--pen-ink)' : c,
-        on = pen.color === n ? 'on' : '';
-      return `<button data-ink="${n}" title="${label}" style="background:${bg}" class="${on}"></button>`;
-    })
-    .join('');
+  // the pens are drawn once and then only marked, so a newly chosen one can grow into its disc as it presses in
+  const colours = $('dbColors');
+  if (!colours.firstElementChild)
+    colours.innerHTML = Object.entries(INKS)
+      .map(([n, c]) => {
+        const label = colorLabel(n),
+          bg = n === 'ink' ? 'var(--pen-ink)' : c;
+        return `<button data-ink="${n}" title="${label}" style="--sw:${bg}"></button>`;
+      })
+      .join('');
+  for (const b of htmlIn(colours, '[data-ink]')) b.classList.toggle('on', b.dataset.ink === pen.color);
   for (const b of htmlIn($('drawbar'), '[data-pen]')) {
     b.classList.toggle('on', b.dataset.pen === pen.tool);
     b.ariaPressed = String(b.dataset.pen === pen.tool);

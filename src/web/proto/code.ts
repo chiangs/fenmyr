@@ -2,6 +2,7 @@ import type { Board } from '../../shared/model.ts';
 import { $ } from '../core/dom.ts';
 import { rootOf } from '../repo/codeFolder.ts';
 import { closestTo, esc } from '../ui/dom.ts';
+import { CARET } from '../ui/dropdown.ts';
 import { menuKeys } from '../ui/menuKeys.ts';
 import { closeOnOutsidePress, keepOnScreen } from '../ui/popover.ts';
 import { highlighted } from './highlight.ts';
@@ -270,7 +271,7 @@ async function draw(b: Board) {
       ? `<button class="pv-btn pc-all" title="Fenmyr’s own wiring too">${allIcon}${allLabel}</button>`
       : '';
   const copy = copyLabel(false),
-    caret = Icon('caret-down', { size: 12 });
+    caret = CARET;
   el.classList.remove('pc-many');
   el.innerHTML = `<div class="pc-bar"><div class="pc-files">${tabs}</div><button class="pv-btn pc-pick" aria-haspopup="menu"><span></span>${caret}</button><div class="pc-acts">${toggle}<button class="pv-btn pc-copy" title="Copy this file">${copy}</button></div></div><p class="pc-dots" hidden>Dots mark what the last build changed</p><div class="pc-from-slot"></div><pre class="pc-text"><code></code></pre>`;
   if (!watching) {

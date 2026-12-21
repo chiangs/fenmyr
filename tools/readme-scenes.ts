@@ -92,12 +92,14 @@ async function planShot(mode: (typeof MODES)[number]) {
   }
 }
 
-// The six looks, three for each mode, in the order the README names them: light on the top row, dark below.
+// The eight looks, four for each mode, in the order the README names them: light on the top row, dark below.
 const LOOKS: [(typeof MODES)[number], string][] = [
   ['light', 'default'],
+  ['light', 'fog-light'],
   ['light', 'midsummer'],
   ['light', 'clear'],
   ['dark', 'default'],
+  ['dark', 'fog-dark'],
   ['dark', 'polar-night'],
   ['dark', 'lantern'],
 ];
@@ -121,7 +123,7 @@ async function themeShots() {
   try {
     const looks: string[] = [];
     for (const [mode, look] of LOOKS) looks.push(await lookShot(mode, look));
-    await saveJoined(l.page, 'themes', looks, 3);
+    await saveJoined(l.page, 'themes', looks, 4);
   } finally {
     await l.close();
   }

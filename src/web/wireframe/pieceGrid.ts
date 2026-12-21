@@ -59,6 +59,19 @@ function iconsHtml() {
   return `<div class="pk-cells pk-icons">${iconsMarkup}</div>`;
 }
 
+/** The width the picker needs to hold its longest group of pieces in one row: the cells at their least, the gaps
+ *  between them, and what the picker and its grid take round them (their padding and the grid's scrollbar), as drawn. */
+export function rowWidth(picker: HTMLElement, grid: HTMLElement) {
+  const s = getComputedStyle(picker),
+    g = getComputedStyle(grid),
+    cell = Number.parseFloat(s.getPropertyValue('--pk-cell')),
+    gap = Number.parseFloat(s.getPropertyValue('--pk-gap')),
+    n = Math.max(...PIECE_GROUPS.map(x => x.cells.length)),
+    round =
+      picker.offsetWidth - grid.clientWidth + Number.parseFloat(g.paddingLeft) + Number.parseFloat(g.paddingRight);
+  return Math.ceil(n * cell + (n - 1) * gap + round);
+}
+
 const NONE: Record<View, string> = { pieces: 'No pieces match that', icons: 'No icons match that' };
 
 /** Fills the grid with a view's cells and its no-match line. */

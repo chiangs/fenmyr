@@ -66,10 +66,6 @@ export function initDocMenus() {
       });
       return;
     }
-    if (d.align) {
-      c.setTextAlign(d.align).run();
-      return hidePop();
-    }
     if (d.c2) {
       hidePop();
       run(d.c2);
@@ -90,6 +86,10 @@ export function initDocMenus() {
     }
     const group = closestTo(b, '.seg[data-dp]', HTMLElement),
       choice = d.v;
+    if (group?.dataset.dp === 'align' && choice) {
+      c.setTextAlign(choice).run();
+      return hidePop();
+    }
     if (group?.dataset.dp === 'lh' && choice) {
       (ed.getAttributes('paragraph').lineHeight === choice || ed.getAttributes('heading').lineHeight === choice
         ? c.unsetLineHeight()

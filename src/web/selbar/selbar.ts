@@ -4,6 +4,7 @@ import { $ } from '../core/dom.ts';
 import { syncScreenBar } from '../tools/screenTool.ts';
 import { initSketchNudge } from '../tools/sketchNudge.ts';
 import { whileLooking } from '../ui/away.ts';
+import { placeSegs } from '../ui/seg.ts';
 import { syncMore } from '../ui/toolbarConfig.ts';
 import { autoPieces } from '../wireframe/pieceAuto.ts';
 import { initPiecePick, syncPicker } from '../wireframe/piecePick.ts';
@@ -14,7 +15,7 @@ import { closeSbPops, endVisit, foldSelbar, initIcons, initPops, initTips, snapS
 import { collectionColours, noteColours } from './colours.ts';
 import { type BarContext, barContext, barPaused, type SelBarContext } from './context.ts';
 import { corners } from './corners.ts';
-import { grouping, moreAndDelete, newSection, newSketch, prototype, section, tilt } from './end.ts';
+import { grouping, moreAndDelete, newSection, newSketch, prototype, section, sectionColour, tilt } from './end.ts';
 import { fill, iconFill, shapeFill, textColour } from './fill.ts';
 import { barRoom, floatBar, floatModeBar, floatModeCard } from './float.ts';
 import { initFontPop } from './fontPop.ts';
@@ -28,19 +29,19 @@ import { size, syncSize } from './pieceSize.ts';
 import { pieces } from './pieces.ts';
 import { font, syncType, type } from './pieceType.ts';
 import { stroke } from './stroke.ts';
-import { syncTypingFormats, text } from './textBar.ts';
+import { syncAlign, syncTypingFormats, text } from './textBar.ts';
 import { initTypingFocus } from './typingFocus.ts';
 import { wire, wireKey } from './wireBar.ts';
 
 // the bar is rebuilt only when one of these changes on a selected card: moving and resizing don't count (the size
-// fields follow them without a rebuild), but dropping into a screen does, since the bar then offers Align ▾
+// fields follow them without a rebuild), nor does alignment (its pill slides in the bar it keeps), but dropping into a
+// screen does, since the bar then offers Align ▾
 const KEY_FIELDS = [
   'id',
   'tcase',
   'tc',
   'fill',
   'squig',
-  'align',
   'lh',
   'ls',
   'stroke',
@@ -91,6 +92,7 @@ const heading = group({
 // Every group the bar can show, in the order it shows them. Each one says for itself whether it shows.
 const GROUPS = [
   heading,
+  sectionColour,
   pieces,
   arrange,
   size,
@@ -149,23 +151,26 @@ function drawCards(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'selection
   if (bar.dataset.key === key || bar.querySelector('.sb-popw.open')) {
     syncSize(bar, cs);
     syncType(bar);
+    syncAlign(bar);
     return;
   }
   bar.dataset.key = key;
   keepFocus(bar, () => {
     bar.innerHTML = barHtml(ctx);
     foldSelbar(bar, barRoom(bar, ctx));
+    placeSegs(bar);
   });
   snapSoon();
 }
 
 function drawWire(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'wire' }>) {
-  const key = wireKey(ctx.wire) + Math.round(innerWidth / 30);
+  const key = wireKey(ctx.wire);
   if (bar.dataset.key === key) return;
   bar.dataset.key = key;
   keepFocus(bar, () => {
     bar.innerHTML = barHtml(ctx);
     foldSelbar(bar, barRoom(bar, ctx));
+    placeSegs(bar);
   });
 }
 

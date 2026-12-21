@@ -6,7 +6,7 @@
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { launch } from './support/launch.ts';
-import { freshRepo, openPrototype } from './support/prototype.ts';
+import { freshRepo, openPrototype, showBoards } from './support/prototype.ts';
 import { still } from './support/settled.ts';
 import { endTour, ids, type Look, look, next, size, sound, startTour, using } from './support/tour.ts';
 
@@ -276,6 +276,7 @@ await check('/tour and Take the tour ✦ start the tour that fits the board; it 
       'no step is left on the card once the tour ends',
     );
     await endTour(page);
+    await showBoards(page);
     await page.click('#gearBtn');
     await page.click('#setTabs [data-tab="about"]');
     await page.click('#redoTour');

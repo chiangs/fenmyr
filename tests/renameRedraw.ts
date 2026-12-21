@@ -8,7 +8,7 @@ import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
 import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
-import { freshRepo, openPrototype } from './support/prototype.ts';
+import { freshRepo, openPrototype, showBoards } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-rename-redraw-');
@@ -35,6 +35,7 @@ try {
   await openPrototype(page, repo);
   await page.waitForFunction(() => window.__fenmyr?.curBoard()?.id === 'pb');
   await settled(page);
+  await showBoards(page);
 
   await c.check('a redraw whose list was loading as the rename opened leaves the box alone', async () => {
     await page.evaluate(() => {

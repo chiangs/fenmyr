@@ -7,6 +7,7 @@ import type { Page } from 'playwright';
 import { richNotes } from '../tests/fixtures/boards.ts';
 import { settle } from '../tests/support/launch.ts';
 import { split } from './test-parts.ts';
+import { CARD_GROUPS } from './visual-cards.ts';
 import { CHANNEL_GROUPS } from './visual-channels.ts';
 import { CHART_GROUPS } from './visual-chart.ts';
 import { CLASH_GROUPS } from './visual-clash.ts';
@@ -18,6 +19,7 @@ import { LINK_GROUPS } from './visual-link.ts';
 import { type Group, MYRA_GROUPS, type Step } from './visual-myra.ts';
 import { NEW_PROJECT_GROUPS } from './visual-newproject.ts';
 import { ONBOARDING_GROUPS } from './visual-onboarding.ts';
+import { PANELS_GROUPS } from './visual-panels.ts';
 import { PROCESS_GROUPS } from './visual-process.ts';
 import { PROJECT_GROUPS } from './visual-project.ts';
 import { PROTO_GROUPS } from './visual-proto.ts';
@@ -130,6 +132,8 @@ export const GROUPS: Record<string, Group> = {
   clear: themeGroup('clear', 'light'),
   'polar-night': themeGroup('polar-night', 'dark'),
   lantern: themeGroup('lantern', 'dark'),
+  fog: themeGroup('fog', 'light'),
+  'fog-dark': themeGroup('fog', 'dark'),
   caelestia: {
     ...themeGroup('default', 'dark'),
     settings: { caelestia: true },
@@ -201,6 +205,8 @@ export const GROUPS: Record<string, Group> = {
   ...TOOL_GROUPS,
   ...WHISPER_GROUPS,
   ...CLASH_GROUPS,
+  ...PANELS_GROUPS,
+  ...CARD_GROUPS,
   ...TOO_BIG_GROUPS,
   ...LINK_GROUPS,
   ...LEAVE_GROUPS,

@@ -1,11 +1,11 @@
 // A selected screen's bar shows its device after Pieces, as a dropdown with Name, the devices with their sizes, and X,
-// Y, W and H. A device sets the size and corners as one undo step, a typed W or H makes it Custom, and X moves the
+// Y, W and H. A device sets the size and corners, and the corners Reset goes back to, as one undo step, a typed W or H makes it Custom, and X moves the
 // screen with what sits on it. The trigger and the fields follow a resize by its handle, and a screen resized alone
 // or with another card reads Custom.
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
-import { quiet } from './support/settled.ts';
+import { quiet, rect } from './support/settled.ts';
 
 // the picker that selecting a screen opens would fold the bar into ···, and this checks the bar's own controls
 const l = await launch({ boards: [wireframeBoard()], open: 'wire', settings: { autoPieces: false } });
@@ -107,8 +107,12 @@ try {
     { x: 0, y: 0, w: 834, h: 1194, radius: 20, device: 'iPad', name: 'Log in' },
     'iPad sets 834 × 1194 and corners 20',
   );
+  const startOf = () =>
+    page.evaluate(() => window.__fenmyr.curBoard()?.cards.find(k => k.id === 'signin')?.startRadius);
+  assert.strictEqual(await startOf(), 20, "and Corners' Reset goes back to the iPad's 20");
   assert.strictEqual(await trigger(), 'iPad', 'and the trigger says iPad');
   await undo();
+  assert.strictEqual(await startOf(), undefined, 'one undo takes that back too');
   assert.deepStrictEqual(
     await card('signin'),
     { x: 0, y: 0, w: 393, h: 852, radius: 44, device: 'iPhone', name: 'Log in' },
@@ -142,8 +146,8 @@ try {
   await undo();
 
   await select(['signin']);
-  const rh = await page.locator('#rh').boundingBox();
-  assert.ok(rh, 'the resize corner is up');
+  // read once nothing moves, as the lag run moves the corner to the selection 50 ms late
+  const rh = await rect(page, '#rh');
   await page.mouse.move(rh.x + rh.width / 2, rh.y + rh.height / 2);
   await page.mouse.down();
   await page.mouse.move(rh.x + 60, rh.y + 40, { steps: 6 });
@@ -166,8 +170,8 @@ try {
   await page.keyboard.press('Escape');
 
   await select(['empty', 'signin']);
-  const grh = await page.locator('#rh').boundingBox();
-  assert.ok(grh, 'the resize corner is up for two screens');
+  // the corner of both, once it has moved there
+  const grh = await rect(page, '#rh');
   await page.mouse.move(grh.x + grh.width / 2, grh.y + grh.height / 2);
   await page.mouse.down();
   await page.mouse.move(grh.x + 40, grh.y + 30, { steps: 6 });

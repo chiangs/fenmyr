@@ -86,29 +86,33 @@ export const prototype = group({
     }),
 });
 
-export const section = group({
+// A section's colour comes first on its bar, ahead of its label and its words, as it is what most changes how one looks
+export const sectionColour = group({
   on: ctx => only(ctx, 'section'),
   html: one => {
     const dots = COLOR_NAMES.map(n => colorDot('sc', n, COLORS[n] ?? '', (one.color || 'white') === n)).join('');
-    return (
-      `<button class="sb-txt" data-sb="rensection" title="Rename">Rename</button>` +
-      `<button class="sb-txt" data-sb="unsection" title="Remove section">Remove section</button>${SEP}` +
-      G(2, colorPop(COLORS[one.color ?? ''] || '#fff', dots))
-    );
+    return G(2, colorPop(COLORS[one.color ?? ''] || '#fff', dots) + SEP);
   },
-  init: () => {
-    onBar('sb', (a, cs) => {
-      const [one] = cs;
-      if (a === 'unsection') removeSection(cs.filter(c => c.type === 'section'));
-      if (a === 'rensection') renameSection(one);
-    });
+  init: () =>
     onBar('sc', (sc, [one]) => {
       if (one.type !== 'section') return;
       remember();
       one.color = sc;
       redraw([one]);
-    });
-  },
+    }),
+});
+
+export const section = group({
+  on: ctx => only(ctx, 'section'),
+  html: () =>
+    `<button class="sb-txt" data-sb="rensection" title="Rename">Rename</button>` +
+    `<button class="sb-txt" data-sb="unsection" title="Remove section">Remove section</button>`,
+  init: () =>
+    onBar('sb', (a, cs) => {
+      const [one] = cs;
+      if (a === 'unsection') removeSection(cs.filter(c => c.type === 'section'));
+      if (a === 'rensection') renameSection(one);
+    }),
 });
 
 export const grouping = group({

@@ -45,8 +45,8 @@ export function openTiltPop(c: Card, btn: Element) {
         return `<button data-deg="${d}" class="${on}">${d}°</button>`;
       })
       .join('');
-  pop.innerHTML = `<div class="tp-row"><label class="tp-in"><span>Tilt</span><input type="number" min="-180" max="180" step="1" value="${cur}" aria-label="Tilt in degrees"><b>°</b></label><button class="tp-reset" data-deg="0" title="Straighten it">${refresh}Reset</button></div>
-      <div class="tp-chips">${chips}</div>`;
+  pop.innerHTML = `<div class="tilt-row"><label class="tilt-in"><span>Tilt</span><input type="number" min="-180" max="180" step="1" value="${cur}" aria-label="Tilt in degrees"><b>°</b></label><button class="pop-reset" data-deg="0" title="Straighten it">${refresh}Reset</button></div>
+      <div class="tilt-chips">${chips}</div>`;
   const r = btn.getBoundingClientRect();
   pop.classList.add('on');
   pop.style.left = `${Math.min(innerWidth - pop.offsetWidth - 10, Math.max(10, r.left + r.width / 2 - pop.offsetWidth / 2))}px`;

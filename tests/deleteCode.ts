@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
-import { freshRepo, openPrototype } from './support/prototype.ts';
+import { freshRepo, openPrototype, showBoards } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-delete-code-');
@@ -51,6 +51,7 @@ async function addPrototype(id: string, name: string, dir?: string) {
 const board = (name: string) => page.locator('#boards .board-row', { hasText: new RegExp(`^${name}$`) }).first();
 /** Opens the question on a row, and answers it once its words match. */
 async function remove(row: ReturnType<typeof board>, words: RegExp) {
+  await showBoards(page);
   await row.click({ button: 'right' });
   await page.click('#rowMenu [data-m="del"]');
   await page.locator('#rowMenu .rm-sub', { hasText: words }).waitFor();

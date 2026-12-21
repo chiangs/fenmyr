@@ -83,15 +83,15 @@ Fenmyr is built for Arch and CachyOS on Wayland, and runs on Hyprland, KDE Plasm
 
 ### <img src="assets/readme/access.svg" width="22" height="22" alt=""> Accessible by design
 
-<img src="assets/readme/themes.png" alt="The same small board of four notes in Fenmyr's six themes: Default, Midsummer and Clear for light across the top, and Default, Polar Night and Lantern for dark below">
+<img src="assets/readme/themes.png" alt="The same small board of four notes in Fenmyr's eight themes: Default, Fog, Midsummer and Clear for light across the top, and Default, Fog, Polar Night and Lantern for dark below">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/access-dark.png">
   <img src="assets/readme/access-light.png" alt="A close-up of Clear in light, and of Lantern in dark, with their accessibility options on: outlined cards that print their colour's name, cards sat straight, a thick focus ring on the Colour button of the bar over the selected note, and solid panels">
 </picture>
 
-- Six themes, three for each mode: Default, Midsummer and Clear for light, and Default, Polar Night and Lantern for dark.
-- Clear and Lantern hold AAA contrast and outline every card. They also print each note's colour name, sit cards straight, thicken the focus ring and keep the panels solid, where the other themes show them as frosted glass. Each of those has a switch under Settings → Appearance → Accessibility.
+- Eight themes, four for each mode: Default, Fog, Midsummer and Clear for light, and Default, Fog, Polar Night and Lantern for dark. All but Clear and Lantern raise their panels out of the board, lit from the top left, or show them as frosted glass with **Panels** set to Glass.
+- Clear and Lantern hold AAA contrast and outline every card. They also print each note's colour name, sit cards straight, thicken the focus ring and keep the panels solid and flat. Each of those has a switch under Settings → Appearance → Accessibility.
 - Every card can be reached from the keyboard: **Tab** selects each in turn, **Enter** opens it, **Shift+F10** opens its menu and the arrow keys move it. Screen readers hear a card's colour and title, and F10 takes the keyboard to the bar over the selection. Every shortcut is listed in [Keyboard shortcuts](docs/shortcuts.md).
 
 ### <img src="assets/readme/built.svg" width="22" height="22" alt=""> Built to last
@@ -227,7 +227,7 @@ Open Settings with **Ctrl+,** or the ⚙ in the Boards panel.
 | Tab | What's there |
 |---|---|
 | **General** | Your name and birthday, where your boards are saved, and your camera and microphone |
-| **Appearance** | Light or dark and a theme for each, Follow Caelestia, your own colours, icon style and window buttons; the default font, new note colour, tilted cards, motion and grid; your cursor; and the Accessibility switches, with a theme that offers them |
+| **Appearance** | Light or dark and a theme for each, Follow Caelestia, panels raised or glass, your own colours, icon style and window buttons; the default font, new note colour, tilted cards, motion and grid; your cursor; and the Accessibility switches, with a theme that offers them |
 | **Layout** | The tools panel (icon size, which tools show, their order) and the widgets |
 | **Board** | Double-click for a new note, snapping to the grid, the shortcut hints, and every keyboard shortcut |
 | **Myra** | Her name and colour, whether her character shows, how lively and chatty she is, emojis, whether she says hi when you open the app, how chats are kept, her thinking on or off, and plans |

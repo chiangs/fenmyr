@@ -40,7 +40,8 @@ const kids = (page: Page, id: string) =>
       Array.from(
         document.getElementById(i)?.children ?? [],
         c => c.id || (c instanceof HTMLElement ? (c.dataset.box ?? '') : ''),
-      ).filter(Boolean),
+        // the rail a raised prototype board folds the column into is not a widget
+      ).filter(k => k && k !== 'rail'),
     id,
   );
 const saved = (page: Page) =>

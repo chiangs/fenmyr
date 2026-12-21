@@ -181,4 +181,5 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   openURL: LOCAL,
   log: LOCAL, // one line appended to the log file
   diagnostics: LOCAL, // the last lines of the log, read from disk
+  placeWindowButtons: LOCAL,
 };

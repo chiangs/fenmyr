@@ -1,4 +1,4 @@
-import { labelOf, typesWith } from '../../shared/cardTypes.ts';
+import { cornersOf, labelOf, typesWith } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { COLLECTION_COLOURS, parentOf } from '../cards/collection.ts';
 import { layoutAll } from '../cards/kanban.ts';
@@ -7,7 +7,7 @@ import { spEmbed } from '../cards/spotify.ts';
 import { COLORS, colorLabel, find } from '../core/base.ts';
 import { cardsEl } from '../core/dom.ts';
 import { session } from '../core/state.ts';
-import { dueChip } from '../features/due.ts';
+import { dueChip, dueRow } from '../features/due.ts';
 import { isDim } from '../features/focus.ts';
 import { edgeTags } from '../features/tags.ts';
 import { mini } from '../library/homeTiles.ts';
@@ -24,6 +24,7 @@ import { tabsSoon } from '../wireframe/sectionTabs.ts';
 import { useFont } from '../wireframe/tilt.ts';
 import { styleWF, WF } from '../wireframe/wireframes.ts';
 import { inner } from './cardMarkup.ts';
+import { groundsSoon } from './grounds.ts';
 import { cardDrawn, forgetCards } from './offView.ts';
 import { renderTray } from './tray.ts';
 import { unknownCard } from './unknownCard.ts';
@@ -35,6 +36,8 @@ import { renderWires } from './wires.ts';
 
 // which cards can be tilted by hand: everything except the things that hold other things (sections, screens, collections) and wireframe pieces (they rotate their own way)
 const NO_TILT = typesWith('noTilt');
+// the cards Settings' Card style draws (Flat, Raised or Grey), which web/style.css reads as `.styled`
+const STYLED = typesWith('styled');
 export const TILTS = (c: Card) => !NO_TILT.includes(c.type);
 // strokes: boxes and screens get a border (solid or dashed); titles, wireframe text and icons get an outline around the letters
 const STROKABLE = typesWith('strokable');
@@ -123,6 +126,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
   nudge();
   el.className =
     `card ${c.type}` +
+    (STYLED.includes(c.type) ? ' styled' : '') +
     (session.sel.has(c.id) ? ' sel' : '') +
     (isDim(c) ? ' dim' : '') +
     (find.cur === c.id ? ' find-cur' : '') +
@@ -209,6 +213,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     el.style.setProperty('--chead', t?.[0] ?? '');
     el.style.setProperty('--cframe', t?.[1] ?? '');
     el.classList.toggle('nohead', c.head === false);
+    el.classList.toggle('kanban', !!c.kanban);
     el.style.height = `${c.h}px`;
   } else if (parentOf(c.id)) el.classList.add('inside');
   if (c.type === 'spotify') {
@@ -225,14 +230,16 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     labelText = esc(c.label),
     label = c.label ? `<div class="card-label">${labelText}</div>` : '',
     due = dueChip(c),
+    dueIn = dueRow(c),
+    content = dueIn ? 'card-content with-due' : 'card-content',
     addTag = edgeTags(c),
     tilt = TILTS(c) ? '<i class="rot-h" title="Drag to tilt"></i>' : '';
-  el.innerHTML = `<div class="card-paper"></div><div class="card-content">${body}</div>${label}${due}${addTag}<div class="knob"></div><div class="handle"></div>${tilt}`;
+  el.innerHTML = `<div class="card-paper"></div><div class="${content}">${body}${dueIn}</div>${label}${due}${addTag}<div class="knob"></div><div class="handle"></div>${tilt}`;
   if (c.type === 'video') setupVideo(c, el);
   if (WF.includes(c.type))
     styleWF(c, el); // after the insides exist
   else applyStroke(c, el);
-  if (c.type === 'image') el.style.setProperty('--img-r', `${c.radius ?? 12}px`);
+  if (c.type === 'image') el.style.setProperty('--img-r', `${c.radius ?? cornersOf('image') ?? 0}px`);
   if (c.type === 'section') tabsSoon();
   return waitMark(lockMark(el, c), c.id);
 }
@@ -291,6 +298,7 @@ export function renderAll() {
       renderCard(c);
     });
   layoutAll();
+  groundsSoon();
   renderWires();
   renderTray();
   applyView();

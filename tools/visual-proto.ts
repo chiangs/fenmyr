@@ -122,7 +122,8 @@ const queued: Step = async page => {
 
 // The tour on its first step, from Settings → About → Take the tour ✦, which starts the prototype board's own tour there
 const tourFirst: Step = async page => {
-  await page.click('#gearBtn');
+  // a prototype board with rails keeps its gear in the brand's popup, so it is pressed from the page, as on a checkout without
+  await page.evaluate(() => document.getElementById('gearBtn')?.click());
   await page.click('#setTabs [data-tab="about"]');
   await page.click('#redoTour');
   // origin/main's tour card names no step, so the wait is on the tour itself
@@ -171,7 +172,12 @@ export async function openPrototype(page: Page) {
     if (typeof api.protoCreate !== 'function') return false;
     await window.Fenmyr.saveFolders({
       projects: [{ id: 'vp', name: 'Acme', open: true, repo: { path: repo } }],
-      folders: [{ id: 'vf', name: 'Prototypes', project: 'vp', kind: 'prototyping', open: true }],
+      // the Not synced folder the app would give the project, with an id of its own: a Home tile leans by its id, and a
+      // random one drew it at another angle in each run
+      folders: [
+        { id: 'vf', name: 'Prototypes', project: 'vp', kind: 'prototyping', open: true },
+        { id: 'vn', name: 'Not synced', project: 'vp', kind: 'notSynced', open: false },
+      ],
       order: {},
     });
     const proto = await window.Fenmyr.protoCreate({ root: repo, name: 'Checkout', stack: 'react' });

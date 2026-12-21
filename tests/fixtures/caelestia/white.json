@@ -1,0 +1,29 @@
+{
+  "name": "dynamic",
+  "mode": "light",
+  "flavour": "default",
+  "variant": "tonalspot",
+  "colours": {
+    "primary": "4355b9",
+    "onPrimary": "ffffff",
+    "secondary": "5a5d72",
+    "surface": "fffbff",
+    "surfaceContainer": "f0ecf1",
+    "surfaceContainerHigh": "ebe7ec",
+    "surfaceContainerHighest": "e5e1e6",
+    "onSurface": "1b1b1f",
+    "onSurfaceVariant": "46464f",
+    "outline": "777680",
+    "outlineVariant": "c7c5d0",
+    "yellow": "e6a817",
+    "pink": "d81b60",
+    "red": "e53935",
+    "green": "43a047",
+    "sky": "0288d1",
+    "blue": "1565c0",
+    "mauve": "8e24aa",
+    "lavender": "7e57c2",
+    "peach": "ef6c00",
+    "rosewater": "c2185b"
+  }
+}

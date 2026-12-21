@@ -13,6 +13,7 @@ import { lookupSong } from '../songLookup.ts';
 import * as theme from '../theme.ts';
 import * as update from '../update.ts';
 import { need, text } from '../util.ts';
+import { placeWindowButtons } from '../windowState.ts';
 import type { Handlers } from './types.ts';
 
 export const appHandlers = {
@@ -40,6 +41,7 @@ export const appHandlers = {
       home: os.homedir(),
       at: new Date(),
     }),
+  placeWindowButtons: a => placeWindowButtons({ x: need.number(a.x, 'x', 0, 200), y: need.number(a.y, 'y', 0, 200) }),
   linkPreview: a => net.linkPreview(text(a.url)),
   songLookup: a => lookupSong(a, update.appVersion()),
   fetchImage: async a => {

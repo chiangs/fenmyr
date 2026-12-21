@@ -8,7 +8,8 @@ import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { session, wireById } from '../core/state.ts';
 import { keepSettings, type Settings, settings } from '../settings/settings.ts';
-import { closestTo } from '../ui/dom.ts';
+import { closestTo, oneIn } from '../ui/dom.ts';
+import { segHtml, setSeg } from '../ui/seg.ts';
 import { caret, closeSbPops, colourTrig, G, ICON, moreHtml, openBarColor, pop } from './barKit.ts';
 import { group } from './group.ts';
 
@@ -42,6 +43,19 @@ const KIND_NAMES: [Kind, string, string][] = [
   ['plain', 'Plain', 'relates to'],
 ];
 
+const SHAPES = [
+  { value: 'curve', text: 'Curved', title: 'Curved wire (drag the middle dot to bend it)' },
+  { value: 'straight', text: 'Straight', title: 'Straight wire' },
+  {
+    value: 'angled',
+    text: 'Angled',
+    title: 'Angled wire: square corners, for charts and trees (drag the middle dot to move the turn)',
+  },
+];
+type Shape = 'curve' | 'straight' | 'angled';
+const isShape = (a: string | undefined): a is Shape => a === 'curve' || a === 'straight' || a === 'angled';
+const shapeOf = (lw: Wire): Shape => (lw.angled ? 'angled' : lw.bend === 0 ? 'straight' : 'curve');
+
 const tb = (a: string, label: string, on: boolean, tip: string, disabled = false) => {
   const cls = on ? 'on' : '',
     off = disabled ? ' disabled' : '';
@@ -58,9 +72,13 @@ const aline = (a: Arrow) => {
   return `<svg class="sb-wl" width="26" height="14" viewBox="0 0 26 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="7" x2="23" y2="7"/>${tail}${head}</svg>`;
 };
 
-// what the bar shows depends on all of these; the bar is rebuilt only when this changes
-export const wireKey = (lw: Wire) =>
-  `w${lw.id}${lw.bend}${lw.angled}${lw.turn}${lw.dash}${kindOf(lw)}${arrowOf(lw)}${!!(lw.pa || lw.pb)}${lw.w}${lw.color}${cleanLabel(lw.label)}`;
+// what the bar shows depends on all of these and the window's width; the bar is rebuilt only when this changes
+export const wireKey = (lw: Wire) => {
+  const room = Math.round(innerWidth / 30),
+    ends = !!(lw.pa || lw.pb),
+    words = cleanLabel(lw.label);
+  return `w${room}${lw.id}${lw.bend}${lw.angled}${lw.turn}${lw.dash}${kindOf(lw)}${arrowOf(lw)}${ends}${lw.w}${lw.color}${words}`;
+};
 
 // the bar for a selected connector: colour, weight, kind, curved, straight or angled, dashes, arrowheads, label, ends
 function wireBarHtml(lw: Wire) {
@@ -106,19 +124,7 @@ function wireBarHtml(lw: Wire) {
     del = ICON.del ?? '';
   return (
     G(0, colorTrig + weightTrig) +
-    G(
-      1,
-      sep +
-        kindTrig +
-        tb('curve', 'Curved', !lw.angled && lw.bend !== 0, 'Curved wire (drag the middle dot to bend it)') +
-        tb('straight', 'Straight', !lw.angled && lw.bend === 0, 'Straight wire') +
-        tb(
-          'angled',
-          'Angled',
-          !!lw.angled,
-          'Angled wire: square corners, for charts and trees (drag the middle dot to move the turn)',
-        ),
-    ) +
+    G(1, sep + kindTrig + segHtml({ label: 'Wire shape', options: SHAPES, value: shapeOf(lw), attrs: 'data-wshape' })) +
     G(
       2,
       sep +
@@ -140,7 +146,7 @@ function initWireBar(place: () => void) {
   $('selbar').addEventListener(
     'click',
     e => {
-      const a = closestTo(e.target, '[data-wb]')?.dataset.wb,
+      const a = closestTo(e.target, '[data-wb]')?.dataset.wb ?? closestTo(e.target, '[data-wshape] button')?.dataset.v,
         l = session.selWire ? wireById(session.selWire) : undefined;
       if (!a || !l) return;
       e.stopImmediatePropagation();
@@ -169,7 +175,17 @@ function initWireBar(place: () => void) {
         else delete settings.wireStyle;
         keepSettings();
       };
-      if (a === 'curve' || a === 'straight' || a === 'angled') keepStyle();
+      // A new shape changes nothing else on the bar, so the bar stays and its pill slides to the shape
+      if (isShape(a)) {
+        keepStyle();
+        const shapes = oneIn($('selbar'), '[data-wshape]');
+        if (shapes) setSeg(shapes, shapeOf(l));
+        $('selbar').dataset.key = wireKey(l);
+        renderWires();
+        save();
+        place();
+        return;
+      }
       if (a.startsWith('kind:')) {
         const k = a.slice(5);
         if (isKind(k)) {

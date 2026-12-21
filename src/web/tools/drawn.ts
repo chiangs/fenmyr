@@ -1,3 +1,4 @@
+import { cornersOf } from '../../shared/cardTypes.ts';
 import type { Drawn } from '../canvas/drag.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { save } from '../core/history.ts';
@@ -28,7 +29,7 @@ export function finishDrawn(make: Drawn, a: Point, b: Point) {
   switch (make.kind) {
     case 'box': {
       const size = click ? CLICK_BOX : { w: Math.round(r.w), h: Math.round(r.h) },
-        c = card('box', { x: r.x, y: r.y, ...size, r: 0, fill: '#e4e4e7', radius: 6 });
+        c = card('box', { x: r.x, y: r.y, ...size, r: 0, fill: '#e4e4e7', radius: cornersOf('box') });
       addCard(c);
       fileIntoScreen([c]);
       selectOnly([c.id]);

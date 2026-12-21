@@ -102,6 +102,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'findPrevious', keys: '⇧Enter', does: 'Previous match, in the find bar', group: 'app' },
   { id: 'settings', keys: '⌘,', does: 'Open Settings', group: 'app' },
   { id: 'clean', keys: '⌘\\', does: 'Just the board: tuck every panel away', group: 'app' },
+  { id: 'cardStyle', keys: '⌥S', does: 'Switch the card style: flat, raised or grey', group: 'app' },
+  { id: 'theme', keys: '⌥D', does: 'Switch the theme: light, dark or Follow Caelestia', group: 'app' },
   { id: 'focus', keys: 'F', does: 'Focus on the selected cards', group: 'app' },
   { id: 'myra', keys: 'M', does: 'Ask Myra', group: 'app' },
   { id: 'stop', keys: '⌘.', does: 'Stop Myra while she works', group: 'app' },

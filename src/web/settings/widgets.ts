@@ -11,10 +11,12 @@ import { setSeg } from '../ui/seg.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { useFont } from '../wireframe/tilt.ts';
 import { applyTheme, themeFor } from './activeTheme.ts';
+import { applyCardStyle } from './cardStyleChoice.ts';
 import { applyColors, following } from './colors.ts';
+import { nameOwnPanels } from './panelsChoice.ts';
 import { choiceOf, flagOn, MYRA_COLORS, myraColors, settings } from './settings.ts';
 import { paintThemeNote, paintThemePicker } from './themePicker.ts';
-import { RING_OFF, SOLID_OFF, STRAIGHT_OFF } from './themes.ts';
+import { GLASS_ON, RING_OFF, STRAIGHT_OFF } from './themes.ts';
 
 type Side = { left: string[]; right: string[] };
 
@@ -86,7 +88,7 @@ function wgDragStart(e: PointerEvent, el: HTMLElement) {
     [$('sideR'), false],
   ];
   columns.forEach(([col, pinned]) => {
-    const kids = [...col.children].filter(c => !c.classList.contains('wg-off'));
+    const kids = [...col.children].filter(c => !c.classList.contains('wg-off') && c.id !== 'rail');
     kids.forEach((c, i) => {
       if (pinned && i === 0) return;
       const s = document.createElement('div');
@@ -210,10 +212,13 @@ export function applySettings() {
   document.body.classList.toggle('no-colour-names', !settings.colourNames);
   document.body.classList.toggle(RING_OFF, !settings.thickFocus);
   document.body.classList.toggle(STRAIGHT_OFF, !settings.straightCards);
-  document.body.classList.toggle(SOLID_OFF, !settings.solidPanels);
+  document.body.classList.toggle(GLASS_ON, settings.glassPanels);
   // the accessibility options are the ones the theme in use offers, so a theme without any has no section
   const offered = themeFor(dark ? 'dark' : 'light');
-  $('setAccess').hidden = !(offered?.labels || offered?.ring || offered?.straight || offered?.solid);
+  $('setAccess').hidden = !(offered?.labels || offered?.ring || offered?.straight);
+  // the first panels choice is the theme's own surface; a name that is no theme is Default, which is raised
+  nameOwnPanels(offered?.surface ?? 'raised');
+  applyCardStyle(offered?.surface ?? 'raised');
   document.body.classList.toggle('dark', dark);
   applyTheme(dark ? 'dark' : 'light');
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';

@@ -139,8 +139,8 @@ await using(fresh, async page => {
   for (const [key, options] of Object.entries(mine))
     if (key !== 'null') assert.deepStrictEqual(options, theirs[key], `setup's ${key} offers what Settings offers`);
   assert.ok(mine.theme?.includes('system: Match my system'), 'Match my system, as Settings words it');
-  assert.strictEqual(mine.lightTheme?.length, 3, 'the Light theme rows');
-  assert.strictEqual(mine.darkTheme?.length, 3, 'the Dark theme rows');
+  assert.strictEqual(mine.lightTheme?.length, 4, 'the Light theme rows');
+  assert.strictEqual(mine.darkTheme?.length, 4, 'the Dark theme rows');
   const [asks, settingsAsks] = [await switchesOf(page, '.ob-step[data-step="1"]'), await switchesOf(page, '#settings')];
   for (const [key, words] of Object.entries(asks))
     assert.strictEqual(words, settingsAsks[key], `${key} in Settings' words`);
@@ -151,7 +151,7 @@ await using(fresh, async page => {
   await page.locator('#obThemes [data-seg="lightTheme"] [aria-checked="true"]').focus();
   await page.keyboard.press('ArrowRight');
   await expectStep(page, 1);
-  assert.strictEqual(await lightNow(), 'midsummer', 'ArrowRight picks the next light theme');
+  assert.strictEqual(await lightNow(), 'fog', 'ArrowRight picks the next light theme');
   await page.keyboard.press('ArrowLeft');
   assert.strictEqual(await lightNow(), 'default', 'and ArrowLeft the one before');
 
@@ -262,7 +262,15 @@ await using(fresh, async page => {
   await page.locator('#obBdMonth').focus();
   await page.keyboard.press('ArrowRight');
   await expectStep(page, 0);
-  assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'obBdMonth', 'the birthday menu has focus');
+  // the arrow opens the menu's list, which the page draws, and the focus is on its options
+  assert.strictEqual(
+    await page.evaluate(() => document.activeElement?.closest('select')?.id),
+    'obBdMonth',
+    'the birthday menu has focus',
+  );
+  // Esc in the list closes the list alone, and the next one skips setup
+  await page.keyboard.press('Escape');
+  await expectStep(page, 0);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.getElementById('onboard')?.classList.contains('on'));
 

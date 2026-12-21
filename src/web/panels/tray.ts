@@ -13,7 +13,7 @@ import { openVaultPicker } from '../vault/ask.ts';
 const trayMin = (min: boolean) => {
   $('tray').classList.toggle('closed', min);
   $('trayMin').textContent = min ? '+' : '–';
-  $('trayMin').title = min ? 'Open' : 'Minimise';
+  $('trayMin').ariaLabel = $('trayMin').dataset.tip = min ? 'Open' : 'Minimise';
   try {
     localStorage.setItem('fenmyr:trayMin', min ? '1' : '');
     // ignores on purpose: storage can be blocked or full; the tray opens as it was at the next start

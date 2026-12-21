@@ -192,7 +192,9 @@ await check('the keyboard alone picks an effort: arrows, Right arrow and Enter',
   assert.strictEqual(await page.locator('.mc-modelfly [aria-checked="true"] .mm-name').textContent(), 'Default');
   assert.strictEqual((await focused()).row, 'Default', 'focus starts on the current level, here Default');
   const [menu, fly] = await Promise.all([rect(page, '#mcModelMenu'), rect(page, '.mc-modelfly')]);
-  assert(fly.x + fly.width <= menu.x, 'the flyout is beside the menu');
+  const roomRight = (await page.evaluate(() => innerWidth)) - (menu.x + menu.width) >= fly.width + 8;
+  assert(roomRight, 'the window has room on the menu’s right');
+  assert(fly.x >= menu.x + menu.width, 'the flyout is beside the menu, on its right, where the Right arrow points');
   assert(Math.abs(fly.y + fly.height - (menu.y + menu.height)) <= 1, 'with its foot level with the menu’s');
   assert(fly.x >= 0 && fly.y >= 0, 'and inside the window');
 

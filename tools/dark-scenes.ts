@@ -5,16 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { ROOT } from '../tests/support/launch.ts';
-import { freshRepo, openPrototype } from '../tests/support/prototype.ts';
 import { ROW_DELETE_SCENES, VAULT_SURE_SCENES } from './dark-danger-scenes.ts';
+import { PROTO_SCENES, pressEscape } from './dark-proto-scenes.ts';
 import { UPDATE_SCENES } from './dark-update-scenes.ts';
-
-// Escape, then a pause: while the chat is open its strip redraws on a key's release, one timer later, with whatever is
-// selected then, so a selection made straight after Escape would be in the strip in one run and not in the next
-const pressEscape = async (page: Page) => {
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(80);
-};
 
 export type Scene = { name: string; run: (page: Page) => Promise<void>; done?: (page: Page) => Promise<void> };
 
@@ -337,14 +330,7 @@ export const SCENES: Scene[] = [
         .catch(() => undefined);
     },
   },
-  {
-    name: 'prototype',
-    run: async page => {
-      await pressEscape(page);
-      await openPrototype(page, freshRepo('fenmyr-sweep-').repo);
-      await page.waitForSelector('#prGit', { timeout: 8000 });
-    },
-  },
+  ...PROTO_SCENES,
   {
     name: 'home',
     run: async page => {
@@ -362,7 +348,9 @@ export const SCENES: Scene[] = [
       page
         .locator('.tile.project')
         .first()
-        .click({ position: { x: 10, y: 10 } }),
+        // the strip down the tile's left edge is all that the open document leaves uncovered, and a raised look's round
+        // corner takes no click, so it is the middle of the strip
+        .click({ position: { x: 10, y: 100 } }),
   },
   // Not synced has no Rename, so the first tile that has one
   { name: 'home rename', run: MENU_RENAME('.tile:not(.not-synced)', '.row-menu [data-m="ren"]') },

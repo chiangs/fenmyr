@@ -10,11 +10,31 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--inset': ['color-mix(in oklab, var(--ink-faint) 8%, var(--surface))', 'var(--surface-2)'],
   // the fill of the button that does a view's main thing
   '--action-bg': ['var(--ink)', 'color-mix(in oklab, var(--ink) 88%, var(--ink-soft))'],
-  // its label
-  '--action-ink': ['var(--ink-inverse)', 'var(--on-accent)'],
-  '--m-bd-pick-select-option-bg': ['var(--snow)', 'var(--bd-bg)'],
-  '--m-bd-pick-select-option-ink': ['var(--ink)', 'var(--bd-ink-2)'],
-  '--m-bd-select-bg': ['color-mix(in oklab, var(--on-accent) 4%, var(--snow))', 'rgb(from var(--hilite) r g b / .08)'],
+  // its label, which a raised look sets to the accent's own label (--action-label, themes-css.ts)
+  '--action-ink': ['var(--action-label, var(--ink-inverse))', 'var(--action-label, var(--on-accent))'],
+  // the shade a main action casts in a raised look: the accent in a light one, black in a dark one, where the accent's glow
+  // would only look dirty
+  '--accent-shadow': ['rgb(from var(--pink-deep) r g b / .35)', 'rgb(from var(--shade) r g b / .5)'],
+  // what a chosen control moves toward under the pointer in a raised look: its label is the accent's text colour, so away
+  // from it, to white on a light panel and to black on a dark one
+  '--lit-away': ['var(--snow)', 'var(--shade)'],
+  // the face a well in a popup is pressed into in a raised look. A light look has no wash, so the popup's own lighter fill is
+  // the well. A dark look washes a well with the shade at a share, and over the popup's fill that wash paints a lighter, greyer
+  // inside than every well in a panel has, so the well is the panel's fill and its inside is the same as theirs
+  '--float-well': ['var(--float-fill)', 'var(--raised-fill)'],
+  // every dropdown's fill, a select's and a button's that opens a list (DESIGN.md's Dropdown): the camera's, in each mode
+  '--m-dropdown-bg': ['var(--dp-bg)', 'rgb(from var(--hilite) r g b / .07)'],
+  // and under the pointer, a step toward the ink in a light look and toward the shade in a dark one, where a lighter fill
+  // would take the light label below Lantern's 7:1
+  '--m-dropdown-hover': [
+    'color-mix(in oklab, var(--m-dropdown-bg), var(--ink) 8%)',
+    'color-mix(in oklab, var(--m-dropdown-bg), var(--shade) 20%)',
+  ],
+  // and open, and open under the pointer: lit in a light look, where a body:not(.dark) rule reads the lit fill where it is
+  // drawn (a popup's is a step lighter than the body's), and a wash of the light in a dark one, as the selection bar's lists
+  // keep (#853)
+  '--m-dropdown-open': ['var(--lit-bg)', 'rgb(from var(--hilite) r g b / .12)'],
+  '--m-dropdown-open-hover': ['var(--lit-hover-bg)', 'rgb(from var(--hilite) r g b / .18)'],
   '--m-box-bg': ['rgb(from var(--hilite) r g b / .9)', 'rgb(from var(--pn-dark-box) r g b / .96)'],
   '--m-card-chip-bg': [
     'color-mix(in srgb, var(--panel, var(--snow)) 72%, var(--pink-deep) 28%)',
@@ -154,7 +174,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
     '0 16px 40px rgb(from var(--sb-shadow-2) r g b / .2), 0 0 0 1px rgb(from var(--shade) r g b / .05)',
     '0 16px 40px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .1)',
   ],
-  '--m-sb-sizes-button-on-i-bg': ['transparent', 'var(--sb-ink-2)'],
   '--m-sb-sprule-bg': ['rgb(from var(--shade) r g b / .06)', 'rgb(from var(--hilite) r g b / .1)'],
   '--m-sb-squig-sbc-chips-button-on-bg': ['var(--blush)', 'rgb(from var(--hilite) r g b / .14)'],
   '--m-sb-stroke-sbc-chips-button-on-bg': ['var(--blush)', 'rgb(from var(--hilite) r g b / .14)'],

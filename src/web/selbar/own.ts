@@ -65,10 +65,11 @@ const labelTip = (one: Card) => {
   return process && one.type === 'note' ? `Add a ${label}: who does this step` : `Add a ${label}`;
 };
 
-// a picture's label has a button of its own, which the label's handler below answers
+// a picture's label has a button of its own, beside Crop, with every other card's label icon; the label's handler below
+// answers it
 export const image = group({
   on: ctx => only(ctx, 'image'),
-  html: one => G(2, btn('crop', 'crop', 'Crop') + btn('label', 'caption', labelTip(one), !!one.label)),
+  html: one => G(2, btn('crop', 'crop', 'Crop') + btn('label', 'tag', labelTip(one), !!one.label)),
   init: () =>
     onBar('sb', (a, [one]) => {
       if (a === 'crop' && one.type === 'image') startCrop(one);

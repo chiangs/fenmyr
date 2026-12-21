@@ -8,22 +8,27 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   ...MODE_DERIVED,
   // the main action's hover fill, a fifth of the way from its fill to its label
   '--action-hover-bg': 'color-mix(in oklab, var(--action-bg) 80%, var(--action-ink))',
-  // a chosen control's fill: the quiet hover's blush, held as its own name so a lit control reads the same in every area
-  '--lit-bg': 'var(--blush)',
-  // a chosen control under the pointer: its fill one step deeper toward the ink, so the hover shows on it
-  '--lit-hover-bg': 'color-mix(in oklab, var(--blush) 88%, var(--ink))',
+  // what a main action paints (#1041): a raised look's gradient where it has one, else the role's own fill, and the same for its
+  // hover. A background takes it whole, a gradient with the accent behind it, so the fill a test reads is the accent's
+  '--action-paint': 'var(--action-fill, var(--action-bg))',
+  '--action-hover-paint': 'var(--action-hover-fill, var(--action-hover-bg))',
+  // a chosen control's fill: the quiet hover's blush, held as its own name so a lit control reads the same in every area; a raised
+  // look draws it as a piece of the panel lifted by its shadow, so it takes the panel's colour
+  '--lit-bg': 'var(--raised-fill, var(--blush))',
+  // a chosen control under the pointer: its fill one step deeper toward the ink, so the hover shows on it; a raised one is
+  // already the panel's colour and takes a step away from its label instead
+  '--lit-hover-bg': 'var(--lit-hover, color-mix(in oklab, var(--blush) 88%, var(--ink)))',
   // the theme's own ink, which a card's ink replaces inside the card; a dark panel inside a light card reads these
   '--ink-page': 'var(--ink)',
   '--ink-soft-page': 'var(--ink-soft)',
+  '--ink-faint-page': 'var(--ink-faint)',
   '--anim-shadow-2': 'color-mix(in oklch, var(--accent-text) 44%, var(--accent-wash))',
   '--au-bg-2': [
     'color-mix(in oklab, var(--dot) 20%, var(--surface))',
     'color-mix(in oklab, var(--ink) 52%, var(--snow))',
   ],
   '--au-bg-3': 'var(--on-accent)',
-  '--bd-bg': 'var(--surface-2)',
   '--bd-ink': ['var(--ink)', 'color-mix(in oklab, var(--dot) 96%, var(--snow))'],
-  '--bd-ink-2': 'var(--ink)',
   '--body-bg': [
     'color-mix(in oklab, var(--ink-soft) 32%, var(--shade))',
     'color-mix(in oklab, var(--ink-faint) 28%, var(--shade))',
@@ -118,6 +123,27 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
     'color-mix(in oklab, var(--accent-soft) 32%, var(--ink))',
     'color-mix(in oklab, var(--blush) 68%, var(--accent-tint))',
   ],
+  // what a raised surface is lit and shaded with, stronger than the pair a well is pressed in with (--sink-hi and --sink-lo,
+  // below). The light is the board's own colour lit, not white: its hue, and a chroma that grows with the board's. A light look
+  // takes its square root, so a board that is nearly grey still takes a faint tint and a grey one stays grey, and holds the
+  // light about 16 to 20 grey levels above the board. A dark look turns the balance round, as the dark references do: its shade
+  // can only reach black, so the shade carries the edge and the light is a faint lift of the board with a fifth more of its
+  // colour. Any more, or any more colour, is not light but a halo, and on a brown board an orange one. A dark look has no bevel
+  // either, since the references have none and on a card's pastel it would show as an outline in the shade's colour
+  '--lift-hi': [
+    'oklch(from var(--board) calc(l + .07) calc(sqrt(c) * .22) h)',
+    'oklch(from var(--board) calc(l + .04) calc(c * 1.2) h)',
+  ],
+  '--lift-lo': [
+    'oklch(from var(--board) calc(l - .22) calc(c * 2) h)',
+    'oklch(from var(--board) calc(l - .14) calc(c * .5) h)',
+  ],
+  // the shade's wide, soft layer, which lets the board through, and the light along the inside of a top left edge, a faint bevel
+  '--lift-lo-soft': 'color-mix(in oklab, var(--lift-lo) 75%, transparent)',
+  '--lift-rim': ['color-mix(in oklab, var(--lift-hi) 60%, transparent)', 'transparent'],
+  // a chip's bevel: in a dark look a small round button is drawn by its shade alone, which puts the circle the eye sees below
+  // and to the right of the button and its icon off centre, so a chip keeps a faint light along its top left edge there
+  '--chip-rim': ['var(--lift-rim)', 'color-mix(in oklab, var(--lift-hi) 70%, transparent)'],
   '--link-line': [
     'color-mix(in oklch, var(--accent-text) 44%, var(--accent-wash))',
     'color-mix(in oklab, var(--ink-soft) 44%, var(--pink-deep))',
@@ -247,6 +273,22 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
     'color-mix(in oklab, var(--ink-faint) 44%, var(--select))',
     'color-mix(in oklab, var(--accent-soft) 28%, var(--select))',
   ],
+  // what a well is pressed in with, fitted to the one in the reference ("Soft UI", its Current block bar): the shade just inside
+  // the top left edge is about 50 grey levels below the face in a light look and fades over about 12 px; the light just inside
+  // the bottom right is a little above the face; and a dark look washes the whole inside a little darker, the shade's own colour
+  // over it at a share. A light look has no wash, since the row that is pointed at is filled only about 5 levels below the face
+  // (--inset) and a darker inside would leave it nothing to show against. All three are read off the board's own colour
+  // (applyColors sets --board), so a colour of your own, a board's background and Follow Caelestia are pressed in to match,
+  // and the light takes the board's hue as --lift-hi does
+  '--sink-hi': [
+    'oklch(from var(--board) calc(l + .062) calc(sqrt(c) * .2) h)',
+    'oklch(from var(--board) calc(l + .06) calc(sqrt(c) * .26) h)',
+  ],
+  '--sink-lo': [
+    'oklch(from var(--board) calc(l - .152) min(c * 2.3, c + .03) h)',
+    'oklch(from var(--board) calc(l - .15) calc(c * .75) h)',
+  ],
+  '--sink-wash': ['transparent', 'color-mix(in oklab, var(--sink-lo) 24%, transparent)'],
   '--sky': ['var(--card-sky)', 'color-mix(in oklab, var(--snow) 80%, var(--select))'],
   '--sky-deep': [
     'color-mix(in oklab, var(--ink-faint) 44%, var(--select))',

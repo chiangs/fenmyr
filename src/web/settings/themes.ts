@@ -1,13 +1,23 @@
 // The colour themes. Each one sets every token for its mode, and the contrast it promises: AA or AAA.
 // tests/themes.ts checks each theme against its promise, and the gaps a theme is still known to have.
-import { DARK_FILLS, DEEP, PASTELS } from './cardFills.ts';
-import { dangerOf, derive, onSelectOf, onSoftOf, quiet, segOf, switchOf } from './derive.ts';
+import { PASTELS } from './cardFills.ts';
+import { derive } from './derive.ts';
 import type { CheckId } from './themeChecks.ts';
+import { DEFAULT_DARK, DEFAULT_LIGHT, FOG_DARK, FOG_LIGHT, MIDSUMMER_LIGHT, POLAR_NIGHT_DARK } from './themeRaised.ts';
 
 export type Mode = 'light' | 'dark';
 export type Target = 'aa' | 'aaa';
-// deep is the fill's own hue made strong enough to show as a mark on the panel: a kanban column's dot is drawn in it
-export type CardColour = { fill: string; ink: string; soft: string; faint: string; link: string; deep: string };
+// deep is the fill's own hue made strong enough to show as a mark on the panel: a kanban column's dot is drawn in it. dot is deep
+// held against the board, which is what Grey cards sit on: the mark that says a grey card's colour holds the non-text target there
+export type CardColour = {
+  fill: string;
+  ink: string;
+  soft: string;
+  faint: string;
+  link: string;
+  deep: string;
+  dot: string;
+};
 export type Tokens = {
   bg: string;
   dot: string;
@@ -26,6 +36,10 @@ export type Tokens = {
   segInk: string;
   accentDeep: string;
   accentText: string;
+  accentMark: string;
+  accentGlow: string;
+  accentDim: string;
+  fieldEdge: string;
   accentTint: string;
   accentWash: string;
   accentMid: string;
@@ -62,10 +76,11 @@ export type Theme = {
   labels: boolean;
   // a thicker focus ring on every control and on a selected card, for the themes made to be seen without relying on colour
   ring: boolean;
-  // the glass surfaces (the toolbar so far) of this theme, and whether they show solid: Clear and Lantern do, for people who
-  // find see-through panels hard to read
+  // the glass surfaces (the toolbar so far) of this theme, and how they are drawn: glass is see-through, solid is opaque
+  // (Clear and Lantern, for people who find see-through panels hard to read), raised is the soft look: panels in the panel
+  // colour, lit from the top left
   glass: Glass;
-  solid: boolean;
+  surface: 'glass' | 'solid' | 'raised';
   // the resting fill of a control on the selection bar (--m-selbar-pill, which the mode gives every theme a wash for), for a
   // theme whose quiet hover, its blush, sits too near that wash to show (#868)
   barPill?: string;
@@ -82,25 +97,10 @@ export function cardVars(key: string, c: CardColour): [string, string][] {
     [`--card-${key}-faint`, c.faint],
     [`--card-${key}-link`, c.link],
   ];
-  // a kanban column's dot (Snow has none)
-  if (key !== 'white') vars.push([`--k-${key}`, c.deep]);
+  // a kanban column's dot, and the dot on a Grey card (Snow has none: its dot is a ring in the soft ink)
+  if (key !== 'white') vars.push([`--k-${key}`, c.deep], [`--dot-${key}`, c.dot]);
   return vars;
 }
-
-// colours that are the same in light and in dark: the amber tints, the status colours, white and black
-const SAME = {
-  accentSoft: '#f6b45e',
-  accentDeep: '#965f23',
-  accentTint: '#f9c795',
-  accentWash: '#fbdcbc',
-  accentMid: '#d9771f',
-  danger: '#e0455a',
-  ok: '#3fae6a',
-  rec: '#ff5a6e',
-  snow: '#ffffff',
-  shade: '#000000',
-  onPastel: '#3f3a34',
-};
 
 // whether a theme prints each note's colour name on it; style.css shows the label when this is not none
 export const LABEL_VAR = '--colour-label';
@@ -110,143 +110,23 @@ export const RING = { width: '3px', offset: '2px' };
 export const RING_OFF = 'no-thick-focus';
 // and the one that lets a tilted card show its tilt in a theme that sits its cards straight
 export const STRAIGHT_OFF = 'no-straight';
-// and the one that gives the glass surfaces of a theme that shows them solid their see-through look back
-export const SOLID_OFF = 'no-solid-panels';
+// and the one that gives every theme's surfaces the glass look, the board showing through them, blurred: Settings, Appearance,
+// Look, Panels, Glass
+export const GLASS_ON = 'glass-panels';
 
 export const CARD_VAR_NAMES = Object.keys(PASTELS).flatMap(k =>
-  cardVars(k, { fill: '', ink: '', soft: '', faint: '', link: '', deep: '' }).map(([name]) => name),
+  cardVars(k, { fill: '', ink: '', soft: '', faint: '', link: '', deep: '', dot: '' }).map(([name]) => name),
 );
 
-// a link in a note is its own shade of the accent: the accent text is made for the panel and board, and on a pastel
-// card it falls under 4.5:1
-const cardsOf = (fills: Record<string, string>, ink: string, link: string, own: Record<string, CardColour> = {}) =>
-  Object.fromEntries(
-    Object.keys(PASTELS).map(k => {
-      const fill = fills[k] ?? '#ffffff';
-      return [k, own[k] ?? { fill, ink, link, ...quiet(ink, fill), deep: DEEP[k] ?? fill }];
-    }),
-  );
-
+// The order is the picker's within each mode: Default, then Fog, then the rest, with the two made for accessibility last. Default
+// light stays first, since tools/themes-css.ts writes it as :root.
 export const THEMES: Theme[] = [
-  {
-    id: 'default-light',
-    name: 'Default',
-    mode: 'light',
-    outline: false,
-    straight: false,
-    target: 'aa',
-    ring: false,
-    glass: { tint: 62, sheen: [24, 9, 5], dim: 1 },
-    solid: false,
-    tokens: {
-      bg: '#faf7f2',
-      dot: '#e4dccf',
-      panel: '#ffffff',
-      ink: '#3b342d',
-      inkSoft: '#796f63',
-      inkFaint: '#bcb1a3',
-      inkInverse: '#ffffff',
-      surface2: '#f4f0ed',
-      blush: '#fdeedd',
-      ...SAME,
-      accent: '#e88a24',
-      accentText: '#b15800',
-      onAccent: '#3b342d',
-      onAccentSoft: onSoftOf(SAME.accentSoft, 'aa', [SAME.onPastel, '#3b342d']),
-      ...switchOf(SAME.accentSoft, 'aa', ['#3b342d', '#ffffff']),
-      ...segOf('#796f63', '#f4f0ed', 'aa'),
-      focus: '#0090f5',
-      onSelect: onSelectOf('#0090f5', ['#3b342d', '#ffffff']),
-      border: '#e4dccf',
-      ...dangerOf(SAME.danger, 'aa', ['#3b342d', '#ffffff']),
-      pen: '#3b342d',
-      cards: cardsOf(PASTELS, '#3b342d', '#a24900'),
-    },
-    labels: false,
-    knownGaps: ['status', 'deep'],
-  },
-  {
-    id: 'default-dark',
-    name: 'Default',
-    mode: 'dark',
-    outline: false,
-    straight: false,
-    target: 'aa',
-    ring: false,
-    glass: { tint: 60, sheen: [4, 1, 0], dim: 0.42 },
-    solid: false,
-    tokens: {
-      bg: '#12100d',
-      dot: '#332d25',
-      panel: '#242019',
-      ink: '#f6f2ec',
-      inkSoft: '#c6bcae',
-      inkFaint: '#8f8576',
-      inkInverse: '#1d1a16',
-      surface2: '#2e2922',
-      blush: '#3d2f22',
-      ...SAME,
-      accent: '#e88a24',
-      accentText: '#e88a24',
-      onAccent: '#1d1a16',
-      onAccentSoft: onSoftOf(SAME.accentSoft, 'aa', [SAME.onPastel, '#1d1a16']),
-      ...switchOf(SAME.accentSoft, 'aa', ['#f6f2ec', '#242019']),
-      ...segOf('#c6bcae', '#2e2922', 'aa'),
-      focus: '#0090f5',
-      onSelect: onSelectOf('#0090f5', ['#f6f2ec', '#242019']),
-      border: '#332d25',
-      ...dangerOf(SAME.danger, 'aa', ['#242019', '#ffffff']),
-      pen: '#f0ebe4',
-      cards: cardsOf(DARK_FILLS, '#3f3a34', '#842e00', {
-        white: {
-          fill: '#38332d',
-          ink: '#f6f2ec',
-          soft: '#c6bcae',
-          faint: '#8f8576',
-          link: '#f9c795',
-          deep: DEEP.white ?? '',
-        },
-      }),
-    },
-    labels: false,
-    knownGaps: ['status'],
-  },
+  DEFAULT_LIGHT,
+  DEFAULT_DARK,
+  FOG_LIGHT,
+  FOG_DARK,
   // the four themes from #251: a pair for light and a pair for dark, one made for looks and one for accessibility
-  {
-    id: 'midsummer-light',
-    name: 'Midsummer',
-    mode: 'light',
-    outline: false,
-    straight: false,
-    target: 'aa',
-    ring: false,
-    glass: { tint: 62, sheen: [24, 9, 5], dim: 1 },
-    solid: false,
-    tokens: derive('light', 'aa', {
-      bg: '#f1f4ee',
-      dot: '#cfd8c8',
-      panel: '#ffffff',
-      surface2: '#eaf0e5',
-      ink: '#24302a',
-      inkSoft: '#55645b',
-      accent: '#c4502a',
-      onAccent: '#ffffff',
-      focus: '#2f6fd6',
-      border: '#d6ddd0',
-      cardInk: '#24302a',
-      fills: {
-        white: '#ffffff',
-        butter: '#f6d39d',
-        pink: '#f9b5c7',
-        mint: '#a6d6a8',
-        sky: '#c1e3fd',
-        lilac: '#d0c7ef',
-        peach: '#ecdfc8',
-      },
-    }),
-    labels: false,
-    knownGaps: [],
-  },
+  MIDSUMMER_LIGHT,
   {
     id: 'clear-light',
     name: 'Clear',
@@ -256,7 +136,7 @@ export const THEMES: Theme[] = [
     target: 'aaa',
     ring: true,
     glass: { tint: 62, sheen: [24, 9, 5], dim: 1 },
-    solid: true,
+    surface: 'solid',
     barPill: 'rgb(from var(--ink) r g b / .14)',
     tokens: derive('light', 'aaa', {
       bg: '#f3f0e9',
@@ -283,41 +163,7 @@ export const THEMES: Theme[] = [
     labels: true,
     knownGaps: [],
   },
-  {
-    id: 'polar-night-dark',
-    name: 'Polar Night',
-    mode: 'dark',
-    outline: false,
-    straight: false,
-    target: 'aa',
-    ring: false,
-    glass: { tint: 60, sheen: [4, 1, 0], dim: 0.42 },
-    solid: false,
-    tokens: derive('dark', 'aa', {
-      bg: '#0e1621',
-      dot: '#23303e',
-      panel: '#16202c',
-      surface2: '#1f2c3a',
-      ink: '#e6edf3',
-      inkSoft: '#a9b6c3',
-      accent: '#6fe0c0',
-      onAccent: '#0e1621',
-      focus: '#8ab4ff',
-      border: '#2c3a4a',
-      cardInk: '#eef2f6',
-      fills: {
-        white: '#2b3644',
-        butter: '#6b4b16',
-        pink: '#743f4a',
-        mint: '#235448',
-        sky: '#13568a',
-        lilac: '#5b3f74',
-        peach: '#4a4034',
-      },
-    }),
-    labels: false,
-    knownGaps: [],
-  },
+  POLAR_NIGHT_DARK,
   {
     id: 'lantern-dark',
     name: 'Lantern',
@@ -327,7 +173,7 @@ export const THEMES: Theme[] = [
     target: 'aaa',
     ring: true,
     glass: { tint: 62, sheen: [4, 1, 0], dim: 0.42 },
-    solid: true,
+    surface: 'solid',
     tokens: derive('dark', 'aaa', {
       bg: '#141619',
       dot: '#3a3f46',

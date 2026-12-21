@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { showBoards } from './support/prototype.ts';
 import { chosenIn, pillsIn } from './support/segPills.ts';
 import { rect, still } from './support/settled.ts';
 
@@ -166,6 +167,7 @@ try {
   assert.deepStrictEqual(back.checked, ['false', 'true', 'false']);
 
   // Settings, Appearance
+  await showBoards(page);
   await page.click('#gearBtn');
   await page.click('#setTabs [data-tab="appearance"]');
   const theme = '#settings .seg[data-seg="theme"]';

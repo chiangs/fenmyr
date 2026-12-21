@@ -9,7 +9,7 @@ import { FRAME, skip, thawed, tick } from './support/clock.ts';
 import { eventually } from './support/eventually.ts';
 import * as hop from './support/flight.ts';
 import { launch, settle } from './support/launch.ts';
-import { freshRepo, ignoreNewBoards, openPrototype } from './support/prototype.ts';
+import { freshRepo, ignoreNewBoards, openPrototype, showBoards } from './support/prototype.ts';
 
 const { repo } = freshRepo('fenmyr-proto-path-');
 const note = { id: 'n1', type: 'note', x: 40, y: 40, w: 220, h: 120, body: 'A note' };
@@ -134,6 +134,7 @@ const held = (pose: 'crouch' | 'air', ms: number, after = 0) =>
     await holdFrame(pose, ms, after);
   });
 const myraCalm = async (v: 'lively' | 'calmest') => {
+  await showBoards(page);
   await page.click('#gearBtn');
   await page.click('#setTabs [data-tab="myra"]');
   await page.click(`[data-seg="myraCalm"] [data-v="${v}"]`);

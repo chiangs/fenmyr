@@ -8,6 +8,7 @@ import { near, openBar } from './support/bar.ts';
 import { type Launched, launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 import { still } from './support/settled.ts';
+import { ownMenuTool, reachTool } from './support/toolReach.ts';
 
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'white', text: 'A note' };
 const bare = { id: 'b', name: 'Bare', cards: [note], links: [], tray: [], view: { x: 300, y: 200, z: 1 } };
@@ -26,7 +27,7 @@ const geo = (page: Page) =>
     return {
       w: innerWidth,
       h: innerHeight,
-      native: document.documentElement.classList.contains('native'),
+      widgets: document.querySelector('#side > :not(.rail)')?.getBoundingClientRect().top,
       tools: at(document.getElementById('tools')),
       dock: at(document.getElementById('dock')),
       zoom: at(document.getElementById('zoom')),
@@ -124,7 +125,7 @@ await check('the panel sits over Unsorted, as wide as its content, at the widget
   assert.ok(g.tools && g.tray, 'the panel and Unsorted are up');
   near(g.tools.r, g.tray.r, 'the panel’s right edge');
   near(g.tools.w, g.tray.w, 'the panel’s width');
-  near(g.tools.t, g.native ? 38 : 14, 'the panel’s top');
+  near(g.tools.t, g.widgets ?? -1, 'the panel’s top, level with the left column’s');
   assert.ok(g.tray.t >= g.tools.b + 10, `Unsorted starts at ${g.tray.t}, under the panel ending at ${g.tools.b}`);
 });
 
@@ -175,21 +176,21 @@ await check('a tooltip in the panel’s last column ends inside the window', asy
   await page.mouse.move(700, 500);
   assert.ok(tip && tip.r <= tip.w, `the tooltip ends at ${tip?.r} in a ${tip?.w} px window`);
 });
-
 async function everyOpener(what: string) {
-  await clickThenStill(page, '#tools [data-add="shape"]');
-  leftOfPanel(await opened(page, '#shapePick', '#tools [data-add="shape"]'), `${what}: Shapes`);
+  let from = await reachTool(page, 'shape');
+  leftOfPanel(await opened(page, '#shapePick', from), `${what}: Shapes`);
   await putDown(page);
-  await clickThenStill(page, '#tools [data-add="tpl"]');
-  leftOfPanel(await opened(page, '#tplPick', '#tools [data-add="tpl"]'), `${what}: Templates`);
+  from = await reachTool(page, 'tpl');
+  leftOfPanel(await opened(page, '#tplPick', from), `${what}: Templates`);
   await putDown(page);
-  await clickThenStill(page, '#tools [data-add="stamp"]');
-  leftOfPanel(await opened(page, '#stampWheel', '#tools [data-add="stamp"]'), `${what}: the stamp wheel`);
+  from = await reachTool(page, 'stamp');
+  leftOfPanel(await opened(page, '#stampWheel', from), `${what}: the stamp wheel`);
   await clickThenStill(page, '#wsMid');
-  leftOfPanel(await opened(page, '#stampPick', '#tools [data-add="stamp"]'), `${what}: every stamp`);
+  leftOfPanel(await opened(page, '#stampPick', from), `${what}: every stamp`);
   await putDown(page);
-  await clickThenStill(page, '#tools [data-add="link"]', 'right');
-  leftOfPanel(await opened(page, '#rowMenu', '#tools [data-add="link"]'), `${what}: Customise toolbar`);
+  const own = await ownMenuTool(page);
+  await clickThenStill(page, own, 'right');
+  leftOfPanel(await opened(page, '#rowMenu', own), `${what}: Customise toolbar`);
   assert.strictEqual(await page.textContent('#rowMenu'), 'Customise toolbar…', `${what}: the panel’s own menu`);
   await putDown(page);
 }
@@ -323,9 +324,10 @@ try {
   failed.push(`a board: ${e instanceof Error ? e.message : String(e)}`);
 }
 
-// Large icons: four columns, so a short window tucks tools, by the table's order, here and on a prototype board.
-const big = await launch({ boards: [bare], open: 'b', settings: { tbSize: 'l' } });
-const bigCheck = async (name: string, run: () => Promise<void>) => {
+// Wireframe and Shapes last in a person's own order take rows of their own, so a short window tucks them.
+const lastTwo = [...TOOLBAR.tools.map(t => t.id).filter(id => id !== 'frame' && id !== 'shape'), 'frame', 'shape'];
+const short = await launch({ boards: [bare], open: 'b', settings: { toolbar: { order: lastTwo, hidden: [] } } });
+const laterCheck = async (name: string, run: () => Promise<void>) => {
   try {
     await run();
   } catch (e) {
@@ -333,42 +335,31 @@ const bigCheck = async (name: string, run: () => Promise<void>) => {
   }
 };
 try {
-  const bp = big.page;
-  await sizer(big)(1440, 560);
-  await bigCheck('a short window tucks the first of the tuck order into ··· until the panel fits', async () => {
-    const out = await tucked(bp),
-      bar = await shownIds(bp),
-      rows = new Set((await cells(bp)).map(c => c.t)).size,
-      g = await geo(bp);
-    assert.ok(out.length > 0, 'some tools tuck');
+  const sp = short.page;
+  await sizer(short)(1440, 560);
+  await laterCheck('a short window tucks the first of the tuck order into ··· until the panel fits', async () => {
+    const out = await tucked(sp),
+      bar = await shownIds(sp),
+      rows = new Set((await cells(sp)).map(c => c.t)).size,
+      g = await geo(sp);
+    assert.ok(out.includes('shape'), 'Shapes tucks');
     assert.deepStrictEqual(out.sort(), TOOLBAR.tuckOrder(bar).slice(0, out.length).sort(), 'the first in tuck order');
-    assert.ok(await bp.isVisible('#tbMore'), '··· shows');
+    assert.ok(await sp.isVisible('#tbMore'), '··· shows');
     assert.ok(rows <= PANEL.maxRows, `${rows} rows`);
     assert.ok(g.tools && g.tools.b - g.tools.t <= g.h * 0.45, 'the panel keeps to 45 % of the window');
   });
-  await bigCheck('··· and a tool tucked into it open left of the panel', async () => {
-    await bp.click('#tbMore');
-    await still(bp);
-    leftOfPanel(await opened(bp, '#rowMenu', '#tbMore'), '···');
-    await bp.locator('#rowMenu button', { hasText: 'Shapes' }).click();
-    await still(bp);
-    leftOfPanel(await opened(bp, '#shapePick', '#tbMore'), 'Shapes from ···');
-    await putDown(bp);
+  await laterCheck('··· and a tool tucked into it open left of the panel', async () => {
+    await sp.click('#tbMore');
+    await still(sp);
+    leftOfPanel(await opened(sp, '#rowMenu', '#tbMore'), '···');
+    await sp.locator('#rowMenu button', { hasText: 'Shapes' }).click();
+    await still(sp);
+    leftOfPanel(await opened(sp, '#shapePick', '#tbMore'), 'Shapes from ···');
+    await putDown(sp);
   });
-  await openPrototype(bp, freshRepo('tool-panel-big-').repo);
-  await still(bp);
-  await bigCheck('on a prototype board ··· and a tool tucked into it open left of the panel', async () => {
-    assert.ok((await tucked(bp)).includes('shape'), 'Shapes is tucked');
-    await bp.click('#tbMore');
-    await still(bp);
-    leftOfPanel(await opened(bp, '#rowMenu', '#tbMore'), '···');
-    await bp.locator('#rowMenu button', { hasText: 'Shapes' }).click();
-    await still(bp);
-    leftOfPanel(await opened(bp, '#shapePick', '#tbMore'), 'Shapes from ···');
-  });
-  failed.push(...big.errors);
+  failed.push(...short.errors);
 } finally {
-  await big.close();
+  await short.close();
 }
 
 // A personal order that alternates groups puts each tool on a row of its own, so PANEL.maxRows is what tucks.
@@ -381,12 +372,12 @@ const own = await launch({
 });
 try {
   await sizer(own)(1920, 1080);
-  await bigCheck('a personal order that alternates groups keeps to PANEL.maxRows rows', async () => {
+  await laterCheck('a personal order that alternates groups keeps to PANEL.maxRows rows', async () => {
     const rows = new Set((await cells(own.page)).map(c => c.t)).size;
     assert.strictEqual(rows, PANEL.maxRows, `${rows} rows`);
     assert.ok((await tucked(own.page)).length > 0, 'the rest tuck into ···');
   });
-  await bigCheck('a personal order moves the group starts with it', () =>
+  await laterCheck('a personal order moves the group starts with it', () =>
     groupsStartRows(own.page, 'a personal order'),
   );
   failed.push(...own.errors);

@@ -178,7 +178,7 @@ const SCENES: Scene[] = [
       await page.waitForSelector('.dv-prose');
     },
     shows: '#docview',
-    close: press('#dvClose'),
+    close: press('#dvBack'),
   },
   {
     name: 'an empty board, Myra dozing',

@@ -136,3 +136,20 @@ export async function openBar() {
 
 export const near = (actual: number | undefined, expected: number, what: string) =>
   assert.ok(actual !== undefined && Math.abs(actual - expected) <= 1, `${what}: ${actual} is not ${expected}`);
+
+type Columns = {
+  w: number;
+  side: Edges | null;
+  panel: Edges | null;
+  tray: Edges | null;
+  draw: Edges | null;
+  wire: Edges | null;
+};
+/** Where a bar between the columns centres when it wants to be at `want`: 12 px clear of the left column's panels (`side`),
+ *  and of the right column, the tools panel and a mode card beside it, whatever their height, as the frame the bars are
+ *  placed in has it. */
+export function between(g: Columns, bar: Edges, want: number) {
+  const half = (bar.r - bar.l) / 2,
+    right = Math.min(g.w, ...[g.panel, g.tray, g.draw, g.wire].filter(e => e !== null).map(e => e.l)) - 12 - half;
+  return Math.max((g.side?.r ?? 0) + 12 + half, Math.min(want, right));
+}

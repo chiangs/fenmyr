@@ -3,7 +3,7 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { launch } from './support/launch.ts';
-import { freshRepo, openPrototype } from './support/prototype.ts';
+import { freshRepo, openPrototype, showBoards } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-dock-head-');
@@ -61,6 +61,7 @@ try {
   await page.fill('#boardName', 'Basket');
   assert.strictEqual((await head()).name, 'Basket', 'renaming the board in its name field renames the header');
 
+  await showBoards(page);
   await page.dblclick('.board-row.on > span');
   await page.keyboard.press('Control+a');
   await page.keyboard.type('Basket two');

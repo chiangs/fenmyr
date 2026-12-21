@@ -220,7 +220,7 @@ try {
       /^A snapshot of the process as the preview showed it on .* at \d\d:\d\d\./,
     );
     assert.ok((await body.locator('h1 + blockquote').count()) === 1, 'right under the heading');
-    await page.click('#dvClose');
+    await page.click('#dvBack');
     await page.waitForFunction(() => !document.getElementById('docview')?.classList.contains('on'));
     await quiet(page, { motion: false });
   });
