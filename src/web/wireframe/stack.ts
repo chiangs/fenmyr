@@ -1,4 +1,5 @@
 import type { Card } from '../../shared/model.ts';
+import { sitsIn } from '../../shared/processSeed.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { renderWires } from '../canvas/wires.ts';
@@ -13,7 +14,8 @@ import { cardEl } from '../ui/dom.ts';
 import { onScreen } from './tilt.ts';
 
 // ---------- stacking: bring to front / forward, send backward / to back. Later in board.cards = higher on the board, and Layers lists it top-first ----------
-// groups move as one, a frame brings everything on it along, and a card on a frame never goes behind its frame
+// groups move as one, a frame brings everything on it along, a card on a frame never goes behind its frame, and a section
+// never goes behind a section that holds it
 export function restack(where: 'front' | 'back' | 'forward' | 'backward') {
   const cs = selCards();
   if (!cs.length || !session.board) return;
@@ -59,6 +61,11 @@ export function restack(where: 'front' | 'back' | 'forward' | 'backward') {
   moving.forEach(c => {
     const f = c.onFrame && !ids.has(c.onFrame) ? rest.findIndex(x => x.id === c.onFrame) : -1;
     if (f >= 0) at = Math.max(at, f + 1);
+    // nor does a section go behind a section that holds it, where its name tab would be hidden under the other's glass
+    if (c.type === 'section')
+      rest.forEach((h, i) => {
+        if (h.type === 'section' && sitsIn(h, c)) at = Math.max(at, i + 1);
+      });
   });
   const next = [...rest];
   next.splice(at, 0, ...moving);
