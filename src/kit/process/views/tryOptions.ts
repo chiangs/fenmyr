@@ -6,6 +6,7 @@ import { personName, stepName, targetName } from '../engine/words.ts';
 import { partsOf } from '../engine/workTry.ts';
 import { moveWords } from './caseWords.ts';
 import { andList } from './roleWords.ts';
+import { CLOCK, type Scale, workScale } from './simTime.ts';
 
 // What the person can pick to try, in the names the flow gives its parts and never an id, and what they typed read as the
 // number it is. Pure, so Node can read it without drawing anything.
@@ -73,17 +74,18 @@ export function targets(flow: Flow): Target[] {
   return [...moves, ...reminders, ...steps];
 }
 
-// A number of hours as the two boxes it is typed in
-export function daysAndHours(hours: number | undefined): { days: string; hours: string } {
+// A number of hours as the two boxes it is typed in, in the days of the `scale`: the clock's, or a role's working days for a
+// step's work
+export function daysAndHours(hours: number | undefined, scale: Scale = CLOCK): { days: string; hours: string } {
   if (hours === undefined) return { days: '', hours: '' };
-  const days = Math.floor(hours / 24);
-  return { days: days === 0 ? '' : String(days), hours: String(Math.round((hours - days * 24) * 100) / 100) };
+  const days = Math.floor(hours / scale.days);
+  return { days: days === 0 ? '' : String(days), hours: String(Math.round((hours - days * scale.days) * 100) / 100) };
 }
 
 // the hours typed as days and hours, either of which may be left empty, and nothing when neither is a number
-export function hoursFrom(days: string, hours: string): number | undefined {
+export function hoursFrom(days: string, hours: string, scale: Scale = CLOCK): number | undefined {
   if (days.trim() === '' && hours.trim() === '') return undefined;
-  const total = Number(days.trim() === '' ? 0 : days) * 24 + Number(hours.trim() === '' ? 0 : hours);
+  const total = Number(days.trim() === '' ? 0 : days) * scale.days + Number(hours.trim() === '' ? 0 : hours);
   return Number.isFinite(total) ? Math.round(total * 1e6) / 1e6 : undefined;
 }
 
@@ -95,12 +97,14 @@ export function amountFrom(text: string): number | undefined {
 /** A part of a step's time a try can cut: its work, or the waiting after it. */
 export type Part = 'work' | 'wait';
 
-/** The steps with some of `part`, in the flow's order, each with how long that part is now and its hours for the boxes. */
+/** The steps with some of `part`, in the flow's order, each with how long that part is now and its hours for the boxes. A
+ *  step's work is told in its role's working days. */
 export function partSteps(flow: Flow, part: Part): (Pick & { hours: number })[] {
   return flow.steps.flatMap(s => {
     const hours = partsOf(flow, s)?.[part] ?? 0;
     if (hours <= 0) return [];
-    const now = part === 'work' ? `${hoursText(hours)} of work` : `waits ${hoursText(hours)}`;
+    const now =
+      part === 'work' ? `${hoursText(hours, workScale(flow, s.id).days)} of work` : `waits ${hoursText(hours)}`;
     return [{ value: s.id, label: `${s.name}, now ${now}`, hours }];
   });
 }

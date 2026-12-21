@@ -3,6 +3,7 @@ import type { Flow } from '../engine/flow.ts';
 import { applyTries, type Try, tryText } from '../engine/tries.ts';
 import { Choose, Shell, Typed } from './FormParts.tsx';
 import { muted } from './look.ts';
+import { CLOCK, type Scale, workScale } from './simTime.ts';
 import { chosen, daysAndHours, hoursFrom, type Part, partSteps } from './tryOptions.ts';
 
 // The two forms that set a step's work apart from its waiting: do the work faster, and wait less. Each offers the steps that
@@ -16,9 +17,11 @@ function PartForm({ flow, add, cancel, part }: Props & { part: Part }) {
   const steps = useMemo(() => partSteps(flow, part), [flow, part]);
   const [picked, setPicked] = useState('');
   const step = chosen(picked, steps);
-  const half = (id: string) => daysAndHours((steps.find(s => s.value === id)?.hours ?? 0) / 2);
+  // the work's days are its role's working days, and the waiting's are the clock's
+  const scaleOf = (id: string): Scale => (part === 'work' ? workScale(flow, id) : CLOCK);
+  const half = (id: string) => daysAndHours((steps.find(s => s.value === id)?.hours ?? 0) / 2, scaleOf(id));
   const [typed, setTyped] = useState(() => half(step));
-  const hours = hoursFrom(typed.days, typed.hours);
+  const hours = hoursFrom(typed.days, typed.hours, scaleOf(step));
   const t: Try | undefined = step !== '' && hours !== undefined ? { kind: part, step, hours } : undefined;
   const why = t && applyTries(flow, [t]).ignored[0]?.why;
   const words = why !== undefined ? `It ${why}.` : t ? `${tryText(t, flow).what}.` : '';
