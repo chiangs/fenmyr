@@ -1,8 +1,8 @@
 // The drawing bar in the raised look (#1041, DESIGN.md's Raised patterns): on a computer it is a panel like the others, with the
 // panel's radius, 12 px of padding and one 12 px gap between its parts, and nothing hanging over it. Its four tools lie in a sunk
 // track with a raised piece under the one in hand, which glides to the next. Its colours are raised discs of one size on an even
-// grid, each a dot in its disc but the one in hand, which fills its disc and is pressed in, shaded in its own colour, so choosing one
-// moves nothing, and the white one has an edge that holds 3:1 on a light panel. Settings' colours are ringed when chosen. Clear keeps the bar it had. The tokens
+// grid, each colour the whole disc, and the one in hand pressed in, shaded in its own colour, so choosing one moves nothing, and
+// the white one has an edge that holds 3:1 on a light panel. Settings' colours are ringed when chosen. Clear keeps the bar it had. The tokens
 // are read from the page, so a later decision that changes one is held to the rest. Fog (light) and Default (dark) are the two
 // looks it opens, and tests/softPatterns.ts and tests/softStates.ts hold the other shapes and states.
 import assert from 'node:assert';
@@ -122,13 +122,10 @@ for (const look of LOOKS) {
           near(w(s.box), 30, `${s.ink} width`, 0.01);
           near(h(s.box), 30, `${s.ink} height`, 0.01);
           assert.ok(s.radius >= 15, `${s.ink} is a circle`);
-          if (s.on) {
-            near(s.dot, 30, `${s.ink}, chosen, fills its disc`, 0.01);
-            assert.ok(s.dotShadow.some(d => d.inset) && !s.disc.some(d => !d.inset), `${s.ink} is pressed in`);
-          } else {
-            assert.ok(s.dot > 0 && s.dot < 30, `${s.ink} is a dot in its disc`);
-          }
-          if (!s.on)
+          assert.deepStrictEqual(s.fill, s.own, `${s.ink} is the whole disc`);
+          if (s.on)
+            assert.ok(s.disc.some(d => d.inset) && !s.disc.some(d => !d.inset), `${s.ink}, chosen, is pressed in`);
+          else
             assert.ok(
               s.disc.some(d => !d.inset),
               `${s.ink} is raised`,
@@ -176,7 +173,7 @@ for (const look of LOOKS) {
             probe.style.color = `oklch(from ${colour} l c h)`;
             return Number(getComputedStyle(probe).color.match(/oklch\([\d.]+ [\d.]+ ([\d.]+)/)?.[1] ?? Number.NaN);
           };
-          const shade = getComputedStyle(b, '::before').boxShadow.match(/oklch\([^)]*\)|rgba?\([^)]*\)/)?.[0] ?? '';
+          const shade = getComputedStyle(b).boxShadow.match(/oklch\([^)]*\)|rgba?\([^)]*\)/)?.[0] ?? '';
           const out = { shade: hue(shade), own: hue(b.style.getPropertyValue('--sw')), board: hue('var(--sink-lo)') };
           probe.remove();
           return out;
@@ -192,7 +189,7 @@ for (const look of LOOKS) {
       for (const chosen of ['white', 'mint']) {
         await pick(page, `#dbColors [data-ink="${chosen}"]`);
         const r = await read(page);
-        const edge = r.swatches.find(s => s.ink === 'white')?.dotShadow.find(s => s.inset);
+        const edge = r.swatches.find(s => s.ink === 'white')?.disc.find(s => s.inset);
         assert.ok(edge, `the white swatch has an edge while ${chosen} is chosen`);
         assert.strictEqual(hex(edge.colour), hex(r.edge), 'in the field edge’s colour');
         assert.ok(contrast(hex(r.edge), hex(r.panel)) >= 3, 'which holds 3:1 on the panel');
@@ -202,6 +199,23 @@ for (const look of LOOKS) {
 
     await page.keyboard.press('Escape');
     await still(page);
+    await c.check(`${look.name}: a colour in Board colours is the whole raised disc, as a pen is`, async () => {
+      const discs = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('#palette .pal > i')].map(i => {
+          const s = getComputedStyle(i);
+          return { fill: s.backgroundColor, clip: s.backgroundClip, border: s.borderTopWidth, shadow: s.boxShadow };
+        }),
+      );
+      assert.ok(discs.length > 0, 'the board has saved colours');
+      for (const d of discs) {
+        assert.strictEqual(d.border, '0px', 'no rim of the panel round the colour');
+        assert.strictEqual(d.clip, 'border-box', 'the colour reaches the edge');
+        assert.ok(
+          d.shadow.split(',').some(l => !l.includes('inset')),
+          'raised, with a shadow outside',
+        );
+      }
+    });
     await c.check(`${look.name}: Settings' colours are ringed the same way when chosen`, async () => {
       await page.click('#gearBtn');
       await page.waitForSelector('#settings .set-panel', { state: 'visible' });

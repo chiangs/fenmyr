@@ -58,15 +58,15 @@ export const read = (page: Page) =>
     const track = q('#drawbar .db-tools');
     const piece = getComputedStyle(track, '::before');
     const swatches = [...document.querySelectorAll<HTMLElement>('#dbColors > button')].map(b => {
-      const dot = getComputedStyle(b, '::before');
       return {
         ink: b.dataset.ink ?? '',
         on: b.classList.contains('on'),
         box: rect(b),
         radius: Number.parseFloat(getComputedStyle(b).borderTopLeftRadius),
         disc: layers(getComputedStyle(b).boxShadow),
-        dot: Number.parseFloat(dot.width),
-        dotShadow: layers(dot.boxShadow),
+        // the colour it is filled with, and its own ink
+        fill: window.__paint(getComputedStyle(b).backgroundColor),
+        own: window.__paint(getComputedStyle(b).getPropertyValue('--sw')),
       };
     });
     const done = q('#drawbar .db-done');

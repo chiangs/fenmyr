@@ -17,8 +17,8 @@ export const OWN_WELLS: [selector: string, fill: string][] = [
   ['.tgl:checked', 'var(--pink-deep)'],
   // the rail's zoom while its menu is open is filled with the lit colour
   ['.rail .rl-zoom[aria-expanded="true"]', 'var(--lit-bg)'],
-  // a chosen colour fills its disc, on the draw bar, and is the whole dot in a card's colour menu
-  ['#drawbar .db-colors button.on::before', 'var(--sw)'],
+  // a chosen colour on the draw bar and in a card's colour menu is the whole disc
+  ['#drawbar .db-colors button.on', 'var(--sw)'],
   ['.sb-pop .sb-dots button.on', 'var(--sw)'],
 ];
 // the same selector in a dark look: one that starts at <body> takes the class there, any other is put under it
