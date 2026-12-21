@@ -1,5 +1,5 @@
 // Unsorted ideas' field (Ctrl+K) is the only thing in its box and opens focused, so in a raised look it shows its focus by its
-// caret, as Find's field and her message box do, and takes no ring: focused, it is drawn as it is at rest.
+// caret, as her message box does: it is a well with no edge, and focused it is drawn as it is at rest, with no ring.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -34,6 +34,10 @@ for (const [name, settings] of [
       assert.ok(focused.focused, 'it has the focus as the box opens');
       assert.ok(!rest.focused, 'and not once it is let go');
       assert.strictEqual(focused.shadow, rest.shadow);
+    });
+    await c.check(`${name}: the field is a well with no edge round it`, () => {
+      assert.ok(rest.shadow.includes('inset'), 'pressed in');
+      assert.doesNotMatch(rest.shadow, /0px 0px 0px 1px inset/, 'no 1 px edge');
     });
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {

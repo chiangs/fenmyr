@@ -119,9 +119,9 @@ for (const look of LOOKS) {
         const cells = before.swatches;
         assert.strictEqual(cells.length, 8, 'eight inks');
         for (const s of cells) {
-          near(w(s.box), 30, `${s.ink} width`, 0.01);
-          near(h(s.box), 30, `${s.ink} height`, 0.01);
-          assert.ok(s.radius >= 15, `${s.ink} is a circle`);
+          near(w(s.box), 26, `${s.ink} width`, 0.01);
+          near(h(s.box), 26, `${s.ink} height`, 0.01);
+          assert.ok(s.radius >= 13, `${s.ink} is a circle`);
           assert.deepStrictEqual(s.fill, s.own, `${s.ink} is the whole disc`);
           if (s.on)
             assert.ok(s.disc.some(d => d.inset) && !s.disc.some(d => !d.inset), `${s.ink}, chosen, is pressed in`);
@@ -203,13 +203,20 @@ for (const look of LOOKS) {
       const discs = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('#palette .pal > i')].map(i => {
           const s = getComputedStyle(i);
-          return { fill: s.backgroundColor, clip: s.backgroundClip, border: s.borderTopWidth, shadow: s.boxShadow };
+          return {
+            fill: s.backgroundColor,
+            clip: s.backgroundClip,
+            border: s.borderTopWidth,
+            shadow: s.boxShadow,
+            size: s.width,
+          };
         }),
       );
       assert.ok(discs.length > 0, 'the board has saved colours');
       for (const d of discs) {
         assert.strictEqual(d.border, '0px', 'no rim of the panel round the colour');
         assert.strictEqual(d.clip, 'border-box', 'the colour reaches the edge');
+        assert.strictEqual(d.size, '22px', 'a disc of 22 px');
         assert.ok(
           d.shadow.split(',').some(l => !l.includes('inset')),
           'raised, with a shadow outside',

@@ -146,13 +146,25 @@ export function chatOverBoard(): Rect | null {
   return p?.kind === 'joined' || p?.kind === 'wide' ? p.chat : null;
 }
 
-/** Opens or closes the chat. `toBox`: a close from inside it hands the cursor to her box. */
+// what had the cursor when the chat opened, or null for the board: a close from inside gives it back there, so one opened with
+// a shortcut from the board leaves the cursor on the board and rings nothing the person never went to
+let opener: HTMLElement | null = null;
+function giveBack(active: HTMLElement) {
+  const back = opener?.isConnected ? opener : null;
+  if (back) back.focus();
+  if (back && document.activeElement !== back) $('mPill').focus();
+  if ($('mChat').contains(document.activeElement)) active.blur();
+}
+
+/** Opens or closes the chat. `toBox`: a close from inside it gives the cursor back to what had it before the chat opened. */
 export function myraOpen(on: boolean, toBox = false) {
   // a prototype board keeps her chat docked open
   if (!on && document.body.classList.contains('proto')) return;
   const was = chatOpen(),
     active = document.activeElement,
     inChat = active instanceof HTMLElement && $('mChat').contains(active);
+  if (on && !was)
+    opener = active instanceof HTMLElement && active !== document.body && !$('mChat').contains(active) ? active : null;
   if (on) {
     relayout();
     cancelClose();
@@ -164,8 +176,8 @@ export function myraOpen(on: boolean, toBox = false) {
   // a closed chat is inert, so nothing in it can keep the cursor. Her box can take it only once the joined chat stops
   // covering it.
   if (!on && inChat) {
-    if (toBox) $('mPill').focus();
-    if ($('mChat').contains(document.activeElement)) active.blur();
+    if (toBox) giveBack(active);
+    else if ($('mChat').contains(document.activeElement)) active.blur();
   }
   renderDraft();
   if (on) {
