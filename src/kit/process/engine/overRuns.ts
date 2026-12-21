@@ -44,9 +44,9 @@ export type Over = {
   // for each person with a limit: the hours a case that reached them waited on average and the part of it from when they could
   // have begun it (`inLine`, which more people would shorten; all of it for one who meets, and for a case with no `closed`),
   // how many wait as the last case starts, whether more reach them than they can take in at least 9 of 10 runs, so that
-  // their line keeps growing, and for a role with people the share of their hours they were busy and the working hours each
-  // case they took kept one of them busy for (`brings`), with the part of the wait in line counted in their working hours
-  // (`queued`), which a night in line doesn't add to (simulate.ts)
+  // their line keeps growing, how busy they were and the working hours each case they took keeps them from the next (`brings`,
+  // none for one who meets), and the part of the wait in line counted in their working hours (`queued`), which a night in line
+  // doesn't add to (simulate.ts)
   people: {
     person: string;
     wait?: Spread;

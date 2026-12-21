@@ -67,9 +67,7 @@ function single(name: string, done: Done, tryGuesses = false): View {
     return [reachLine(done, end), ...cards, ...some(f && barsOf(done, end, f.unit)?.said), ...steps];
   });
   const busy = busyOf(done);
-  const busyLines = busy
-    ? [busy.title, ...busy.named, ...busy.rows.map(r => `Busy ${r.range} of the time`), busy.line]
-    : [];
+  const busyLines = busy ? [busy.title, ...busy.named, ...busy.rows.map(r => r.said), busy.line] : [];
   const cut = cutSay(done);
   return {
     name,

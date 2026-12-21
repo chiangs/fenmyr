@@ -1,7 +1,7 @@
 // What Time and Simulate say of work and waiting, with no app. Time: how each visit's time splits, the table's cell for it, and
 // how much of one case's time someone is working on it, with what is guessed and which steps don't say. Simulate: the card for
 // how much of a typical case's time someone is working on it, where a case's time goes step by step for the end the figures are
-// for, how busy each role with people is with the one cases wait for named, and a growing line said of people as people. A
+// for, how busy each role with a limit is with the one cases wait for named, and a growing line said of people as people. A
 // flow that says nothing of work shows none of it. On the repairs fixture, a busier repairs and the pilots flow.
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -152,18 +152,19 @@ await c.check('Simulate: where a repair’s time goes, step by step, on average 
   assert.equal(splitOf(need(doneAll(pilots())), null), undefined, 'pilots says nothing of work');
 });
 
-await c.check('Simulate: how busy each role with people is, and the one cases wait for is named', () => {
+await c.check('Simulate: how busy each role with a limit is, and the one cases wait for is named', () => {
   // one fixer gets through some 6 visits in the 40 hours of a week, each bringing them about 6.7 hours of work. At 2 repairs a
   // week the ones in line wait, in the fixer's hours, for less than a visit brings them, so nobody is named. At 4 they wait for
   // longer than that, though the fixer can still take in as many as reach them
   const calm = busyOf(need(doneAll(repairs(2)))) ?? assert.fail('no rows');
   assert.deepEqual(
-    calm.rows.map(r => [r.name, r.people]),
+    calm.rows.map(r => [r.name, r.limit]),
     [
       ['Repairs desk', '2 people'],
       ['Fixer', '1 person'],
+      ['Manager', '40 a week'],
     ],
-    'the manager handles so many a week, and keeps its own words',
+    'the manager, who handles so many a week, has a row too',
   );
   assert.deepEqual(calm.named, [], 'nobody is waited for at 2 a week');
   const done = need(doneAll(repairs(4)));
@@ -176,7 +177,6 @@ await c.check('Simulate: how busy each role with people is, and the one cases wa
     busy.named[0] ?? '',
     /^Fixer is busy \d+% of the time, and repairs wait about [\d.]+ (hours|days) for them once they could begin, longer than the [\d.]+ hours of work each brings\.$/,
   );
-  assert.equal(busyOf(need(doneAll(pilots()))), undefined, 'nobody in pilots has people');
 });
 
 await c.check('a line of people that keeps growing says how busy they are, not what they handle', () => {
