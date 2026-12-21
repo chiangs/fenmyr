@@ -1,3 +1,4 @@
+import { workUnits } from './clock.ts';
 import { hoursText } from './cond.ts';
 import type { Flow, Source } from './flow.ts';
 import { spanOfDay } from './hours.ts';
@@ -128,7 +129,8 @@ export function read(f: Flow, { key, id }: Slot): Read | undefined {
           all: true,
         };
       if (step?.work === undefined) return undefined;
-      const work = step.work === 0 ? 'none' : hoursText(step.work);
+      // said in its role's working days, as the box where it is typed counts them
+      const work = step.work === 0 ? 'none' : hoursText(step.work, workUnits(f, step.id).day);
       return {
         said: step.workSaid ?? { cards: [] },
         plain: [],
