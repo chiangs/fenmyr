@@ -3796,7 +3796,8 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   /* Board colours: the swatches are in a well, each a raised disc round its colour */
   .palette:has(> .pal) { padding: var(--well-pad); gap: 4px; border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   .pal { border-radius: var(--row-r); }
-  .pal i { box-sizing: content-box; width: 16px; height: 16px; border: 5px solid var(--raised-fill); background-clip: content-box; box-shadow: var(--raised-shadow-sm); }
+  /* a colour is the whole raised disc, the size the dot and its rim took */
+  .pal i { width: 26px; height: 26px; box-shadow: var(--raised-shadow-sm); }
 
   /* Ask Myra: her picture sits in an inset circle at the left of her pill, which is tall enough to hold it. The circle is the glass's
      idle ::before, which a raised surface does not use. It is drawn only while she is in it: with her character off the pill is as
@@ -3867,6 +3868,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   body .m-chat .mc-list, body .m-chat .mc-form { box-shadow: var(--inset-shadow), 1px 1px 0 color-mix(in oklab, var(--sink-wash) 60%, transparent); }
   /* "Myra sees" grows a line at a time as its chips wrap, and the messages' well gives it the room, so no chip is out of sight */
   .mc-sees { max-height: none; overflow: visible; }
+  /* Unsorted ideas' field is the only thing in its box and opens focused, so its caret says where typing goes and it takes no ring */
   body :where(.set-input):is(.set-input, .kb input[type="text"]):focus,
   body :where(.ob-field input):is(.ob-field input, .kb input[type="text"]):focus,
   body :is(.tdlg input:not([type="checkbox"], [type="radio"], .tgl)):focus,
@@ -3874,7 +3876,6 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   body :where(.vr-f input):is(.vr-f input, .kb input[type="text"]):focus, body :where(.te-in):is(.te-in, .kb input[type="text"]):focus,
   body :where(.ta-in):is(.ta-in, .kb input[type="text"]):focus, body :is(.kb input[type="text"]):focus,
   body :where(.cp-fields input):is(.cp-fields input, .kb input[type="text"]):focus,
-  body :where(.capture input):is(.capture input, .kb input[type="text"]):focus,
   body :where(.dp-search):is(.dp-search, .kb input[type="text"]):focus,
   body :where(.dp-link input):is(.dp-link input, .kb input[type="text"]):focus,
   body :where(.tilt-in input):is(.tilt-in input, .kb input[type="text"]):focus, body :is(.sbc-top input[type="number"]):focus,
@@ -4024,25 +4025,21 @@ body.cards-grey:not(.exporting) .card.section .sec-name::before { background: va
   body:not(.phone) #drawbar .dbs-val { min-width: 22px; color: var(--ink); font-weight: 700; }
 
   body:not(.phone) #drawbar .db-colors { display: grid; grid-template-columns: repeat(4, 30px); justify-content: space-between; gap: 8px 0; padding: 0; }
-  #drawbar .db-colors button { position: relative; width: 30px; height: 30px; border-radius: var(--r-full); corner-shape: var(--corner, squircle); background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
-  #drawbar .db-colors button::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1px rgb(from var(--shade) r g b / .14); transition: scale .15s; }
-  #drawbar .db-colors button[data-ink="white"]::before { box-shadow: inset 0 0 0 1px var(--field-edge); }
-  #drawbar .db-colors button:not(.on):hover::before { scale: 1.1; }   /* the chosen pen can't be turned off, so it has no hover */
-  #drawbar .db-colors button:not(.on):active { box-shadow: var(--inset-shadow); }
-  /* A chosen colour grows from its dot to fill the whole disc as it presses in, shaded in its own colour (OWN_WELLS) */
-  #drawbar .db-colors button { transition: box-shadow .2s ease; }
-  #drawbar .db-colors button::before { transition: scale .15s, inset .22s cubic-bezier(.3, 1.3, .5, 1), box-shadow .22s ease; }
-  #drawbar .db-colors button.on { box-shadow: none; }
-  #drawbar .db-colors button.on::before { inset: 0; box-shadow: var(--inset-shadow); }
+  /* Each colour is the whole disc, raised; the chosen one presses in, shaded in its own colour (OWN_WELLS). The chosen pen
+     can't be turned off, so it has no hover or press */
+  #drawbar .db-colors button { width: 30px; height: 30px; border-radius: var(--r-full); corner-shape: var(--corner, squircle); background: var(--sw); box-shadow: var(--raised-shadow-sm); transition: box-shadow .2s ease, scale .15s; }
+  #drawbar .db-colors button:not(.on):hover { scale: 1.08; }
+  #drawbar .db-colors button:not(.on):active, #drawbar .db-colors button.on { box-shadow: var(--inset-shadow); }
   /* white keeps the field's edge, which holds 3:1 on a light panel where its own light and shade can't */
-  #drawbar .db-colors button.on[data-ink="white"]::before { box-shadow: inset 0 0 0 1px var(--field-edge), var(--inset-shadow); }
+  #drawbar .db-colors button[data-ink="white"] { box-shadow: inset 0 0 0 1px var(--field-edge), var(--raised-shadow-sm); }
+  #drawbar .db-colors button.on[data-ink="white"] { box-shadow: inset 0 0 0 1px var(--field-edge), var(--inset-shadow); }
   .sb-pop .sb-dots button.on { box-shadow: var(--inset-shadow); }
 
   /* the swatches that are plain discs, the doc's colours and Settings' note, cursor and Myra colours, wear the same ring when chosen */
   .dp-sw.on, .myra-colors button.on { box-shadow: 0 0 0 2px var(--raised-fill), 0 0 0 4px var(--accent-mark); }
 }
-body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::before { transition: none; }
-@media (prefers-reduced-motion: reduce) { #drawbar .db-tools::before, #drawbar .db-colors button::before { transition: none; } }
+body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button { transition: none; }
+@media (prefers-reduced-motion: reduce) { #drawbar .db-tools::before, #drawbar .db-colors button { transition: none; } }
 
 /* ---------- the raised look's scrollbar (#1041) ----------
    One bar for everything that scrolls: a thin pill in a gutter as wide as a well's padding, with no arrows and no track, so it never
@@ -4393,7 +4390,8 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   .git-setup .gs-step.done .gs-n { background: var(--action-paint); box-shadow: none; color: var(--action-ink); }
   .git-setup .gs-step.todo:not(.gs-step.todo ~ .gs-step) .gs-n { box-shadow: var(--raised-shadow-sm); color: var(--accent-text); }
   /* The Colours tiles are raised buttons as the secondary buttons are, each keeping its colour's dot and its name */
-  .col-chip { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+  /* a colour tile holds a swatch over its name, so it is a rounded square at a row's radius, as its swatch is, not a pill */
+  .col-chip { border-radius: var(--row-r); background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
   .col-chip:hover { transform: none; background: var(--blush); }
   .col-chip:active { box-shadow: var(--inset-shadow); }
 }

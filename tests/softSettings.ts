@@ -1,6 +1,6 @@
 // Settings in the raised look (#1041, DESIGN.md's Raised patterns): a secondary button is a raised pill of the popup's colour
 // with no ring, beside the main actions, which keep the accent's gradient, and an info box is a well of the popup's colour,
-// as the board list is, the Colours tiles are raised buttons and git's steps are marked in the accent. Clear keeps every one of
+// as the board list is, the Colours tiles are raised buttons with a row's radius and git's steps are marked in the accent. Clear keeps every one of
 // them as it was. In every look a link is in the accent's text colour.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
@@ -214,6 +214,18 @@ for (const lk of LOOKS) {
         }
         assert.strictEqual(b.fill, panel, `${sel} is the popup's colour`);
         assert.notStrictEqual(b.shadow, 'none', `${sel} is raised`);
+        const corners = await page.evaluate(sel => {
+          const el = document.querySelector(sel);
+          if (!el) throw new Error(`no ${sel}`);
+          const probe = document.createElement('i');
+          probe.style.borderTopLeftRadius = 'var(--row-r)';
+          el.append(probe);
+          const row = getComputedStyle(probe).borderTopLeftRadius;
+          probe.remove();
+          return { radius: getComputedStyle(el).borderTopLeftRadius, row };
+        }, sel);
+        // it holds a swatch over its name, so it is a rounded square at a row's radius, as its swatch is, not a pill
+        assert.strictEqual(corners.radius, corners.row, `${sel} has a row's radius`);
       }
     });
   } finally {
