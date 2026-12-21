@@ -7,11 +7,14 @@
 // with a line. The words lead with the range in the unit Simulate uses, and each mark goes on the first of its cards that is
 // on the board, a person's before a step's. A person whose wait is the one marked step of theirs names that step, and the
 // board says that wait once, on the step, the person's card saying only that their line piles up when it does; a lane with
-// two steps that wait still says its wait in all beside theirs.
+// two steps that wait still says its wait in all beside theirs. A wait with hours in it before its role's day begins, which more
+// people wouldn't shorten, is sent split into those and the wait in line, so the pill's two parts add up to the wait the headline
+// uses; a role that meets has no such hours, and a split that isn't two ranges is refused with the rest.
 import assert from 'node:assert';
 import fs from 'node:fs';
-import { type Done, doneAll } from '../src/kit/process/views/simDone.ts';
-import { waitFacts } from '../src/kit/process/views/waitFacts.ts';
+import { simulate } from '../src/kit/process/engine/simulate.ts';
+import { type Done, doneAll, doneOf } from '../src/kit/process/views/simDone.ts';
+import { type WaitFacts, waitFacts } from '../src/kit/process/views/waitFacts.ts';
 import type { Card } from '../src/shared/model.ts';
 import {
   MAX_WAIT_CARDS,
@@ -27,7 +30,8 @@ import {
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { pilotCards } from './support/simCards.ts';
-import { pilotsRaw } from './support/simPilots.ts';
+import { contractsRaw, work } from './support/simContracts.ts';
+import { personOf, pilotsRaw, stepOf } from './support/simPilots.ts';
 
 const need = <T>(x: T | undefined): T => {
   if (x === undefined) assert.fail('nothing worked out');
@@ -111,6 +115,55 @@ await c.check('Fenmyr reads what the kit sends as it is', () => {
   }
 });
 
+// the contracts flow of 2 people reviewing for 2 days, with 2 hours of work, with a card on Legal and on its review as the board
+// gives them, so that each can carry a mark
+const cardedContracts = () => {
+  const raw = contractsRaw(2, work(2));
+  personOf(raw, 'legal').cards = ['legal-lane'];
+  stepOf(raw, 'review').cards = ['review-step'];
+  return readFlow(raw);
+};
+const partsOf = (f: WaitFacts) => [...f.steps, ...f.people];
+
+await c.check('the pill’s parts add up to the wait the headline uses', () => {
+  for (const flow of [cardedContracts(), readFlow(pilotsRaw())]) {
+    // on one run the spreads are that run's figures, which add up; over many the middle of a sum isn't the sum of middles
+    const done = need(doneOf(flow, [simulate(flow, 0)]));
+    const f = waitFacts(done);
+    const split = partsOf(f).filter(p => p.split);
+    assert.ok(split.length > 0, `a part of the flow of ${flow.people.length} people has its wait split`);
+    for (const p of split) {
+      const { line, day } = need(p.split);
+      assert.ok(
+        Math.abs(line.middle + day.middle - p.wait.middle) < 1e-5,
+        `${p.cards[0]}: ${line.middle} + ${day.middle}`,
+      );
+      assert.ok(day.high > 0.05, `${p.cards[0]}: the hours before the day begins are worth saying`);
+    }
+    for (const p of f.people.filter(x => x.split)) {
+      const who = flow.people.find(x => x.cards.includes(p.cards[0] ?? ''));
+      const inLine = need(done.over.people.find(x => x.person === who?.id)?.inLine);
+      assert.deepStrictEqual(p.split?.line, ticked(inLine), `${who?.id}: the part in line is the headline’s`);
+    }
+  }
+});
+
+await c.check(
+  'Legal reviewing 2 hours of work waits hours for its day to begin and barely any in line; a role that meets has no split',
+  () => {
+    const review = waitFacts(need(doneAll(cardedContracts()))).steps.find(s => s.cards.includes('review-step'));
+    assert.ok((review?.split?.day.middle ?? 0) > 7, 'the review waits more than 7 hours for Legal’s day to begin');
+    assert.ok((review?.split?.line.high ?? 1) < 0.5, 'and 8 in 10 runs wait under half an hour in line');
+    const f = waitFacts(pilots);
+    for (const card of ['governance-board', 'board-step'])
+      assert.ok(!partsOf(f).find(p => p.cards.includes(card))?.split, `${card} has no split`);
+    assert.ok(
+      f.steps.some(s => s.split),
+      'the other teams of the pilots do',
+    );
+  },
+);
+
 const part = (more: Record<string, unknown> = {}) => ({
   cards: ['a'],
   wait: { middle: 2, low: 1, high: 3 },
@@ -154,6 +207,56 @@ await c.check('what isn’t waits, or is too many or too long, is refused as a w
   assert.strictEqual(readSimWaits(sent({ steps: [], people: [] })).kind, 'ok', 'a process with no waits is read');
   assert.strictEqual(readSimWaits(sent({ people: [part({ inStep: 0 })] })).kind, 'ok', 'a step that is sent is read');
 });
+
+const spread = (middle: number, low: number, high: number) => ({ middle, low, high });
+const halves = (more: Record<string, unknown> = {}) => ({ line: spread(0.2, 0.1, 0.3), day: spread(8, 7, 9), ...more });
+
+await c.check('a split is kept as sent, on a step or a person, and facts with no split read as before', () => {
+  const both = halves();
+  const got = read(sent({ steps: [part({ split: both })], people: [part({ split: both, inStep: 0 })] }));
+  assert.deepStrictEqual(got.steps[0]?.split, both);
+  assert.deepStrictEqual(got.people[0]?.split, both);
+  assert.ok(!('split' in need(read(sent()).steps[0])), 'a part with no split has none');
+});
+
+await c.check('a split that isn’t two ranges is refused as a whole', () => {
+  const bad: [string, unknown][] = [
+    ['nothing but null', null],
+    ['words', 'later'],
+    ['a list', []],
+    ['no day', { line: spread(0.2, 0.1, 0.3) }],
+    ['no line', { day: spread(8, 7, 9) }],
+    ['a line with its low above its middle', halves({ line: spread(0.2, 0.3, 0.4) })],
+    ['a day with its middle above its high', halves({ day: spread(10, 7, 9) })],
+    ['a day below 0', halves({ day: spread(8, -1, 9) })],
+    ['a line over ten years', halves({ line: spread(2, 1, 24 * 3661) })],
+    ['a day that isn’t a number', halves({ day: spread(Number.NaN, 7, 9) })],
+  ];
+  for (const [what, x] of bad) {
+    for (const sentOf of [(p: unknown) => sent({ steps: [p] }), (p: unknown) => sent({ people: [p] })]) {
+      const got = readSimWaits(sentOf(part({ split: x })));
+      assert.strictEqual(got.kind, 'refused', what);
+      if (got.kind === 'refused') assert.match(got.why, /none are shown on the board/, what);
+    }
+  }
+});
+
+await c.check(
+  'the most steps and people, each with a split and its cards, are read, though they are over 30,000 characters',
+  () => {
+    const full = () => part({ cards: [0, 1, 2, 3, 4, 5, 6, 7].map(i => `card-${i}`.padEnd(30, 'x')), split: halves() });
+    const most = sent({
+      steps: Array.from({ length: MAX_WAIT_STEPS }, full),
+      people: Array.from({ length: MAX_WAIT_PEOPLE }, full),
+    });
+    const length = JSON.stringify(most).length;
+    assert.ok(
+      length > 30_000 && length <= MAX_WAITS_JSON,
+      `${length} characters is over the old cap and under the new one`,
+    );
+    assert.strictEqual(readSimWaits(most).kind, 'ok');
+  },
+);
 
 const hours = (middle: number, low: number, high: number, growing = false): WaitPart => ({
   cards: ['a'],
