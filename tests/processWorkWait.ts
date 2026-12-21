@@ -85,6 +85,11 @@ try {
       // the visit is all work, 6 h of its fixer's hours, begun at 13:00: the bar is its work up to 17:00, then the night
       const first = time.lanes.find(l => l.step === 'visit')?.bars[0] ?? assert.fail('no visit bar');
       const [from, to] = first.pieces?.[0] ?? assert.fail('the visit has no work piece');
+      assert.deepStrictEqual(
+        [to - from, first.end - first.start],
+        [4, 22],
+        'begun 13:00, 4 h before the night, done Tuesday 11:00',
+      );
       const visit = await widthOf(bar('Visit and fix'));
       assert.ok(visit.work !== undefined, 'the visit stops for the night, so its bar is no longer solid');
       const share = (to - from) / (first.end - first.start);

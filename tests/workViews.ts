@@ -19,6 +19,7 @@ import { splitWords, workCell, workingLine } from '../src/kit/process/views/work
 import { checks } from './support/checks.ts';
 import { madeAt } from './support/queueFlow.ts';
 import { readFlow } from './support/readFlow.ts';
+import { contractsRaw } from './support/simContracts.ts';
 import { pilots } from './support/simPilots.ts';
 
 const c = checks();
@@ -63,6 +64,33 @@ await c.check('Time: the boiler is worked on for 13 of its 81 hours, and the bar
     time.facts.map(f => f.work),
     ['Not said', '1 h', '6 h, a guess', 'None', 'All, a guess', 'Not said'],
   );
+});
+
+await c.check('Time: a case’s own time for a step sets the work the visit says, as the run counts it', () => {
+  // Legal's review of K takes 72 h, three working days: 8 h of each of the first three, which is 24 h of work and not the
+  // 16 h that the step's own 48 h hold, so the bar, the table and the line say the 24 h the run counts
+  const raw = contractsRaw(2, {});
+  raw.cases = [{ id: 'k', name: 'K', takes: { review: 72 } }];
+  const flow = readFlow(raw);
+  const kase = caseOf(flow, 'k');
+  const run = runCase(flow, kase);
+  const time = caseTime(flow, kase, run);
+  const bar = time.lanes.find(l => l.step === 'review')?.bars[0] ?? assert.fail('no review bar');
+  assert.deepEqual(
+    [run.hours, bar.work, bar.pieces],
+    [
+      72,
+      24,
+      [
+        [0, 8],
+        [24, 32],
+        [48, 56],
+      ],
+    ],
+  );
+  assert.match(bar.words, /1 day of work, a guess, paused 1 day 8 h outside working hours, then 16 h waiting$/);
+  assert.equal(time.facts.find(f => f.name === 'Legal review')?.work, '1 day, a guess');
+  assert.match(time.working ?? '', /^Someone is working on it for 33% of its time, 1 day in all\./);
 });
 
 await c.check('Time on a flow that says nothing of work reads as it did: no line, and no work on a bar', () => {

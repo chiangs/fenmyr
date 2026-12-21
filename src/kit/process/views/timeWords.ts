@@ -155,14 +155,14 @@ const whoDoes = (flow: Flow, step: string): string => {
 };
 
 // the lanes of the timeline: a row for each step in the order it was first reached, with a bar for each visit
-function lanesOf(flow: Flow, spans: Span[]): Lane[] {
+function lanesOf(flow: Flow, spans: Span[], own: Case['takes']): Lane[] {
   const lanes = new Map<string, Lane>();
   for (const s of spans) {
     const name = stepName(flow, s.step);
     const who = whoDoes(flow, s.step);
     const lane = lanes.get(s.step) ?? { step: s.step, name, who, bars: [] };
-    const work = spanWork(flow, s);
-    const { pieces, paused } = spanPieces(flow, s);
+    const work = spanWork(flow, s, own[s.step]);
+    const { pieces, paused } = spanPieces(flow, s, own[s.step]);
     const split = splitWords(work, s.end - s.start, paused);
     const words = `${name}, ${who}, ${timeOf(s).toLowerCase()}: starts ${into(s.start)}, finishes ${into(s.end)}, takes ${hoursText(s.end - s.start)}${split === '' ? '' : `, ${split}`}`;
     lane.bars.push({ ...s, words, ...(work ? { work: work.hours, pieces } : {}) });
@@ -171,14 +171,14 @@ function lanesOf(flow: Flow, spans: Span[]): Lane[] {
   return [...lanes.values()];
 }
 
-const factOf = (flow: Flow, s: Span): Fact => ({
+const factOf = (flow: Flow, s: Span, own: Case['takes']): Fact => ({
   name: stepName(flow, s.step),
   who: whoDoes(flow, s.step),
   time: timeOf(s),
   starts: hoursText(s.start),
   finishes: hoursText(s.end),
   took: hoursText(s.end - s.start),
-  work: workCell(spanWork(flow, s), s.end - s.start),
+  work: workCell(spanWork(flow, s, own[s.step]), s.end - s.start),
 });
 
 function tookText(run: Outcome, was: Outcome | undefined, unit: Unit): string {
@@ -198,15 +198,15 @@ export function caseTime(flow: Flow, kase: Case, run: Outcome, was?: Outcome): C
   const unit = unitOf(Math.max(hours, was?.hours ?? 0));
   const total = quantity(figure(hours, unit), unit);
   const found = holdups(flow, kase);
-  const lanes = lanesOf(flow, spans);
-  const working = workingLine(flow, spans, run.hours);
+  const lanes = lanesOf(flow, spans, kase.takes);
+  const working = workingLine(flow, spans, run.hours, kase.takes);
   return {
     headline: headlineOf(flow, run, spans, found, unit, total),
     took: tookText(run, was, unit),
     hours,
     ...(working ? { working } : {}),
     lanes,
-    facts: spans.map(s => factOf(flow, s)),
+    facts: spans.map(s => factOf(flow, s, kase.takes)),
     savings: found.slice(0, MOST).flatMap(h => savingOf(flow, h, spans, unit)),
   };
 }

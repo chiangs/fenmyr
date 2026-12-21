@@ -1,5 +1,5 @@
 // A step that says all of it is someone's work (`allWork`, flow.ts), with no app. It is the whole-step guess said by a card, the
-// request or a control: the engine holds one of the role's people for all of the step's time on the clock, exactly as the
+// request or a control: the engine holds one of the role's people for the hours they work in the step's time, exactly as the
 // guess does, so the runs are the same, and it is no guess, so it is not asked, not tried and not counted. It reads from
 // flow.json beside `work` and never with it, and a flow written before it reads as it did. A control says it as "all" in the
 // control for the step's work, which a number replaces and null takes away; a build's `allWork` that no card or request gave
