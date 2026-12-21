@@ -31,6 +31,7 @@ const said = (yes: string[] = [], anyway = false, here: string[] = []): Said => 
   here: new Set(here),
   wrong: new Set(),
   anyway,
+  withGuess: false,
 });
 
 const EXPECTED: Record<string, string[]> = {

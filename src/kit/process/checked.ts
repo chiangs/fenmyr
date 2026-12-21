@@ -6,8 +6,9 @@ import { type Reading, readChecked, type Said } from './views/readBack.ts';
 // prototype's own file of them, which no build can write, and Fenmyr's preview posts them as `fenmyrReadBack` when the page
 // starts; a yes said here goes up as the whole list for this flow, so the file never keeps one for a reading the flow no
 // longer has. A reading said not to be right goes up in words, for Myra's chat. Which those are, and whether the person
-// chose to run anyway, last as long as the page. Only the parent window is listened to.
-let current: Said = { yes: new Set(), here: new Set(), wrong: new Set(), anyway: false };
+// chose to run anyway, or with the guess of how much of a step is work, last as long as the page. Only the parent window is
+// listened to.
+let current: Said = { yes: new Set(), here: new Set(), wrong: new Set(), anyway: false, withGuess: false };
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => {
   listeners.add(l);
@@ -56,3 +57,6 @@ export function sayWrong(r: Reading, all: readonly Reading[]) {
 
 /** Runs Simulate before every reading has a yes, or asks again. */
 export const runAnyway = (anyway: boolean) => set({ ...current, anyway });
+
+/** Runs Simulate with the guess that a step with no work said is work all through, for the rest of the page. */
+export const runWithGuess = () => set({ ...current, withGuess: true });

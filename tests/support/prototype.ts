@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { Page } from 'playwright';
+import type { FrameLocator, Page } from 'playwright';
 import { READ_BACK_FILE } from '../../src/host/processFiles.ts';
 import { parseFlow } from '../../src/kit/process/engine/parse.ts';
 import { readBackOf } from '../../src/kit/process/views/readBack.ts';
@@ -78,6 +78,12 @@ export function sayAllRight(repo: string, dir: string, flow: string | Buffer) {
   const yes = readBackOf(p.flow).map(r => r.key);
   fs.writeFileSync(file, `${JSON.stringify({ yes: [...new Set(yes)].sort() }, null, 2)}\n`);
 }
+
+/** Answers what Simulate asks of a flow with a step that says nothing of how much of it is work, as a person does who is content
+ *  with the guess: it runs with it. The page keeps that only until it is loaded again, so a test that builds the flow again
+ *  is asked again. A flow whose steps all say it, or whose roles have no people, is not asked. */
+export const runWithGuess = (frame: FrameLocator) =>
+  frame.getByRole('button', { name: 'Run with the guess' }).dispatchEvent('click');
 
 // `said`: every reading of the flow is said to be right first, as sayAllRight does
 export async function buildFlow(

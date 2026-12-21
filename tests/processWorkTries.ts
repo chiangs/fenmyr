@@ -9,6 +9,7 @@ import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { partSteps } from '../src/kit/process/views/tryOptions.ts';
 import { checks } from './support/checks.ts';
+import { runWithGuess } from './support/prototype.ts';
 import { readFlow } from './support/readFlow.ts';
 import { panelOf, run } from './support/simPanel.ts';
 import { need, PHONE, raw, simWorld, WIDE } from './support/simWorld.ts';
@@ -53,6 +54,7 @@ try {
   await w.open(repairsRaw(), 'Home repairs');
   await w.widthTo(WIDE);
   await click(tab('Simulate'));
+  await runWithGuess(frame);
   await headline.filter({ hasText: sayOf(given).headline }).waitFor({ timeout: 30000 });
 
   await c.check('Add a person beside the Fixer tries the Fixer with 2 people', async () => {

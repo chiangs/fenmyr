@@ -18,6 +18,7 @@ import { reading } from '../src/kit/process/views/simLines.ts';
 import { middleOf, ruleRows, shownCase } from '../src/kit/process/views/simRules.ts';
 import { emptyOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
+import { runWithGuess } from './support/prototype.ts';
 import { readFlow } from './support/readFlow.ts';
 import { busyExpense } from './support/simPilots.ts';
 import { need, PHONE, raw, simWorld, WIDE } from './support/simWorld.ts';
@@ -278,6 +279,7 @@ try {
   await c.check('on a phone, the labels along the bottom of a chart of 12 weeks each have room', async () => {
     await w.open(raw('repairs'), 'Home repairs');
     await click(tab('Simulate'));
+    await runWithGuess(frame);
     await w.widthTo(PHONE);
     const repairs = frame.locator('section[aria-label="Repairs waiting, week by week"]');
     await repairs.locator('svg text', { hasText: 'Week 12' }).waitFor({ timeout: 30000 });

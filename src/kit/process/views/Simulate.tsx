@@ -28,7 +28,9 @@ import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFi
 import { emptyOf, sayOf } from './simWords.ts';
 import type { Trying } from './tryRun.ts';
 import { useSimulation } from './useSimulation.ts';
+import { WorkAsk } from './WorkAsk.tsx';
 import { useWaitsSent } from './waitFacts.ts';
+import { askedWork } from './workAsk.ts';
 
 // Where cases pile up in this model, how long they take and how far luck moves that, from many runs of the flow. It
 // makes the runs a few at a time while the tab is open and keeps the last result on the page, marked as being worked out
@@ -39,7 +41,8 @@ import { useWaitsSent } from './waitFacts.ts';
 // that says how much rests on guesses takes the keyboard there. While changes are tried or an earlier version is compared
 // with, it is those side by side instead (SimChanges), with the same line under them. Each result of the process as it is
 // tells Fenmyr its waits, which the board shows on its cards (waitFacts.ts). Before any of it runs, how the board was read is
-// put to the person (ReadBack), from the flow as built: what the controls set and what is tried are the person's own. While
+// put to the person (ReadBack), from the flow as built: what the controls set and what is tried are the person's own. Then
+// each step that says nothing of how much of its time is work is asked about (WorkAsk), unless they run with the guess. While
 // any of the person's own cases doesn't go as they expect on that flow, a line above the figures says so, with the way to
 // them in Cases (`toCases`).
 type Props = { flow: Flow; edits: Edits; trying: Trying | undefined; onTry: (t: Try) => void; toCases: () => void };
@@ -53,7 +56,9 @@ export function Simulate({ flow, edits, trying, onTry, toCases }: Props) {
   // nothing is asked of a flow that has no runs to make, which says what it lacks instead
   const runs = changes || !emptyOf(flow);
   const gate = gateOf(readings, said, inFenmyr());
+  const work = useMemo(() => askedWork(edits.base, said, inFenmyr()), [edits.base, said]);
   if (runs && gate.kind === 'ask') return <ReadBack flow={edits.written} readings={readings} said={said} />;
+  if (runs && work.length > 0) return <WorkAsk asked={work} edits={edits} />;
   const view = changes ? <SimChanges trying={trying} /> : <Single flow={flow} edits={edits} onTry={onTry} />;
   const doubted = doubtLine(doubt.off, doubt.of);
   return (
