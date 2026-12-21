@@ -29,12 +29,12 @@ import { spanText, timeText } from './simTime.ts';
 
 /** What a row can be changed with, by the boxes the panel draws for it. A share is changed through the control of one of
  *  the moves that make its choice (`key`), and the others at its step follow (engine/shareMoves.ts). Someone with no limit
- *  is given one. A step's work is set in hours, and a role's people by how many. How far a step's time varies is set by its
+ *  is given one. A step's work is set in hours, none being shown while all of it is work, and a role's people by how many. How far a step's time varies is set by its
  *  two ends in hours, and the hours a role works, or with no `person` ('') the office day, by the hours of the day. */
 export type Edit =
   | { kind: 'volume'; one: string; many: string; perWeek: number; weeks: number }
   | { kind: 'takes'; step: string; name: string; hours: number }
-  | { kind: 'work'; step: string; name: string; hours: number }
+  | { kind: 'work'; step: string; name: string; hours: number | undefined }
   | { kind: 'spread'; step: string; name: string; from: number; to: number }
   | { kind: 'hours'; person: string; name: string; from: number; to: number }
   | { kind: 'people'; person: string; name: string; count: number }
@@ -77,7 +77,7 @@ function guessWhy(a: Assumption): string {
       return a.given ? 'No card says how much it varies' : 'No card says how much it varies, so it varies a little';
     case 'work':
       return a.whole
-        ? 'No card says how much of it is work, so someone is busy for all of it'
+        ? `No card says how much of it is work, so someone is busy for all of its ${timeText(a.value)}`
         : 'No card says how much of it is work';
     case 'field':
       return 'No card says how it varies, so the example cases are used';
@@ -125,8 +125,9 @@ function wasWords(a: Assumption | undefined): string {
     case 'inProgress':
       return String(a.value.count);
     case 'takes':
-    case 'work':
       return timeText(a.value);
+    case 'work':
+      return a.whole ? 'all of it' : timeText(a.value);
     case 'spread':
       return spanText(a.value.from, a.value.to);
     case 'field':
@@ -184,6 +185,8 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
     }
     case 'work': {
       const name = stepName(flow, a.id);
+      // all of a step's time is no figure of work: a number typed in its box says some of it, in hours
+      if (a.whole) return row(name, 'all of it', { kind: 'work', step: a.id, name, hours: undefined });
       const value = a.value === 0 ? 'no work' : `${timeText(a.value)} of work`;
       return row(name, value, { kind: 'work', step: a.id, name, hours: a.value });
     }
@@ -297,7 +300,7 @@ function guessOf(flow: Flow, a: Assumption): string {
     case 'spread':
       return `how much ${stepName(flow, a.id)} varies (${spanText(a.value.from, a.value.to)})`;
     case 'work':
-      return `how much of ${stepName(flow, a.id)} is work (${timeText(a.value)})`;
+      return `how much of ${stepName(flow, a.id)} is work (${a.whole ? 'all of its ' : ''}${timeText(a.value)})`;
     case 'field':
       return `how ${flow.fields.find(f => f.id === a.id)?.label ?? a.id} varies`;
     case 'choice':

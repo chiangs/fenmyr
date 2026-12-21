@@ -153,14 +153,14 @@ await c.check('Assumptions has a row for each, counted among the guesses, and th
   assert.deepStrictEqual(
     rows.filter(r => r.key === 'work:check' || r.key === 'limit:ana').map(r => [r.label, r.value, r.where, r.guess]),
     [
-      ['Check', '8 hours of work', 'No card says how much of it is work, so someone is busy for all of it', true],
+      ['Check', 'all of it', 'No card says how much of it is work, so someone is busy for all of its 8 hours', true],
       ['Ana', 'has 2 people', 'No card says how many people they are', true],
     ],
   );
   assert.strictEqual(top, '3 of these 8 are guesses. The results are only as good as they are.');
   assert.strictEqual(
     guessLine(flow),
-    'This rests on 3 guesses of 8 numbers, such as how much of Check is work (8 hours). A different number could change it.',
+    'This rests on 3 guesses of 8 numbers, such as how much of Check is work (all of its 8 hours). A different number could change it.',
   );
   const wait = requests(one, { work: 0, workSaid: { cards: ['w'] } });
   assert.deepStrictEqual(

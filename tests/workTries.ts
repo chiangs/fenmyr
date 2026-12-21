@@ -181,7 +181,12 @@ await c.check('a step’s work has a box that sets it, says what it was, and put
     name: 'Triage the repair',
     hours: 1,
   });
-  assert.deepEqual(row(edits(), 'work:visit').edit, { kind: 'work', step: 'visit', name: 'Visit and fix', hours: 6 });
+  assert.deepEqual(
+    row(edits(), 'work:visit').edit,
+    { kind: 'work', step: 'visit', name: 'Visit and fix', hours: undefined },
+    'all of the step is no figure to type over: its box is empty',
+  );
+  assert.strictEqual(row(edits(), 'work:visit').value, 'all of it');
   assert.deepEqual(workUpdate('triage', 30, 'hours'), { 'flow.steps.triage.work': 30 });
   assert.deepEqual(workUpdate('parts', 1, 'days'), { 'flow.steps.parts.work': 24 });
   const set = edits(workUpdate('visit', 2, 'hours'));
@@ -194,7 +199,7 @@ await c.check('a step’s work has a box that sets it, says what it was, and put
       '2 hours of work',
       false,
       'You set this',
-      'Was 6 hours. No card says how much of it is work, so someone is busy for all of it',
+      'Was all of it. No card says how much of it is work, so someone is busy for all of its 6 hours',
     ],
   );
   const edit = row(edits(), 'work:visit').edit ?? assert.fail('no edit');

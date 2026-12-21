@@ -1,15 +1,16 @@
 // With no app, the steps Simulate asks about before it first runs: those of a role with people that say nothing of how much of
-// their time is work, in the order a case meets them, each with all of its time as the hours of work it is in the person's
-// day. A control that says how much is work, or work said in the flow, takes a step out; a step that takes no time, a role
-// with no people, a flow with no volume and a window outside Fenmyr ask nothing; and running with the guess stops it.
+// their time is work, in the order a case meets them, each with the hours its role works in that time, which hours typed
+// for it stay under. A control that says how much is work or that all of it is, or either said in the flow, takes a step out;
+// a step that takes no time, a role with no people, a flow with no volume and a window outside Fenmyr ask nothing; and
+// running with the guess stops it.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { clockOf, workingIn } from '../src/kit/process/engine/clock.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import type { Said } from '../src/kit/process/views/readBack.ts';
-import { dayUpdate, workUpdate } from '../src/kit/process/views/simEdits.ts';
-import { askedWork, workAskOf } from '../src/kit/process/views/workAsk.ts';
+import { allWorkUpdate, dayUpdate, workUpdate } from '../src/kit/process/views/simEdits.ts';
+import { askedWork, tooMuch, workAskOf, workHeading } from '../src/kit/process/views/workAsk.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { contractsRaw } from './support/simContracts.ts';
@@ -32,14 +33,21 @@ const said = (withGuess = false): Said => ({
 const repairs = () => readFlow(JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8')));
 const names = (flow: Flow) => workAskOf(flow).map(a => a.name);
 
-await c.check('the contracts flow asks about Legal review, all of whose 2 days is 16 hours of work', () => {
+await c.check('the contracts flow asks about Legal review, whose 2 days Legal works 16 hours of', () => {
   assert.deepStrictEqual(workAskOf(contracts()), [
-    { step: 'review', name: 'Legal review', who: 'Legal', takes: 48, all: 16 },
+    { step: 'review', name: 'Legal review', who: 'Legal', takes: 48, working: 16 },
   ]);
 });
 
 await c.check('a control that says how much is work takes the step out, and so does work the flow says', () => {
   const asked = contracts();
+  assert.deepStrictEqual(names(withTweaks(asked, allWorkUpdate('review')).flow), [], 'all of it, as a control');
+  assert.deepStrictEqual(names(contracts({ allWork: true, workSaid: { cards: ['w'] } })), [], 'all of it, as the flow');
+  assert.deepStrictEqual(
+    names(contracts({ allWork: true })),
+    ['Legal review'],
+    'all of it that nobody said is the guess, and is asked',
+  );
   assert.deepStrictEqual(names(withTweaks(asked, workUpdate('review', 1, 'hours')).flow), []);
   assert.deepStrictEqual(names(withTweaks(asked, workUpdate('review', 16, 'hours')).flow), []);
   assert.deepStrictEqual(names(withTweaks(asked, workUpdate('review', 0, 'hours')).flow), [], 'none of it is work');
@@ -78,7 +86,7 @@ await c.check(
       },
     );
     assert.deepStrictEqual(
-      workAskOf(readFlow(both)).map(a => [a.name, a.all]),
+      workAskOf(readFlow(both)).map(a => [a.name, a.working]),
       [
         ['Legal review', 16],
         ['Sign', 8],
@@ -105,6 +113,17 @@ await c.check('all of a step’s time is the hours its role works in it', () => 
   assert.strictEqual(workingIn(clockOf(own, 'legal'), 48), 8, 'a role’s own hours');
   const system = contracts({}, { people: [{ id: 'owner', name: 'Owner' }, legalOf({ system: true })] });
   assert.strictEqual(workingIn(clockOf(system, 'legal'), 48), 48, 'a system works round the clock');
+});
+
+await c.check('hours typed at or above all of it are refused, and the heading names a step asked alone', () => {
+  const [ask] = workAskOf(contracts());
+  assert.ok(ask);
+  assert.strictEqual(tooMuch(ask, 15.5), undefined);
+  const note = 'That is all of it or more: Legal works 16 hours in 2 days. Use All of it for that.';
+  assert.strictEqual(tooMuch(ask, 16), note, 'all of it is a button of its own');
+  assert.strictEqual(tooMuch(ask, 20), note);
+  assert.strictEqual(workHeading([ask]), 'How much of “Legal review” is work?');
+  assert.strictEqual(workHeading([ask, ask]), 'How much of each step is work?');
 });
 
 await c.check('nothing is asked outside Fenmyr, nor once the person runs with the guess', () => {
