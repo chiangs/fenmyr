@@ -51,7 +51,8 @@ await c.check(
     const visit = step(tried({ kind: 'work', step: 'visit', hours: 2 }).flow, 'visit');
     assert.deepEqual([visit.takes, visit.work, visit.workSaid], [2, 2, control]);
     const twice = boiler(tried({ kind: 'work', step: 'visit', hours: 2 }).flow);
-    assert.equal(twice, boiler(flow) - 8, 'the boiler, visited twice, takes 8 h less');
+    // all 6 h of a visit are the fixer's work, done in their hours, so a visit that ran past 17:00 loses its night too
+    assert.equal(twice, boiler(flow) - 24, 'the boiler, visited twice, takes 24 h less');
   },
 );
 
@@ -152,7 +153,7 @@ await c.check(
 );
 
 await c.check('a Fixer over 85% busy is under it with one person more, and repairs take less time', () => {
-  const busy = repairs(6);
+  const busy = repairs(4);
   const fixerOf = (f: Flow) => {
     const done = doneAll(f) ?? assert.fail('no runs');
     const row = busyOf(done)?.rows.find(r => r.person === 'fixer') ?? assert.fail('no Fixer');
@@ -162,7 +163,7 @@ await c.check('a Fixer over 85% busy is under it with one person more, and repai
   const two = fixerOf(tried({ kind: 'limit', person: 'fixer', limit: { kind: 'people', count: 2 } }, busy).flow);
   assert.ok(one.busy > BUSY, `one Fixer is busy ${one.busy}`);
   // one Fixer can't be busier than all the time, so two share more than one could do: a visit's time varies, which takes its
-  // mean above the time the cards give, and two are busy about two thirds as long as one
+  // mean above the time the cards give, and two are busy about half as long as one
   assert.ok(two.busy < BUSY && two.busy < one.busy * 0.7, `two are busy ${two.busy}`);
   assert.ok(two.hours < one.hours, `${two.hours} < ${one.hours}`);
 });

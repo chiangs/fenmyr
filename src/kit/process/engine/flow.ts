@@ -61,23 +61,24 @@
 //   for the supplier" is `takes: 48` with `work: 0`, a wait that keeps nobody busy. `workSaid` says who gave it, as
 //   `takesSaid` does for `takes`, and a `work` with no `workSaid`, or one with no cards and no source, is a guess. Leave
 //   both out when no card or request says how much is work. `work` keeps someone busy only when the step's person has
-//   `people` (below); a step of theirs with no `work` keeps one of them busy for all of its `takes`, which is a guess, and
-//   the views ask how much of the step is work. A case's own `takes` for a step caps its work at that.
+//   `people` (below); a step of theirs with no `work` keeps one of them busy for all of the hours they work in its `takes`,
+//   which is a guess, and the views ask how much of the step is work. A case's own `takes` for a step caps its work at that.
 // - `allWork: true` says that guess is right: a card or the request says all of the step is someone's work ("all of the
-//   review is work", "someone is on it the whole two days"), so one of the role's people is busy for all of the step's
-//   `takes`, on the 24-hour clock, exactly as the guess has it, and it is no guess. A `work` counts working hours and
-//   cannot say this, since the step's `takes` run round the clock. `workSaid` says who gave it, as it does for `work`;
-//   an `allWork` with no `workSaid`, or one with no cards and no source, is still the guess. It is never written with
-//   `work`, and is left out when nobody said it, as `work` is. Like `work`, it keeps someone busy only when the step's person
-//   has `people`: on a step of anyone else it does nothing, and nothing lists it as said.
+//   review is work", "someone is on it the whole two days"), so one of the role's people works on it for all of their hours
+//   in the step's `takes`, exactly as the guess has it, and it is no guess. It is the same as a `work` of those hours
+//   (clock.ts's `workingIn`: 16 for 2 days of 09:00 to 17:00), which is how a run counts it. `workSaid` says who gave it,
+//   as it does for `work`; an `allWork` with no `workSaid`, or one with no cards and no source, is still the guess. It is
+//   never written with `work`, and is left out when nobody said it, as `work` is. Like `work`, it keeps someone busy only
+//   when the step's person has `people`: on a step of anyone else it does nothing, and nothing lists it as said.
 // - People work their `hours` on the days their role works (below): 09:00 to 17:00 unless a card says otherwise, and round
 //   the clock, every day, for a system. `hours` is `from` and `to` in hours of the day, 0 to 24 with `from` before `to`
 //   ("works 08:00 to 16:00" is {"from": 8, "to": 16}, "part-time, mornings only" {"from": 9, "to": 13}, 0 to 24 round the
 //   clock), with who said it as a limit has; a day off is the step's `days`. A step's `work` is done only in its person's
 //   hours, and waiting runs round the clock, so a step ends once its `takes` has gone by and its work is done: 8 hours of
 //   work begun Monday 15:00 end Tuesday 15:00, after the night; one that takes 48 hours with 2 of work ends 48 hours on; a
-//   wait (`work: 0`) or a step with no `work` counts its `takes` round the clock. Hours nobody said are one guess, for
-//   all the people whose hours change the result: those with a limit, and those with a step that says it is some work.
+//   wait (`work: 0`) counts its `takes` round the clock, and a step with no `work` whose person has `people` has the hours
+//   they work in its `takes` as its work. Hours nobody said are one guess, for all the people whose hours change the
+//   result: those with a limit, and those with a step that says it is some work.
 //   The flow's `office` is that office day when a person sets another in What this assumes (tweaks.ts): flow.json never
 //   writes it, and with none it is 09:00 to 17:00.
 // - `volume` and the numbers on parts, `mix`, `share`, `handles`, `meets` and `people`, are what a simulation makes many cases from.
@@ -132,8 +133,8 @@
 //     and the step finishes as any step does: the work comes first, and the rest of `takes` is waiting that keeps nobody
 //     busy. So a step of 2 hours' work that takes 2 days holds a person for 2 working hours and the case for 2 days, and
 //     one of 8 hours' work begun at 15:00 holds them until 15:00 the next working day. A step with no `work` holds them for
-//     its `takes` round the clock, as long as it holds the case, though only their hours count as busy; `hold` (set only
-//     by a guess tried at less) holds them for that share of it, and the step still ends when its `takes` do. One with
+//     the hours they work in its `takes`, as if those were its `work`; `hold` (set only by a guess tried at less) holds
+//     them for that share of those hours, and the step still ends when its `takes` do. One with
 //     `work: 0` needs none of them, so it doesn't wait for one: it starts when it is reached, as a step of someone with
 //     no limit does.
 
@@ -187,7 +188,8 @@ export type Step = Part & {
   work?: Hours;
   // all of the step's time is someone's work, said, as `work` is: never with `work`
   allWork?: true;
-  // the share of its time a step with no work holds one of its role's people for, which only a guess tried at less sets
+  // the share of the hours its role works in its time that a step with no work holds one of them for, which only a guess
+  // tried at less sets
   hold?: number;
   // who gave `work`, or `allWork`
   workSaid?: Said;

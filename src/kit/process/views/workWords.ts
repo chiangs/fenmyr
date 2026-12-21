@@ -2,7 +2,7 @@ import { hoursText } from '../engine/cond.ts';
 import type { Flow, Hours } from '../engine/flow.ts';
 import type { Span } from '../engine/time.ts';
 import { stepName } from '../engine/words.ts';
-import { covered, hasWork, type Work, workIn, workSpans } from '../engine/work.ts';
+import { covered, hasWork, type Work, withWork, workIn, workSpans } from '../engine/work.ts';
 import { andList } from './roleWords.ts';
 import { percentText } from './simTime.ts';
 
@@ -11,17 +11,18 @@ import { percentText } from './simTime.ts';
 // (engine/clock.ts). A flow that says nothing of work (engine/work.ts) has none of it, so its view reads as it did. Pure, so
 // Node can read it.
 
-/** The work of one visit to a step in a case run alone, which takes from its start to its end; none when the step doesn't say. */
-export function spanWork(flow: Flow, s: Span): Work | undefined {
+/** The work of one visit to a step in a case run alone, which takes from its start to its end; none when the step doesn't say.
+ *  `takes` is the case's own time for the step, which sets the hours of a step of a role with people that says no work. */
+export function spanWork(flow: Flow, s: Span, takes?: Hours): Work | undefined {
   const step = flow.steps.find(x => x.id === s.step);
-  return step && workIn(flow, step, s.end - s.start);
+  return step && workIn(flow, withWork(flow, step, takes), s.end - s.start);
 }
 
 /** When the work of one visit is done, as pieces from an hour to a later one, and the hours before the last piece ends that
  *  are no work: the time it is paused outside its person's working hours. */
-export function spanPieces(flow: Flow, s: Span): { pieces: [Hours, Hours][]; paused: Hours } {
+export function spanPieces(flow: Flow, s: Span, takes?: Hours): { pieces: [Hours, Hours][]; paused: Hours } {
   const step = flow.steps.find(x => x.id === s.step);
-  const work = step && spanWork(flow, s);
+  const work = step && spanWork(flow, s, takes);
   const pieces = step ? workSpans(flow, step, s.start, work) : [];
   const last = pieces.at(-1)?.[1] ?? s.start;
   return { pieces, paused: Math.max(0, Math.round((last - s.start - (work?.hours ?? 0)) * 1e6) / 1e6) };
@@ -53,11 +54,17 @@ export function workCell(work: Work | undefined, took: Hours): string {
 
 /** How much of a case's `hours` someone is working on it, from its visits (`spans`): "Someone is working on it for 20% of its
  *  time, 13 h in all.", with whether some of that is a guess and which steps that take time don't say how much is work, so
- *  count as waiting. None when the flow says nothing of work, or the case takes no time. */
-export function workingLine(flow: Flow, spans: readonly Span[], hours: Hours): string | undefined {
+ *  count as waiting. None when the flow says nothing of work, or the case takes no time. `own` is the case's own time for each
+ *  step it gives one. */
+export function workingLine(
+  flow: Flow,
+  spans: readonly Span[],
+  hours: Hours,
+  own: Readonly<Record<string, Hours>> = {},
+): string | undefined {
   if (!hasWork(flow) || hours <= 0) return undefined;
-  const works = spans.map(s => ({ s, work: spanWork(flow, s) }));
-  const worked = covered(works.flatMap(({ s }) => spanPieces(flow, s).pieces));
+  const works = spans.map(s => ({ s, work: spanWork(flow, s, own[s.step]) }));
+  const worked = covered(works.flatMap(({ s }) => spanPieces(flow, s, own[s.step]).pieces));
   const guess = works.some(({ work }) => work?.guess && work.hours > 0);
   const untold = [
     ...new Set(works.flatMap(({ s, work }) => (work === undefined && s.end > s.start ? [stepName(flow, s.step)] : []))),

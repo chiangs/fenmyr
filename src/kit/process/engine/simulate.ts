@@ -3,10 +3,10 @@ import { clockOf, firstAllowed, stepEnd, workedBetween } from './clock.ts';
 import type { Flow, Hours, Step } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases } from './madeCases.ts';
-import { busyFor, canTake, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
+import { canTake, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
 import { visited } from './timeRange.ts';
-import { covered, hasWork, type Work, workIn, workSpans } from './work.ts';
+import { covered, hasWork, type Work, withWork, workIn, workSpans } from './work.ts';
 
 // A simulation: all the cases a run of the flow is made of, on one clock, with each person who has a limit taking them from a
 // line as flow.ts says. Every case runs by run.ts, the same rules as a case alone, so what a limit changes is only when a
@@ -131,8 +131,8 @@ export function simulateCases(
         const role = roles.find(x => x.person === step?.by);
         if (r.seen.has(key) || !step || !role) continue;
         r.seen.add(key);
-        const now = visited(step, r.made.kase, q.visit, r.made.luck);
-        const work = busyFor(now, r.made.kase.takes[step.id] ?? now.takes);
+        const now = visited(withWork(flow, step, r.made.kase.takes[step.id]), r.made.kase, q.visit, r.made.luck);
+        const work = Math.min(now.work ?? 0, r.made.kase.takes[step.id] ?? now.takes);
         // a step that keeps none of a role's people busy needs none of them, so it goes at once, and what that lets
         // happen may queue another
         if (role.limit.kind === 'people' && work === 0) {
@@ -140,8 +140,7 @@ export function simulateCases(
           fresh = true;
           break;
         }
-        const clocked = now.work !== undefined;
-        const item: Item = { run: r.i, start: r.made.at, step, visit: q.visit, work, clocked, since: q.since };
+        const item: Item = { run: r.i, start: r.made.at, step, visit: q.visit, work, since: q.since };
         r.items.push(item);
         join(role, item);
       }
@@ -213,7 +212,7 @@ function visitsOf(flow: Flow, steps: ReadonlyMap<string, Step>, { made, w }: Run
     if (!step) continue;
     const visit = (visits.get(step.id) ?? 0) + 1;
     visits.set(step.id, visit);
-    const now = visited(step, made.kase, visit, made.luck);
+    const now = visited(withWork(flow, step, made.kase.takes[step.id]), made.kase, visit, made.luck);
     const takes = made.kase.takes[step.id] ?? now.takes;
     const work = workIn(flow, now, takes);
     const took = stepEnd(clockOf(flow, step.by), e.at, takes, now.work) - e.at;
@@ -286,8 +285,7 @@ function stepTimes(runs: readonly Run[], seen: readonly (readonly Visit[])[]): S
 }
 
 // the share of a role's people's working hours that one of them was busy, over the weeks cases start in after the first
-// `warm`; none with no weeks. A person busy past the end of their hours, for a step that doesn't say how much is work, counts
-// only the part in them.
+// `warm`; none with no weeks
 function busyShare(role: Role, weeks: number, warm: number): number | undefined {
   const { clock } = role;
   if (role.limit.kind !== 'people' || weeks <= warm || clock.days.length === 0) return undefined;
