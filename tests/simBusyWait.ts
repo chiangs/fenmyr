@@ -75,6 +75,10 @@ await c.check('ten people at 90% of their time are not named, since cases wait h
   assert.ok(row.busy.middle > BUSY, `${row.busy.middle}`);
   assert.equal(row.named, false);
   assert.deepEqual(busyOf(done)?.named, []);
+  // so the line under the rows says what the rule counts, and that a role near the mark may read short in a short run
+  const line = busyOf(done)?.line ?? '';
+  assert.match(line, /, so a role near the mark may keep them waiting longer in a process that has run for months\./);
+  assert.match(line, /wait longer for it, in its working hours, than the work each brings\.$/);
 });
 
 await c.check('a line that keeps growing is said to grow, whatever its people are busy with', () => {

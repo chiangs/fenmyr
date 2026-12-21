@@ -75,7 +75,7 @@ export function busyOf(done: Done): Busy | undefined {
   const weeks = quantity(flow.volume?.weeks ?? 0, 'weeks');
   return {
     title: 'How busy people are',
-    line: `The share of their working hours, on the days they work, that someone is busy with this process’s ${many}, over the ${weeks} ${many} come in. The mark at ${percentText(BUSY)} is a common rule of thumb, but how long ${many} wait at a share depends on how many share the work, so a role is named only when its ${many} wait longer for it than the work each brings.`,
+    line: `The share of their working hours, on the days they work, that someone is busy with this process’s ${many}, over the ${weeks} ${many} come in, so a role near the mark may keep them waiting longer in a process that has run for months. The mark at ${percentText(BUSY)} is a common rule of thumb, but how long ${many} wait at a share depends on how many share the work, so a role is named only when its ${many} wait longer for it, in its working hours, than the work each brings.`,
     named: found.flatMap(({ p, row }) => (row.named ? [busyLine(row, p, many)] : [])),
     rows: found.map(x => x.row),
   };
