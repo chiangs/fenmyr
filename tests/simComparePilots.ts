@@ -63,7 +63,7 @@ await c.check('Legal handling 6 a week moves the queue to the Governance board, 
 
 await c.check('sending fewer back makes it worse: slower, with 10 more ideas getting through', () => {
   const back = column('Send back for detail 15% of the time');
-  assert.equal(back.j.sure.words, 'Slower in 89 of 100 runs');
+  assert.equal(back.j.sure.words, 'Slower in 89 of 100 runs of this model');
   assert.equal(back.figures.times?.range, '7.7 to 14.4 weeks');
   assert.equal(back.figures.times?.middle, '10.7 weeks in the middle run');
   assert.equal(back.figures.reach, '77 of about 119 ideas end at Pilot approved, 10 more than now');
@@ -75,7 +75,7 @@ await c.check(
   'half of the passed-on ideas going straight to Pilot approved removes the queue and shortens it most',
   () => {
     const low = column('Low risk route');
-    assert.equal(low.j.sure.words, 'Faster in 100 of 100 runs');
+    assert.equal(low.j.sure.words, 'Faster in 100 of 100 runs of this model');
     assert.deepEqual(low.j.effect, { kind: 'gone', from: ['legal', 'board'] });
     assert.equal(low.queue, 'Ideas no longer pile up in front of Legal and Governance board.');
     assert.equal(low.figures.times?.range, '5.7 to 13.1 days');
@@ -112,7 +112,7 @@ await c.check(
   'all of them together is the quickest, and the headline names the change that moves a queue first',
   () => {
     const together = column('All of them together');
-    assert.equal(together.j.sure.words, 'Faster in 100 of 100 runs');
+    assert.equal(together.j.sure.words, 'Faster in 100 of 100 runs of this model');
     assert.equal(together.figures.times?.range, '3.6 to 11.8 days');
     assert.equal(together.figures.reach, '77 of about 119 ideas end at Pilot approved, 10 more than now');
     assert.equal(

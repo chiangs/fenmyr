@@ -4,9 +4,10 @@
 // strip of dots and the line that says what a dot is, the bars, where a case's time goes and how busy people are, the rules
 // broken and the cases cut off; and for each column, how sure it is, what it does to the queue, how long a typical case takes,
 // its strip of dots, how many reach the end and how many were cut off, with the line over the columns that says what a dot is. None says "will", "chance" or "likely",
-// since a run of the model is not a forecast of the process. A count of runs ("96 of 100 runs", "8 in 10 runs", "20 of the
-// 87 runs") says "in this model", in its own sentence or in the one line of its view that says it for all of them, which is
-// the count of runs. No sentence sets a time against itself ("7.4 weeks and not 7.4 weeks"). Each view says how many of its
+// since a run of the model is not a forecast of the process. A count of the runs something happened in ("96 of 100 runs of
+// this model") says "of this model" in its own words, so it still does when quoted alone. Any other count of runs ("8 in 10
+// runs", "20 of the 87 runs") says "in this model", in its own sentence or in the one line of its view that says it for all
+// of them, which is the count of runs. No sentence sets a time against itself ("7.4 weeks and not 7.4 weeks"). Each view says how many of its
 // numbers are guesses, of how many, as What this assumes counts them. And a headline that names a clearly faster change says
 // what it saves in 8 in 10 runs, and how many changes it was picked from.
 import assert from 'node:assert';
@@ -187,6 +188,8 @@ const views: View[] = [
 const sentences = (line: string): string[] => line.split(/(?<=[.!?])\s+/).filter(s => s !== '');
 const FORECAST = /\b(will|chance|chances|likely|likelihood|probably|probability)\b/i;
 const RUN_COUNT = /\b\d+ (?:of|in) (?:the )?\d+ runs?\b/;
+// a count of the runs something happened in, such as a column's "Faster in 96 of 100 runs", which is quoted on its own
+const IN_RUNS = /\bin \d+ of \d+ runs?\b(?! of this model)/;
 const MODEL = 'in this model';
 // a time, or a range of them, said against the same time: "7.4 weeks, not 7.4 weeks", "within 3 days and not 3 days"
 const SAME = /(?<![\d.])(\d+(?:\.\d+)?(?: to \d+(?:\.\d+)?)? (?:hours?|days?|weeks?))(?:,| and) not \1(?!\w)/;
@@ -197,7 +200,8 @@ const broken = (v: View): string[] =>
   v.lines.flatMap(sentences).flatMap(s => {
     if (FORECAST.test(s)) return [`${v.name}: a forecast: ${s}`];
     if (SAME.test(s)) return [`${v.name}: a time against itself: ${s}`];
-    if (RUN_COUNT.test(s) && !s.includes(MODEL) && !v.carrier.includes(MODEL))
+    if (IN_RUNS.test(s)) return [`${v.name}: a count of runs not of this model: ${s}`];
+    if (RUN_COUNT.test(s) && !/\b(?:in|of) this model\b/.test(s) && !v.carrier.includes(MODEL))
       return [`${v.name}: runs not of this model: ${s}`];
     return [];
   });
@@ -311,8 +315,9 @@ await c.check('the rules find what they are for', () => {
   assert.equal(broken(view(['Faster in 96 of 100 runs'])).length, 1, 'a count of runs with nothing to say whose');
   assert.equal(broken(view(['8 in 10 runs: 4 to 11'])).length, 1);
   assert.equal(broken(view(['20 of the 87 runs that have a time to give, one dot each: from 2 to 9 days.'])).length, 1);
-  assert.equal(broken(view(['Faster in 96 of 100 runs in this model'])).length, 0, 'in its own sentence');
-  assert.equal(broken(view(['Faster in 96 of 100 runs'], 'Runs in this model.')).length, 0, 'or the view’s');
+  assert.equal(broken(view(['Faster in 96 of 100 runs of this model'])).length, 0, 'in its own words');
+  assert.equal(broken(view(['Faster in 96 of 100 runs'], 'Runs in this model.')).length, 1, 'not only the view’s');
+  assert.equal(broken(view(['8 in 10 runs: 4 to 11'], 'Runs in this model.')).length, 0, 'a range leans on the view’s');
   assert.equal(broken(view(['Ideas will pile up.'])).length, 1);
   assert.equal(broken(view(['A 96% chance it is faster.'])).length, 1);
   assert.equal(broken(view(['It is likely to be faster.'])).length, 1);
@@ -359,11 +364,11 @@ await c.check(
     );
     assert.match(
       head('claims with a quicker review and a longer fix'),
-      / Its slowest tenth of claims take longer, in \d+ of 100 runs, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+      / Its slowest tenth of claims take longer, in \d+ of 100 runs of this model, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
     );
     assert.match(
       head('claims with a longer review and a shorter fix'),
-      / Its slowest tenth of claims are faster, in \d+ of 100 runs, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+      / Its slowest tenth of claims are faster, in \d+ of 100 runs of this model, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
     );
     assert.match(
       head('claims against an earlier version'),
@@ -371,14 +376,14 @@ await c.check(
     );
     assert.match(
       head('claims against an earlier version, a trade-off'),
-      / Now the slowest tenth of claims are faster, in \d+ of 100 runs, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+      / Now the slowest tenth of claims are faster, in \d+ of 100 runs of this model, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
     );
     assert.deepEqual(
       tenths('claims with a fix in a week').map(l => l.replace(/\d+ of 100/, 'N of 100')),
       [
-        'Slowest tenth faster in N of 100 runs',
-        'Slowest tenth faster in N of 100 runs',
-        'Slowest tenth slower in N of 100 runs',
+        'Slowest tenth faster in N of 100 runs of this model',
+        'Slowest tenth faster in N of 100 runs of this model',
+        'Slowest tenth slower in N of 100 runs of this model',
       ],
       'a column says it for each change that moves it',
     );

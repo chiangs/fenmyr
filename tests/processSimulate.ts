@@ -7,7 +7,7 @@
 // tab left, how long the page is held up and a change being tried.) Screenshots go in the folder SIM_SHOTS names.
 import assert from 'node:assert';
 import type { Locator } from 'playwright';
-import { leftOutLine } from '../src/kit/process/engine/leftOut.ts';
+import { leftOutLine, leftOutOf } from '../src/kit/process/engine/leftOut.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { capLine } from '../src/kit/process/views/guessWords.ts';
 import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
@@ -82,7 +82,7 @@ try {
         said.line,
         said.count,
         `${guessLine(pilots, need(guessAll(given)))} See what it assumes`,
-        leftOutLine(),
+        leftOutLine(leftOutOf([pilots])),
         'Point at the chart, or use the arrow keys, to read a week.',
         `The middle one of the ${given.results.length} runs, by how long its ideas take. The first 6 weeks, shaded, are left out of the figures while the queues fill.`,
         bars.said,

@@ -26,12 +26,12 @@ await c.check(
   () => {
     const now = hundred(() => 100);
     const faster = (n: number) => hundred(i => (i < n ? 90 : 110));
-    assert.equal(words(now, faster(61)), 'Faster in 61 of 100 runs');
-    assert.equal(words(now, faster(100)), 'Faster in 100 of 100 runs');
+    assert.equal(words(now, faster(61)), 'Faster in 61 of 100 runs of this model');
+    assert.equal(words(now, faster(100)), 'Faster in 100 of 100 runs of this model');
     assert.equal(words(now, faster(60)), 'No clear difference', '60 of 100 is not more than 6 in 10');
     assert.equal(words(now, faster(40)), 'No clear difference', 'nor is 60 slower');
-    assert.equal(words(now, faster(39)), 'Slower in 61 of 100 runs', 'and 61 slower is said as plainly');
-    assert.equal(words(now, faster(0)), 'Slower in 100 of 100 runs');
+    assert.equal(words(now, faster(39)), 'Slower in 61 of 100 runs of this model', 'and 61 slower is said as plainly');
+    assert.equal(words(now, faster(0)), 'Slower in 100 of 100 runs of this model');
     assert.equal(
       words(
         now,
@@ -59,11 +59,11 @@ await c.check(
     // 70 of 100 pairs won, and the other 30 lost, by the same hours each way
     const by = (hours: number) => hundred(i => (i < 70 ? 100 - hours : 100 + hours));
     assert.equal(words(now, by(1)), 'No clear difference', 'winning 7 in 10 by 1% is not clearly faster');
-    assert.equal(words(now, by(6)), 'Faster in 70 of 100 runs', 'by 6% it is');
-    assert.equal(words(now, by(5)), 'Faster in 70 of 100 runs', 'and by 5% exactly');
+    assert.equal(words(now, by(6)), 'Faster in 70 of 100 runs of this model', 'by 6% it is');
+    assert.equal(words(now, by(5)), 'Faster in 70 of 100 runs of this model', 'and by 5% exactly');
     assert.equal(words(now, by(4.9)), 'No clear difference', 'but not by 4.9%');
     assert.equal(words(now, by(-1)), 'No clear difference', 'losing 7 in 10 by 1% is not clearly slower');
-    assert.equal(words(now, by(-6)), 'Slower in 70 of 100 runs', 'by 6% it is');
+    assert.equal(words(now, by(-6)), 'Slower in 70 of 100 runs of this model', 'by 6% it is');
     // the share is of the typical time in the middle pair, so the same hours count for less in a longer process
     const long = hundred(() => 1000);
     assert.equal(
@@ -71,7 +71,7 @@ await c.check(
         long,
         hundred(i => (i < 70 ? 940 : 1060)),
       ),
-      'Faster in 70 of 100 runs',
+      'Faster in 70 of 100 runs of this model',
     );
     assert.equal(
       words(
@@ -129,13 +129,13 @@ await c.check(
       saved: { low: 10, middle: 10, high: 10 },
       middleWas: 100,
     });
-    assert.equal(sureOf(pairOf(now, some, 'done')).words, 'Faster in 2 of 2 runs');
+    assert.equal(sureOf(pairOf(now, some, 'done')).words, 'Faster in 2 of 2 runs of this model');
     const none = made([{ ...result(0), cases: [] }]);
     assert.equal(sureOf(pairOf(now, none, 'done')).words, 'Nothing to compare');
     assert.equal(pairOf(now, none, 'done').saved, undefined, 'and no saving');
     assert.equal(
       sureOf({ faster: 1, slower: 0, runs: 1, saved: { low: 10, middle: 10, high: 10 }, middleWas: 100 }).words,
-      'Faster in 1 of 1 run',
+      'Faster in 1 of 1 run of this model',
       'a run, said in the singular',
     );
   },
