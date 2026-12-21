@@ -114,8 +114,9 @@ await c.check('the pilots: a row for each role with a limit, and the two whose l
 await c.check('the share of a role whose line doesn’t grow is near what reaches it over what it can take', () => {
   const done = pilotsDone();
   const middle = done.results[done.over.middleRun ?? 0] ?? assert.fail('no middle run');
-  for (const row of busyOf(done)?.rows ?? []) {
-    if (row.named) continue;
+  const calm = (busyOf(done)?.rows ?? []).filter(r => !r.named);
+  assert.ok(calm.length >= 3, `${calm.length} roles whose line doesn’t grow`);
+  for (const row of calm) {
     const q = middle.queues.find(x => x.person === row.person) ?? assert.fail(row.person);
     const expected = q.reachedPerWeek / q.canTakePerWeek;
     assert.ok(Math.abs(row.busy.middle - expected) < 0.1, `${row.name}: ${row.busy.middle} against ${expected}`);

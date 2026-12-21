@@ -196,7 +196,13 @@ try {
     await frame.locator('[aria-busy="true"]').waitFor({ state: 'detached', timeout: 30000 });
     assert.ok(!(await texts(cards)).some(t => t.startsWith('Someone is working')));
     assert.strictEqual(await frame.locator('section[aria-label="Where an idea’s time goes"]').count(), 0);
-    assert.strictEqual(await people.count(), 0);
+    // its roles handle a number or meet, so each has a row of how busy it is, and none has people to add one to
+    const rows = need(busyOf(w.given)).rows;
+    assert.deepStrictEqual(
+      await texts(people.locator('li')),
+      rows.map(r => `${r.name} ${r.limit} ${r.said}`),
+    );
+    assert.strictEqual(await people.getByRole('button', { name: /^Add a person/ }).count(), 0);
     await w.shot('pilots-simulate-1100');
     await w.widthTo(PHONE);
     await w.shot('pilots-simulate-375');
