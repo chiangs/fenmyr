@@ -6,7 +6,7 @@ import { personName, stepName } from '../engine/words.ts';
 import { type Effect, type Guessed, type Joint, mostMoved, type Tried } from './guessMoves.ts';
 import { andList } from './roleWords.ts';
 import { namesOf } from './simDone.ts';
-import { spanText, timeText } from './simTime.ts';
+import { spanText, timeText, workScale } from './simTime.ts';
 import { workedIn } from './workedWords.ts';
 
 // What trying the guesses of a flow says, in words: the mark on one that could change the result, the line beside the headline
@@ -21,7 +21,8 @@ export const MARK = 'Could change the result';
 type Said = { lead: string; now: string; was: string; at: string };
 
 // a guess, said as a part of "If ... and not ...": what it is of, what it is tried at and what it was. `timed`: the time a
-// step is tried at in the same flow, since all of a step's time is held for half of whatever time that flow gives it
+// step is tried at in the same flow, since a whole step holds its role for half of the hours they work in whatever time that
+// flow gives it
 function saying(flow: Flow, a: Assumption, value: number, timed?: ReadonlyMap<string, number>): Said | undefined {
   switch (a.kind) {
     case 'volume': {
@@ -61,11 +62,12 @@ function saying(flow: Flow, a: Assumption, value: number, timed?: ReadonlyMap<st
         const half = `half of ${workedIn(flow, a.id, timed?.get(a.id) ?? a.value).shareOf}`;
         return { lead: `“${stepName(flow, a.id)}” kept ${who} busy for`, now: half, was: 'all of it', at: half };
       }
-      const now = timeText(value);
+      const scale = workScale(flow, a.id);
+      const now = timeText(value, undefined, scale);
       return {
         lead: `“${stepName(flow, a.id)}” kept ${who} busy for`,
         now,
-        was: timeText(a.value),
+        was: timeText(a.value, undefined, scale),
         at: `${now} of work`,
       };
     }

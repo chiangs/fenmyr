@@ -1,11 +1,14 @@
 // A day typed in a step's work box is its role's working day (#1151). Work is done in its role's working hours, so 1 day of
 // work on the contracts flow is the 8 hours Legal works in a day and 1 week the 40 of a working week, while a step's time
 // stays on the clock, and a system's day is 24 hours. A work of 16 hours is said "2 days of work" and 12 hours "12 hours",
-// and the guess that a step with no work is all work says the hours its role works in the step's time, not its time. No app
-// runs.
+// and the guess that a step with no work is all work says the hours its role works in the step's time, not its time. A work
+// is never more than those hours, so 3 days on a step of 2 is refused. No app runs.
 import assert from 'node:assert';
 import { workUnits } from '../src/kit/process/engine/clock.ts';
+import { guessesOf } from '../src/kit/process/engine/guesses.ts';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
+import type { Effect, Tried } from '../src/kit/process/views/guessMoves.ts';
+import { effectLine, matterLine } from '../src/kit/process/views/guessWords.ts';
 import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
 import { takesUpdate, timeShown, workUpdate } from '../src/kit/process/views/simEdits.ts';
 import { CLOCK, timeText, workScale } from '../src/kit/process/views/simTime.ts';
@@ -124,6 +127,52 @@ await c.check('the line beside the headline and the words of a guess tried say t
   assert.match(
     says ?? '',
     /such as how much of Legal review is work \(the 16 hours Legal works in its 2 days\)\. A different number could change it\.$/,
+  );
+});
+
+await c.check(
+  'a work of more days than its role works in the step’s time is refused, and one that fits is taken',
+  () => {
+    const typed = (days: number) => withTweaks(contracts, workUpdate('review', days, 'days', scale));
+    const more = typed(3);
+    assert.deepStrictEqual(
+      more.ignored,
+      ['flow.steps.review.work: is more than the 16 hours its role works in the 48 hours the step takes'],
+      '3 days are 24 hours, and Legal works 16 of the 48 the review takes',
+    );
+    assert.strictEqual(more.flow.steps.find(s => s.id === 'review')?.work, undefined, 'and the step is as it was');
+    const fits = typed(2);
+    assert.deepStrictEqual(fits.ignored, []);
+    assert.strictEqual(fits.flow.steps.find(s => s.id === 'review')?.work, 16, '2 days are the 16 hours it can hold');
+  },
+);
+
+await c.check('the words of a guess tried say its work in its role’s days, as its row does', () => {
+  const long = readFlow(contractsRaw(2, { takes: 96, work: 24 }));
+  assert.strictEqual(workRow(long).value, '3 days of work', 'a step of 4 days on the clock, the work 24 hours');
+  const guess = guessesOf(long).find(t => t.key === 'work:review')?.guess ?? assert.fail('no guess work:review');
+  const same: Tried = {
+    runs: 1,
+    started: [],
+    stopped: [],
+    queue: { kind: 'none', people: [] },
+    queueMoved: false,
+    sure: 'same',
+  };
+  const effect: Effect = {
+    key: 'work:review',
+    guess,
+    tried: [{ dir: 'lower', value: 16, tried: same }],
+    matters: true,
+  };
+  assert.strictEqual(
+    effectLine(long, effect),
+    'At 2 days of work, it would make no clear difference to how long contracts take.',
+    'the 16 hours tried are 2 working days, not “16 hours”',
+  );
+  assert.match(
+    matterLine(long, { end: null, headline: same.queue, effects: [effect], together: [] }) ?? '',
+    /kept Legal busy for 2 days and not 3 days, /,
   );
 });
 
