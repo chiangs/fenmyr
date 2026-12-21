@@ -80,7 +80,77 @@ await c.check('with nobody having a limit it says so and what to write on the bo
   assert.equal(say.headline, 'Nothing piles up');
   assert.equal(
     say.line,
-    'Nobody has a limit, so nothing waits. Say what each person can handle, such as Idea owner handles 3 a week.',
+    'Nobody has a limit, so nothing waits. Say how many people do the work, such as Triage team has 2 people.',
+  );
+});
+
+// two people, the owner submitting and a second doing the work, with who does it and how long each step takes as given
+const contracts = (second: Raw, submit: number, review: number): Done => {
+  const raw: Raw = {
+    v: 1,
+    name: 'Contracts',
+    volume: { perWeek: 6, weeks: 26, one: 'contract', many: 'contracts', cards: ['vol'] },
+    people: [{ id: 'owner', name: 'Owner' }, second],
+    fields: [],
+    steps: [
+      { id: 'submit', name: 'Submit', by: 'owner', takes: submit, takesSaid: { cards: ['s'] }, days: [] },
+      { id: 'review', name: 'Review', by: second.id, takes: review, takesSaid: { cards: ['r'] }, days: [] },
+    ],
+    moves: [
+      { id: 'm1', from: 'submit', to: 'review' },
+      { id: 'm2', from: 'review', to: 'done' },
+    ],
+    ends: [{ id: 'done', name: 'Done' }],
+    cases: [{ id: 'k', name: 'K' }],
+  };
+  return need(doneAll(readFlow(raw)));
+};
+const LEGAL = { id: 'legal', name: 'Legal' };
+
+await c.check('it names someone a case meets who does a step that takes time, not the person at Start', () => {
+  assert.equal(
+    sayOf(contracts(LEGAL, 0, 48)).line,
+    'Nobody has a limit, so nothing waits. Say how many people do the work, such as Legal has 2 people.',
+  );
+  // once the person at Start has a step that takes time, they are the first a case meets
+  assert.match(sayOf(contracts(LEGAL, 1, 48)).line, /, such as Owner has 2 people\.$/);
+});
+
+await c.check('with a step that takes time on no one’s part it says only that nothing waits', () => {
+  const robot = { id: 'robot', name: 'Robot', system: true };
+  assert.equal(sayOf(contracts(LEGAL, 0, 0)).line, 'Nobody has a limit, so nothing waits.');
+  assert.equal(sayOf(contracts(robot, 0, 48)).line, 'Nobody has a limit, so nothing waits.');
+});
+
+await c.check('with the only step that takes time off the main path it names whoever does it', () => {
+  // one case in ten is escalated to the boss, whose step takes a day; no case a typical one meets waits for anyone
+  const raw: Raw = {
+    v: 1,
+    name: 'Contracts',
+    volume: { perWeek: 6, weeks: 26, one: 'contract', many: 'contracts', cards: ['vol'] },
+    people: [LEGAL, { id: 'boss', name: 'Boss' }],
+    fields: [],
+    steps: [
+      { id: 'review', name: 'Review', by: 'legal', takes: 0, days: [] },
+      { id: 'escalate', name: 'Escalate', by: 'boss', takes: 24, takesSaid: { cards: ['e'] }, days: [] },
+    ],
+    moves: [
+      { id: 'pass', from: 'review', to: 'done', choice: 'Pass', share: { of: 0.9, cards: ['s'] } },
+      { id: 'up', from: 'review', to: 'escalate', choice: 'Escalate', share: { of: 0.1, cards: ['s'] } },
+      { id: 'end', from: 'escalate', to: 'done' },
+    ],
+    ends: [{ id: 'done', name: 'Done' }],
+    cases: [{ id: 'k', name: 'K' }],
+  };
+  const flow = readFlow(raw);
+  assert.equal(
+    assumptions(flow).filter(a => a.kind === 'nolimit' && a.guess).length,
+    0,
+    'no one’s having no limit is a guess',
+  );
+  assert.equal(
+    sayOf(need(doneAll(flow))).line,
+    'Nobody has a limit, so nothing waits. Say how many people do the work, such as Boss has 2 people.',
   );
 });
 

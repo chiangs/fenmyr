@@ -1,3 +1,4 @@
+import { assumptions } from '../engine/assumptions.ts';
 import type { Flow } from '../engine/flow.ts';
 import type { Over } from '../engine/overRuns.ts';
 import type { Queue } from '../engine/simulate.ts';
@@ -65,15 +66,26 @@ export function sayOf(done: Done): Say {
       count,
     };
   }
-  const who = flow.people.find(p => !p.system && flow.steps.some(s => s.by === p.id))?.name ?? 'Legal';
   return {
     headline: 'Nothing piles up',
     line:
       over.people.length === 0
-        ? `Nobody has a limit, so nothing waits. Say what each person can handle, such as ${who} handles 3 a week.`
+        ? `Nobody has a limit, so nothing waits.${suggestion(flow)}`
         : `No line keeps growing, and no one’s line holds up a typical ${one} for a tenth of its time.${dayWords(flow, over, one)}`,
     count,
   };
+}
+
+// what to write on the board for a flow where nobody has a limit, naming the first person a case meets whose having none is a
+// guess, since they do a step on the main path that takes time, else the first who does any step that takes time; nothing
+// when nobody does, since then nothing could wait
+function suggestion(flow: Flow): string {
+  const guessed = assumptions(flow)
+    .flatMap(a => (a.kind === 'nolimit' && a.guess ? [a.id] : []))
+    .at(0);
+  const timed = flow.people.find(p => !p.system && flow.steps.some(s => s.by === p.id && s.takes > 0))?.id;
+  const id = guessed ?? timed;
+  return id === undefined ? '' : ` Say how many people do the work, such as ${personName(flow, id)} has 2 people.`;
 }
 
 // what the hours a case waits for a person are counted from: for a role that meets they are all of them, since it begins a case
