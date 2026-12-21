@@ -7,6 +7,7 @@ import { type Effect, type Guessed, type Joint, mostMoved, type Tried } from './
 import { andList } from './roleWords.ts';
 import { namesOf } from './simDone.ts';
 import { spanText, timeText } from './simTime.ts';
+import { workedIn } from './workedWords.ts';
 
 // What trying the guesses of a flow says, in words: the mark on one that could change the result, the line beside the headline
 // that names the one that moves it most and what it does ("If Assess the pilot led to Decline 7.5% of the time and not 15%,
@@ -57,7 +58,7 @@ function saying(flow: Flow, a: Assumption, value: number, timed?: ReadonlyMap<st
     case 'work': {
       const who = personName(flow, flow.steps.find(s => s.id === a.id)?.by ?? '');
       if (a.whole) {
-        const half = `half of its ${timeText(timed?.get(a.id) ?? a.value)}`;
+        const half = `half of ${workedIn(flow, a.id, timed?.get(a.id) ?? a.value).shareOf}`;
         return { lead: `“${stepName(flow, a.id)}” kept ${who} busy for`, now: half, was: 'all of it', at: half };
       }
       const now = timeText(value);

@@ -26,7 +26,7 @@ const ABOUT = 'About an hour';
 const ALL = 'All of it';
 const ONE = 'How much of “Legal review” is work?';
 const TITLE = 'How much of each step is work?';
-const GUESS_WHY = 'No card says how much of it is work, so someone is busy for all of its 2 days';
+const GUESS_WHY = 'No card says how much of it is work, so someone is busy for the 16 hours Legal works in its 2 days';
 const raw = (...more: Record<string, unknown>[]) => contractsRaw(2, {}, more);
 const SIGN = { id: 'sign', name: 'Sign', takes: 24 };
 // what the engine gives for the contracts with the controls the person set

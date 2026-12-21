@@ -39,7 +39,10 @@ const made = (f: Flow, results: SimResult[]): Done => {
 };
 
 await c.check('a time is told in hours up to two days, days up to two weeks and weeks after, to a tenth', () => {
-  assert.deepEqual([47, 48, 335, 336].map(unitFor), ['hours', 'days', 'days', 'weeks']);
+  assert.deepEqual(
+    [47, 48, 335, 336].map(h => unitFor(h)),
+    ['hours', 'days', 'days', 'weeks'],
+  );
   assert.equal(timeText(36), '36 hours');
   assert.equal(timeText(1), '1 hour');
   assert.equal(timeText(60), '2.5 days');
