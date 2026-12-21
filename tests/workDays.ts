@@ -2,16 +2,21 @@
 // work on the contracts flow is the 8 hours Legal works in a day and 1 week the 40 of a working week, while a step's time
 // stays on the clock, and a system's day is 24 hours. A work of 16 hours is said "2 days of work" and 12 hours "12 hours",
 // and the guess that a step with no work is all work says the hours its role works in the step's time, not its time. A work
-// is never more than those hours, so 3 days on a step of 2 is refused. No app runs.
+// is never more than those hours, so 3 days on a step of 2 is refused. The tries that set a step's work say it the same way:
+// "Legal review, now 2 days of work", the form for it starting on 1 day, and "Legal review is 1 day of work", while a
+// waiting stays on the clock. No app runs.
 import assert from 'node:assert';
 import { workUnits } from '../src/kit/process/engine/clock.ts';
+import { hoursText } from '../src/kit/process/engine/cond.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
+import { tryText } from '../src/kit/process/engine/tries.ts';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import type { Effect, Tried } from '../src/kit/process/views/guessMoves.ts';
 import { effectLine, matterLine } from '../src/kit/process/views/guessWords.ts';
 import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
 import { takesUpdate, timeShown, workUpdate } from '../src/kit/process/views/simEdits.ts';
 import { CLOCK, timeText, workScale } from '../src/kit/process/views/simTime.ts';
+import { daysAndHours, hoursFrom, partSteps } from '../src/kit/process/views/tryOptions.ts';
 import { workedIn } from '../src/kit/process/views/workedWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
@@ -174,6 +179,69 @@ await c.check('the words of a guess tried say its work in its role’s days, as 
     matterLine(long, { end: null, headline: same.queue, effects: [effect], together: [] }) ?? '',
     /kept Legal busy for 2 days and not 3 days, /,
   );
+});
+
+await c.check('a day is the hours it is told in, and the clock’s 24 when none is', () => {
+  assert.strictEqual(hoursText(12, 8), '1 day 4 h');
+  assert.strictEqual(hoursText(16, 8), '2 days');
+  assert.strictEqual(hoursText(8, 8), '1 day');
+  assert.strictEqual(hoursText(1.5, 8), '1 h 30 min', 'a time inside the day has no day');
+  assert.strictEqual(
+    hoursText(9, 7.5),
+    '1 day 1 h 30 min',
+    'the hours and minutes are those left in a day of 7.5 hours',
+  );
+  assert.strictEqual(hoursText(7.5, 7.5), '1 day', 'and the minutes of the day are not left over');
+  assert.strictEqual(hoursText(12), '12 h', 'a time on the clock is as it was');
+  assert.strictEqual(hoursText(36), '1 day 12 h');
+  assert.strictEqual(hoursText(0, 8), '0 h');
+});
+
+await c.check('the boxes of a work are filled and read in days of its role’s working day', () => {
+  assert.deepStrictEqual(daysAndHours(12, scale), { days: '1', hours: '4' });
+  assert.deepStrictEqual(daysAndHours(8, scale), { days: '1', hours: '0' }, 'half of the 16 hours is a day');
+  assert.deepStrictEqual(daysAndHours(5, scale), { days: '', hours: '5' });
+  assert.deepStrictEqual(daysAndHours(12), { days: '', hours: '12' }, 'on the clock 12 hours are not a day');
+  assert.strictEqual(hoursFrom('1', '', scale), 8);
+  assert.strictEqual(hoursFrom('1', '4', scale), 12);
+  assert.strictEqual(hoursFrom('', '6', scale), 6);
+  assert.strictEqual(hoursFrom('1', ''), 24, 'a day of the clock when no scale is given');
+});
+
+await c.check('the tries that set a work say it in its role’s days, and the wait stays on the clock', () => {
+  const label = must(partSteps(contracts, 'work')[0]);
+  assert.strictEqual(label.label, 'Legal review, now 2 days of work');
+  assert.strictEqual(label.hours, 16);
+  assert.deepStrictEqual(tryText({ kind: 'work', step: 'review', hours: 8 }, contracts), {
+    what: 'Legal review is 1 day of work',
+    was: 'Was 2 days',
+  });
+  assert.strictEqual(
+    tryText({ kind: 'work', step: 'review', hours: 12 }, contracts).what,
+    'Legal review is 1 day 4 h of work',
+  );
+  assert.strictEqual(
+    must(partSteps(contracts, 'wait')[0]).label,
+    'Legal review, now waits 1 day 8 h',
+    'the 32 hours left of its 48 are a day and 8 hours of the clock',
+  );
+  assert.deepStrictEqual(tryText({ kind: 'wait', step: 'review', hours: 24 }, contracts), {
+    what: 'Legal review waits 1 day after its work',
+    was: 'Was 1 day 8 h',
+  });
+  const bot = readFlow(
+    withPeople(contractsRaw(2, {}, [{ id: 'check', by: 'bot', takes: 48, ...work(36) }]), legalOf({}), {
+      id: 'bot',
+      name: 'Bot',
+      system: true,
+    }),
+  );
+  assert.strictEqual(
+    must(partSteps(bot, 'work').find(p => p.value === 'check')).label,
+    'Legal step, now 1 day 12 h of work',
+    'a system works round the clock, so its day is 24 hours',
+  );
+  assert.strictEqual(tryText({ kind: 'work', step: 'check', hours: 24 }, bot).what, 'Legal step is 1 day of work');
 });
 
 c.done();
