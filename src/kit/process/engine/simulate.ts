@@ -2,7 +2,8 @@ import { warmWeeks } from './arrivals.ts';
 import { clockOf, firstAllowed, stepEnd, workedBetween } from './clock.ts';
 import type { Flow, Hours, Step } from './flow.ts';
 import { Heap } from './heap.ts';
-import { type Made, madeCases } from './madeCases.ts';
+import { type Made, madeCases, type Place, placesFrom } from './madeCases.ts';
+import { mainPath } from './mainPath.ts';
 import { canTake, heldOf, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
 import { visited } from './timeRange.ts';
@@ -97,28 +98,56 @@ type Wake = { at: Hours; run: Run; stamp: number };
 /** The result of run number `run` of `flow`: the cases `madeCases` makes, until every one is done or 10 years have gone by,
  *  with those of its warm-up left out of the figures. */
 export const simulate = (flow: Flow, run: number): SimResult =>
-  simulateCases(flow, madeCases(flow, run), undefined, undefined, flow.volume ? warmWeeks(flow.volume) : 0);
+  simulateCases(
+    flow,
+    madeCases(flow, run, flow.volume?.inProgress ? placesOf(flow) : []),
+    undefined,
+    undefined,
+    flow.volume ? warmWeeks(flow.volume) : 0,
+  );
+
+const placed = new WeakMap<Flow, Place[]>();
+// Where a case in progress may be as a run of `flow` begins: on its main path, as likely as the cases of its run 0 with none
+// in progress were to spend their time there, which is how a process that has run a while holds its cases.
+function placesOf(flow: Flow): Place[] {
+  const known = placed.get(flow);
+  if (known) return known;
+  if (!flow.volume) return [];
+  const { inProgress: _, ...volume } = flow.volume;
+  const plain = { ...flow, volume };
+  const r = simulateCases(plain, madeCases(plain, 0), undefined, undefined, warmWeeks(volume), true);
+  const places = placesFrom(flow, r.steps ?? [], mainPath(flow));
+  placed.set(flow, places);
+  return places;
+}
 
 /** The result of these `made` cases, in the order they start, run together; each queue's `waiting` runs to week `weeks`. The
  *  events of the case at place `keep` in that order are kept in the result, which no figure needs: only a view that shows one.
- *  The cases already in progress, and those that start in the first `warm` weeks, are left out of the figures. */
+ *  The cases already in progress, and those that start in the first `warm` weeks, are left out of the figures. With `times`,
+ *  `steps` says where the time went even when the flow says nothing of work. */
 export function simulateCases(
   flow: Flow,
   made: readonly Made[],
   weeks = flow.volume?.weeks ?? 0,
   keep?: number,
   warm = 0,
+  times = false,
 ): SimResult {
   const roles = rolesOf(flow);
   // a flow that says nothing of work has no work to add up, so its runs skip looking for it
-  const working = hasWork(flow);
+  const working = times || hasWork(flow);
   const byId = new Map(flow.steps.map(st => [st.id, st]));
   const limited = new Set(roles.map(r => r.person));
   const runs = made.map(
     (m, i): Run => ({
       i,
       made: m,
-      w: start(flow, m.kase, { at: m.at, limited, ...(m.luck ? { luck: m.luck } : {}) }),
+      w: start(flow, m.kase, {
+        at: m.at,
+        limited,
+        ...(m.luck ? { luck: m.luck } : {}),
+        ...(m.from ? { from: m.from } : {}),
+      }),
       stamp: 0,
       seen: new Set(),
       items: [],

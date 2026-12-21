@@ -1,14 +1,15 @@
 // How a run of a process starts, with no app. A run starts with every queue empty, so the cases that come in first meet no
 // line and take less time than the process would give them once it has been running: the figures leave out the cases that
 // start in the first quarter of the weeks, rounded down (6 of 26), and say so in the count line. A volume can say instead
-// how many are already in progress as it starts: those all start at the first step at hour 0, the figures leave them out
-// and no weeks are left out. Either way a busy role's wait and the typical time are longer than an empty start's, which
-// the left-out cases are measured against here.
+// how many are already in progress as it starts: those start at hour 0 along the main path, each in a step or in a line, the
+// figures leave them out and no weeks are left out. Either way a busy role's wait and the typical time are longer than an
+// empty start's, which the left-out cases are measured against here.
 import assert from 'node:assert';
 import { warmWeeks } from '../src/kit/process/engine/arrivals.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { madeCases } from '../src/kit/process/engine/madeCases.ts';
-import { type SimResult, simulate } from '../src/kit/process/engine/simulate.ts';
+import { mainPath } from '../src/kit/process/engine/mainPath.ts';
+import { type SimResult, simulate, simulateCases } from '../src/kit/process/engine/simulate.ts';
 import { type Done, doneAll, doneOf } from '../src/kit/process/views/simDone.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
@@ -33,6 +34,60 @@ const emptyStart = (done: Done): Done =>
     ),
   );
 const days = (h: number | undefined) => Math.round(((h ?? 0) / 24) * 10) / 10;
+
+// A wait of two weeks for a supplier, which keeps nobody busy, then a desk of one person with 8 hours of work on an 8-hour
+// step, at `perWeek` cases a week and `count` in progress.
+const desk = (perWeek: number, count: number): Flow =>
+  readFlow({
+    v: 1,
+    name: 'Desk',
+    volume: {
+      perWeek,
+      weeks: 26,
+      one: 'case',
+      many: 'cases',
+      cards: ['vol'],
+      inProgress: { count, cards: ['ip'] },
+    },
+    people: [
+      { id: 'sup', name: 'Supplier', system: true },
+      { id: 'desk', name: 'Desk', people: { count: 1, cards: ['p'] }, hours: { from: 9, to: 17, cards: ['h'] } },
+    ],
+    fields: [],
+    steps: [
+      {
+        id: 'wait',
+        name: 'Wait for supplier',
+        by: 'sup',
+        takes: 336,
+        takesSaid: { cards: ['t1'] },
+        work: 0,
+        workSaid: { cards: ['w1'] },
+        days: [],
+      },
+      {
+        id: 'do',
+        name: 'Do',
+        by: 'desk',
+        takes: 8,
+        takesSaid: { cards: ['t'] },
+        work: 8,
+        workSaid: { cards: ['w'] },
+        days: [],
+      },
+    ],
+    moves: [
+      { id: 'm0', from: 'wait', to: 'do' },
+      { id: 'm', from: 'do', to: 'done' },
+    ],
+    ends: [{ id: 'done', name: 'Done' }],
+    cases: [{ id: 'k', name: 'K' }],
+  });
+// the mean hours the cases the figures count waited for the desk, over runs 0 to 99
+const deskWait = (flow: Flow): number => {
+  const waits = Array.from({ length: 100 }, (_, run) => simulate(flow, run).cases.map(k => k.waited.desk ?? 0)).flat();
+  return waits.reduce((sum, w) => sum + w, 0) / waits.length;
+};
 const legal = (done: Done) => done.over.people.find(p => p.person === 'legal')?.wait?.middle;
 
 await c.check(
@@ -76,7 +131,7 @@ await c.check('leaving them out makes the typical time and Legal’s wait longer
 });
 
 await c.check(
-  '20 in progress as it starts: they begin at the first step at hour 0, and the runs are as long again',
+  '20 in progress as it starts: they begin at hour 0 along the main path, each in a step or in a line',
   () => {
     const flow = going(20);
     const made = madeCases(flow, 0);
@@ -96,9 +151,13 @@ await c.check(
       r.cases.some(k => k.start < 6 * WEEK),
       'and no weeks',
     );
+    const begins = new Set<string | undefined>();
+    for (let run = 0; run < 10; run++) for (const k of simulate(flow, run).leftOut ?? []) begins.add(k.path[0]);
+    assert.ok(begins.size > 1, `over 10 runs they begin at more than one step: ${[...begins]}`);
+    const main = mainPath(flow);
     assert.ok(
-      r.leftOut?.every(k => k.path[0] === flow.steps[0]?.id),
-      'each starts at the first step, so the flow’s own shares and limits take it where it waits',
+      [...begins].every(step => step !== undefined && main.has(step)),
+      `every step they begin at is on the main path: ${[...begins]}`,
     );
   },
 );
@@ -111,10 +170,51 @@ await c.check('the more in progress as it starts, the longer the typical time an
     [none, ten, twenty],
     [
       [25.2, 16.2],
-      [38.4, 24.2],
-      [52.6, 36.8],
+      [47.8, 17.1],
+      [75.6, 22.1],
     ],
   );
+});
+
+await c.check(
+  'cases in progress begin in a step or a line along the main path, so some reach the desk in the first week',
+  () => {
+    const flow = desk(4, 12);
+    const begins = new Map<string | undefined, number>();
+    const reached: number[] = [];
+    for (let run = 0; run < 100; run++) {
+      const r = simulate(flow, run);
+      for (const k of r.leftOut ?? []) begins.set(k.path[0], (begins.get(k.path[0]) ?? 0) + 1);
+      const at = r.queues.find(q => q.person === 'desk')?.reachedAt ?? assert.fail('no desk');
+      reached.push(at.filter(h => h < WEEK).length);
+    }
+    const total = [...begins.values()].reduce((sum, n) => sum + n, 0);
+    assert.equal(total, 1200, '12 in each of 100 runs');
+    assert.deepEqual([...begins.keys()].toSorted(), ['do', 'wait'], 'the two steps of the main path');
+    const atDesk = (begins.get('do') ?? 0) / total;
+    assert.ok(atDesk > 0.15 && atDesk < 0.4, `between 15% and 40% begin at the desk: ${atDesk}`);
+    const mean = reached.reduce((sum, n) => sum + n, 0) / reached.length;
+    assert.ok(mean >= 4, `at least 4 reach the desk in the first week of a run, on average: ${mean}`);
+  },
+);
+
+await c.check('twice the count a running process holds reads under twice its long-run wait', () => {
+  // the desk is about 80% busy at 3.58 a week, and holds about 10 cases in progress once it has run a while (Little's law:
+  // that rate times the 2.9 weeks a case takes in all)
+  const rate = 3.58;
+  const base = desk(rate, 10);
+  // 40 runs of 520 weeks, more than a flow may say, the first 52 left out
+  const long: Flow = { ...base, volume: base.volume && { ...base.volume, weeks: 520 } };
+  const waits = Array.from({ length: 40 }, (_, n) =>
+    simulateCases(long, madeCases(long, 5000 + n), 520, undefined, 52).cases.map(k => k.waited.desk ?? 0),
+  ).flat();
+  const longRun = waits.reduce((sum, w) => sum + w, 0) / waits.length;
+  const [steady, twice] = [deskWait(base), deskWait(desk(rate, 20))];
+  assert.ok(
+    Math.abs(steady / longRun - 1) <= 0.2,
+    `the steady count is within 20% of the long run: ${steady / longRun}`,
+  );
+  assert.ok(twice / longRun < 2, `twice the count reads under twice the long run: ${twice / longRun}`);
 });
 
 await c.check('the count line says what the figures leave out', () => {

@@ -82,8 +82,13 @@ const RANK: Record<Due['kind'], number> = { finish: 0, start: 1, reminder: 2 };
 // Hours are kept to the millionth, so lengths that don't add up exactly (0.1 + 24 + 25) still meet where they should.
 const tick = (h: Hours): Hours => Math.round(h * 1e6) / 1e6;
 
-// reaches the first step at hour `at` of the clock (0 when a case runs alone)
-export function start(flow: Flow, kase: Case, { at = 0, ...o }: Partial<Pick<State, 'at' | 'limited' | 'luck'>> = {}) {
+// reaches the first step at hour `at` of the clock (0 when a case runs alone), or the step `from`, for a case already in
+// progress as a simulation begins
+export function start(
+  flow: Flow,
+  kase: Case,
+  { at = 0, from, ...o }: Partial<Pick<State, 'at' | 'limited' | 'luck'>> & { from?: string } = {},
+) {
   const w: State = {
     flow,
     kase,
@@ -97,7 +102,7 @@ export function start(flow: Flow, kase: Case, { at = 0, ...o }: Partial<Pick<Sta
     done: false,
     ...o,
   };
-  const first = flow.steps[0];
+  const first = (from === undefined ? undefined : flow.steps.find(s => s.id === from)) ?? flow.steps[0];
   if (first) reach(w, first);
   settle(w);
   return w;
