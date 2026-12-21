@@ -4,9 +4,10 @@
 // and the guess that a step with no work is all work says the hours its role works in the step's time, not its time. A work
 // is never more than those hours, so 3 days on a step of 2 is refused. The tries that set a step's work say it the same way:
 // "Legal review, now 2 days of work", the form for it starting on 1 day, and "Legal review is 1 day of work", while a
-// waiting stays on the clock. Everywhere else a step's work is said it is said in those days as well: the board's and the
-// comparison's lines, the words of a change a build made, and the Time view's bar, table and line, where the pause and the
-// waiting stay on the clock and the sum over every role's work is told in hours. No app runs.
+// waiting stays on the clock. Everywhere else a step's work is said on its own it is said in those days as well: the board's
+// and the comparison's lines and the words of a change a build made. A line that breaks one step's time into parts, as Time
+// does, says every part on the clock, the work too, so the parts add up to how long the step takes, and the sum of every
+// role's work is told in hours. No app runs.
 import assert from 'node:assert';
 import { workUnits } from '../src/kit/process/engine/clock.ts';
 import { hoursText } from '../src/kit/process/engine/cond.ts';
@@ -301,46 +302,58 @@ await c.check('the comparison and a change build say a step’s work in its role
   );
 });
 
-await c.check(
-  'Time says a visit’s work in its role’s days, the pause and the waiting on the clock, and the sum in hours',
-  () => {
-    assert.strictEqual(
-      splitWords({ hours: 16, guess: false }, 48, 16, 8),
-      '2 days of work, paused 16 h outside working hours, then 16 h waiting',
-    );
-    assert.strictEqual(
-      splitWords({ hours: 16, guess: false }, 48, 16),
-      '16 h of work, paused 16 h outside working hours, then 16 h waiting',
-    );
-    assert.strictEqual(workCell({ hours: 12, guess: true }, 48, 8), '1 day 4 h, a guess');
-    assert.strictEqual(workCell({ hours: 12, guess: false }, 48), '12 h', 'a day of the clock when none is given');
-    // Legal works 8 hours a day and Ops 10, so Ops' 25 hours of work are 2 days 5 h of theirs and 1 day 1 h of the clock's, and
-    // the 41 hours the two work are no number of either's days
-    const raw = {
-      ...contractsRaw(2, work(16), [{ id: 'ship', by: 'ops', takes: 100, ...work(25) }]),
-      people: [
-        owner,
-        { id: 'legal', name: 'Legal', people: { count: 2, cards: ['c'] } },
-        { id: 'ops', name: 'Ops', people: { count: 1, cards: ['c'] }, hours: { from: 8, to: 18 } },
-      ],
-    };
-    const flow = readFlow(raw);
-    const kase = must(flow.cases[0]);
-    const time = caseTime(flow, kase, runCase(flow, kase));
-    const words = (step: string) => must(time.lanes.find(l => l.step === step)?.bars[0]).words;
-    assert.match(words('review'), /, 2 days of work, paused 16 h outside working hours, then 16 h waiting$/);
-    assert.match(words('ship'), /, 2 days 5 h of work, paused /);
-    assert.deepStrictEqual(
-      time.facts.map(f => [f.name, f.work]),
-      [
-        ['Submit', 'Not said'],
-        ['Legal review', '2 days'],
-        ['Legal step', '2 days 5 h'],
-      ],
-    );
-    assert.match(time.working ?? '', /, 41 h in all\./);
-  },
-);
+await c.check('Time says every part of a visit’s time on the clock, so the parts add up to how long it takes', () => {
+  const flow = readFlow(contractsRaw(2, work(16)));
+  const kase = must(flow.cases[0]);
+  const bar = must(caseTime(flow, kase, runCase(flow, kase)).lanes.find(l => l.step === 'review')?.bars[0]);
+  // Legal's review runs over a night: 16 hours of work in their day, the 16 hours of night and the morning after waiting
+  assert.match(
+    bar.words,
+    /, takes 2 days, 16 h of work, paused 16 h outside working hours, then 16 h waiting$/,
+    'the work is not 2 days of Legal’s here, beside a time of 2 days of the clock’s',
+  );
+  const parts = [...bar.words.matchAll(/(\d+(?:\.\d+)?) h/g)].map(m => Number(m[1]));
+  assert.deepStrictEqual(parts, [16, 16, 16]);
+  assert.strictEqual(
+    parts.reduce((a, b) => a + b, 0),
+    bar.end - bar.start,
+    'the parts add up to how long the visit takes',
+  );
+  assert.strictEqual(
+    splitWords({ hours: 16, guess: false }, 48, 16),
+    '16 h of work, paused 16 h outside working hours, then 16 h waiting',
+  );
+  assert.strictEqual(workCell({ hours: 12, guess: true }, 48), '12 h, a guess');
+  assert.strictEqual(workCell({ hours: 30, guess: false }, 48), '1 day 6 h', 'a day of the clock, as the time is');
+});
+
+await c.check('Time’s table says a visit’s work on the clock, and the sum over every role in hours', () => {
+  // Legal works 8 hours a day and Ops 10, so Ops' 25 hours of work are 1 day 1 h of the clock's, not 2 days 5 h of theirs, and
+  // the 41 hours the two work are no number of either's days
+  const raw = {
+    ...contractsRaw(2, work(16), [{ id: 'ship', by: 'ops', takes: 100, ...work(25) }]),
+    people: [
+      owner,
+      { id: 'legal', name: 'Legal', people: { count: 2, cards: ['c'] } },
+      { id: 'ops', name: 'Ops', people: { count: 1, cards: ['c'] }, hours: { from: 8, to: 18 } },
+    ],
+  };
+  const flow = readFlow(raw);
+  const kase = must(flow.cases[0]);
+  const time = caseTime(flow, kase, runCase(flow, kase));
+  const words = (step: string) => must(time.lanes.find(l => l.step === step)?.bars[0]).words;
+  assert.match(words('review'), /, 16 h of work, paused 16 h outside working hours, then 16 h waiting$/);
+  assert.match(words('ship'), /, 1 day 1 h of work, paused /);
+  assert.deepStrictEqual(
+    time.facts.map(f => [f.name, f.work]),
+    [
+      ['Submit', 'Not said'],
+      ['Legal review', '16 h'],
+      ['Legal step', '1 day 1 h'],
+    ],
+  );
+  assert.match(time.working ?? '', /, 41 h in all\./);
+});
 
 c.done();
 console.log('WORK DAYS OK');

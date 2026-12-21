@@ -30,27 +30,27 @@ export function spanPieces(flow: Flow, s: Span, takes?: Hours): { pieces: [Hours
 
 const guessed = (w: Work): string => (w.guess ? ', a guess' : '');
 
-/** How a visit's time splits, said after how long it takes: "1 h of work, then 3 h waiting", "1 day of work, paused 16 h
+/** How a visit's time splits, said after how long it takes: "1 h of work, then 3 h waiting", "8 h of work, paused 16 h
  *  outside working hours", "all of it work, a guess", "all of it waiting", and nothing for a step that doesn't say or takes
- *  no time. `paused` is the time the work stops outside its person's hours. The work is told in days of `day` hours, its
- *  role's working day, as it is where it is typed, and the pause and the waiting in days of the clock. */
-export function splitWords(work: Work | undefined, took: Hours, paused = 0, day: Hours = 24): string {
+ *  no time. `paused` is the time the work stops outside its person's hours. The work is on the clock with the pause and the
+ *  waiting, so the parts add up to how long the visit takes. */
+export function splitWords(work: Work | undefined, took: Hours, paused = 0): string {
   if (!work || took <= 0) return '';
   if (work.hours >= took) return `all of it work${guessed(work)}`;
   if (work.hours <= 0) return `all of it waiting${guessed(work)}`;
   const rest = took - work.hours - paused;
   return [
-    `${hoursText(work.hours, day)} of work${guessed(work)}`,
+    `${hoursText(work.hours)} of work${guessed(work)}`,
     ...(paused > 0 ? [`paused ${hoursText(paused)} outside working hours`] : []),
     ...(rest > 1e-6 ? [`then ${hoursText(rest)} waiting`] : []),
   ].join(', ');
 }
 
 /** The work of a visit as a cell of the table: "1 h", "All, a guess", "None", and "Not said" for a step that doesn't say. Its
- *  hours are told in days of `day` hours, as in `splitWords`. */
-export function workCell(work: Work | undefined, took: Hours, day: Hours = 24): string {
+ *  hours are on the clock, as in `splitWords`, so the cell reads beside the step's time in the same days. */
+export function workCell(work: Work | undefined, took: Hours): string {
   if (!work) return 'Not said';
-  const amount = work.hours <= 0 ? 'None' : work.hours >= took ? 'All' : hoursText(work.hours, day);
+  const amount = work.hours <= 0 ? 'None' : work.hours >= took ? 'All' : hoursText(work.hours);
   return `${amount}${guessed(work)}`;
 }
 

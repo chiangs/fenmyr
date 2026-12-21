@@ -1,4 +1,3 @@
-import { workUnits } from '../engine/clock.ts';
 import { hoursText } from '../engine/cond.ts';
 import type { Case, Flow, Hours } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
@@ -164,7 +163,7 @@ function lanesOf(flow: Flow, spans: Span[], own: Case['takes']): Lane[] {
     const lane = lanes.get(s.step) ?? { step: s.step, name, who, bars: [] };
     const work = spanWork(flow, s, own[s.step]);
     const { pieces, paused } = spanPieces(flow, s, own[s.step]);
-    const split = splitWords(work, s.end - s.start, paused, workUnits(flow, s.step).day);
+    const split = splitWords(work, s.end - s.start, paused);
     const words = `${name}, ${who}, ${timeOf(s).toLowerCase()}: starts ${into(s.start)}, finishes ${into(s.end)}, takes ${hoursText(s.end - s.start)}${split === '' ? '' : `, ${split}`}`;
     lane.bars.push({ ...s, words, ...(work ? { work: work.hours, pieces } : {}) });
     lanes.set(s.step, lane);
@@ -179,7 +178,7 @@ const factOf = (flow: Flow, s: Span, own: Case['takes']): Fact => ({
   starts: hoursText(s.start),
   finishes: hoursText(s.end),
   took: hoursText(s.end - s.start),
-  work: workCell(spanWork(flow, s, own[s.step]), s.end - s.start, workUnits(flow, s.step).day),
+  work: workCell(spanWork(flow, s, own[s.step]), s.end - s.start),
 });
 
 function tookText(run: Outcome, was: Outcome | undefined, unit: Unit): string {

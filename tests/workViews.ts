@@ -67,9 +67,9 @@ await c.check('Time: the boiler is worked on for 13 of its 81 hours, and the bar
 });
 
 await c.check('Time: a case’s own time for a step sets the work the visit says, as the run counts it', () => {
-  // Legal's review of K takes 72 h, three working days: 8 h of each of the first three, which is 24 h of work, 3 of Legal's
-  // days, and not the 16 h that the step's own 48 h hold, so the bar and the table say the 24 h the run counts as 3 days and
-  // the line, which sums the work of every role, as hours
+  // Legal's review of K takes 72 h, three working days: 8 h of each of the first three, which is 24 h of work and not the
+  // 16 h that the step's own 48 h hold, so the bar and the table say the 24 h the run counts, a day of the clock like the
+  // pause and the waiting beside it, and the line, which sums the work of every role, says it in hours
   const raw = contractsRaw(2, {});
   raw.cases = [{ id: 'k', name: 'K', takes: { review: 72 } }];
   const flow = readFlow(raw);
@@ -89,8 +89,8 @@ await c.check('Time: a case’s own time for a step sets the work the visit says
       ],
     ],
   );
-  assert.match(bar.words, /3 days of work, a guess, paused 1 day 8 h outside working hours, then 16 h waiting$/);
-  assert.equal(time.facts.find(f => f.name === 'Legal review')?.work, '3 days, a guess');
+  assert.match(bar.words, /1 day of work, a guess, paused 1 day 8 h outside working hours, then 16 h waiting$/);
+  assert.equal(time.facts.find(f => f.name === 'Legal review')?.work, '1 day, a guess');
   assert.match(time.working ?? '', /^Someone is working on it for 33% of its time, 24 h in all\./);
 });
 
