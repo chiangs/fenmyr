@@ -305,7 +305,6 @@ await check('its widest tooltip is whole in the narrowest chat and, kept inside 
   const tip = await shown(CHIP, 'chat');
   assert.strictEqual(tip.opacity, 1, 'it shows');
   assert(tip.tip.x >= 0 && tip.tip.x + tip.tip.width <= tip.window.width, `inside the ${tip.window.width} px window`);
-  assert.deepStrictEqual(tip.clippedBy, [], 'and cut by nothing');
   assert.strictEqual(Math.round(tip.tip.y - (tip.host.y + tip.host.height)), 8, '8 px below the chip');
   await page.screenshot({ path: `${process.env.TIPS_SHOTS ?? l.data}/board-chip-phone.png` });
   await resize(1440, 900);

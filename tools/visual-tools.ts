@@ -27,7 +27,12 @@ const focus: Step = async page => {
   await away(page);
   await page.mouse.up();
   await page.keyboard.press('Shift');
-  await page.evaluate(sel => document.querySelector<HTMLElement>(sel)?.focus(), NOTE);
+  // from no focus, so the button hears focusin, as a Tab onto it does
+  await page.evaluate(sel => {
+    const b = document.querySelector<HTMLElement>(sel);
+    b?.blur();
+    b?.focus();
+  }, NOTE);
   await still(page);
 };
 

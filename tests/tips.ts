@@ -1,7 +1,7 @@
 // The shared tooltip in the real app. Every control with a data-tip (the toolbar, the doc toolbar's Myra, the Settings
 // gear, a video's Flip and Write it out, and the model pill, Expand and Send under Myra's input) looks the same, sits where
-// its data-tip-at puts it, takes its surface's colours, shows after its delay, and is seen whole: inside the window and
-// not cut by anything it sits in, in light and dark, in a 320 px chat, on a phone and in a prototype's chat. A control
+// its data-tip-at puts it, takes its surface's colours, shows after its delay, and is seen whole: inside the window,
+// drawn in the one tooltip layer, in light and dark, in a 320 px chat, on a phone and in a prototype's chat. A control
 // with a data-tip is named by its aria-label, not by the tooltip, and none keeps a title that would show a second one.
 //   TIPS_SHOTS=<folder> node tests/tips.ts    also saves a picture of each tooltip shown
 import assert from 'node:assert';
@@ -135,12 +135,6 @@ const tools = () =>
         lit: b.classList.contains('on'),
       })),
   );
-const afterOf = (selector: string, property: 'display' | 'opacity') =>
-  page.evaluate(
-    ([s, p]) =>
-      getComputedStyle(document.querySelector(s ?? 'body') ?? document.body, '::after').getPropertyValue(p ?? ''),
-    [selector, property],
-  );
 
 // A live camera card, which has Flip, for as long as a check needs it: its camera rests after a minute.
 async function withCamera(run: () => Promise<void>) {
@@ -183,8 +177,7 @@ for (const mode of ['light', 'dark']) {
     }
     const lit = all.find(t => t.lit);
     assert(lit, 'one tool is in hand');
-    await shown(lit.id, 'toolbar');
-    assert.strictEqual(await afterOf(lit.id, 'display'), 'none', `${mode}: the tool in hand shows no tooltip`);
+    assert.strictEqual((await shown(lit.id, 'toolbar')).opacity, 0, `${mode}: the tool in hand shows no tooltip`);
   });
 
   await check(`${mode}: the Settings gear's tooltip is below it, after a short wait`, async () => {
@@ -317,8 +310,8 @@ await check("the doc toolbar's Myra shows whole, and hides while her popover is 
   await page.click('#dvTools .dt-myra');
   await still(page);
   assert.strictEqual(
-    await afterOf('#dvTools .dt-myra', 'opacity'),
-    '0',
+    (await shown('#dvTools .dt-myra', 'doc')).opacity,
+    0,
     'her name has done its job once her popover is open',
   );
   await page.keyboard.press('Escape');
