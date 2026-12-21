@@ -3,11 +3,11 @@
 // runs give, its lane saying nothing more, since the wait is the same, but that its line piles up where it does: Legal's and
 // the Governance board's, standing out as their lines keep growing. A pill leads with the wait in line and says the hours before
 // its team's day begins on a line of its own, always shown, where the team doesn't meet. The middle run's wait in line shows when
-// the card is pointed at. The pills sit on their cards' top edges at any pan and zoom and through a redraw, take no press, hide
-// and come back from the preview bar's button, and go when the preview is built again. They are drawn and never saved: the
-// board's file and its count of changes are the same after them, and they are nowhere in the board. Waits the frame sends that
-// Fenmyr can't read are refused with a line in the preview's log. WAIT_SHOTS names a folder for screenshots of the board, at
-// its fullest and least zoom, light and dark.
+// the card is pointed at. The pills sit on their cards' top edges at any pan and zoom and through a redraw, grow upward so no
+// line of one is over its card's title, take no press, hide and come back from the preview bar's button, and go when the preview
+// is built again. They are drawn and never saved: the board's file and its count of changes are the same after them, and they are
+// nowhere in the board. Waits the frame sends that Fenmyr can't read are refused with a line in the preview's log. WAIT_SHOTS
+// names a folder for screenshots of the board, at its fullest and least zoom, light and dark.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -107,6 +107,22 @@ const onTheirCards = () =>
     }),
   );
 
+// the pills over the words that name their card, a note's title or a section's name, with the pill's bottom and the title's top. A
+// note's title runs across its card, so a pill clears it when its lower edge is above the title's top; a section's name is a tab
+// at its left, scaled to stay readable, which a pill at its right never meets at any zoom.
+const overTitles = () =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('#cards .card > .wait-mark')].flatMap(m => {
+      const card = m.parentElement;
+      const title = card?.querySelector('.note-title, .sec-name .text');
+      if (!card || !title) return [{ id: card?.dataset.id ?? '', pill: 0, title: 0 }];
+      const [pill, text] = [m.getBoundingClientRect(), title.getBoundingClientRect()];
+      const meets =
+        pill.left < text.right && pill.right > text.left && pill.bottom > text.top && pill.top < text.bottom;
+      return meets ? [{ id: card.dataset.id ?? '', pill: pill.bottom, title: text.top }] : [];
+    }),
+  );
+
 try {
   await w.start();
   const opened = await w.open(pilotsRaw(), 'AI pilot ideas', cards);
@@ -187,6 +203,30 @@ try {
       'the board meets, so it has no hours before its day',
     );
   });
+
+  await c.check(
+    'no pill is over the title of its card, with the pointer away or with the hover line shown',
+    async () => {
+      await page.mouse.move(5, 5);
+      assert.deepStrictEqual(await overTitles(), [], 'pointer away');
+      // a selected card shows its middle run's line too, as pointing at it does: every card with a pill, selected
+      await page.evaluate(ids => window.__fenmyr.selectOnly(ids), [...expected.keys()]);
+      await quiet(page, { motion: false });
+      assert.strictEqual(
+        await page.locator('#cards .card.sel > .wait-mark').count(),
+        expected.size,
+        'all are selected',
+      );
+      const more = await page
+        .locator('#cards .card.sel > .wait-mark .wm-more:not([hidden])')
+        .evaluateAll(l => l.filter(e => e.getBoundingClientRect().height > 0).length);
+      assert.ok(more > 0, 'the hover line is shown');
+      assert.deepStrictEqual(await overTitles(), [], 'with the hover line shown');
+      await page.evaluate(() => window.__fenmyr.selectOnly([]));
+      await quiet(page, { motion: false });
+      assert.strictEqual(await page.locator('#cards .card.sel').count(), 0, 'the selection is gone');
+    },
+  );
 
   await c.check('the button in the preview bar is there and on', async () => {
     assert.ok(await button.isVisible());
