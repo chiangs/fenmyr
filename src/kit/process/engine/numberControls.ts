@@ -3,6 +3,7 @@ import { isFull, settle } from './shareMoves.ts';
 import { saidFor } from './shares.ts';
 import { hoursText, withSpan } from './spanControls.ts';
 import { casesOf, DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_PEOPLE, MOST_WEEKS, withLimit } from './volume.ts';
+import { allWorkSaid } from './work.ts';
 
 // The controls of the numbers a simulation is made from (flow.ts), which tweaks.ts hands each key that is not one of its
 // own. A key written after `flow.` as
@@ -126,7 +127,7 @@ function work(flow: Flow, was: Flow, id: string, v: unknown): Made {
   if (v === null) return put(withoutWork(step));
   const said = { cards: step.workSaid?.cards ?? [], source: 'control' as const };
   if (v === ALL) {
-    if (before?.allWork === true) return flow;
+    if (before && allWorkSaid(before)) return flow;
     return put({ ...withoutWork(step), allWork: true, workSaid: said });
   }
   if (!isNumber(v) || v < 0) return 'needs a number of hours, "all" for all of it, or null to take it away';

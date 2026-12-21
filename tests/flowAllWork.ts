@@ -21,6 +21,7 @@ import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { defaultEnd, figuresOf } from '../src/kit/process/views/simFigures.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
+import { workAskOf } from '../src/kit/process/views/workAsk.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { contractsRaw } from './support/simContracts.ts';
@@ -153,6 +154,15 @@ await c.check('a control says all of it with "all", a number or null takes its p
   const none = withTweaks(contracts(ALL), { [key]: null }).flow;
   assert.ok(!('allWork' in (review(none) ?? {})) && !('workSaid' in (review(none) ?? {})), 'nothing is said');
   assert.strictEqual(rowOf(none)?.guess, true, 'the guess again');
+  // an allWork nobody said is still the guess, which is asked about: all of it says it, and the question goes
+  for (const unsaid of [{ allWork: true }, { allWork: true, workSaid: { cards: [] } }]) {
+    const guess = contracts(unsaid);
+    assert.strictEqual(workAskOf(guess).length, 1, 'it is asked');
+    const said = withTweaks(guess, { [key]: 'all' }).flow;
+    assert.deepStrictEqual([review(said)?.allWork, review(said)?.workSaid], [true, { cards: [], source: 'control' }]);
+    assert.deepStrictEqual(workAskOf(said), [], 'and no longer asked');
+    assert.strictEqual(rowOf(said)?.guess, false, 'it is no guess');
+  }
   const odd = withTweaks(contracts(), { [key]: 'lots' });
   assert.deepStrictEqual(odd.ignored, [
     `${key}: needs a number of hours, "all" for all of it, or null to take it away`,
