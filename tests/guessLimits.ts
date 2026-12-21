@@ -25,7 +25,8 @@ const must = <T>(x: T | undefined | null): T => {
 };
 
 // a request that Ana checks in 8 hours, every time, and accepts or refuses half the time each, every number said by a card but
-// what she can take on; she works round the clock, as a card says, so that a limit tried is one of how many and not of when
+// what she can take on; she works round the clock, as a card says, so a limit tried adds no nights, though it keeps her to
+// Monday to Friday
 const ANA = { id: 'ana', name: 'Ana', hours: { from: 0, to: 24, cards: ['h'] } };
 const requests = (more: Raw = {}): Flow =>
   readFlow({
@@ -132,8 +133,9 @@ await c.check('it is tried as one person, lower only, and nothing else changes',
 });
 
 await c.check('when it moves the result it is marked, said, and sent with who to ask and the steps they do', () => {
-  // one person with 8 hours of work for each request is busy 14% of the week at 3 a week, so requests seldom wait for them
-  // and nothing moves clearly, and 48% of it at 10 a week, so they often do
+  // one person, who works Monday to Friday round the clock (120 hours), busy 8 hours for each request, is busy 20% of that
+  // at 3 a week, so requests seldom wait and nothing moves clearly, and 67% at 10 a week, so they often do; about 2 of the
+  // 5.5 hours are the weekend, which no limit works through
   const quiet = requests();
   assert.deepStrictEqual(
     must(guessAll(must(doneAll(quiet)))).effects.map(e => [e.key, e.matters, e.tried.map(t => [t.dir, t.value])]),
