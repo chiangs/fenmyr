@@ -68,7 +68,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   {
     id: 'section',
     keys: '⌥⌘G',
-    does: 'Create a section around the selected cards, or name selected pen strokes as a sketch',
+    does: 'Place a section, create one around the selected cards, or name selected pen strokes as a sketch',
     group: 'arrange',
   },
   { id: 'front', keys: '⇧⌘]', does: 'Bring to front', group: 'arrange' },

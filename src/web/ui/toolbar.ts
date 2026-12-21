@@ -33,7 +33,7 @@ export function toPointer() {
   syncPointer();
 }
 
-const PICKERS = ['shapePick', 'tplPick', 'stampWheel', 'stampPick'];
+const PICKERS = ['shapePick', 'collPick', 'tplPick', 'stampWheel', 'stampPick'];
 const pickerOpen = () => PICKERS.some(id => $(id)?.classList.contains('on'));
 
 /** Any tool but the select arrow: placing, drawing, the pen or a lit tool button. */
@@ -84,11 +84,12 @@ export function initToolbar() {
       $('mBubble').classList.remove('on');
       return;
     }
-    if (t === 'shape') {
-      const on = !$('shapePick').classList.contains('on');
+    if (t === 'shape' || t === 'coll') {
+      const pick = $(t === 'shape' ? 'shapePick' : 'collPick'),
+        on = !pick.classList.contains('on');
       stopPlacing();
-      openLeftOfPanel($('shapePick'), b);
-      $('shapePick').classList.toggle('on', on);
+      openLeftOfPanel(pick, b);
+      pick.classList.toggle('on', on);
       b.classList.toggle('on', on);
       $('mBubble').classList.remove('on');
       return;
