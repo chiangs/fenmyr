@@ -1,7 +1,6 @@
 import { show } from '../engine/cond.ts';
 import type { Flow, Hours } from '../engine/flow.ts';
-import { madeCases } from '../engine/madeCases.ts';
-import { simulateCases } from '../engine/simulate.ts';
+import { madeFor, simulateCases } from '../engine/simulate.ts';
 import { endName, overCap, personName, stepName } from '../engine/words.ts';
 import type { Done } from './simDone.ts';
 import { namesOf } from './simDone.ts';
@@ -59,7 +58,7 @@ const into = (h: Hours): string => (h <= 0 ? 'at the start' : `after ${timeText(
  *  step with the time since it started, with a line where a rule broke. Run again with the case's events kept, since a run's
  *  result does not carry them. */
 export function shownCase(flow: Flow, run: number, index: number): Shown {
-  const made = madeCases(flow, run);
+  const made = madeFor(flow, run);
   const own = made[index];
   const result = simulateCases(flow, made, undefined, index);
   const start = own?.at ?? 0;
@@ -81,7 +80,9 @@ export function shownCase(flow: Flow, run: number, index: number): Shown {
       say(when, `${overCap(flow, e.step)}, so it was cut off`);
     }
   }
-  if (result.cases[index]?.end === undefined && !stopped) say('', 'Was still open when the simulation stopped');
+  // the run's own cases leave out those in progress, which are among the made ones this index counts
+  const mine = [...(result.leftOut ?? []), ...result.cases][index];
+  if (mine?.end === undefined && !stopped) say('', 'Was still open when the simulation stopped');
   const facts = flow.fields.flatMap(f => {
     const v = own?.kase.values[f.id];
     return v === undefined ? [] : [`${f.label} ${show(v, f.type === 'money', flow.currency)}`];

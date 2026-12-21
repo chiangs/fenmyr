@@ -95,9 +95,11 @@
 //   busier or quieter. A run starts empty, so its first weeks are quieter than the rest while the queues fill, and the
 //   figures leave out the cases that start in the first quarter of the weeks (rounded down: 6 of 26). A volume's
 //   `inProgress` is how many cases are already under way when a run begins, `count` whole and above 0 with its own `cards`
-//   or `source`: "about 20 in progress at any time" is {"count": 20}. They all start at the first step at hour 0 and the
-//   flow carries them on as it does any case, the figures leave them out, and then no weeks are left out. Leave it out when
-//   no card says how many are in progress. A field's `mix` is how its value varies: `shares` of the values of a choice or a yes or no (`true`
+//   or `source`: "about 20 in progress at any time" is {"count": 20}. They start at hour 0 along the main path (mainPath.ts), as a
+//   process that has run a while holds its cases: each in a step with part of its time gone or in the line in front of one,
+//   as likely as a case is to spend its time there (simulate.ts). The flow carries them on as it does any case, the figures
+//   leave them out, and then no weeks are left out. Leave it out when no card says how many are in progress. A field's
+//   `mix` is how its value varies: `shares` of the values of a choice or a yes or no (`true`
 //   and `false`) that add up to 1, or `from` and `to` for money and a number. A move's `share` is how often its `choice` is made at its step, 0 to 1; it
 //   belongs to the choice, so the moves of a step that have one choice carry the one number, whichever of them says it.
 //   A person's `handles` are how many cases the whole role begins at most in a day or a week, and `meets` is that cases
