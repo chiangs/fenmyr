@@ -35,12 +35,13 @@ const boxAround = (cs: readonly Card[], look?: CardOf<'section'>['look']) => {
   };
 };
 
-// Sections are all drawn behind the other cards, so how they stack among themselves is their order in `cards`. One made
-// later goes behind the rest, except a sketch's, which goes just in front of the smallest section that holds it, so its
-// name tab can be clicked.
-function placeSection(s: Card) {
+// Sections are all drawn behind the other cards, so how they stack among themselves is their order in `cards`. A new one
+// goes just in front of the frontmost section that holds everything it is made round, so its name tab can be clicked,
+// and behind every other section when nothing holds them. A section made round the same cards as the one they sit in is
+// as big as it, so the test is on the cards and not on the new section.
+function placeSection(s: Card, round: readonly Card[]) {
   const cards = session.board.cards,
-    holder = s.type === 'section' && s.look === 'sketch' ? smallestHolding([s], ['section']) : undefined,
+    holder = holderOf(round),
     at = holder ? cards.indexOf(holder) + 1 : 0;
   cards.splice(at, 0, s);
   renderCard(s, true);
@@ -51,6 +52,10 @@ function placeSection(s: Card) {
 }
 
 const area = (c: { w: number; h: number }) => c.w * c.h;
+
+// the frontmost section that every one of these cards sits in
+const holderOf = (cs: readonly Card[]) =>
+  session.board.cards.findLast(c => c.type === 'section' && !c.hidden && cs.every(k => sitsIn(c, k)));
 
 // the smallest of these that holds every one of the cards by its middle, and the later one on a tie, as sketchesOf picks a
 // stroke's container
@@ -71,16 +76,20 @@ function addSection(cs: Card[], look: CardOf<'section'>['look'] | undefined, nam
     color: 'white',
     ...(look ? { look } : {}),
   });
-  placeSection(s);
+  placeSection(s, cs);
   return s;
 }
 
 export function makeSection(cs: Card[], look?: CardOf<'section'>['look']) {
   cs = cs.filter(c => !parentOf(c.id));
   if (!cs.length || !session.board) return;
+  // one as big as the section these already sit in would lie right over it and hide its name tab, so that section's
+  // name is opened instead, as naming strokes that would only repeat a sketch does
+  const holder = holderOf(cs);
+  if (holder && area(boxAround(cs, look)) >= area(holder)) return renameSection(holder);
   remember();
   const s = addSection(cs, look, look ? '' : 'Section');
-  save(); // behind everything it holds selectOnly([s.id]); layersSoon();
+  save();
   setTimeout(() => renameSection(s), 60);
 }
 

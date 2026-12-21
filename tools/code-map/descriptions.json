@@ -1363,6 +1363,7 @@
     "tests/screenHint.ts": "Checks an empty screen's Add pieces hint, its size at any zoom, that it opens the picker and goes once a piece lands, and the picker on a phone.",
     "tests/screenTool.ts": "Tests the screen tool: W and the Wireframe button, the row’s devices, Box and Text, keys, a click, a drag, the default device, putting it down, R and X on the bare board, and a phone tap.",
     "tests/sectionLook.ts": "Tests with no app that a section keeps look: sketch from a board file or a copy and drops any other look.",
+    "tests/sectionNest.ts": "Checks that a section made round cards in a section goes just in front of it, clickable and under it in Layers, that Send to back stops there, and that one as big opens its name instead.",
     "tests/seesEstimate.ts": "Checks the Board chip’s estimate in the real app: the share of the context, a trimmed board, a selection or model changing it, a prototype’s build, and no work while the chat is closed.",
     "tests/seesGuideBuild.ts": "Checks the Board chip’s build estimate counts a prototype’s rules and design cards as their own words and not as cards, and leaves out the repo’s file for a document whose card says Ignore.",
     "tests/selbarHover.ts": "Checks each selection-bar control stays readable under the pointer, for a note, shape and screen in six looks: icons at 3:1 and words at 4.5:1 against the hovered background.",
