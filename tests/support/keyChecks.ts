@@ -195,6 +195,20 @@ export function boardChecks(page: Page, k: Kit): Record<string, Check> {
       const g = await groups();
       assert.ok(g.a === null && g.b === null, `ungroup takes them out of the group: ${JSON.stringify(g)}`);
     },
+    collection: async () => {
+      await k.reset();
+      const count = () => page.evaluate(() => window.__fenmyr.board.cards.filter(c => c.type === 'collection').length),
+        before = await count();
+      await k.press(k.chord('collection'));
+      await page.waitForFunction(() => !!document.querySelector('#ghost.on.coll'));
+      const spot = await k.emptySpot();
+      await page.mouse.click(spot.x, spot.y);
+      await page.waitForFunction(
+        n => window.__fenmyr.board.cards.filter(c => c.type === 'collection').length === n,
+        before + 1,
+      );
+      await page.keyboard.press('Escape');
+    },
     section: async () => {
       await k.reset();
       await k.select('a', 'b');

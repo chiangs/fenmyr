@@ -1,7 +1,7 @@
 // The keyboard shortcuts that are not a toolbar tool's, as Settings → Board lists them. A toolbar tool's own key is read
 // from its line in ui/toolbarTable.ts and shown in Settings → Layout, so nothing here repeats it. A key that puts a tool
-// in hand with no toolbar button (R and X, the wireframe Box and Text) is listed here with `tool: true`, in the group of
-// its family.
+// in hand with no toolbar button of its own (R and X, the wireframe Box and Text, and G, a collection from Containers) is
+// listed here with `tool: true`, in the group of its family.
 //
 //   Add a command  One line in SHORTCUTS, naming a group. Write its keys in Mac symbols (⇧⌘G): the watcher in
 //                  platform/osWords.ts spells them out on Windows and Linux. tests/keymap.ts then asks for a check that
@@ -65,6 +65,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
 
   { id: 'group', keys: '⌘G', does: 'Group the selected cards', group: 'arrange' },
   { id: 'ungroup', keys: '⇧⌘G', does: 'Ungroup', group: 'arrange' },
+  { id: 'collection', keys: 'G', does: 'Place a collection', group: 'arrange', tool: true },
   {
     id: 'section',
     keys: '⌥⌘G',

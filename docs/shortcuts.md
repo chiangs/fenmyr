@@ -16,7 +16,6 @@ Each tool in the panel at the top right has a key. Settings → Layout → Toolb
 | **D** | **D** | Doc |
 | **C** | **C** | Checklist |
 | **T** | **T** | Big title |
-| **G** | **G** | Collection |
 | **Alt+C** | **⌥C** | Canvas |
 | **W** | **W** | Wireframe |
 | **Alt+T** | **⌥T** | Templates |
@@ -67,6 +66,7 @@ Each tool in the panel at the top right has a key. Settings → Layout → Toolb
 |---|---|---|
 | **Ctrl+G** | **⌘G** | Group the selected cards |
 | **Ctrl+Shift+G** | **⇧⌘G** | Ungroup |
+| **G** | **G** | Place a collection |
 | **Ctrl+Alt+G** | **⌥⌘G** | Place a section, create one around the selected cards, or name selected pen strokes as a sketch |
 | **Ctrl+Shift+]** | **⇧⌘]** | Bring to front |
 | **Ctrl+]** | **⌘]** | Bring forward |
