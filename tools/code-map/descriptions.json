@@ -1931,7 +1931,7 @@
     "tests/support/simWatch.ts": "A watch on what a process preview's page does while it works its runs out: how long it is held up, the status line's words and the count lines, for the Simulate tests.",
     "tests/skippedNotes.ts": "Tests with no app that a build counts the notes and Docs tagged #ignore it left out, that its record, block and Myra's line say how many of each, and that she is told what the tag means.",
     "tests/skippedNotesBuild.ts": "Checks that a build on a new process board says it skipped Myra's notes and the two steps beside them, on the line after what was read, and still says so after a restart.",
-    "tests/flowWorkWait.ts": "Tests with no app, by hand, a simulation's split of each step into line, work and waiting, the hours a case is worked on, the share for the middle case and how busy a role's people are.",
+    "tests/flowWorkWait.ts": "Tests with no app, by hand, a simulation's split of each step into line (and its hours before a day began), work and waiting, the hours a case is worked on, and how busy a role is.",
     "tests/flowRanges.ts": "Tests with no app a process step's time drawn per visit: a range's ends as the 10th and 90th percentiles, never below 0, the default spread, work in proportion, and paired runs.",
     "tests/guessSpread.ts": "Tests with no app how far a process step's time varies as a guess: in Assumptions and the count, tried narrower and wider, said in words and put on the board as a question.",
     "tests/unaskedRange.ts": "Tests with no app what a build does to a process step's range: one a card gave stays, one nobody gave comes off, one the request says stays, and what the builder is told.",

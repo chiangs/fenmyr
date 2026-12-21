@@ -74,9 +74,19 @@ export type Queue = {
 };
 
 /** Where the time of the cases that reached `end` went at `step`, added up over every visit of theirs: the hours they waited in
- *  its person's line before it began (`line`), its work (`work`, said or guessed, work.ts), the rest of its time, which keeps
- *  nobody busy (`rest`), and the time of a step that doesn't say how much of it is work (`untold`). A case cut off is in none. */
-export type StepTime = { end: string; step: string; line: Hours; work: Hours; rest: Hours; untold: Hours };
+ *  its person's line before it began (`line`), of those the hours before its person could first have begun it, in their hours
+ *  on a day the step may start, which more people wouldn't shorten (`closed`; none for a person who meets), its work (`work`,
+ *  said or guessed, work.ts), the rest of its time, which keeps nobody busy (`rest`), and the time of a step that doesn't say
+ *  how much of it is work (`untold`). A case cut off is in none. */
+export type StepTime = {
+  end: string;
+  step: string;
+  line: Hours;
+  closed: Hours;
+  work: Hours;
+  rest: Hours;
+  untold: Hours;
+};
 
 /** A run's result: the ends and rules the flow has, each case the figures are of, the line of each person with a limit, and
  *  where the time of those cases that finished went step by step (`steps`, which a result made by hand may leave out).
@@ -229,6 +239,8 @@ export function simulateCases(
           steps: stepTimes(
             runs.filter((_, n) => counted[n]),
             seen.filter((_, n) => counted[n]),
+            flow,
+            meets,
           ),
         }
       : {}),
@@ -257,6 +269,10 @@ function visitsOf(flow: Flow, steps: ReadonlyMap<string, Step>, { made, w }: Run
   return out;
 }
 
+// the hour `x` could first have been begun: when its role is next at work on a day its step may start, or when it was
+const openOf = (flow: Flow, x: Item): Hours =>
+  Math.min(x.began ?? TEN_YEARS, firstAllowed(clockOf(flow, x.step.by), x.step, x.since));
+
 function caseOf(r: Run, visits: readonly Visit[], flow: Flow, meets: ReadonlySet<string>): CaseResult {
   const { i, made, w, items } = r;
   const worked = covered(visits.flatMap(v => v.spans));
@@ -269,11 +285,9 @@ function caseOf(r: Run, visits: readonly Visit[], flow: Flow, meets: ReadonlySet
   for (const x of items) {
     const by = x.step.by;
     if (meets.has(by)) continue;
-    const to = x.began ?? TEN_YEARS;
-    const clock = clockOf(flow, by);
-    const open = Math.min(to, firstAllowed(clock, x.step, x.since));
+    const open = openOf(flow, x);
     closed[by] = micro((closed[by] ?? 0) + open - x.since);
-    queued[by] = micro((queued[by] ?? 0) + workedBetween(clock, open, to));
+    queued[by] = micro((queued[by] ?? 0) + workedBetween(clockOf(flow, by), open, x.began ?? TEN_YEARS));
   }
   const end = w.ended.at(-1);
   const loop = w.events.findLast(e => e.kind === 'loop');
@@ -293,12 +307,17 @@ function caseOf(r: Run, visits: readonly Visit[], flow: Flow, meets: ReadonlySet
   };
 }
 
-function stepTimes(runs: readonly Run[], seen: readonly (readonly Visit[])[]): StepTime[] {
+function stepTimes(
+  runs: readonly Run[],
+  seen: readonly (readonly Visit[])[],
+  flow: Flow,
+  meets: ReadonlySet<string>,
+): StepTime[] {
   const rows = new Map<string, Map<string, StepTime>>();
   const row = (end: string, step: string): StepTime => {
     const at = rows.get(end) ?? new Map<string, StepTime>();
     rows.set(end, at);
-    const got = at.get(step) ?? { end, step, line: 0, work: 0, rest: 0, untold: 0 };
+    const got = at.get(step) ?? { end, step, line: 0, closed: 0, work: 0, rest: 0, untold: 0 };
     at.set(step, got);
     return got;
   };
@@ -312,12 +331,17 @@ function stepTimes(runs: readonly Run[], seen: readonly (readonly Visit[])[]): S
         t.rest += v.took - v.work.hours;
       } else t.untold += v.took;
     }
-    for (const x of r.items) row(end, x.step.id).line += (x.began ?? x.since) - x.since;
+    for (const x of r.items) {
+      const t = row(end, x.step.id);
+      t.line += (x.began ?? x.since) - x.since;
+      if (!meets.has(x.step.by)) t.closed += openOf(flow, x) - x.since;
+    }
   });
   return [...rows.values()].flatMap(at =>
     [...at.values()].map(t => ({
       ...t,
       line: micro(t.line),
+      closed: micro(t.closed),
       work: micro(t.work),
       rest: micro(t.rest),
       untold: micro(t.untold),
