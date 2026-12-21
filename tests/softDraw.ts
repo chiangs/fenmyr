@@ -1,8 +1,8 @@
 // The drawing bar in the raised look (#1041, DESIGN.md's Raised patterns): on a computer it is a panel like the others, with the
 // panel's radius, 12 px of padding and one 12 px gap between its parts, and nothing hanging over it. Its four tools lie in a sunk
 // track with a raised piece under the one in hand, which glides to the next. Its colours are raised discs of one size on an even
-// grid, the one in hand pressed in and ringed in the accent's mark inside its own disc, so choosing one moves nothing, and the white
-// one has an edge that holds 3:1 on a light panel. Settings' colours wear the same ring. Clear keeps the bar it had. The tokens
+// grid, each a dot in its disc but the one in hand, which fills its disc and is pressed in, shaded in its own colour, so choosing one
+// moves nothing, and the white one has an edge that holds 3:1 on a light panel. Settings' colours are ringed when chosen. Clear keeps the bar it had. The tokens
 // are read from the page, so a later decision that changes one is held to the rest. Fog (light) and Default (dark) are the two
 // looks it opens, and tests/softPatterns.ts and tests/softStates.ts hold the other shapes and states.
 import assert from 'node:assert';
@@ -122,9 +122,13 @@ for (const look of LOOKS) {
           near(w(s.box), 30, `${s.ink} width`, 0.01);
           near(h(s.box), 30, `${s.ink} height`, 0.01);
           assert.ok(s.radius >= 15, `${s.ink} is a circle`);
-          assert.ok(s.dot > 0 && s.dot < 30, `${s.ink} is a dot in its disc`);
-          if (s.on) assert.ok(s.disc.some(d => d.inset) && !s.disc.some(d => !d.inset), `${s.ink} is pressed in`);
-          else
+          if (s.on) {
+            near(s.dot, 30, `${s.ink}, chosen, fills its disc`, 0.01);
+            assert.ok(s.dotShadow.some(d => d.inset) && !s.disc.some(d => !d.inset), `${s.ink} is pressed in`);
+          } else {
+            assert.ok(s.dot > 0 && s.dot < 30, `${s.ink} is a dot in its disc`);
+          }
+          if (!s.on)
             assert.ok(
               s.disc.some(d => !d.inset),
               `${s.ink} is raised`,
@@ -159,22 +163,27 @@ for (const look of LOOKS) {
       },
     );
 
-    await c.check(`${look.name}: the chosen swatch is ringed in the accent's mark inside its own disc`, async () => {
-      for (const ink of ['mint', 'white']) {
+    await c.check(`${look.name}: the chosen swatch is shaded in its own colour, not the board's`, async () => {
+      for (const ink of ['mint', 'pink']) {
         await pick(page, `#dbColors [data-ink="${ink}"]`);
-        const r = await read(page);
-        const on = r.swatches.find(s => s.on);
-        assert.ok(on && on.ink === ink, `${ink} is chosen`);
-        const ring = on.dotShadow.filter(s => !s.inset);
-        assert.deepStrictEqual(
-          ring.map(s => s.spread),
-          [2, 4],
-          'a gap of 2 px, then a ring of 2 px',
-        );
-        assert.strictEqual(hex(ring[0]?.colour ?? []), hex(r.panel), 'the gap is the panel’s colour');
-        assert.strictEqual(hex(ring[1]?.colour ?? []), hex(r.mark), 'the ring is the accent’s mark');
-        assert.ok(on.dot / 2 + 4 <= 15, `the ring (${on.dot / 2 + 4} px out) stays inside its 30 px disc`);
-        assert.ok(contrast(hex(r.mark), hex(r.panel)) >= 3, 'the mark holds 3:1 on the panel');
+        const hues = await page.evaluate(ink => {
+          const b = document.querySelector<HTMLElement>(`#dbColors [data-ink="${ink}"]`);
+          if (!b) throw new Error(`no ${ink}`);
+          const probe = document.createElement('i');
+          probe.style.setProperty('transition', 'none', 'important');
+          document.body.append(probe);
+          const hue = (colour: string) => {
+            probe.style.color = `oklch(from ${colour} l c h)`;
+            return Number(getComputedStyle(probe).color.match(/oklch\([\d.]+ [\d.]+ ([\d.]+)/)?.[1] ?? Number.NaN);
+          };
+          const shade = getComputedStyle(b, '::before').boxShadow.match(/oklch\([^)]*\)|rgba?\([^)]*\)/)?.[0] ?? '';
+          const out = { shade: hue(shade), own: hue(b.style.getPropertyValue('--sw')), board: hue('var(--sink-lo)') };
+          probe.remove();
+          return out;
+        }, ink);
+        const apart = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+        assert.ok(apart(hues.shade, hues.own) < 20, `${ink}'s shade has its hue (${JSON.stringify(hues)})`);
+        assert.ok(apart(hues.shade, hues.board) > 20, `and not the board's (${JSON.stringify(hues)})`);
       }
       await pick(page, '#dbColors [data-ink="ink"]');
     });

@@ -16,6 +16,7 @@ import { initCardFocus, initCardKeys } from './canvas/cardFocus.ts';
 import { initClipboard } from './canvas/clipboard.ts';
 import { initDrop } from './canvas/drop.ts';
 import { initGridShape } from './canvas/gridShape.ts';
+import { initGrounds } from './canvas/grounds.ts';
 import { initHandles } from './canvas/handles.ts';
 import { initOffView } from './canvas/offView.ts';
 import { initPointer } from './canvas/pointer.ts';
@@ -195,6 +196,7 @@ const STEPS: Step[] = [
   ['close while recording', initCloseRecording],
   ['wireframes', initWireframes],
   ['name tabs of nested sections', initSectionTabs],
+  ['the ground each card rests on', initGrounds],
   ['tilt', initTilt],
   ['screen tool', initScreenTool],
   ['zip drops', initZipDrops],

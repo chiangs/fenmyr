@@ -20,6 +20,7 @@ import {
   themeClass,
 } from '../src/web/settings/themes.ts';
 import { CSS_VARS } from '../src/web/settings/themeVars.ts';
+import { groundBlock, ownWellBlock } from './themes-own-fills.ts';
 
 const FILE = path.resolve(import.meta.dirname, '..', 'web', 'themes.css');
 
@@ -343,6 +344,12 @@ const floatBlock = () => {
   return `@container style(--surface-kind: raised) {\n${FLOATING.map(name => `  ${name}`).join(',\n')} {\n${lines.map(l => `    ${l};`).join('\n')}\n  }\n}`;
 };
 
+const insetShadow = () => {
+  const inset = RAISED.find(l => l.startsWith('--inset-shadow:'));
+  if (!inset) throw new Error('no --inset-shadow in RAISED');
+  return inset;
+};
+
 const themesCss = () => {
   const blocks = [
     ...THEMES.flatMap(t => [blockOf(t), rootRaised(t)]),
@@ -353,6 +360,8 @@ const themesCss = () => {
     solidBlock(),
     glassBlock(),
     floatBlock(),
+    ownWellBlock(insetShadow()),
+    groundBlock(),
     edgeBlock(),
   ];
   return `/* Written by tools/themes-css.ts from src/web/settings/themes.ts. Change the table, not this file. */\n${blocks.filter(Boolean).join('\n')}\n`;

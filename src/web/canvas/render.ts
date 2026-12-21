@@ -24,6 +24,7 @@ import { tabsSoon } from '../wireframe/sectionTabs.ts';
 import { useFont } from '../wireframe/tilt.ts';
 import { styleWF, WF } from '../wireframe/wireframes.ts';
 import { inner } from './cardMarkup.ts';
+import { groundsSoon } from './grounds.ts';
 import { cardDrawn, forgetCards } from './offView.ts';
 import { renderTray } from './tray.ts';
 import { unknownCard } from './unknownCard.ts';
@@ -297,6 +298,7 @@ export function renderAll() {
       renderCard(c);
     });
   layoutAll();
+  groundsSoon();
   renderWires();
   renderTray();
   applyView();

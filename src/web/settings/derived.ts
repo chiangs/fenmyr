@@ -285,7 +285,7 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
     'oklch(from var(--board) calc(l + .06) calc(sqrt(c) * .26) h)',
   ],
   '--sink-lo': [
-    'oklch(from var(--board) calc(l - .152) calc(c * 2.3) h)',
+    'oklch(from var(--board) calc(l - .152) min(c * 2.3, c + .03) h)',
     'oklch(from var(--board) calc(l - .15) calc(c * .75) h)',
   ],
   '--sink-wash': ['transparent', 'color-mix(in oklab, var(--sink-lo) 24%, transparent)'],

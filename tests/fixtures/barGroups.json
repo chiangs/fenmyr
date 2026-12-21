@@ -267,11 +267,10 @@
   ],
   "section": [
     "label 'Section'",
+    "G2: button pop=color \"Colour\" { button sc=white \"Snow\" [on] ; button sc=pink \"Lingonberry\" ; button sc=butter \"Cloudberry\" ; button sc=mint \"Moss\" ; button sc=lilac \"Heather\" ; button sc=sky \"Fjord\" ; button sc=peach \"Birch\" } |",
     "G6: button sb=label \"Add a label\"",
     "button sb=rensection \"Rename\" 'Rename'",
     "button sb=unsection \"Remove section\" 'Remove section'",
-    "|",
-    "G2: button pop=color \"Colour\" { button sc=white \"Snow\" [on] ; button sc=pink \"Lingonberry\" ; button sc=butter \"Cloudberry\" ; button sc=mint \"Moss\" ; button sc=lilac \"Heather\" ; button sc=sky \"Fjord\" ; button sc=peach \"Birch\" }",
     "| hidden",
     "button pop=more \"More\" [hidden] {  }",
     "|",

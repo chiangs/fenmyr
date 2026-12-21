@@ -183,8 +183,12 @@ for (const look of LOOKS) {
           const lines = await log(page);
           for (const part of ['switch::after:translate', 'switch:background-size', 'switch::before:opacity'])
             assert.ok(lines.includes(`${part}:transitionend`), `${part} ends: ${lines.join()}`);
-          // a press draws the disc in and a release puts it back, which cuts the scale short, so the scale is left out
-          const cut = lines.filter(x => x.endsWith('transitioncancel') && !x.includes(':scale:'));
+          // a press draws the disc in and a release puts it back, which cuts the scale short, and the press lifts the track's
+          // wash before the switch turns over and sinks its track in the new fill's own light and shade, which takes the
+          // shadow on from where it was: both are left out
+          const cut = lines.filter(
+            x => x.endsWith('transitioncancel') && !x.includes(':scale:') && !x.startsWith('switch:box-shadow:'),
+          );
           assert.deepStrictEqual(cut, [], `none of them is cut off: ${lines.join()}`);
         }
       },
