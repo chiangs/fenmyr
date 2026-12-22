@@ -53,7 +53,7 @@ export function sayOf(done: Done): Say {
     });
     return {
       headline: `${capital(many)} pile up in front of ${names.join(', then ')}`,
-      line: `${sentences.join(' ')} The longer ${many} keep coming, the longer they wait, so these times are for ${weeksOf(flow)} of them.`,
+      line: `${sentences.join(' ')} The longer ${many} keep coming, the longer they wait, so these times are for ${weeksOf(flow)} of them.${guessedWork(flow, grows)}`,
       count,
     };
   }
@@ -62,7 +62,7 @@ export function sayOf(done: Done): Say {
     const name = personName(flow, waits.person);
     return {
       headline: `${capital(many)} wait longest for ${name}`,
-      line: `${capital(withArticle(one))} that reaches ${name} waits ${timeText(waits.wait)} on average ${waitFor(flow, waits.person, name)}, a tenth or more of what a typical ${one} takes.`,
+      line: `${capital(withArticle(one))} that reaches ${name} waits ${timeText(waits.wait)} on average ${waitFor(flow, waits.person, name)}, a tenth or more of what a typical ${one} takes.${guessedWork(flow, [waits.person])}`,
       count,
     };
   }
@@ -74,6 +74,21 @@ export function sayOf(done: Done): Say {
         : `No line keeps growing, and no one’s line holds up a typical ${one} for a tenth of its time.${dayWords(flow, over, one)}`,
     count,
   };
+}
+
+// that the people the headline names are held for all of a step that doesn't say how much of it is work, which is a guess:
+// "All of “Legal review” counts as Legal’s work, which is a guess." Nothing when none of their steps is.
+function guessedWork(flow: Flow, people: readonly string[]): string {
+  const steps = assumptions(flow).flatMap(a => {
+    const step = a.kind === 'work' && a.whole && a.guess ? flow.steps.find(s => s.id === a.id) : undefined;
+    return step && people.includes(step.by) ? [step] : [];
+  });
+  if (steps.length === 0) return '';
+  const who = andList([...new Set(steps.map(s => personName(flow, s.by)))].map(n => `${n}’s`));
+  const names = andList(steps.map(s => `“${s.name}”`));
+  return steps.length === 1
+    ? ` All of ${names} counts as ${who} work, which is a guess.`
+    : ` All of ${names} count as ${who} work, which are guesses.`;
 }
 
 // what to write on the board for a flow where nobody has a limit, naming the first person a case meets whose having none is a

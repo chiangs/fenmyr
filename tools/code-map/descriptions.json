@@ -1909,7 +1909,7 @@
     "tests/processOwnCases.ts": "Tests own cases in the preview: added with an expected end and shown as expected, not as expected after a rebuild with Simulate's line, sent to Myra's chat, and kept across a reopen.",
     "tests/processReadBack.ts": "Tests Simulate's read-back in the preview: asked before a first run, each yes kept, only a changed decision asked again, Not right into Myra's chat, Run anyway marked.",
     "tests/processWorkAsk.ts": "Tests Simulate's question of how much of a step is work in the preview: asked in place of the figures, each answer changes the run and is kept, Run with the guess, and the keyboard.",
-    "tests/workAsk.ts": "Tests with no app which steps Simulate asks about how much is work, the hours its role works in each and the quick answers that are shares of them, and that nothing is asked outside Fenmyr.",
+    "tests/workAsk.ts": "Tests with no app the steps Simulate asks about, the hours worked in each and the quick answers that share them, nothing asked outside Fenmyr, and the headline's guess sentence.",
     "tests/flowAllWork.ts": "Tests with no app a step said to be all work (allWork): read from flow.json, no guess, run as the whole-step guess does, set by the \"all\" control, and taken off a build no card or request gave.",
     "tests/simFigures.ts": "Tests with no app Simulate's figures and bars: the end chosen, the cards and their units (hours, days, weeks), the range across units, the target and red cards, and bar shares that sum to one.",
     "tests/simChart.ts": "Tests with no app Simulate's waiting lines and rules: who gets a line, whole-number axes, the weeks along the bottom, names kept apart, each week read, and the rules broken with one case to show.",

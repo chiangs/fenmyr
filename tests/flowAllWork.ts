@@ -20,7 +20,7 @@ import { changeLines } from '../src/kit/process/views/compareWords.ts';
 import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { defaultEnd, figuresOf } from '../src/kit/process/views/simFigures.ts';
-import { sayOf } from '../src/kit/process/views/simWords.ts';
+import { type Say, sayOf } from '../src/kit/process/views/simWords.ts';
 import { workAskOf } from '../src/kit/process/views/workAsk.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
@@ -31,6 +31,8 @@ const c = checks();
 
 const ALL: Raw = { allWork: true, workSaid: { cards: ['w'] } };
 const contracts = (review: Raw = {}): Flow => readFlow(contractsRaw(2, review));
+const GUESSED = ' All of “Legal review” counts as Legal’s work, which is a guess.';
+const withoutGuess = (say: Say): Say => ({ ...say, line: say.line.replace(GUESSED, '') });
 const review = (flow: Flow) => flow.steps.find(s => s.id === 'review');
 const rowOf = (flow: Flow) => {
   const row = assumptions(flow).find(a => a.kind === 'work' && a.id === 'review');
@@ -114,7 +116,10 @@ await c.check('a step said to be all work runs exactly as the guess does, with t
       dots,
     }));
   assert.deepStrictEqual(cards(said), cards(guess), 'the same middle and range');
-  assert.deepStrictEqual(sayOf(said), sayOf(guess), 'the same words');
+  // the headline's line says the guess is one, which a step said to be all work is not: the same words but for that sentence
+  const [saidWords, guessWords] = [sayOf(said), sayOf(guess)];
+  assert.ok(guessWords.line.endsWith(GUESSED), 'the guess says it is one');
+  assert.deepStrictEqual(saidWords, withoutGuess(guessWords), 'the same words');
   // all that is left of the guess is that it is one: the work card says so for the guess alone
   const note = (d: ReturnType<typeof run>) => figuresOf(d, defaultEnd(d))?.cards.find(x => x.id === 'working')?.note;
   assert.match(note(guess) ?? '', /Some of that work is a guess/);
@@ -122,7 +127,7 @@ await c.check('a step said to be all work runs exactly as the guess does, with t
   for (const people of [1, 3]) {
     const [g, s] = [doneAll(readFlow(contractsRaw(people, {}))), doneAll(readFlow(contractsRaw(people, ALL)))];
     assert.deepStrictEqual(s?.results, g?.results, `${people} people`);
-    assert.deepStrictEqual(s && sayOf(s), g && sayOf(g), `${people} people, in words`);
+    assert.deepStrictEqual(s && sayOf(s), g && withoutGuess(sayOf(g)), `${people} people, in words`);
   }
 });
 
