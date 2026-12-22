@@ -14,11 +14,12 @@ import { casesOf, MOST_CASES, withLimit } from './volume.ts';
 // above it, which keeps a skewed range skewed), and how many people a role has at half, at least 1, and double. The
 // hours people work are tried an hour shorter and an hour longer at each end of the day, at least 2 hours and within
 // the day, all of those the guess is for at once. Someone with no limit is tried as one person, lower only, busy for the
-// work of each step of theirs, or for the hours they work in a step that says none, as a role with people is (flow.ts), so
-// that it asks whether taking cases one at a time moves the result. A way that would change nothing, or that the flow can't
-// take, is left out. The shares at its step follow a share as they do for a control (numberControls.ts), and the flow it is
-// given is changed in the numbers and nowhere else, so the same cases are made. A guess about how a field varies has no
-// number to try, nor has when cases come in or an office day that only they follow. Pure.
+// work of each step of theirs, or for a step that says none its own time on the clock, as it ran with no limit and no more,
+// so that it asks whether taking cases one at a time moves the result, and adds only the wait in that one person's line. A
+// way that would change nothing, or that the flow can't take, is left out. The shares at its step follow a share as they do
+// for a control (numberControls.ts), and the flow it is given is changed in the numbers and nowhere else, so the same cases
+// are made. A guess about how a field varies has no number to try, nor has when cases come in or an office day that only
+// they follow. Pure.
 
 /** One way of trying a guess: the flow with it set to `value`, a share from 0 to 1, a number of cases or of hours, or for how
  *  far a step's time varies, the slowest of 8 in 10 visits over the quickest. */
@@ -147,9 +148,13 @@ function tryOne(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
       return sides(count, Math.max(1, Math.round(count / 2)), count * 2, make);
     }
     case 'nolimit':
-      // one person is the fewest a role can have: each case holds them for its step's work, so the cases queue behind it
+      // one person is the fewest a role can have: each case holds them for its step's work, or for its time when it says none,
+      // so the cases queue behind it
       return {
-        lower: { flow: withPerson(flow, a.id, p => withLimit(p, { people: { count: 1, cards: [] } })), value: 1 },
+        lower: {
+          flow: withPerson(flow, a.id, p => ({ ...withLimit(p, { people: { count: 1, cards: [] } }), asTimed: true })),
+          value: 1,
+        },
       };
     case 'hours': {
       // the office day that only cases come in in has nobody's hours to move

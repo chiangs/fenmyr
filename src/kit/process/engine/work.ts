@@ -23,9 +23,11 @@ export function workIn(flow: Flow, step: Step, takes: Hours): Work | undefined {
 
 /** The step with its work written out: for a step of a role with people that says none, the hours its role works in its
  *  time, `takes` (a case's own, or the step's), or `hold` of them, so that all of it is the same as those hours said; any
- *  other step as it is. */
+ *  other step as it is, and so a step of one person a guess made of someone with no limit (`asTimed`), who is held for its
+ *  time on the clock (queues.ts `timed`). */
 export function withWork(flow: Flow, step: Step, takes: Hours = step.takes): Step {
-  if (step.work !== undefined || !flow.people.find(p => p.id === step.by)?.people) return step;
+  const by = flow.people.find(p => p.id === step.by);
+  if (step.work !== undefined || !by?.people || by.asTimed) return step;
   return { ...step, work: Math.round(workingIn(clockOf(flow, step.by), takes) * (step.hold ?? 1) * 1e6) / 1e6 };
 }
 
