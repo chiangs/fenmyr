@@ -4,7 +4,8 @@
 // step that says the same wait when one does (its place in `steps`), so the board says it once, on the step. The frame
 // runs code the builder wrote, so what it sends is read where it enters: all of it or none, every field checked, and the counts
 // and the length capped. It sends numbers and ids and no words, so the words are Fenmyr's. The marks are drawn, never saved
-// (canvas/waitMarks.ts).
+// (canvas/waitMarks.ts). A wait that has hours in it before its role's day begins, which more people wouldn't shorten, is said
+// in two lines, the wait in line leading and those hours apart, so a role that is barely busy doesn't read as a queue for them.
 import type { Card } from './model.ts';
 
 /** A wait over the runs, in hours: the middle run's, and the range 8 in 10 runs fall in. */
@@ -100,22 +101,46 @@ const inUnit = (h: number, unit: Unit): number => {
 };
 const quantity = (n: number, unit: Unit): string => `${n} ${n === 1 ? unit.slice(0, -1) : unit}`;
 
+// a wait in line of under three minutes, which the kit calls no wait at all
+const NO_LINE = 0.05;
+
+// A spread told in the unit its middle reads best in: its range, and the middle run's figure when the range is more than one.
+function said(s: WaitSpread, what = ''): { range: string; middle: string } {
+  const unit = unitFor(s.middle),
+    [a, b] = [inUnit(s.low, unit), inUnit(s.high, unit)];
+  return {
+    range: a === b ? quantity(a, unit) : `${a} to ${quantity(b, unit)}`,
+    middle: a === b ? '' : `${quantity(inUnit(s.middle, unit), unit)}${what} in the middle run`,
+  };
+}
+
 /** What a card says of a wait, kept short so it reads on a card at the board's zoom. The range leads, as Simulate's figures
- *  do, so a single figure isn't read as the answer. `shown` is always on the card and `more`, the middle run's wait, shows
+ *  do, so a single figure isn't read as the answer. `shown` is always on the card; `more`, the middle run's wait, shows
  *  when the card is pointed at or chosen. A lane's wait, a person's in all, says so. A line that keeps growing says that
- *  first. */
-export function waitWords(part: WaitPart, lane: boolean): { shown: string; more: string } {
-  const { middle, low, high } = part.wait;
-  const unit = unitFor(middle),
-    [a, b] = [inUnit(low, unit), inUnit(high, unit)];
-  const range = a === b ? quantity(a, unit) : `${a} to ${quantity(b, unit)}`;
-  const waits = `waits ${range}${lane ? ' in all' : ''}`;
-  const shown = part.growing ? `Piles up: ${waits}` : `${waits.charAt(0).toUpperCase()}${waits.slice(1)}`;
-  return { shown, more: a === b ? '' : `${quantity(inUnit(middle, unit), unit)} in the middle run` };
+ *  first. A wait with a split leads with the wait in line and says the hours before the role's day begins on a line of its
+ *  own (`day`), which comes with `more`, the middle run of the wait in line, when the card is pointed at or chosen. When there
+ *  is no wait in line to speak of, those hours lead instead, and `day` is empty. */
+export function waitWords(part: WaitPart, lane: boolean): { shown: string; day: string; more: string } {
+  const lead = (range: string, end = lane ? ' in all' : '') => {
+    const waits = `waits ${range}${end}`;
+    return part.growing ? `Piles up: ${waits}` : `${waits.charAt(0).toUpperCase()}${waits.slice(1)}`;
+  };
+  const { split } = part;
+  if (!split) {
+    const all = said(part.wait);
+    return { shown: lead(all.range), day: '', more: all.middle };
+  }
+  // the middle, as Where the time goes tells a step's average, so a wait in line it leaves out the pill leaves out too
+  if (split.line.middle <= NO_LINE && !part.growing) {
+    const day = said(split.day);
+    return { shown: lead(day.range, ' for the day to begin'), day: '', more: day.middle };
+  }
+  const [line, day] = [said(split.line, ' in line'), said(split.day)];
+  return { shown: lead(line.range), day: `and ${day.range} for the day to begin`, more: line.middle };
 }
 
 /** One card's mark: its words, and whether a line that keeps growing has it stand out. */
-export type WaitMark = { shown: string; more: string; growing: boolean };
+export type WaitMark = { shown: string; day: string; more: string; growing: boolean };
 
 /** The mark for each card of `cards` that a step or person of `waits` was drawn from, by id: each on the first of its cards
  *  that is on the board. A person's goes first, since a lane's wait takes in its steps', and a card has one mark. A person
@@ -132,7 +157,7 @@ export function waitMarks(cards: readonly Card[], waits: SimWaits): Map<string, 
   for (const p of waits.people) {
     const step = first(p.inStep === undefined ? undefined : waits.steps[p.inStep]);
     if (step === undefined || step === first(p)) put(p, { ...waitWords(p, true), growing: p.growing });
-    else if (p.growing) put(p, { shown: 'Piles up', more: '', growing: true });
+    else if (p.growing) put(p, { shown: 'Piles up', day: '', more: '', growing: true });
   }
   for (const s of waits.steps) put(s, { ...waitWords(s, false), growing: s.growing });
   return marks;

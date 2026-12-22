@@ -1,58 +1,31 @@
 // After Simulate, the cards a process was drawn on say how long its cases wait there. On the AI pilot ideas board, drawn as a
 // lane (a section) for each team with its one step inside, each step that waits shows a pill with the words the engine's
 // runs give, its lane saying nothing more, since the wait is the same, but that its line piles up where it does: Legal's and
-// the Governance board's, standing out as their lines keep growing. The middle run's wait shows when the card is pointed at. The pills sit on their cards' top edges at any pan and zoom and through a redraw, take no press, hide
-// and come back from the preview bar's button, and go when the preview is built again. They are drawn and never saved: the
-// board's file and its count of changes are the same after them, and they are nowhere in the board. Waits the frame sends that
-// Fenmyr can't read are refused with a line in the preview's log. WAIT_SHOTS names a folder for screenshots of the board.
+// the Governance board's, standing out as their lines keep growing. The middle run's wait shows when the card is pointed at. The
+// pills sit on their cards' top edges at any pan and zoom and through a redraw, take no press, hide and come back from the
+// preview bar's button, and go when the preview is built again. They are drawn and never saved: the board's file and its count of
+// changes are the same after them, and they are nowhere in the board. Waits the frame sends that Fenmyr can't read are refused
+// with a line in the preview's log. What a pill covers is in tests/processWaitFit.ts.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
-import { waitFacts } from '../src/kit/process/views/waitFacts.ts';
-import type { Card } from '../src/shared/model.ts';
-import { readSimWaits, waitMarks } from '../src/shared/simWaits.ts';
 import { checks } from './support/checks.ts';
 import { quiet } from './support/settled.ts';
-import { note, section } from './support/simCards.ts';
-import { pilotsRaw } from './support/simPilots.ts';
 import { simWorld } from './support/simWorld.ts';
+import { cards, waitBoard } from './support/waitBoard.ts';
 
 const w = await simWorld();
-const { page, tab, click, until, headline, busy } = w;
+const { page, tab, click, until } = w;
 const c = checks();
-const shots = process.env.WAIT_SHOTS;
-if (shots) fs.mkdirSync(shots, { recursive: true });
-
-// a lane for each team, with its step and what it can take inside, and the rest of the flow's cards beside them
-const LANES: [string, string, string, string][] = [
-  ['triage-team', 'Triage team', 'triage-step', 'triage-load'],
-  ['assessment-team', 'Assessment team', 'assessment-step', 'assessment-load'],
-  ['security-team', 'Security', 'security-step', 'security-load'],
-  ['legal-team', 'Legal', 'legal-step', 'legal-load'],
-  ['governance-board', 'Governance board', 'board-step', 'board-meets'],
-];
-const REST = ['goal', 'intake', 'detail-step', 'approved-end', 'declined-end', 'triage-sent-back'];
-const cards: Card[] = [
-  ...LANES.flatMap(([lane, name, step, load], i) => [
-    { ...section(lane, name), x: 0, y: i * 260, w: 640, h: 220 },
-    { ...note(step, step.replace(/-/g, ' ')), x: 40, y: i * 260 + 56 },
-    { ...note(load, load.replace(/-/g, ' ')), x: 340, y: i * 260 + 56 },
-  ]),
-  ...REST.map((id, i) => ({ ...note(id, id.replace(/-/g, ' ')), x: 760, y: i * 200 })),
-];
-
-// what the board should say, from the engine's own runs of the flow, read as Fenmyr reads what the frame sends
-const sent = readSimWaits(JSON.parse(JSON.stringify(waitFacts(w.given))));
-if (sent.kind === 'refused') assert.fail(sent.why);
-const expected = waitMarks(cards, sent.waits);
-
-const marks = page.locator('#cards .card > .wait-mark');
+const board = waitBoard(w);
+const { expected, marks, setView, pointAt } = board;
 const button = page.locator('[data-pv="waits"]');
 const drawn = () =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('#cards .card > .wait-mark')].map(m => ({
       id: m.parentElement?.dataset.id ?? '',
       shown: m.firstElementChild?.textContent ?? '',
+      day: m.querySelector(':scope > .wm-day')?.textContent ?? '',
       more: m.lastElementChild?.textContent ?? '',
       growing: m.classList.contains('grows'),
     })),
@@ -69,28 +42,6 @@ const files = (...dirs: string[]): Record<string, string> =>
     ),
   );
 const saves = () => page.evaluate(() => window.__fenmyr.saves().changes);
-const setView = (x: number, y: number, z: number) =>
-  page.evaluate(
-    async v => {
-      Object.assign(window.__fenmyr.view, v);
-      window.__fenmyr.applyView();
-    },
-    { x, y, z },
-  );
-const setSize = async (width: number, height: number) => {
-  await w.l.app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0]?.setSize(s.width, s.height), {
-    width,
-    height,
-  });
-  await quiet(page, { motion: false });
-};
-// the pointer over the middle of a card
-async function pointAt(id: string) {
-  const box = await page.locator(`[data-id="${id}"]`).boundingBox();
-  assert.ok(box, `${id} is drawn`);
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await quiet(page, { motion: false });
-}
 // where each pill sits on its card: its middle across within the card, and across the card's top edge
 const onTheirCards = () =>
   page.evaluate(() =>
@@ -105,17 +56,8 @@ const onTheirCards = () =>
 
 try {
   await w.start();
-  const opened = await w.open(pilotsRaw(), 'AI pilot ideas', cards);
+  const opened = await board.open();
   const repo = path.resolve(opened.flowFile, '../../../..');
-  await setSize(1500, 1100);
-  // just the board, with every panel tucked away, so nothing lies over its cards
-  await page.evaluate(() =>
-    document.body.dispatchEvent(
-      new KeyboardEvent('keydown', { key: '\\', code: 'Backslash', ctrlKey: true, bubbles: true, cancelable: true }),
-    ),
-  );
-  await setView(40, 40, 0.8);
-  await quiet(page);
   const [before, changes] = [files(path.join(w.l.data, 'fenmyr'), repo), await saves()];
 
   await c.check('before a simulation no card has a wait and the bar has no button for them', async () => {
@@ -123,10 +65,7 @@ try {
     assert.ok(await button.isHidden());
   });
 
-  await click(tab('Simulate'));
-  await headline.waitFor({ timeout: 30000 });
-  await busy.waitFor({ state: 'detached', timeout: 30000 });
-  await until(async () => (await marks.count()) === expected.size, 'the waits are on the board');
+  await board.simulate();
 
   await c.check(
     'each lane and step that waits says so, in the words of the runs, the growing lines standing out',
@@ -144,7 +83,7 @@ try {
       assert.match(got.get('triage-step')?.shown ?? '', /^Waits \S+ to \S+ hours$/);
       assert.deepStrictEqual(
         [got.get('legal-team')?.shown, got.get('legal-team')?.more, got.get('legal-step')?.shown],
-        ['Piles up', '', 'Piles up: waits 1.4 to 4.8 weeks'],
+        ['Piles up', '', 'Piles up: waits 1.3 to 4.7 weeks'],
         'a lane whose line grows still says so',
       );
       assert.strictEqual(got.get('governance-board')?.shown, 'Piles up');
@@ -258,27 +197,6 @@ try {
     await click(tab('Simulate'));
     await until(async () => (await marks.count()) === expected.size, 'they are back');
   });
-
-  // For looking at: just the board in a window of 1100 px, where the board has the least room
-  // it is shown in (narrower, it folds), and of 1600 px, each with a card pointed at
-  if (shots) {
-    const pane = page.locator('[data-p="canvas"]');
-    for (const [width, z] of [
-      [1100, 0.5],
-      [1600, 0.75],
-    ] as const) {
-      await setSize(width, 900);
-      const box = await pane.boundingBox();
-      assert.ok(box, 'the board shows');
-      await setView(10, 50, z);
-      await quiet(page);
-      await page.screenshot({ path: path.join(shots, `waits-${width}.png`), clip: box });
-      await pointAt('legal-step');
-      await quiet(page, { motion: false });
-      await page.screenshot({ path: path.join(shots, `waits-${width}-pointed.png`), clip: box });
-      await page.mouse.move(5, 5);
-    }
-  }
 } finally {
   await w.close();
 }

@@ -267,18 +267,21 @@ const hours = (middle: number, low: number, high: number, growing = false): Wait
 await c.check('the words lead with the range, in the unit Simulate tells the middle in', () => {
   assert.deepStrictEqual(waitWords(hours(29.08, 22.23, 39.72), false), {
     shown: 'Waits 22.2 to 39.7 hours',
+    day: '',
     more: '29.1 hours in the middle run',
   });
   assert.deepStrictEqual(waitWords(hours(72, 30, 100), true), {
     shown: 'Waits 1.3 to 4.2 days in all',
+    day: '',
     more: '3 days in the middle run',
   });
   assert.deepStrictEqual(waitWords(hours(462.8, 242.3, 810.5, true), true), {
     shown: 'Piles up: waits 1.4 to 4.8 weeks in all',
+    day: '',
     more: '2.8 weeks in the middle run',
   });
-  assert.deepStrictEqual(waitWords(hours(1, 1, 1), false), { shown: 'Waits 1 hour', more: '' });
-  assert.deepStrictEqual(waitWords(hours(0.01, 0.01, 0.02), false), { shown: 'Waits 0.1 hours', more: '' });
+  assert.deepStrictEqual(waitWords(hours(1, 1, 1), false), { shown: 'Waits 1 hour', day: '', more: '' });
+  assert.deepStrictEqual(waitWords(hours(0.01, 0.01, 0.02), false), { shown: 'Waits 0.1 hours', day: '', more: '' });
 });
 
 const card = (id: string): Card => ({ id, type: 'note', x: 0, y: 0, w: 220, h: 140 });
@@ -329,7 +332,7 @@ await c.check('a wait a person’s one step says is said once, on the step, and 
     people: [{ ...lane, growing: true }],
     steps: [{ ...step, growing: true }],
   });
-  assert.deepStrictEqual(grows.get('lane'), { shown: 'Piles up', more: '', growing: true });
+  assert.deepStrictEqual(grows.get('lane'), { shown: 'Piles up', day: '', more: '', growing: true });
   assert.strictEqual(grows.get('step')?.shown, 'Piles up: waits 5 to 20 hours');
   // with the step's card off the board, or the step on the lane's own card, the lane says it all
   const off = waitMarks([card('lane')], { people: [lane], steps: [step] });
@@ -343,18 +346,37 @@ await c.check('a wait a person’s one step says is said once, on the step, and 
 
 await c.check('the pilots board marks every step that waits, and a lane only where its line grows', () => {
   const marks = waitMarks(pilotCards(), read(JSON.parse(JSON.stringify(waitFacts(pilots)))));
+  // the wait in line leads, each below the whole wait the board said before, and the day's hours come after it where the role
+  // doesn't meet, as the governance board does
+  const day = (a: string, b: string) => `and ${a} to ${b} hours for the day to begin`;
   assert.deepStrictEqual(
-    [...marks].map(([id, m]) => [id, m.shown, m.growing]),
+    [...marks].map(([id, m]) => [id, m.shown, m.day, m.growing]),
     [
-      ['legal-team', 'Piles up', true],
-      ['governance-board', 'Piles up', true],
-      ['triage-step', 'Waits 22.2 to 39.7 hours', false],
-      ['assessment-step', 'Waits 5.9 to 14.3 hours', false],
-      ['security-step', 'Waits 18.5 to 29.9 hours', false],
-      ['legal-step', 'Piles up: waits 1.4 to 4.8 weeks', true],
-      ['board-step', 'Piles up: waits 3.7 to 5.6 weeks', true],
+      ['legal-team', 'Piles up', '', true],
+      ['governance-board', 'Piles up', '', true],
+      ['triage-step', 'Waits 5.5 to 19.5 hours', day('15.5', '20.9'), false],
+      ['assessment-step', 'Waits 3.1 to 10.8 hours', day('1.7', '4.9'), false],
+      ['security-step', 'Waits 3 to 12.9 hours', day('14.1', '19.3'), false],
+      ['legal-step', 'Piles up: waits 1.3 to 4.7 weeks', day('13.3', '18.7'), true],
+      ['board-step', 'Piles up: waits 3.7 to 5.6 weeks', '', true],
     ],
   );
+});
+
+await c.check('Legal reviewing 2 hours of work shows its overnight hours apart from a wait in line of minutes', () => {
+  const facts = read(JSON.parse(JSON.stringify(waitFacts(need(doneAll(cardedContracts()))))));
+  const review = {
+    shown: 'Waits 0.1 to 0.2 hours',
+    day: 'and 7 to 9.8 hours for the day to begin',
+    more: '0.2 hours in line in the middle run',
+    growing: false,
+  };
+  assert.deepStrictEqual(waitMarks([card('legal-lane'), card('review-step')], facts).get('review-step'), review);
+  // with the step's card off the board the lane says the same, in all
+  assert.deepStrictEqual(waitMarks([card('legal-lane')], facts).get('legal-lane'), {
+    ...review,
+    shown: 'Waits 0.1 to 0.2 hours in all',
+  });
 });
 
 c.done();
