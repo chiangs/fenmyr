@@ -3012,6 +3012,7 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .wh-end { white-space: nowrap; }
 .wh-state { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .wh-repo { display: inline-flex; padding: 2px; border: 0; border-radius: 6px; background: none; color: var(--select); vertical-align: middle; cursor: pointer; }
+.wh-repo:hover { background: var(--blush); color: color-mix(in oklab, var(--select) 85%, var(--ink)); }   /* the plain blue is under 3:1 on Default's blush */
 
 /* Obsidian vaults in Settings, and the folder tick-lists */
 .set-note { margin: 0 0 12px; font: 400 12.5px/1.5 var(--font); color: var(--ink-soft); }

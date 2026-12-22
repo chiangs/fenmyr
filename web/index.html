@@ -258,7 +258,7 @@
     </section>
     <section class="ob-step" data-step="1">
       <h2 id="obT1">Make it yours</h2>
-      <p>Pick my colour and how the app looks. You can change these later in Settings&nbsp;→&nbsp;Appearance.</p>
+      <p>Pick my colour and how the app looks. You can change my colour later in Settings&nbsp;→&nbsp;Myra, and the rest in Settings&nbsp;→&nbsp;Appearance.</p>
       <div class="set-row"><div><b>My colour</b><small>Me in the dock and the logo</small></div><div class="myra-colors" id="obMyra"></div></div>
       <div class="set-row"><div><b>Theme</b><small>Light, dark, or whatever your system is using</small></div><div class="seg" role="radiogroup" aria-label="Theme" data-seg="theme"><button type="button" role="radio" aria-checked="false" data-v="light">Light</button><button type="button" role="radio" aria-checked="false" data-v="dark">Dark</button><button type="button" role="radio" aria-checked="false" data-v="system">Match my system</button></div></div>
       <div class="tp" id="obThemes">
@@ -349,22 +349,29 @@
         <label class="set-row"><div><b>Your name</b><small>Shown on your cursor, in Myra's colour</small></div><input class="set-input" id="setName" maxlength="24" placeholder="Your name" spellcheck="false"></label>
         <div class="set-row"><div><b>Birthday</b><small>Optional. Myra celebrates it with you. Only the month and day are kept, on this computer.</small></div><span class="bd-pick"><select id="setBdMonth" aria-label="Birthday month"></select><select id="setBdDay" aria-label="Birthday day"></select><button type="button" class="bd-clear" id="setBdClear" data-tip="Clear" aria-label="Clear">×</button></span></div>
       </section>
-      <section data-tab="myra"><h3>Myra</h3>
-        <div class="set-row"><div><b>Her name</b><small>She answers to this name everywhere.</small></div><input class="set-input" id="myraNameIn" maxlength="18" placeholder="Myra" autocomplete="off" spellcheck="false"></div>
-        <div class="set-row"><div><b>How lively she is</b><small>Calm: she sits still. Calmest: she sits still, in muted colours.</small></div><div class="seg" role="radiogroup" aria-label="How lively she is" data-seg="myraCalm"><button type="button" role="radio" aria-checked="false" data-v="lively">Lively</button><button type="button" role="radio" aria-checked="false" data-v="calm">Calm</button><button type="button" role="radio" aria-checked="false" data-v="calmest">Calmest</button></div></div>
-        <label class="set-row"><div><b>Show her character</b><small>Off hides her pixel character and shows only her name. She still helps.</small></div><input type="checkbox" class="tgl" data-set="myraChar"></label>
-        <div class="set-row"><div><b>Her colour</b><small>Myra in the dock and the logo</small></div><div class="myra-colors" id="myraColors"></div></div>
-        <div class="set-row"><div><b>How chatty she is</b><small>Quiet talks only when you ask. Chatty adds tips and cheers.</small></div><div class="seg" role="radiogroup" aria-label="How chatty she is" data-seg="chat"><button type="button" role="radio" aria-checked="false" data-v="quiet">Quiet</button><button type="button" role="radio" aria-checked="false" data-v="normal">Normal</button><button type="button" role="radio" aria-checked="false" data-v="chatty">Chatty</button></div></div>
-        <label class="set-row"><div><b>Emojis in her replies</b><small>A few ✨ 🌸 here and there</small></div><input type="checkbox" class="tgl" data-set="emoji"></label>
-        <div class="set-row"><div><b>Remember chats</b><small>Saved in your board files on this computer. Off forgets each chat. Prototype boards always keep theirs.</small></div><div class="seg" role="radiogroup" aria-label="Remember chats" data-seg="chatKeep"><button type="button" role="radio" aria-checked="false" data-v="off">Off</button><button type="button" role="radio" aria-checked="false" data-v="session">Until I quit</button><button type="button" role="radio" aria-checked="false" data-v="board">On each board</button></div></div>
-        <div class="set-row"><div><b>How many messages to keep</b><small>Older messages fall off the top. A prototype keeps its last 500.</small></div><div class="seg" role="radiogroup" aria-label="How many messages to keep" data-seg="chatMax"><button type="button" role="radio" aria-checked="false" data-v="20">20</button><button type="button" role="radio" aria-checked="false" data-v="60">60</button><button type="button" role="radio" aria-checked="false" data-v="200">200</button></div></div>
-        <div class="set-row"><div><b>Saved chats</b><small>Deletes Myra's chat history from every board</small></div><button class="set-btn" id="clearChats">Clear all chats</button></div>
-        <label class="set-row"><div><b>Say hi when I open the app</b><small>Myra's welcome bubble</small></div><input type="checkbox" class="tgl" data-set="greet"></label>
-        <label class="set-row native-only"><div><b>Myra's thinking (AI)</b><small>Uses Claude Code on your computer to sort, write and edit. Off: Fenmyr works without AI, accounts or internet, and Myra can still tidy.</small></div><input type="checkbox" class="tgl" data-set="ai"></label>
-        <label class="set-row native-only"><div><b>Skip plans</b><small>Make changes to more than 10 cards, and any removal, straight away instead of showing Myra’s plan first. Undo under her reply still puts them back.</small></div><input type="checkbox" class="tgl" data-set="skipPlans"></label>
+      <section class="native-only" data-tab="myra"><h3>What she can do</h3>
+        <label class="set-row native-only" data-find="claude artificial intelligence model offline"><div><b>Myra's thinking (AI)</b><small>Uses Claude Code on your computer to sort, write and edit. Off: Fenmyr works without AI, accounts or internet, and Myra can still tidy.</small></div><input type="checkbox" class="tgl" data-set="ai"></label>
+        <label class="set-row native-only" data-find="confirm approve ask first"><div><b>Skip plans</b><small>Make changes to more than 10 cards, and any removal, straight away instead of showing Myra’s plan first. Undo under her reply still puts them back.</small></div><input type="checkbox" class="tgl" data-set="skipPlans"></label>
         <div class="set-row set-skipped native-only" id="skipNote" hidden><small>Skipped until Fenmyr closes</small><button class="set-btn" id="skipBack">Bring plans back</button></div>
+        <label class="set-row native-only" data-find="internet online browse"><div><b>Let Myra search the web</b><small>She can look things up and read public pages, including public GitHub repos. Her searches can include words from your board.</small></div><input type="checkbox" class="tgl" data-set="webAccess"></label>
       </section>
-      <section class="native-only" data-tab="connections"><h3>Claude usage</h3>
+      <section data-tab="myra"><h3>How she talks</h3>
+        <div class="set-row" data-find="talkative quiet tone tips"><div><b>How chatty she is</b><small>Quiet talks only when you ask. Chatty adds tips and cheers.</small></div><div class="seg" role="radiogroup" aria-label="How chatty she is" data-seg="chat"><button type="button" role="radio" aria-checked="false" data-v="quiet">Quiet</button><button type="button" role="radio" aria-checked="false" data-v="normal">Normal</button><button type="button" role="radio" aria-checked="false" data-v="chatty">Chatty</button></div></div>
+        <label class="set-row" data-find="emoticons"><div><b>Emojis in her replies</b><small>A few ✨ 🌸 here and there</small></div><input type="checkbox" class="tgl" data-set="emoji"></label>
+        <label class="set-row" data-find="greeting welcome start"><div><b>Say hi when I open the app</b><small>Myra's welcome bubble</small></div><input type="checkbox" class="tgl" data-set="greet"></label>
+      </section>
+      <section data-tab="myra"><h3>Her chats</h3>
+        <div class="set-row" data-find="history save forget"><div><b>Remember chats</b><small>Saved in your board files on this computer. Off forgets each chat. Prototype boards always keep theirs.</small></div><div class="seg" role="radiogroup" aria-label="Remember chats" data-seg="chatKeep"><button type="button" role="radio" aria-checked="false" data-v="off">Off</button><button type="button" role="radio" aria-checked="false" data-v="session">Until I quit</button><button type="button" role="radio" aria-checked="false" data-v="board">On each board</button></div></div>
+        <div class="set-row" data-find="history limit"><div><b>How many messages to keep</b><small>Older messages fall off the top. A prototype keeps its last 500.</small></div><div class="seg" role="radiogroup" aria-label="How many messages to keep" data-seg="chatMax"><button type="button" role="radio" aria-checked="false" data-v="20">20</button><button type="button" role="radio" aria-checked="false" data-v="60">60</button><button type="button" role="radio" aria-checked="false" data-v="200">200</button></div></div>
+        <div class="set-row" data-find="delete history clear"><div><b>Saved chats</b><small>Deletes Myra's chat history from every board</small></div><button class="set-btn" id="clearChats">Clear all chats</button></div>
+      </section>
+      <section data-tab="myra"><h3>How she looks</h3>
+        <div class="set-row"><div><b>Her name</b><small>She answers to this name everywhere.</small></div><input class="set-input" id="myraNameIn" maxlength="18" placeholder="Myra" autocomplete="off" spellcheck="false"></div>
+        <div class="set-row"><div><b>Her colour</b><small>Myra in the dock and the logo</small></div><div class="myra-colors" id="myraColors"></div></div>
+        <label class="set-row" data-find="hide avatar mascot"><div><b>Show her character</b><small>Off hides her pixel character and shows only her name. She still helps.</small></div><input type="checkbox" class="tgl" data-set="myraChar"></label>
+        <div class="set-row" data-find="animation motion calm still"><div><b>How lively she is</b><small>Calm: she sits still. Calmest: she sits still, in muted colours.</small></div><div class="seg" role="radiogroup" aria-label="How lively she is" data-seg="myraCalm"><button type="button" role="radio" aria-checked="false" data-v="lively">Lively</button><button type="button" role="radio" aria-checked="false" data-v="calm">Calm</button><button type="button" role="radio" aria-checked="false" data-v="calmest">Calmest</button></div></div>
+      </section>
+      <section class="native-only" data-tab="connections" data-find="tokens limits cost plan"><h3>Claude usage</h3>
         <div class="usage" id="usageCard">
           <div class="us-row"><b>Today</b><span id="usToday">–</span></div>
           <div class="us-row"><b>Last 7 days</b><span id="usWeek">–</span></div>
@@ -373,21 +380,16 @@
           <div class="set-btns"><button class="set-btn hot" id="usLimits">See my plan limits ↗</button><button class="set-btn" id="usReset">Reset</button></div>
         </div>
       </section>
-      <section data-tab="connections"><h3>Myra's helpers</h3>
+      <section data-tab="connections" data-find="connectors integrations mcp"><h3>Myra's helpers</h3>
         <div class="conns" id="conns"></div>
         <div data-helper-rows="set"></div>
-        <label class="set-row native-only"><div><b>Let Myra search the web</b><small>She can look things up and read public pages, including public GitHub repos. Her searches can include words from your board.</small></div><input type="checkbox" class="tgl" data-set="webAccess"></label>
         <div class="web-note web-only">This is the web version, so Myra can't reach Claude Code or your helpers from here. Download the desktop app to connect them. <button class="set-link get-app">Get Fenmyr ↗</button></div><div class="set-note native-only">Helpers are the connections in your Claude account. Connect one in Claude's settings, then come back and tap <button class="set-link" id="recheck">check again</button>.</div>
       </section>
-      <section class="native-only" data-tab="connections"><h3>whisper.cpp</h3>
-        <p class="set-lead">Writes out voice memos and videos on this computer. Without it, recordings still play.</p>
-        <div class="git-setup" id="whisperSetup"></div>
-      </section>
-      <section class="native-only" data-tab="connections"><h3>Git and GitHub</h3>
+      <section class="native-only" data-tab="connections" data-find="repo repository sign in account version"><h3>Git and GitHub</h3>
         <p class="set-lead">Prototypes are saved as code in git, which keeps every version. Set it up once for this computer.</p>
         <div class="git-setup" id="gitSetup"></div>
       </section>
-      <section class="native-only" data-tab="connections"><h3>Obsidian vaults</h3>
+      <section class="native-only" data-tab="connections" data-find="notes markdown vault"><h3>Obsidian vaults</h3>
         <p class="set-note">Connect an Obsidian vault so Myra can show and read your notes. She only reads, never changes anything, and only where you allow it.</p>
         <ol class="vr-steps">
           <li><b>Connect</b> a vault below.</li>
@@ -397,6 +399,10 @@
         <p class="set-note">Folders you mark off-limits, and any note tagged <b>#private</b>, are never read.</p>
         <div id="vaultList"></div>
         <div class="set-btns"><button class="set-btn hot" id="vaultAdd">Connect a vault…</button></div>
+      </section>
+      <section class="native-only" data-tab="connections" data-find="transcribe transcription speech voice memo dictation words recording"><h3>whisper.cpp</h3>
+        <p class="set-lead">Writes out voice memos and videos on this computer. Without it, recordings still play.</p>
+        <div class="git-setup" id="whisperSetup"></div>
       </section>
       <section data-tab="layout"><h3>Toolbar</h3>
         <div class="set-row"><div><b>Icon size</b><small>The size of the tools at the top right. Tools that don't fit go into a ··· menu.</small></div><div class="seg" role="radiogroup" aria-label="Icon size" data-seg="tbSize"><button type="button" role="radio" aria-checked="false" data-v="s">Small</button><button type="button" role="radio" aria-checked="false" data-v="m">Default</button></div></div>
