@@ -60,9 +60,10 @@ export function sayOf(done: Done): Say {
   const waits = waitsFor(flow, over);
   if (waits) {
     const name = personName(flow, waits.person);
+    const [reaches, guessed] = [`${capital(withArticle(one))} that reaches ${name}`, guessedWork(flow, [waits.person])];
     return {
       headline: `${capital(many)} wait longest for ${name}`,
-      line: `${capital(withArticle(one))} that reaches ${name} waits ${timeText(waits.wait)} on average ${waitFor(flow, waits.person, name)}, a tenth or more of what a typical ${one} takes.${guessedWork(flow, [waits.person])}`,
+      line: `${reaches} waits ${timeText(waits.wait)} on average ${waitFor(flow, waits.person, name)}, a tenth or more of what a typical ${one} takes.${guessed}`,
       count,
     };
   }
