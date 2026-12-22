@@ -201,7 +201,9 @@ try {
     const r = await page.evaluate(() => {
       const a = document.getElementById('selbar')?.getBoundingClientRect(),
         b = document.getElementById('piecePick')?.getBoundingClientRect(),
-        side = document.getElementById('sideR')?.firstElementChild?.getBoundingClientRect();
+        side = [...(document.getElementById('sideR')?.children ?? [])]
+          .find(e => e.checkVisibility())
+          ?.getBoundingClientRect();
       return a && b && side ? { bar: a.toJSON(), pick: b.toJSON(), sideR: side.left } : null;
     });
     const apart =
@@ -228,7 +230,9 @@ try {
   await settle(page, { motion: false });
   const moved = await page.evaluate(() => ({
     bar: document.getElementById('selbar')?.getBoundingClientRect().right ?? 0,
-    side: document.getElementById('sideR')?.firstElementChild?.getBoundingClientRect().left ?? 0,
+    side:
+      [...(document.getElementById('sideR')?.children ?? [])].find(e => e.checkVisibility())?.getBoundingClientRect()
+        .left ?? 0,
     open: !document.getElementById('piecePick')?.hidden,
   }));
   assert.ok(

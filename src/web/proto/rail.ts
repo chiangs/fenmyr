@@ -2,18 +2,21 @@ import { $ } from '../core/dom.ts';
 import { closestTo } from '../ui/dom.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
 
-// In every look the column of widgets folds into a rail of buttons beside the board, on a prototype board and on any
-// other board the person folds (src/web/ui/rails.ts), and each button opens its widget beside the rail as a popup, one
-// at a time. style.css decides when the rail shows; this only says which widget is open. The widgets stay in the
-// column, so their minimised state is untouched and the column comes back as it was.
+// Each column of widgets folds into a rail of buttons where it stands: either one when the person folds that side
+// (src/web/ui/rails.ts), and the left one always on a prototype board. A button opens its widget beside its rail as a
+// popup, one at a time across both rails. style.css decides when a rail shows; this only says which widget is open. The widgets
+// stay in their column, so their minimised state is untouched and the column comes back as it was.
 let open: string | null = null;
 
-const widget = (k: string) => (k === 'tray' ? $('tray') : document.querySelector(`#side > .box[data-box="${k}"]`));
-const button = (k: string) => $('rail').querySelector<HTMLElement>(`[data-rail="${k}"]`);
+const rails = () => [$('rail'), $('railR')];
+const widget = (k: string) => (k === 'tray' ? $('tray') : document.querySelector(`.side > .box[data-box="${k}"]`));
+
+/** A widget's one button, in whichever rail its column has (applyLayout in src/web/settings/widgets.ts puts it there). */
+export const railButton = (k: string) => document.querySelector<HTMLElement>(`.rail [data-rail="${k}"]`);
 
 const mark = (k: string, on: boolean) => {
   widget(k)?.classList.toggle('rail-pop', on);
-  const b = button(k);
+  const b = railButton(k);
   b?.classList.toggle('on', on);
   b?.setAttribute('aria-expanded', String(on));
 };
@@ -24,7 +27,7 @@ export function closeRail(refocus = false) {
   const k = open;
   open = null;
   mark(k, false);
-  if (refocus) button(k)?.focus();
+  if (refocus) railButton(k)?.focus();
 }
 
 function toggle(k: string) {
@@ -48,17 +51,18 @@ function mirror() {
 }
 
 export function initRail() {
-  const rail = $('rail');
-  rail.addEventListener('click', e => {
-    const k = closestTo(e.target, '[data-rail]', HTMLElement)?.dataset.rail;
-    if (!k) return;
-    // Zoom has no panel to open: its button opens the zoom menu (src/web/panels/zoomMenu.ts) in place of what was open
-    if (k === 'zoom') closeRail();
-    else toggle(k);
-  });
-  // the menus, the colour popover, Settings and the dialogs a widget opens are its own, so a press in them keeps it open
+  for (const rail of rails())
+    rail.addEventListener('click', e => {
+      const k = closestTo(e.target, '[data-rail]', HTMLElement)?.dataset.rail;
+      if (!k) return;
+      // Zoom has no panel to open: its button opens the zoom menu (src/web/panels/zoomMenu.ts) in place of what was open
+      if (k === 'zoom') closeRail();
+      else toggle(k);
+    });
+  // the menus, the colour popover, Settings and the dialogs a widget opens are its own, so a press in them keeps it open.
+  // A press in the other side's open column is outside, so the rails and the popup are named and not the columns
   closeOnOutsidePress(
-    '#side, .row-menu, .cpop, #settings, [role="dialog"]',
+    '.rail, .rail-pop, .row-menu, .cpop, #settings, [role="dialog"]',
     () => open !== null,
     () => closeRail(),
   );
@@ -81,11 +85,12 @@ export function initRail() {
     },
     true,
   );
-  // the rail hides when the column is opened again, the look stops being raised or a prototype's pane folds, and what was
-  // open from it closes with it
-  new ResizeObserver(() => {
-    if (!rail.checkVisibility()) closeRail();
-  }).observe(rail);
+  // a rail hides when its column is opened again, its last button goes or a prototype's pane folds, and what was open from
+  // it closes with it
+  const hides = new ResizeObserver(() => {
+    if (open !== null && !railButton(open)?.closest('.rail')?.checkVisibility()) closeRail();
+  });
+  for (const rail of rails()) hides.observe(rail);
   new MutationObserver(mirror).observe($('zoom'), { childList: true, characterData: true, subtree: true });
   new MutationObserver(mirror).observe($('trayCount'), { childList: true, characterData: true, subtree: true });
   mirror();

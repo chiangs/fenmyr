@@ -1,7 +1,7 @@
 // Popups and menus: the one place that knows whether one is open, so a press that closes one isn't also taken as
 // a click on what lies under it, and where the tools' popups open.
 import { $ } from '../core/dom.ts';
-import { place } from '../selbar/place.ts';
+import { GAP, place } from '../selbar/place.ts';
 
 type Dismissal = { inside: string; isOpen: () => boolean; close: () => void };
 
@@ -116,6 +116,16 @@ export function openLeftOfPanel(popup: HTMLElement, button: Element) {
     );
   popup.style.left = `${Math.round(at.x)}px`;
   popup.style.top = `${Math.round(at.y)}px`;
+}
+
+/** Opens a popup on one side of `panel`, its top level with `button`. It is held by the edge nearest the panel, so words that
+ *  grow once it is shown (see openBelow) grow away from it. */
+export function openBeside(popup: HTMLElement, panel: Element, button: Element, side: 'left' | 'right') {
+  const p = panel.getBoundingClientRect(),
+    top = button.getBoundingClientRect().top;
+  popup.style.left = side === 'left' ? 'auto' : `${Math.round(p.right + GAP)}px`;
+  popup.style.right = side === 'left' ? `${Math.round(innerWidth - p.left + GAP)}px` : 'auto';
+  popup.style.top = `${Math.round(Math.max(EDGE, Math.min(top, innerHeight - EDGE - popup.offsetHeight)))}px`;
 }
 
 /** Opens a popup under `button` with their right edges level, or above it when the window has no room below. It is

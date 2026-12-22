@@ -42,7 +42,7 @@ export const TOUR: readonly TourStep[] = [
   {
     id: 'capture',
     el: '#tray',
-    also: '#rail [data-rail="tray"]',
+    also: '.rail [data-rail="tray"]',
     fallback: null,
     prefer: 'left',
     text: 'Got an idea mid-thought? Press ⌘K, type it and press Enter. It goes to Unsorted and you keep your place. Drag it onto the board when it finds a home.',

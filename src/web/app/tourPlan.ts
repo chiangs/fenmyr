@@ -9,7 +9,7 @@ export type TourStep = {
   id: string;
   // the target; null is a centred card
   el: string | null;
-  // where the same target is when the layout moves it (a prototype board's rail), tried before the fallback
+  // where the same target is when the layout moves it (the rail its column folds into), tried before the fallback
   also?: string;
   // used when el isn't visible; null is a centred card
   fallback?: string | null;
