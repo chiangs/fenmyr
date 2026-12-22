@@ -83,7 +83,8 @@ await c.check(
 );
 
 await c.check('hours read as hours under a day, and as days after', () => {
-  const texts = [0, 5, 23.5, 24, 48, 72, 28, 52, 71.999].map(hoursText);
+  // not `.map(hoursText)`, which would hand each index to it as the length of a day
+  const texts = [0, 5, 23.5, 24, 48, 72, 28, 52, 71.999].map(h => hoursText(h));
   assert.deepEqual(texts, [
     '0 h',
     '5 h',

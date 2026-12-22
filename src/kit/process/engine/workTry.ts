@@ -1,3 +1,4 @@
+import { workUnits } from './clock.ts';
 import { hoursText } from './cond.ts';
 import type { Flow, Hours, Step } from './flow.ts';
 import { byTry } from './volume.ts';
@@ -41,14 +42,15 @@ export function workFlow(flow: Flow, t: WorkTry | WaitTry): Flow | string {
 }
 
 /** The try in words, with what the part was before: "Triage is 30 min of work", "Was 1 h"; "Triage waits 1 h after its
- *  work", "Was 3 h". */
+ *  work", "Was 3 h". A step's work is told in its role's working days and its waiting in days of the clock. */
 export function workText(t: WorkTry | WaitTry, flow: Flow): { what: string; was: string } {
   const step = flow.steps.find(s => s.id === t.step);
   const parts = step && partsOf(flow, step);
   const name = stepName(flow, t.step);
-  const was = parts ? `Was ${hoursText(t.kind === 'work' ? parts.work : parts.wait)}` : '';
+  const { day } = workUnits(flow, t.step);
+  const was = parts ? `Was ${t.kind === 'work' ? hoursText(parts.work, day) : hoursText(parts.wait)}` : '';
   return t.kind === 'work'
-    ? { what: `${name} is ${hoursText(t.hours)} of work`, was }
+    ? { what: `${name} is ${hoursText(t.hours, day)} of work`, was }
     : { what: `${name} waits ${hoursText(t.hours)} after its work`, was };
 }
 

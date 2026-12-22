@@ -66,9 +66,9 @@ const hoursMatter = (flow: Flow, p: Person): boolean =>
   p.people !== undefined ||
   flow.steps.some(s => s.by === p.id && (s.work ?? 0) > 0);
 
-// The work of a step: its own, said or a guess, or for a person with people when it has none, all of its time, which is a
-// guess unless it says so itself (`allWork`, flow.ts). None for a step with no work whose person has no people, or that
-// takes no time, since nobody is kept busy.
+// The work of a step: its own, said or a guess, or for a person with people when it has none, the hours its role works in its
+// time, which is a guess unless it says so itself (`allWork`, flow.ts). None for a step with no work whose person has no
+// people, or that takes no time, since nobody is kept busy.
 function workOf(step: Step, by: Person | undefined): Assumption | undefined {
   const said = step.workSaid ?? { cards: [] };
   if (step.work !== undefined) {

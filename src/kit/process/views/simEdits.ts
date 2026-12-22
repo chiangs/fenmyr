@@ -5,7 +5,7 @@ import { sharesAt } from '../engine/shares.ts';
 import { withTweaks } from '../engine/tweaks.ts';
 import { MOST_EVERY, MOST_WEEKS } from '../engine/volume.ts';
 import type { Edit } from './simAssume.ts';
-import { hoursIn, inUnit, type Unit, unitFor } from './simTime.ts';
+import { CLOCK, hoursIn, inUnit, type Scale, type Unit, unitFor } from './simTime.ts';
 
 // What a number typed into Simulate's panel does: the words read as a number or refused with why, the controls it sets (one
 // control for a number, a pair for what a person handles or when they meet, and the others at a step that moves with a share),
@@ -22,11 +22,11 @@ type Kind = 'perWeek' | 'weeks' | 'percent' | 'cases' | 'everyWeeks' | 'upTo' | 
 const WHOLE = /^\d+$/;
 const DECIMAL = /^\d+(\.\d+)?$|^\.\d+$/;
 // an hour of the day as a clock says it, 9, 09:00 or 17:30
-const CLOCK = /^(\d{1,2})(?:[:.](\d{2}))?$/;
+const HOUR_TEXT = /^(\d{1,2})(?:[:.](\d{2}))?$/;
 
 // `t` as an hour of the day from 0 to 24, 17:30 being 17.5, or nothing when it is none
 function hourOf(t: string): number | undefined {
-  const m = CLOCK.exec(t);
+  const m = HOUR_TEXT.exec(t);
   if (!m) return undefined;
   const [h, min] = [Number(m[1]), Number(m[2] ?? 0)];
   return min < 60 && h * 60 + min <= 24 * 60 ? Math.round((h + min / 60) * 1e6) / 1e6 : undefined;
@@ -73,11 +73,12 @@ export function readNumber(text: string, kind: Kind): number | string {
 const people = (id: string, field: string): string => `flow.people.${id}.${field}`;
 
 /** How a step's time is shown in its box: in the unit the person chose while it reads exactly in it to a tenth, and else in
- *  the one it reads best in, so a time put back is never shown rounded into a unit it doesn't fit. */
-export function timeShown(hours: number, chosen?: Unit): { figure: number; unit: Unit } {
-  const fits = (u: Unit) => Math.abs(inUnit(hours, u) * hoursIn(u) - hours) < 1e-6;
-  const unit = chosen !== undefined && fits(chosen) ? chosen : unitFor(hours);
-  return { figure: inUnit(hours, unit), unit };
+ *  the one it reads best in, so a time put back is never shown rounded into a unit it doesn't fit. A step's work is shown on
+ *  the `scale` of its role's working days. */
+export function timeShown(hours: number, chosen?: Unit, scale: Scale = CLOCK): { figure: number; unit: Unit } {
+  const fits = (u: Unit) => Math.abs(inUnit(hours, u, scale) * hoursIn(u, scale) - hours) < 1e-6;
+  const unit = chosen !== undefined && fits(chosen) ? chosen : unitFor(hours, scale);
+  return { figure: inUnit(hours, unit, scale), unit };
 }
 
 /** The control that sets how long a step takes, `figure` of `unit`. */
@@ -85,13 +86,14 @@ export const takesUpdate = (step: string, figure: number, unit: Unit): Update =>
   [`flow.steps.${step}.takes`]: Math.round(figure * hoursIn(unit) * 1e6) / 1e6,
 });
 
-/** The control that sets how much of a step's time is work, `figure` of `unit`. */
-export const workUpdate = (step: string, figure: number, unit: Unit): Update => ({
-  [`flow.steps.${step}.work`]: Math.round(figure * hoursIn(unit) * 1e6) / 1e6,
+/** The control that sets how much of a step's time is work, `figure` of `unit` on the `scale` of the working days it is done
+ *  in. */
+export const workUpdate = (step: string, figure: number, unit: Unit, scale: Scale = CLOCK): Update => ({
+  [`flow.steps.${step}.work`]: Math.round(figure * hoursIn(unit, scale) * 1e6) / 1e6,
 });
 
-/** The control that says all of a step's time is work, one of its role's people busy for all of it on the clock, as the guess
- *  has it, but said. */
+/** The control that says all of a step's time is work, one of its role's people busy for all of the hours they work in it, as
+ *  the guess has it, but said. */
 export const allWorkUpdate = (step: string): Update => ({ [`flow.steps.${step}.work`]: ALL });
 
 /** The controls that set the hours 8 in 10 visits to a step take, from the quickest to the slowest, as `figure`s of `unit`. */

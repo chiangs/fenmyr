@@ -1,17 +1,19 @@
-import type { Flow, Move, Rule, Step } from '../engine/flow.ts';
+import type { Flow, Move, Person, Rule, Step } from '../engine/flow.ts';
 import { textKey } from '../engine/luck.ts';
+import { mainOrder } from '../engine/mainPath.ts';
 import { type ChoiceShare, sharesAt } from '../engine/shares.ts';
 import { condText, stepName, targetName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
 import { namesOf } from './simDone.ts';
 
-// Each decision, join and rule of a flow read back in plain words, for the person to say is right before Simulate first runs
-// it. The builder writes the flow and the cases that walk it, so a card it misread is likely to be wrong in both, and every
-// case passes: only a person who knows the process can see it. So the words come from the flow alone, never from the
-// builder's own wording (a rule's `text`), and each reading has a key, a hash of its words, so that a yes holds until what it
-// says changes and a build that changes one asks again for that one only. Pure, so Node can read the words.
+// The main path's order, what each person does, and each decision, join and rule of a flow read back in plain words, for the
+// person to say is right before Simulate first runs it. The builder writes the flow and the cases that walk it, so a card it
+// misread is likely to be wrong in both, and every case passes: only a person who knows the process can see it. So the words
+// come from the flow alone, never from the builder's own wording (a rule's `text`), and each reading has a key, a hash of its
+// words, so that a yes holds until what it says changes and a build that changes one asks again for that one only. Pure, so
+// Node can read the words.
 
-export type ReadKind = 'decision' | 'join' | 'rule';
+export type ReadKind = 'path' | 'person' | 'decision' | 'join' | 'rule';
 /** One thing the flow says, in words: `cards` are the board cards it was read from, by id. */
 export type Reading = { key: string; kind: ReadKind; words: string; cards: string[] };
 
@@ -119,8 +121,47 @@ function ruleWords(flow: Flow, rule: Rule): string {
   return when ? `Whenever ${when}, ${must}.` : `At all times, ${must}.`;
 }
 
-/** Every decision, join and rule of `flow` in words, decisions and joins in the order of their steps, then the rules. */
+/** "Legal does “Review it for legal” and “Sign off”": the steps one person does, in the flow's order. */
+const personWords = (p: Person, steps: Step[]): string => `${p.name} does ${andList(steps.map(s => quoted(s.name)))}.`;
+
+/** "A typical idea goes through “Triage the idea”, then “Assess the pilot”, then “Decide”": the main path in the order a case
+ *  starts its steps, with steps one move starts together said at once. */
+function pathWords(flow: Flow, order: readonly string[]): string {
+  const together = (a: string, b: string) => flow.moves.some(m => m.to.includes(a) && m.to.includes(b));
+  const groups: string[][] = [];
+  for (const id of order) {
+    const last = groups.at(-1);
+    const prev = last?.at(-1);
+    if (last && prev !== undefined && together(prev, id)) last.push(id);
+    else groups.push([id]);
+  }
+  const said = groups.map(g => {
+    const names = g.map(id => quoted(stepName(flow, id)));
+    return g.length > 1 ? `${andList(names)} at once` : names.join('');
+  });
+  return `A typical ${namesOf(flow).one} goes through ${said.join(', then ')}.`;
+}
+
+/** Every reading of `flow`: the order of the main path when it has two steps or more, what each person who does a step does,
+ *  in the flow's order of people, each decision and join in the order of their steps, then the rules. */
 export function readBackOf(flow: Flow): Reading[] {
+  const order = mainOrder(flow);
+  const path =
+    order.length > 1
+      ? [
+          reading(
+            'path',
+            pathWords(flow, order),
+            order.flatMap(id => flow.steps.find(s => s.id === id)?.cards ?? []),
+          ),
+        ]
+      : [];
+  const people = flow.people.flatMap(p => {
+    const steps = flow.steps.filter(s => s.by === p.id);
+    return steps.length === 0
+      ? []
+      : [reading('person', personWords(p, steps), [...p.cards, ...steps.flatMap(s => s.cards)])];
+  });
   const decisions = flow.steps.flatMap(s => {
     const moves = flow.moves.filter(m => m.from === s.id);
     if (!moves.some(m => m.choice !== undefined || m.if !== undefined)) return [];
@@ -132,7 +173,7 @@ export function readBackOf(flow: Flow): Reading[] {
     return [reading('join', joinWords(flow, s), [...s.cards, ...into.flatMap(m => m.cards)])];
   });
   const rules = flow.rules.map(r => reading('rule', ruleWords(flow, r), r.cards));
-  return [...decisions, ...joins, ...rules];
+  return [...path, ...people, ...decisions, ...joins, ...rules];
 }
 
 const KEY = /^[0-9a-z]{1,16}$/;

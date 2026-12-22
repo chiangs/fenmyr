@@ -1,9 +1,10 @@
 // Before a process prototype's first simulation, its Simulate tab reads back how the board was read: on the AI pilot ideas
-// flow at 1100 px and at a phone's 375, each decision in the words the kit makes of the flow, with the cards it came from, and
-// nothing run yet. Yes to each is kept in the prototype's checks/read-back.json, and once all have one Simulate runs. A build
-// that changes one decision asks again for that one only. Not right puts the reading in Myra's chat with her line, and Run
-// anyway runs it with a mark that says how many it ran without, whose Check them asks again. A flow with no volume asks
-// nothing and says what it lacks. Screenshots go in the folder SIM_SHOTS names.
+// flow at 1100 px and at a phone's 375, the order of the main path, who does each step and each decision in the words the
+// kit makes of the flow, with the cards it came from, and nothing run yet. Yes to each is kept in the prototype's
+// checks/read-back.json, and once all have one Simulate runs. A build that changes one decision asks again for that one
+// only. Not right puts the reading in Myra's chat with her line, and Run anyway runs it with a mark that says how many it
+// ran without, whose Check them asks again. A flow with no volume asks nothing and says what it lacks. Screenshots go in
+// the folder SIM_SHOTS names.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,7 +39,9 @@ const keptIn = (flowFile: string): string[] => {
 };
 const chat = () => page.inputValue('#mcInput');
 
-// the pilots flow with how often a choice at a step is made changed, as a build that changes one decision writes it
+// the pilots flow with how often a choice at a step is made changed, as a build that changes one decision writes it; the
+// shares used keep the path's order, since one that ends a typical idea sooner (25% declined at the assessment) changes that
+// reading too
 function withShare(step: string, choice: string, of: number): Raw {
   const flow = pilotsRaw();
   const moves = flow.moves;
@@ -47,6 +50,9 @@ function withShare(step: string, choice: string, of: number): Raw {
   return flow;
 }
 const keysOf = (flow: Flow) => readBackOf(flow).map(r => r.key);
+// the words of the decision a flow has after a step
+const decisionAfter = (flow: Flow, step: string): string =>
+  readBackOf(flow).find(r => r.kind === 'decision' && r.words.startsWith(`After “${step}”,`))?.words ?? '';
 
 try {
   await w.start();
@@ -73,8 +79,8 @@ try {
       );
       assert.deepStrictEqual(await texts(headline), [TITLE], 'no figures');
       assert.strictEqual((await w.seenNow()).loading, 0, 'and no runs are worked out');
-      assert.deepStrictEqual(await texts(panel.locator('section h3')), ['Decisions']);
-      assert.strictEqual(await text(panel.locator('span.mr-auto').last()), '0 of 2 said to be right.');
+      assert.deepStrictEqual(await texts(panel.locator('section h3')), ['Order', 'Who does what', 'Decisions']);
+      assert.strictEqual(await text(panel.locator('span.mr-auto').last()), '0 of 9 said to be right.');
       assert.deepStrictEqual(keptIn(board.flowFile), [], 'nothing is kept before a yes');
       await w.shot('read-back-1100');
       await w.widthTo(PHONE);
@@ -90,28 +96,29 @@ try {
     await until(async () => keptIn(board.flowFile).length === 1, 'the first yes is kept');
     assert.deepStrictEqual(keptIn(board.flowFile), [readings[0]?.key]);
     assert.strictEqual(await yes(0).getAttribute('aria-pressed'), 'true');
-    assert.strictEqual(await text(panel.locator('span.mr-auto').last()), '1 of 2 said to be right.');
+    assert.strictEqual(await text(panel.locator('span.mr-auto').last()), '1 of 9 said to be right.');
     assert.strictEqual(await text(headline), TITLE, 'it still asks');
-    await click(yes(1));
+    for (let i = 1; i < readings.length; i++) await click(yes(i));
     await w.expectPage(w.given, 'yes to all');
+    await until(async () => keptIn(board.flowFile).length === readings.length, 'every yes is kept');
     assert.deepStrictEqual(keptIn(board.flowFile), keysOf(pilots).toSorted());
     assert.strictEqual(await unchecked.count(), 0, 'and it is not marked unchecked');
   });
 
-  const assess = withShare('assessment', 'Decline', 0.25);
+  const assess = withShare('assessment', 'Decline', 0.2);
   await c.check('a build that changes one decision asks again for that one only', async () => {
     fs.writeFileSync(board.flowFile, flowText(assess));
     await w.rebuild('AI pilot ideas');
     await click(tab('Simulate'));
     await frame.getByRole('heading', { level: 2, name: TITLE }).waitFor();
-    const changed = readBackOf(readFlow(assess));
-    // the yes kept for Triage the idea reaches the page as it starts
+    const changed = decisionAfter(readFlow(assess), 'Assess the pilot');
+    // the yes kept for the other readings reaches the page as it starts
     await until(async () => (await askedWords()).length === 1, 'only one is asked');
-    assert.deepStrictEqual(await askedWords(), [changed[1]?.words], 'only Assess the pilot, whose share changed');
-    assert.match(changed[1]?.words ?? '', /Decline \(25% of ideas, a guess\)/);
+    assert.deepStrictEqual(await askedWords(), [changed], 'only Assess the pilot, whose share changed');
+    assert.match(changed, /Decline \(20% of ideas, a guess\)/);
     assert.strictEqual(
       await text(panel.locator('h2 + p')),
-      'Myra read these from the board when she built the process. The other one reads as it did when you said it was right, so it isn’t asked again. Simulate runs once you’ve said each one is right.',
+      'Myra read these from the board when she built the process. The other 8 read as they did when you said they were right, so they aren’t asked again. Simulate runs once you’ve said each one is right.',
     );
     await click(yes(0));
     await w.expectPage(need(doneAll(readFlow(assess))), 'yes to the changed one');
@@ -119,17 +126,17 @@ try {
   });
 
   await c.check('Not right puts the reading in Myra’s chat, with her line, and keeps no yes', async () => {
-    const both = withShare('assessment', 'Decline', 0.25);
+    const both = withShare('assessment', 'Decline', 0.2);
     const moves = both.moves;
     assert.ok(Array.isArray(moves));
     both.moves = moves.map((m: Raw) =>
-      m.from === 'triage' && m.choice === 'Decline' ? { ...m, share: { of: 0.3 } } : m,
+      m.from === 'triage' && m.choice === 'Decline' ? { ...m, share: { of: 0.22 } } : m,
     );
     fs.writeFileSync(board.flowFile, flowText(both));
     await w.rebuild('AI pilot ideas');
     await click(tab('Simulate'));
     await frame.getByRole('heading', { level: 2, name: TITLE }).waitFor();
-    const triage = readBackOf(readFlow(both))[0]?.words ?? '';
+    const triage = decisionAfter(readFlow(both), 'Triage the idea');
     await until(async () => (await askedWords()).length === 1, 'only the changed one is asked');
     assert.deepStrictEqual(await askedWords(), [triage]);
     const before = keptIn(board.flowFile);
@@ -150,7 +157,7 @@ try {
     await click(frame.getByRole('button', { name: 'Run anyway' }));
     const done = need(doneAll(readFlow(JSON.parse(fs.readFileSync(board.flowFile, 'utf8')))));
     await headline.filter({ hasText: sayOf(done).headline }).waitFor({ timeout: 30000 });
-    assert.strictEqual(await text(unchecked), `${uncheckedLine(1, 2)} Check them`);
+    assert.strictEqual(await text(unchecked), `${uncheckedLine(1, 9)} Check them`);
     await w.shot('read-back-unchecked-1100');
     await click(unchecked.getByRole('button', { name: 'Check them' }));
     await frame.getByRole('heading', { level: 2, name: TITLE }).waitFor();

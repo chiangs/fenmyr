@@ -96,6 +96,18 @@ export const workingIn = (clock: Clock, takes: Hours): Hours => {
   return tick(workedBetween(clock, open, open + takes));
 };
 
+/** How many hours make a day and a week of a step's work: its role's working day, and that many times the days they work.
+ *  A system's are 24 and 168, as on the clock, and so are those of a step nobody does. */
+export function workUnits(flow: Flow, step: string): { day: Hours; week: Hours } {
+  const by = flow.steps.find(s => s.id === step)?.by;
+  const clock = by === undefined ? undefined : clockOf(flow, by);
+  const day = clock ? clock.to - clock.from : 0;
+  // a role that never works has no day to count by
+  return day > 0 && clock && clock.days.length > 0
+    ? { day: tick(day), week: tick(day * clock.days.length) }
+    : { day: 24, week: 168 };
+}
+
 /** The pieces of time, in order, that `work` hours begun at `at` are done in: one for each working day it runs into. */
 export function workPieces(clock: Clock, at: Hours, work: Hours): [Hours, Hours][] {
   const pieces: [Hours, Hours][] = [];

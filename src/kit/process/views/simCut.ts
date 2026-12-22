@@ -26,7 +26,7 @@ export function cutSay(done: Done): CutSay | undefined {
   const why = `cut off for reaching one step more than ${MAX_VISITS} times`;
   const said =
     count.high === 0
-      ? `Some ${many} were ${why}, in ${runs} of ${results.length} runs.`
+      ? `Some ${many} were ${why}, in ${runs} of ${results.length} runs of this model.`
       : count.low === count.high
         ? `${count.middle} of ${made} ${many} ${count.middle === 1 ? 'was' : 'were'} ${why}.`
         : `${count.low} to ${count.high} of ${made} ${many} were ${why}, ${count.middle} in the middle run.`;

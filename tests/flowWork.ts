@@ -169,7 +169,7 @@ await c.check('Assumptions has a row for each, counted among the guesses, and th
   );
   assert.deepStrictEqual(numberLines(flow).slice(-3), [
     'Ana has 2 people (a guess).',
-    'Check is 8 h of work (a guess).',
+    'Check is 1 day of work (a guess).',
     'Ana works 09:00 to 17:00 (a guess).',
   ]);
   assert.deepStrictEqual(numberLines(wait).slice(-3), [

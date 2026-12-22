@@ -1,7 +1,7 @@
 // What Time and Simulate say of work and waiting, with no app. Time: how each visit's time splits, the table's cell for it, and
 // how much of one case's time someone is working on it, with what is guessed and which steps don't say. Simulate: the card for
 // how much of a typical case's time someone is working on it, where a case's time goes step by step for the end the figures are
-// for, how busy each role with people is with the one busier than 85% named, and a growing line said of people as people. A
+// for, how busy each role with a limit is with the one cases wait for named, and a growing line said of people as people. A
 // flow that says nothing of work shows none of it. On the repairs fixture, a busier repairs and the pilots flow.
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -19,6 +19,7 @@ import { splitWords, workCell, workingLine } from '../src/kit/process/views/work
 import { checks } from './support/checks.ts';
 import { madeAt } from './support/queueFlow.ts';
 import { readFlow } from './support/readFlow.ts';
+import { contractsRaw } from './support/simContracts.ts';
 import { pilots } from './support/simPilots.ts';
 
 const c = checks();
@@ -45,13 +46,13 @@ await c.check('a visit’s time splits into its work and the waiting after it, a
   assert.equal(workCell({ hours: 0, guess: false }, 48), 'None');
 });
 
-await c.check('Time: the boiler is worked on for 13 of its 65 hours, and the bars carry the split', () => {
+await c.check('Time: the boiler is worked on for 13 of its 81 hours, and the bars carry the split', () => {
   const flow = repairs();
   const kase = caseOf(flow, 'boiler');
   const time = caseTime(flow, kase, runCase(flow, kase));
   assert.equal(
     time.working,
-    'Someone is working on it for 20% of its time, 13 h in all. Some of that work is a guess. Sign the repair off doesn’t say how much of it is work, so it counts as waiting.',
+    'Someone is working on it for 16% of its time, 13 h in all. Some of that work is a guess. Sign the repair off doesn’t say how much of it is work, so it counts as waiting.',
   );
   const bar = (step: string) => time.lanes.find(l => l.step === step)?.bars[0] ?? assert.fail(step);
   assert.equal(bar('triage').work, 1);
@@ -61,8 +62,36 @@ await c.check('Time: the boiler is worked on for 13 of its 65 hours, and the bar
   assert.equal(bar('sign').work, undefined, 'the manager has no people, and the step says nothing of work');
   assert.deepEqual(
     time.facts.map(f => f.work),
-    ['Not said', '1 h', 'All, a guess', 'None', 'All, a guess', 'Not said'],
+    ['Not said', '1 h', '6 h, a guess', 'None', 'All, a guess', 'Not said'],
   );
+});
+
+await c.check('Time: a case’s own time for a step sets the work the visit says, as the run counts it', () => {
+  // Legal's review of K takes 72 h, three working days: 8 h of each of the first three, which is 24 h of work and not the
+  // 16 h that the step's own 48 h hold, so the bar and the table say the 24 h the run counts, a day of the clock like the
+  // pause and the waiting beside it, and the line, which sums the work of every role, says it in hours
+  const raw = contractsRaw(2, {});
+  raw.cases = [{ id: 'k', name: 'K', takes: { review: 72 } }];
+  const flow = readFlow(raw);
+  const kase = caseOf(flow, 'k');
+  const run = runCase(flow, kase);
+  const time = caseTime(flow, kase, run);
+  const bar = time.lanes.find(l => l.step === 'review')?.bars[0] ?? assert.fail('no review bar');
+  assert.deepEqual(
+    [run.hours, bar.work, bar.pieces],
+    [
+      72,
+      24,
+      [
+        [0, 8],
+        [24, 32],
+        [48, 56],
+      ],
+    ],
+  );
+  assert.match(bar.words, /1 day of work, a guess, paused 1 day 8 h outside working hours, then 16 h waiting$/);
+  assert.equal(time.facts.find(f => f.name === 'Legal review')?.work, '1 day, a guess');
+  assert.match(time.working ?? '', /^Someone is working on it for 33% of its time, 24 h in all\./);
 });
 
 await c.check('Time on a flow that says nothing of work reads as it did: no line, and no work on a bar', () => {
@@ -110,39 +139,54 @@ await c.check('Simulate: where a repair’s time goes, step by step, on average 
     'What each step adds to a repair that ends at Fixed, on average over all such repairs of every run.',
   );
   // triage: 1 h of work then 3 h each, and the second waits 1 h for the desk; visit: 6 h of work each, the first from 13:00
-  // to 19:00 and the second reaching the fixer at 14:00 and waiting for Tuesday 09:00, 19 h; sign: 1 h each, the first
-  // reached at 19:00 and waiting for the manager's hours, 14 h, and the second reached Tuesday 15:00, when they are free
+  // to 17:00 and Tuesday 09:00 to 11:00, and the second reaching the fixer at 14:00 and waiting for Tuesday 11:00, 21 h;
+  // sign: 1 h each, the first reached Tuesday 11:00, the second at 17:00 and waiting for Wednesday 09:00, 16 h, which is all
+  // before the Manager's day begins and so is not a wait in line
   assert.deepEqual(
-    split.rows.map(r => [r.step, r.work, r.line, r.rest, r.untold, r.parts]),
+    split.rows.map(r => [r.step, r.work, r.line, r.day, r.rest, r.untold, r.parts]),
     [
-      ['triage', 1, 0.5, 3, 0, '1 hour of work, 0.5 hours waiting for Repairs desk, 3 hours waiting, nobody busy'],
-      ['visit', 6, 9.5, 0, 0, '6 hours of work, a guess, 9.5 hours waiting for Fixer'],
-      ['sign', 0, 7, 0, 1, '7 hours waiting for Manager, 1 hour, work not said'],
+      ['triage', 1, 0.5, 0, 3, 0, '1 hour of work, 0.5 hours waiting for Repairs desk, 3 hours waiting, nobody busy'],
+      [
+        'visit',
+        6,
+        10.5,
+        0,
+        8,
+        0,
+        '6 hours of work, a guess, 10.5 hours waiting for Fixer, 8 hours waiting, nobody busy',
+      ],
+      ['sign', 0, 0, 8, 0, 1, '8 hours for Manager’s day to begin, 1 hour, work not said'],
     ],
   );
-  assert.equal(split.most, 15.5);
+  assert.equal(split.most, 24.5);
   assert.equal(splitOf(need(doneAll(pilots())), null), undefined, 'pilots says nothing of work');
 });
 
-await c.check('Simulate: how busy each role with people is, and the one busier than 85% is named', () => {
-  // one fixer gets through some 10 visits in the hours of a week, so at the fixture's 12 repairs a week, which bring them
-  // about 19 visits, the fixer falls behind; at 4 they keep up
-  const calm = busyOf(need(doneAll(repairs(4)))) ?? assert.fail('no rows');
+await c.check('Simulate: how busy each role with a limit is, and the one cases wait for is named', () => {
+  // one fixer gets through some 6 visits in the 40 hours of a week, each bringing them about 6.7 hours of work. At 2 repairs a
+  // week the ones in line wait, in the fixer's hours, for less than a visit brings them, so nobody is named. At 4 they wait for
+  // longer than that, though the fixer can still take in as many as reach them
+  const calm = busyOf(need(doneAll(repairs(2)))) ?? assert.fail('no rows');
   assert.deepEqual(
-    calm.rows.map(r => [r.name, r.people]),
+    calm.rows.map(r => [r.name, r.limit]),
     [
       ['Repairs desk', '2 people'],
       ['Fixer', '1 person'],
+      ['Manager', '40 a week'],
     ],
-    'the manager handles so many a week, and keeps its own words',
+    'the manager, who handles so many a week, has a row too',
   );
-  assert.deepEqual(calm.named, [], 'nobody is busier than 85% at 4 a week');
-  const busy = busyOf(need(doneAll(repairs(7)))) ?? assert.fail('no rows');
+  assert.deepEqual(calm.named, [], 'nobody is waited for at 2 a week');
+  const done = need(doneAll(repairs(4)));
+  const busy = busyOf(done) ?? assert.fail('no rows');
   const fixer = busy.rows.find(r => r.person === 'fixer') ?? assert.fail('no fixer');
-  assert.ok(fixer.busy.middle > 0.85, `${fixer.busy.middle}`);
-  assert.deepEqual(busy.named, [busyLine('Fixer', fixer.busy.middle, 'repairs')]);
-  assert.match(busy.named[0] ?? '', /^Fixer is busy 9\d% of the time, so repairs wait for them\.$/);
-  assert.equal(busyOf(need(doneAll(pilots()))), undefined, 'nobody in pilots has people');
+  const over = done.over.people.find(p => p.person === 'fixer') ?? assert.fail('no fixer in the runs');
+  assert.equal(over.growing, false, 'the fixer takes in as many as reach them');
+  assert.deepEqual(busy.named, [busyLine(fixer, over, 'repairs')]);
+  assert.match(
+    busy.named[0] ?? '',
+    /^Fixer is busy \d+% of the time, and repairs wait about [\d.]+ (hours|days) for them once they could begin, longer than the [\d.]+ hours of work each brings\.$/,
+  );
 });
 
 await c.check('a line of people that keeps growing says how busy they are, not what they handle', () => {

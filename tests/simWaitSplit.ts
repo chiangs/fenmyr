@@ -8,11 +8,11 @@
 import assert from 'node:assert';
 import { queueOf } from '../src/kit/process/views/headQueue.ts';
 import type { Done } from '../src/kit/process/views/simDone.ts';
-import { splitOf } from '../src/kit/process/views/simSplit.ts';
+import { splitOf, totalOf } from '../src/kit/process/views/simSplit.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
 import { contracts, work } from './support/simContracts.ts';
-import { part, personOf, pilotsDone } from './support/simPilots.ts';
+import { part, personOf, pilotsDone, stepOf } from './support/simPilots.ts';
 
 const c = checks();
 
@@ -94,7 +94,7 @@ await c.check(
     );
     assert.match(
       splitOf(done, null)?.rows[0]?.parts ?? '',
-      /14 hours waiting for Legal/,
+      /5\.7 hours waiting for Legal, 8\.3 hours for Legal’s day to begin/,
       'as where the time goes says',
     );
   },
@@ -111,6 +111,46 @@ await c.check('the days a step may start are before Legal could begin it, not ho
     sayOf(done).line,
     /waits [\d.]+ days on average for Legal’s day to begin, which more people wouldn’t shorten\.$/,
   );
+});
+
+await c.check('Where the time goes says the hours before Legal’s day begins apart from the wait in line', () => {
+  const done = contracts(2, work(2));
+  const split = splitOf(done, null) ?? assert.fail('no split');
+  const [row, ...others] = split.rows;
+  assert.ok(row && others.length === 0, 'one row, the review');
+  assert.equal(
+    row.parts,
+    '2.3 hours of work, 0.2 hours waiting for Legal, 8.3 hours for Legal’s day to begin, 2.2 days waiting, nobody busy',
+  );
+  // the headline's two figures are middles of the runs, and a row is the average over every case, so they agree to a few minutes
+  const { inLine, closed } = legalOf(done);
+  assert.ok(Math.abs(row.line - inLine) < 0.25, `${row.line} hours in line, the headline has ${inLine}`);
+  assert.ok(Math.abs(row.day - closed) < 0.25, `${row.day} hours for the day to begin, the headline has ${closed}`);
+  assert.equal(split.most, totalOf(row), 'the bar is drawn to all its parts');
+});
+
+await c.check('Where the time goes tells the work on the clock with the waiting, not in Legal’s working days', () => {
+  // 2 people of Legal, 16 hours of work in a review of 2 days: the work is told in hours, as the 8.3 hours before Legal's day
+  // begins are, and the weeks and days waiting are of the clock's 24 hours, not Legal's 8
+  const row = splitOf(contracts(2, work(16)), null)?.rows[0] ?? assert.fail('no row');
+  assert.match(
+    row.parts,
+    /^18\.1 hours of work, [\d.]+ weeks waiting for Legal, 8\.3 hours for Legal’s day to begin, 2\.5 days waiting/,
+  );
+});
+
+await c.check('a role that meets has no hours for its day to begin, in its row or its words', () => {
+  const done = pilotsDone(raw => {
+    Object.assign(part(personOf(raw, 'board'), 'meets'), { upTo: 20 });
+    for (const id of ['legal', 'decide']) Object.assign(stepOf(raw, id), work(1));
+  });
+  const rows = splitOf(done, null)?.rows ?? assert.fail('no split');
+  const decide = rows.find(r => r.step === 'decide') ?? assert.fail('no row for the board');
+  assert.equal(decide.day, 0);
+  assert.doesNotMatch(decide.parts, /day to begin/);
+  const legal = rows.find(r => r.step === 'legal') ?? assert.fail('no row for Legal');
+  assert.ok(legal.day > 0, 'Legal, who does not meet, has hours before its day begins');
+  assert.match(legal.parts, /hours for Legal’s day to begin/);
 });
 
 await c.check('a role that meets is not split: its whole wait is for its next meeting, which it is named for', () => {
