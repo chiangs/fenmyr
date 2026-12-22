@@ -1,4 +1,4 @@
-import { arrivals, weekRates } from './arrivals.ts';
+import { arrivalClock, arrivals, weekRates } from './arrivals.ts';
 import type { Case, Field, Flow, Hours, Mix, Value, Volume } from './flow.ts';
 import { draw, draws, type Luck } from './luck.ts';
 import { reaches } from './reach.ts';
@@ -144,7 +144,7 @@ export function madeCases(flow: Flow, run: number, places: readonly Place[] = []
   going.sort((a, b) => Number(inStep(b)) - Number(inStep(a)));
   return [
     ...going,
-    ...arrivals(weekRates(volume), run).map((at, i) => ({
+    ...arrivals(weekRates(volume), run, arrivalClock(flow)).map((at, i) => ({
       at,
       kase: caseOf(flow, volume, picks, run, i + 1),
       luck: { run, n: i + 1 },

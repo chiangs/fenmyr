@@ -163,8 +163,8 @@ await c.check('on the pilots flow fewer declined by triage or the assessment sto
       e.tried.map(w => percent(shiftOf(w.tried))),
     ),
     [
-      [-49, 44],
-      [-13, 13],
+      [-54, 44],
+      [-21, 15],
     ],
     'the share of the middle pair’s typical time each way saves, lower then higher',
   );

@@ -9,7 +9,7 @@
 // of about 4000 cases, the first 400 left out as the line fills, and must be within 3 standard errors of those runs' means,
 // which is what luck alone could move it by, and within 10% of the formula.
 import assert from 'node:assert';
-import { arrivals } from '../src/kit/process/engine/arrivals.ts';
+import { ALWAYS, arrivals } from '../src/kit/process/engine/arrivals.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import type { Made } from '../src/kit/process/engine/madeCases.ts';
 import { simulateCases } from '../src/kit/process/engine/simulate.ts';
@@ -74,7 +74,7 @@ function moments(sigma: Sigmas): { mean: number; cv2: number } {
 function made(run: number, rate: number): Made[] {
   const perWeek = rate * WEEK;
   const rates = Array.from({ length: Math.ceil(CASES / perWeek) }, () => perWeek);
-  return arrivals(rates, run, { from: 0, hours: WEEK }).map((at, i) => {
+  return arrivals(rates, run, ALWAYS).map((at, i) => {
     const n = i + 1;
     return {
       at,

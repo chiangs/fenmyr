@@ -44,11 +44,13 @@ export function waitsForDay(flow: Flow, over: Over): Held | undefined {
     const wait = p?.wait?.middle;
     const line = p?.inLine?.middle;
     if (wait === undefined || line === undefined || wait <= line || tenth(line)) continue;
-    const before = wait - line;
-    if (tenth(before)) {
-      if (day === undefined || before > day.day) day = { kind: 'day', person, day: before };
+    // said alone, the hours before the day begins are the runs' own middle of them, which stays put as people are added, as
+    // the difference of two middles does not; said as a part of the whole wait, they are what makes the parts add up to it
+    const alone = p?.day?.middle ?? wait - line;
+    if (tenth(alone)) {
+      if (day === undefined || alone > day.day) day = { kind: 'day', person, day: alone };
     } else if (tenth(wait)) {
-      if (whole === undefined || wait > whole.wait) whole = { kind: 'whole', person, wait, day: before, line };
+      if (whole === undefined || wait > whole.wait) whole = { kind: 'whole', person, wait, day: wait - line, line };
     }
   }
   return day ?? whole;

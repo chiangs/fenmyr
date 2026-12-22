@@ -113,7 +113,7 @@ await c.check('a typical time more than half as much again under what people say
   ]);
   assert.deepEqual(typicalSaid(readFlow({ ...contractsRaw(2, work(2)), ...said(4) })), [
     'People say it usually takes 4 days.',
-    'That is at least 1.6 times as long as this model’s typical contract, so the model may be missing waits or steps.',
+    'That is at least 1.8 times as long as this model’s typical contract, so the model may be missing waits or steps.',
   ]);
   assert.deepEqual(
     typicalSaid(readFlow({ ...contractsRaw(2, work(2)), ...said(3) })),
@@ -125,7 +125,7 @@ await c.check('a typical time more than half as much again under what people say
 await c.check('a typical time more than half as much again over what people say is said to hold cases up', () => {
   assert.deepEqual(typicalSaid(readFlow(desk(said(7)))), [
     'People say it usually takes 7 days.',
-    'This model’s typical case takes at least 2.5 times as long, so the model may hold cases up longer than the process does.',
+    'This model’s typical case takes at least 2.4 times as long, so the model may hold cases up longer than the process does.',
   ]);
 });
 
@@ -136,14 +136,14 @@ await c.check('what people say stands beside the end the figures start at until 
 });
 
 await c.check('a figure that is right for the model is not said to be off, even near a role’s full load', () => {
-  // the long run of repairs at 4 a week takes 19.9 days in the middle, where 12 weeks of runs put a typical repair at 3.2 to
-  // 13.5 days, so 20 days is 1.48 times the range's top: the furthest a right figure read from the runs on the boards measured
+  // the long run of repairs at 4 a week takes 19.9 days in the middle, where 12 weeks of runs put a typical repair at 3 to
+  // 13.9 days, so 20 days is 1.44 times the range's top: the furthest a right figure read from the runs on the boards measured
   assert.deepEqual(typicalSaid(readFlow({ ...repairs(), ...said(20) })), ['People say it usually takes 20 days.']);
   // and the middle of each board's long run, which a person who knows the process could say
   for (const [name, raw, days] of [
     ['desk after a wait', desk(), 23.6],
     ['desk alone', alone(), 7.4],
-    ['contracts', contractsRaw(2, work(2)), 2.3],
+    ['contracts', contractsRaw(2, work(2)), 2],
   ] as const)
     assert.equal(typicalSaid(readFlow({ ...raw, ...said(days) })).length, 1, `${name}: ${days} days`);
   assert.equal(typicalSaid(claimsAt(said(2.2))).length, 1, 'claims: 2.2 days');

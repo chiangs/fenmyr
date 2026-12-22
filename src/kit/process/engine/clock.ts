@@ -77,6 +77,10 @@ function hourAt(clock: Clock, hours: Hours, edge: 'start' | 'end'): Hours {
   return day * 24 + clock.from - 9 + (hours - k * length);
 }
 
+/** The hour at which `hours` of the working hours of `clock` have gone by, counted from the Monday midnight before the first
+ *  week, as `worked` counts them: where one day's hours end and the next's start, the start. */
+export const hourOf = (clock: Clock, hours: Hours): Hours => tick(hourAt(clock, hours, 'start'));
+
 /** The first hour from `at` on that is in the working hours of `clock`: `at` itself when it is, and the start of the next
  *  day's hours when not. The end of a day's hours is not in them. */
 export const openAt = (clock: Clock, at: Hours): Hours => tick(hourAt(clock, worked(clock, at), 'start'));
