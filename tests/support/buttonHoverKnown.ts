@@ -107,7 +107,7 @@ export const KNOWN: Known[] = [
     ['phone sheet | tools | tb-end | Vault note · Alt+N', 'change'],
     ['phone sheet | tools | tb-end | Doc · D', 'change'],
     ['phone sheet | tools | tb-end.tb-start | Big title · T', 'change'],
-    ['phone sheet | tools | tb-end | Collection · G', 'change'],
+    ['phone sheet | tools | tb-end | Collection or section', 'change'],
     ['phone sheet | tools | tb-end | Canvas (a board inside t', 'change'],
     ['phone sheet | tools | tb-end | Wireframe · W', 'change'],
     ['phone sheet | tools | tb-end.tb-start | Link · L', 'change'],

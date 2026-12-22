@@ -67,7 +67,7 @@ Each tool in the panel at the top right has a key. Settings → Layout → Toolb
 |---|---|---|
 | **Ctrl+G** | **⌘G** | Group the selected cards |
 | **Ctrl+Shift+G** | **⇧⌘G** | Ungroup |
-| **Ctrl+Alt+G** | **⌥⌘G** | Create a section around the selected cards, or name selected pen strokes as a sketch |
+| **Ctrl+Alt+G** | **⌥⌘G** | Place a section, create one around the selected cards, or name selected pen strokes as a sketch |
 | **Ctrl+Shift+]** | **⇧⌘]** | Bring to front |
 | **Ctrl+]** | **⌘]** | Bring forward |
 | **Ctrl+[** | **⌘[** | Send backward |
