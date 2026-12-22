@@ -2,6 +2,7 @@ import type { Flow } from '../engine/flow.ts';
 import { peopleText } from '../engine/numberWords.ts';
 import type { Over, Spread } from '../engine/overRuns.ts';
 import { personName } from '../engine/words.ts';
+import { holdsUp } from './headQueue.ts';
 import { type Done, namesOf } from './simDone.ts';
 import { metOrder } from './simLines.ts';
 import { percentRange, percentText, quantity, timeText } from './simTime.ts';
@@ -37,17 +38,9 @@ export type Busy = { title: string; line: string; named: string[]; rows: BusyRow
 
 type Row = Over['people'][number];
 
-/** Whether cases wait for a role: its line keeps growing, or in the middle run they wait in its line longer, in its working
- *  hours, than the work each brings it (for a role that handles a number, the working hours from one begin to the next), and
- *  that wait is a tenth or more of what a typical case takes, as the headline counts one. Working hours on both sides, since a
- *  night in line is one that more people would mostly not shorten. A role that meets is named only when its line grows: its
- *  cases wait for its next meeting however few come. */
-export function waitsOn(p: Row, typical: number | undefined): boolean {
-  if (p.growing) return true;
-  const [queued, brings, inLine] = [p.queued?.middle, p.brings?.middle, p.inLine?.middle];
-  if (queued === undefined || brings === undefined || inLine === undefined || typical === undefined) return false;
-  return queued > brings && inLine * 10 >= typical;
-}
+/** Whether cases wait for a role: its line keeps growing, or a typical case waits for it a tenth or more of its time once it
+ *  could begin (headQueue.ts `holdsUp`), the rule the headline names a role by, so the two never name different roles. */
+export const waitsOn = (p: Row, typical: number | undefined): boolean => p.growing || holdsUp(p, typical);
 
 const SAID: Record<Kind, (range: string) => string> = {
   people: range => `Busy ${range} of the time`,
@@ -61,17 +54,15 @@ const LEAD: Record<Kind, (name: string, share: string) => string> = {
   meets: (name, share) => `${name} fills ${share} of the places at their meetings`,
 };
 
-/** "Legal is busy 78% of the time, and contracts wait about 20 hours for them once they could begin, longer than the 4 hours
- *  of work each brings." For a line that keeps growing, "… and contracts wait longer and longer for them." A role that
- *  handles a number or meets has no work to set the wait against, so it says only "Legal takes on 95% of what they can, and
- *  contracts wait about 9 days for them once they could begin." */
-export function busyLine(row: BusyRow, p: Row, many: string): string {
+/** "Legal is busy 68% of the time, and contracts wait about 14.3 hours for them once they could begin, a tenth or more of what a
+ *  typical contract takes." For a line that keeps growing, "… and contracts wait longer and longer for them." For a role that
+ *  meets, the wait is "before they start", as the headline says it of one case. */
+export function busyLine(row: BusyRow, p: Row, names: { one: string; many: string }): string {
+  const { one, many } = names;
   const lead = LEAD[row.kind](row.name, percentText(row.busy.middle));
   if (p.growing) return `${lead}, and ${many} wait longer and longer for them.`;
-  const wait = `${lead}, and ${many} wait about ${timeText(p.inLine?.middle ?? 0)} for them once they could begin`;
-  return row.kind === 'people'
-    ? `${wait}, longer than the ${timeText(p.brings?.middle ?? 0)} of work each brings.`
-    : `${wait}.`;
+  const from = row.kind === 'meets' ? 'before they start' : 'once they could begin';
+  return `${lead}, and ${many} wait about ${timeText(p.inLine?.middle ?? 0)} for them ${from}, a tenth or more of what a typical ${one} takes.`;
 }
 
 function limitOf(person: Flow['people'][number] | undefined): Limited | undefined {
@@ -93,15 +84,11 @@ const WHAT: Record<Kind, (many: string) => string> = {
 
 // the line under the rows, for the kinds of role a flow has: what a share is for each, that they are over the weeks cases come
 // in, and when a role is named
-function lineFor(kinds: ReadonlySet<Kind>, many: string, weeks: string): string {
+function lineFor(kinds: ReadonlySet<Kind>, one: string, many: string, weeks: string): string {
   const what = KINDS.filter(k => kinds.has(k))
     .map(k => WHAT[k](many))
     .join(' ');
-  const byWait = `how long ${many} wait at a share depends on how many share the work, so a role is named only when its ${many} wait longer for it, in its working hours, than the work each brings`;
-  const byGrowth = `a role that meets is named only when its line keeps growing, since its ${many} wait for the next meeting however few come`;
-  const waits = kinds.has('people') || kinds.has('handles');
-  const named = [waits ? byWait : '', kinds.has('meets') ? byGrowth : ''].filter(n => n !== '');
-  return `${what} Each share is over the ${weeks} ${many} come in, so a role near the mark may keep them waiting longer in a process that has run for months. The mark at ${percentText(BUSY)} is a common rule of thumb, but ${named.join(', and ')}.`;
+  return `${what} Each share is over the ${weeks} ${many} come in, so a role near the mark may keep them waiting longer in a process that has run for months. The mark at ${percentText(BUSY)} is a common rule of thumb, but how long ${many} wait at a share depends on how many share the work, so a role is named when its line keeps growing or a typical ${one} waits for it a tenth or more of its time, as the headline counts a wait.`;
 }
 
 /** The rows for the roles with a limit in the order a case meets them, and none when no role has one. */
@@ -126,12 +113,12 @@ export function busyOf(done: Done): Busy | undefined {
     })
     .toSorted((a, b) => met.indexOf(a.row.person) - met.indexOf(b.row.person));
   if (found.length === 0) return undefined;
-  const { many } = namesOf(flow);
+  const names = namesOf(flow);
   const kinds = new Set(found.map(x => x.row.kind));
   return {
     title: 'How busy people are',
-    line: lineFor(kinds, many, quantity(flow.volume?.weeks ?? 0, 'weeks')),
-    named: found.flatMap(({ p, row }) => (row.named ? [busyLine(row, p, many)] : [])),
+    line: lineFor(kinds, names.one, names.many, quantity(flow.volume?.weeks ?? 0, 'weeks')),
+    named: found.flatMap(({ p, row }) => (row.named ? [busyLine(row, p, names)] : [])),
     rows: found.map(x => x.row),
   };
 }

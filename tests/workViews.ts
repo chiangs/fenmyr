@@ -163,10 +163,10 @@ await c.check('Simulate: where a repair’s time goes, step by step, on average 
 });
 
 await c.check('Simulate: how busy each role with a limit is, and the one cases wait for is named', () => {
-  // one fixer gets through some 6 visits in the 40 hours of a week, each bringing them about 6.7 hours of work. At 2 repairs a
-  // week the ones in line wait, in the fixer's hours, for less than a visit brings them, so nobody is named. At 4 they wait for
-  // longer than that, though the fixer can still take in as many as reach them
-  const calm = busyOf(need(doneAll(repairs(2)))) ?? assert.fail('no rows');
+  // one fixer gets through some 6 visits in the 40 hours of a week. At 1 repair a week the ones in line wait for less than a
+  // tenth of what a repair takes, so nobody is named. At 4 they wait for more than that, though the fixer can still take in as
+  // many as reach them
+  const calm = busyOf(need(doneAll(repairs(1)))) ?? assert.fail('no rows');
   assert.deepEqual(
     calm.rows.map(r => [r.name, r.limit]),
     [
@@ -176,16 +176,16 @@ await c.check('Simulate: how busy each role with a limit is, and the one cases w
     ],
     'the manager, who handles so many a week, has a row too',
   );
-  assert.deepEqual(calm.named, [], 'nobody is waited for at 2 a week');
+  assert.deepEqual(calm.named, [], 'nobody is waited for at 1 a week');
   const done = need(doneAll(repairs(4)));
   const busy = busyOf(done) ?? assert.fail('no rows');
   const fixer = busy.rows.find(r => r.person === 'fixer') ?? assert.fail('no fixer');
   const over = done.over.people.find(p => p.person === 'fixer') ?? assert.fail('no fixer in the runs');
   assert.equal(over.growing, false, 'the fixer takes in as many as reach them');
-  assert.deepEqual(busy.named, [busyLine(fixer, over, 'repairs')]);
+  assert.deepEqual(busy.named, [busyLine(fixer, over, { one: 'repair', many: 'repairs' })]);
   assert.match(
     busy.named[0] ?? '',
-    /^Fixer is busy \d+% of the time, and repairs wait about [\d.]+ (hours|days) for them once they could begin, longer than the [\d.]+ hours of work each brings\.$/,
+    /^Fixer is busy \d+% of the time, and repairs wait about [\d.]+ (hours|days) for them once they could begin, a tenth or more of what a typical repair takes\.$/,
   );
 });
 
