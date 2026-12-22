@@ -1,11 +1,11 @@
-// On a prototype board in a raised look the column of widgets folds into a rail of buttons, and the toolbar is its twin
+// On a prototype board the column of widgets folds into a rail of buttons, and the toolbar is its twin
 // on the pane's right edge. In Default light and Polar Night: the rail shows five buttons and no widget; each opens its
 // widget beside the rail as a popup with a shade and no light, its button chosen; the same button, Escape and a press on
 // the board close it, and only one is open at a time; Unsorted's button counts its ideas and Zoom's shows the percentage
 // and opens the zoom menu; the toolbar is one column as wide as the rail and level with it; a new card lands just right
 // of the rail; the title's pill sits 12 px right of the rail, level with its top, under a popup open from it and clear
-// of the selection bar and Find; and switching to Clear closes the popup and brings the column back as it was. In Clear
-// on a prototype board, and on a normal board, there is no rail.
+// of the selection bar and Find; and switching to Clear keeps the rail, with what was open from it still open. A normal
+// board has no rail until its column is folded (tests/railLayout.ts has the rails in every look).
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -314,7 +314,7 @@ for (const [look, settings] of [
       await still(page);
     });
 
-    await c.check(`${look}: switching to Clear closes it and brings the column back as it was`, async () => {
+    await c.check(`${look}: switching to Clear keeps the rail, and what was open from it`, async () => {
       await page.click('#rail [data-rail="boards"]');
       await page.click('#gearBtn');
       await page.waitForSelector('#settings.on .set-panel');
@@ -323,9 +323,8 @@ for (const [look, settings] of [
       await page.click('#themeLight [data-v="clear"]');
       await page.click('#setClose');
       await still(page);
-      assert.ok(!(await box(page, '#rail')), 'the rail is gone');
-      assert.strictEqual(await page.$$eval('.rail-pop', ps => ps.length), 0, 'nothing is left open');
-      assert.ok(await box(page, '#side > .box[data-box="boards"]'), 'the column is back');
+      assert.ok(await box(page, '#rail'), 'the rail stays');
+      assert.strictEqual(await page.$$eval('.rail-pop', ps => ps.length), 1, 'the board list is still open beside it');
       assert.ok(!(await box(page, '#layers')), 'with Layers still minimised');
     });
     assert.deepStrictEqual(l.errors, [], 'no page errors');
@@ -335,19 +334,11 @@ for (const [look, settings] of [
   }
 }
 
-for (const [where, proto] of [
-  ['Clear on a prototype board', true],
-  ['Default light on a normal board', false],
-] as const) {
-  const l = await launch({
-    boards: [board],
-    open: 'b',
-    settings: proto ? { keys: false, theme: 'light', lightTheme: 'clear' } : { keys: false, theme: 'light' },
-  });
+{
+  const l = await launch({ boards: [board], open: 'b', settings: { keys: false, theme: 'light' } });
   try {
-    if (proto) await openProto(l.page);
     await still(l.page);
-    await c.check(`${where}: no rail, and the column as before`, async () => {
+    await c.check('Default light on a normal board: no rail, and the column as before', async () => {
       assert.ok(!(await box(l.page, '#rail')), 'no rail');
       assert.ok(await box(l.page, '#side > .box[data-box="boards"]'), 'the board list shows in the column');
       assert.ok(await box(l.page, '#tray'), 'and Unsorted');

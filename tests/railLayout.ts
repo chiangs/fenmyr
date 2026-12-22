@@ -1,16 +1,20 @@
-// In the raised look a normal board's left column and toolbar fold into rails (⌥L, ⌥R, ⌥B; tests/railKeys.ts has the keys). The
-// left rail sits where the column started, its buttons open the widgets beside it and the title clears it; the toolbar is one
-// column at its usual place and level with the rail; and a new card and the selection bar keep clear of the rails.
+// A normal board's left column and toolbar fold into rails (⌥L, ⌥R, ⌥B; tests/railKeys.ts has the keys). The left rail sits
+// where the column started, its buttons open the widgets beside it and the title clears it; the toolbar is one column at its
+// usual place and level with the rail; and a new card and the selection bar keep clear of the rails. That is so in the raised
+// look and in Clear, Lantern and Glass, where the rail is the toolbar's twin in fill, blur, radius and shadow and a widget
+// open from it has a shade of its own; a prototype board has both rails in Clear too, and a phone has none.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
 import { type Board, launch } from './support/launch.ts';
+import { freshRepo, openPrototype } from './support/prototype.ts';
 import { still } from './support/settled.ts';
 
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'butter', title: 'A note' };
 const board: Board = { id: 'b', name: 'B', cards: [note], wires: [], tray: [], view: { x: 300, y: 200, z: 1 } };
 
-const open = () => launch({ boards: [board], open: 'b', settings: { keys: false, theme: 'light' } });
+const open = (look: Record<string, unknown> = { theme: 'light' }) =>
+  launch({ boards: [board], open: 'b', settings: { keys: false, ...look } });
 const press = async (page: Page, keys: string) => {
   await page.keyboard.press(keys);
   await still(page);
@@ -158,6 +162,131 @@ await c.check(
     }
   },
 );
+
+// the looks that are not raised; the raised one is above
+const LOOKS = [
+  ['Clear', { theme: 'light', lightTheme: 'clear' }],
+  ['Lantern', { theme: 'dark', darkTheme: 'lantern' }],
+  ['Glass', { theme: 'light', glassPanels: true }],
+  ['Glass in dark', { theme: 'dark', glassPanels: true }],
+] as const;
+
+// what draws a surface: its radius and shadow, and the two layers that .vitre paints its fill and blur on
+const surface = (page: Page, sel: string) =>
+  page.evaluate(sel => {
+    const el = document.querySelector(sel);
+    if (!el) throw new Error(`nothing matches ${sel}`);
+    const own = getComputedStyle(el);
+    const layer = (which: '::before' | '::after') => {
+      const s = getComputedStyle(el, which);
+      return [s.backdropFilter, s.backgroundImage, s.backgroundColor, s.borderTopLeftRadius].join(' | ');
+    };
+    return {
+      radius: own.borderTopLeftRadius,
+      shadow: own.boxShadow,
+      before: layer('::before'),
+      after: layer('::after'),
+    };
+  }, sel);
+
+for (const [look, settings] of LOOKS) {
+  await c.check(
+    `${look}: both rails sit where the columns started, level, and Layers opens beside the left one`,
+    async () => {
+      const l = await open(settings);
+      try {
+        const { page } = l;
+        const column = await shown(page, '#side > .box[data-box="boards"]'),
+          tools = await shown(page, '#tools');
+        const resting = await page.$eval('#side > .box[data-box="layers"]', el => getComputedStyle(el).boxShadow);
+        await press(page, 'Alt+b');
+        const rail = await shown(page, '#rail'),
+          bar = await shown(page, '#tools');
+        near(rail.l, column.l, 'the rail starts where the column did, from the left');
+        near(rail.t, column.t, 'and from the top');
+        assert.ok(rail.w < column.w / 2, `it is narrow (${rail.w})`);
+        near(bar.r, tools.r, 'the toolbar keeps its right edge');
+        near(bar.t, tools.t, 'and its top');
+        near(bar.w, rail.w, 'and is as wide as the rail');
+        const lefts = await page.$$eval('#tools > button', bs => [
+          ...new Set(bs.filter(b => b.checkVisibility()).map(b => Math.round(b.getBoundingClientRect().left))),
+        ]);
+        assert.strictEqual(lefts.length, 1, `its tools are in one column (${lefts})`);
+        const title = await shown(page, '.top');
+        assert.ok(title.l >= rail.r + 12, `the title (${title.l}) clears the rail (${rail.r})`);
+
+        await page.click('#rail [data-rail="layers"]');
+        await still(page);
+        const layers = await shown(page, '#side > .box[data-box="layers"]');
+        assert.ok(layers.l >= rail.r + 8, `Layers opens beside the rail (${layers.l} against ${rail.r})`);
+        near(layers.t, rail.t, 'level with its top');
+        // a popup floats over the board, so it casts the shade a popup does, and its panel is drawn
+        const pop = await page.$eval('.rail-pop', el => ({
+          shadow: getComputedStyle(el).boxShadow,
+          fill: getComputedStyle(el, '::after').backgroundColor,
+        }));
+        assert.notStrictEqual(pop.shadow, 'none', 'the popup has a shadow');
+        assert.notStrictEqual(pop.shadow, resting, 'the shade of a popup, not of a widget at rest');
+        assert.notStrictEqual(pop.fill, 'rgba(0, 0, 0, 0)', 'and a panel of its own');
+        assert.deepStrictEqual(l.errors, [], 'no page errors');
+      } finally {
+        await l.close();
+      }
+    },
+  );
+
+  await c.check(`${look}: the rail has the toolbar's fill, blur, radius and shadow`, async () => {
+    const l = await open(settings);
+    try {
+      const { page } = l;
+      await press(page, 'Alt+b');
+      assert.deepStrictEqual(await surface(page, '#rail'), await surface(page, '#tools'));
+      assert.deepStrictEqual(l.errors, [], 'no page errors');
+    } finally {
+      await l.close();
+    }
+  });
+}
+
+await c.check('Clear: a prototype board has both rails and the columns are folded away', async () => {
+  const l = await open({ theme: 'light', lightTheme: 'clear' });
+  try {
+    const { page } = l;
+    await openPrototype(page, freshRepo('fenmyr-rail-looks-').repo);
+    await still(page);
+    const rail = await shown(page, '#rail'),
+      tools = await shown(page, '#tools');
+    assert.ok(!(await box(page, '#side > .box[data-box="boards"]')), 'the board list is folded into the rail');
+    near(tools.t, rail.t, 'the toolbar is level with the rail');
+    near(tools.w, rail.w, 'and as wide');
+    await page.click('#rail [data-rail="boards"]');
+    await still(page);
+    const boards = await shown(page, '#side > .box[data-box="boards"]');
+    assert.ok(boards.l >= rail.r + 8, `the board list opens beside the rail (${boards.l} against ${rail.r})`);
+    assert.deepStrictEqual(l.errors, [], 'no page errors');
+  } finally {
+    await l.close();
+  }
+});
+
+await c.check('a phone has no rail in any look, whatever is folded', async () => {
+  const l = await open({ theme: 'light', lightTheme: 'clear', railL: true, railR: true });
+  try {
+    const { page } = l;
+    await l.app.evaluate(({ BrowserWindow }) => {
+      const [win] = BrowserWindow.getAllWindows();
+      if (!win) throw new Error('no window');
+      win.setSize(600, 900);
+    });
+    await page.waitForFunction(() => document.body.classList.contains('phone'));
+    await still(page);
+    assert.ok(!(await box(page, '#rail')), 'no rail');
+    assert.ok(!(await box(page, '#side')), 'and no column');
+    assert.deepStrictEqual(l.errors, [], 'no page errors');
+  } finally {
+    await l.close();
+  }
+});
 
 c.done();
 console.log('railLayout ok');

@@ -6,7 +6,7 @@ import type { Group, Step } from './visual-myra.ts';
 // has something to blur, with Myra's chat open and Settings on its Panels row. A reference with no Panels choice ignores the
 // setting and draws the theme's own panels, and has no row to scroll to, so each state differs there.
 const COLOURS = ['butter', 'pink', 'mint', 'sky'];
-const tiles = (): Board => ({
+export const tiles = (): Board => ({
   id: 'tiles',
   name: 'Colours',
   cards: Array.from({ length: 72 }, (_, i) => ({
@@ -26,7 +26,7 @@ const tiles = (): Board => ({
 });
 
 // the app fits a board to the window when it opens, which leaves the panels clear of the notes
-const underPanels: Step = async page => {
+export const underPanels: Step = async page => {
   await page.evaluate(() => {
     const view = window.__fenmyr.view;
     view.x = 0;
