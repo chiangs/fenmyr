@@ -3,6 +3,7 @@ import type { CardNames } from '../engine/cardNames.ts';
 import type { Flow } from '../engine/flow.ts';
 import { spanOfDay } from '../engine/hours.ts';
 import {
+  arriveText,
   busyRate,
   busyWeeks,
   handlesWords,
@@ -32,13 +33,14 @@ import { workedIn } from './workedWords.ts';
  *  the moves that make its choice (`key`), and the others at its step follow (engine/shareMoves.ts). Someone with no limit
  *  is given one. A step's work is set in hours, or in its role's working days and weeks, none being shown while all of it is
  *  work, and a role's people by how many. How far a step's time varies is set by its
- *  two ends in hours, and the hours a role works, or with no `person` ('') the office day, by the hours of the day. */
+ *  two ends in hours, and the hours a role works, or with no `person` ('') the office day, by the hours of the day, the
+ *  office day being no one's work (`office`) when only the cases coming in follow it. */
 export type Edit =
   | { kind: 'volume'; one: string; many: string; perWeek: number; weeks: number }
   | { kind: 'takes'; step: string; name: string; hours: number }
   | { kind: 'work'; step: string; name: string; hours: number | undefined }
   | { kind: 'spread'; step: string; name: string; from: number; to: number }
-  | { kind: 'hours'; person: string; name: string; from: number; to: number }
+  | { kind: 'hours'; person: string; name: string; from: number; to: number; office?: true }
   | { kind: 'people'; person: string; name: string; count: number }
   | { kind: 'share'; key: string; step: string; choice: string; of: number }
   | { kind: 'nolimit'; person: string; name: string }
@@ -73,6 +75,8 @@ function guessWhy(flow: Flow, a: Assumption): string {
       return 'No card says how many come in then';
     case 'inProgress':
       return 'No card says how many are in progress';
+    case 'arrive':
+      return `No card says when they come in, so ${a.value === 'always' ? 'at any hour' : 'in the office day'}`;
     case 'takes':
       return 'No card says how long it takes';
     case 'spread':
@@ -94,7 +98,9 @@ function guessWhy(flow: Flow, a: Assumption): string {
     case 'nolimit':
       return 'No card says what they can take on, so nothing waits for them';
     case 'hours':
-      return 'No card says when they work, so an office day';
+      return a.people.length === 0
+        ? 'No card says what hours the office day is'
+        : 'No card says when they work, so an office day';
     default: {
       const unhandled: never = a;
       return unhandled;
@@ -126,6 +132,8 @@ function wasWords(flow: Flow, a: Assumption | undefined): string {
       return `${a.value.perWeek} a week`;
     case 'inProgress':
       return String(a.value.count);
+    case 'arrive':
+      return arriveText(a.value);
     case 'takes':
       return timeText(a.value);
     case 'work':
@@ -176,6 +184,8 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       return flow.volume && row(`How many come in, ${busyWeeks(a.value)}`, busyRate(flow.volume, a.value));
     case 'inProgress':
       return flow.volume && row('Already in progress as it starts', inProgressText(flow.volume, a.value));
+    case 'arrive':
+      return row('When they come in', arriveText(a.value));
     case 'takes': {
       const name = stepName(flow, a.id);
       return row(name, `takes ${timeText(a.value)}`, { kind: 'takes', step: a.id, name, hours: a.value });
@@ -229,6 +239,15 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       return a.guess ? row(name, 'No limit', { kind: 'nolimit', person: a.id, name }) : undefined;
     }
     case 'hours': {
+      // the office day that nobody works by is the one cases come in in
+      if (a.people.length === 0)
+        return row('The office day', `from ${spanOfDay(a.value)}`, {
+          kind: 'hours',
+          person: '',
+          name: 'The office day',
+          ...a.value,
+          office: true,
+        });
       const who = andList(a.people.map(p => personName(flow, p)));
       const edit: Edit = { kind: 'hours', person: a.id, name: who, ...a.value };
       return row(who, `${a.id === '' ? 'work' : 'works'} ${spanOfDay(a.value)}`, edit);
@@ -299,6 +318,8 @@ function guessOf(flow: Flow, a: Assumption): string {
       return `how many ${many} come in during ${busyWeeks(a.value)} (${a.value.perWeek} a week)`;
     case 'inProgress':
       return `how many ${many} are in progress at once (${a.value.count})`;
+    case 'arrive':
+      return `when ${many} come in (${a.value === 'always' ? 'at any hour' : 'in the office day'})`;
     case 'takes':
       return `how long ${stepName(flow, a.id)} takes (${timeText(a.value)})`;
     case 'spread':
@@ -322,7 +343,9 @@ function guessOf(flow: Flow, a: Assumption): string {
     case 'nolimit':
       return `what ${personName(flow, a.id)} can take on (no limit)`;
     case 'hours':
-      return `when people work (${spanOfDay(a.value)})`;
+      return a.people.length === 0
+        ? `what hours the office day is (${spanOfDay(a.value)})`
+        : `when people work (${spanOfDay(a.value)})`;
     default: {
       const unhandled: never = a;
       return unhandled;

@@ -52,7 +52,14 @@ const requests = (more: Raw = {}): Flow =>
       { id: 'm2', from: 'check', to: 'no', choice: 'Reject', share: { of: 0.5, cards: ['s'] } },
     ],
     cases: [{ id: 'k', name: 'K' }],
-    volume: { perWeek: 3, weeks: 10, one: 'request', many: 'requests', cards: ['v'] },
+    volume: {
+      perWeek: 3,
+      weeks: 10,
+      one: 'request',
+      many: 'requests',
+      cards: ['v'],
+      arrive: { at: 'office', cards: ['v'] },
+    },
     ...more,
   });
 
@@ -98,18 +105,19 @@ await c.check(
       'a system, and a step that takes no time, leave nothing waiting',
     );
     const counted = assumedOf(pilots(noLimits));
-    // six of the guesses are how far each step that takes time varies
-    assert.strictEqual(counted.top, '14 of these 23 are guesses. The results are only as good as they are.');
+    // six of the guesses are how far each step that takes time varies, and one the office day cases come in in, which nobody's
+    // hours follow
+    assert.strictEqual(counted.top, '15 of these 25 are guesses. The results are only as good as they are.');
     assert.strictEqual(counted.nolimit, 'No limit: Idea owner', 'who is off it is listed at the end, as before');
     assert.strictEqual(
       guessLine(requests()),
-      'This rests on 1 guess of 6 numbers: what Ana can take on (no limit). A different number could change it.',
+      'This rests on 2 guesses of 8 numbers, such as what Ana can take on (no limit). A different number could change it.',
     );
     const given = requests({ people: [{ ...ANA, handles: { cases: 5, per: 'week', cards: ['h'] } }] });
     assert.strictEqual(
       guessLine(given),
-      'None of the 7 numbers this rests on is a guess.',
-      'a limit a card gives is none',
+      'This rests on 1 guess of 9 numbers: what hours the office day is (09:00 to 17:00). A different number could change it.',
+      'a limit a card gives is none, and the office day cases come in in is the only guess left',
     );
   },
 );
@@ -118,8 +126,11 @@ await c.check('it is tried as one person, lower only, and nothing else changes',
   const flow = requests();
   assert.deepStrictEqual(
     guessesOf(flow).map(t => [t.key, t.lower?.value, t.higher]),
-    [['limit:ana', 1, undefined]],
-    'with no runs to read',
+    [
+      ['limit:ana', 1, undefined],
+      ['hours:', undefined, undefined],
+    ],
+    'with no runs to read, and the office day cases come in in has nobody’s hours to try',
   );
   const [tried] = guessesOf(flow);
   assert.deepStrictEqual(must(tried?.lower).flow, {
@@ -139,13 +150,28 @@ await c.check('when it moves the result it is marked, said, and sent with who to
   const quiet = requests();
   assert.deepStrictEqual(
     must(guessAll(must(doneAll(quiet)))).effects.map(e => [e.key, e.matters, e.tried.map(t => [t.dir, t.value])]),
-    [['limit:ana', false, [['lower', 1]]]],
+    [
+      ['limit:ana', false, [['lower', 1]]],
+      ['hours:', false, []],
+    ],
   );
-  const flow = requests({ volume: { perWeek: 10, weeks: 10, one: 'request', many: 'requests', cards: ['v'] } });
+  const flow = requests({
+    volume: {
+      perWeek: 10,
+      weeks: 10,
+      one: 'request',
+      many: 'requests',
+      cards: ['v'],
+      arrive: { at: 'office', cards: ['v'] },
+    },
+  });
   const got = must(guessAll(must(doneAll(flow))));
   assert.deepStrictEqual(
     got.effects.map(e => [e.key, e.matters, e.tried.map(t => [t.dir, t.value])]),
-    [['limit:ana', true, [['lower', 1]]]],
+    [
+      ['limit:ana', true, [['lower', 1]]],
+      ['hours:', false, []],
+    ],
   );
   assert.strictEqual(
     matterLine(flow, got),
@@ -156,7 +182,10 @@ await c.check('when it moves the result it is marked, said, and sent with who to
     'At 1 person, a typical request would take 7.3 hours longer.',
   );
   const facts = must(guessFacts(flow, got.effects));
-  assert.deepStrictEqual(facts.guesses, [{ kind: 'nolimit', who: 'Ana', steps: ['Check'] }]);
+  assert.deepStrictEqual(facts.guesses, [
+    { kind: 'nolimit', who: 'Ana', steps: ['Check'] },
+    { kind: 'hours', who: [], from: 9, to: 17 },
+  ]);
   const read = readGuesses(facts);
   assert.ok(read.kind === 'ok', 'which Fenmyr reads');
   assert.strictEqual(
@@ -194,7 +223,14 @@ await c.check('one person is held for a step’s work, or for the hours they wor
       ],
       ends: [{ id: 'done', name: 'Done' }],
       cases: [{ id: 'k', name: 'K' }],
-      volume: { perWeek, weeks: 26, one: 'contract', many: 'contracts', cards: ['v'] },
+      volume: {
+        perWeek,
+        weeks: 26,
+        one: 'contract',
+        many: 'contracts',
+        cards: ['v'],
+        arrive: { at: 'office', cards: ['v'] },
+      },
     });
   const words = (flow: Flow) => matterLine(flow, must(guessAll(must(doneAll(flow)))));
   assert.strictEqual(

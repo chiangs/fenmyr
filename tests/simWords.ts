@@ -205,10 +205,12 @@ await c.check('a volume that makes fewer than one case on average says so, with 
   });
 });
 
-// the pilots flow with a card saying each person with a limit works 09:00 to 17:00
+// the pilots flow with a card saying each person with a limit works 09:00 to 17:00, and one that cases come in at any hour,
+// which follow no office day for the idea owner, whose hours nobody says, to leave a guess of
 const saidHours = (raw: Raw) => {
   for (const id of ['triage', 'assessors', 'security', 'legal', 'board'])
     personOf(raw, id).hours = { from: 9, to: 17, cards: ['said'] };
+  Object.assign(part(raw, 'volume'), { arrive: { at: 'always', cards: ['said'] } });
 };
 
 await c.check(
@@ -216,11 +218,11 @@ await c.check(
   () => {
     assert.equal(
       guessLine(pilots()),
-      'This rests on 10 guesses of 24 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
+      'This rests on 10 guesses of 25 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
     );
     assert.equal(
       assumedOf(pilots()).top,
-      '10 of these 24 are guesses. The results are only as good as they are.',
+      '10 of these 25 are guesses. The results are only as good as they are.',
       'as What this assumes counts them',
     );
     // with every step's time said to be the same on each visit, how far it varies is no guess
@@ -232,19 +234,19 @@ await c.check(
       if (m.id === 'triage-decline' || m.id === 'assess-decline') m.share = { of: m.share.of, cards: ['said'] };
     assert.equal(
       guessLine(readFlow(raw)),
-      'This rests on 2 guesses of 24 numbers, such as how long Add the missing detail takes (2 days). A different number could change it.',
+      'This rests on 2 guesses of 25 numbers, such as how long Add the missing detail takes (2 days). A different number could change it.',
       'a step time nobody gave is one',
     );
     stepOf(raw, 'detail').takesSaid = { cards: ['said'] };
     assert.equal(
       guessLine(readFlow(raw)),
-      'This rests on 1 guess of 24 numbers: when people work (09:00 to 17:00). A different number could change it.',
+      'This rests on 1 guess of 25 numbers: when people work (09:00 to 17:00). A different number could change it.',
       'and the hours of the people with a limit, as one',
     );
     saidHours(raw);
     assert.equal(
       guessLine(readFlow(raw)),
-      'None of the 28 numbers this rests on is a guess.',
+      'None of the 29 numbers this rests on is a guess.',
       'said, each is a number',
     );
     const empty = pilotsRaw();
@@ -267,7 +269,7 @@ await c.check('one guess says so as one and not as a number of them', () => {
   saidHours(raw);
   assert.equal(
     guessLine(readFlow(raw)),
-    'This rests on 1 guess of 28 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
+    'This rests on 1 guess of 29 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
   );
 });
 

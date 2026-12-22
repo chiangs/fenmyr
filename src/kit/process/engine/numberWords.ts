@@ -35,6 +35,10 @@ export const busyText = (v: Volume, b: Busy): string => `${busyRate(v, b)} in ${
 /** How many are in progress as a run begins: "20 ideas". */
 export const inProgressText = (v: Volume, g: InProgress): string => `${g.count} ${g.count === 1 ? v.one : v.many}`;
 
+/** When cases come in: "in the office day, Monday to Friday", or "at any hour of any day". */
+export const arriveText = (at: 'office' | 'always'): string =>
+  at === 'always' ? 'at any hour of any day' : 'in the office day, Monday to Friday';
+
 /** The volume with its busy periods and those in progress as it starts: "6 ideas a week for 26 weeks, and 12 ideas a week in
  *  weeks 10 to 14, and 20 ideas in progress as it starts". */
 export const volumeWhole = (v: Volume): string =>
@@ -135,7 +139,8 @@ export function numberLines(flow: Flow): string[] {
     return whole.has(s.id) ? [workText(s, withWork(flow, s).work ?? s.takes, day)] : [];
   });
   const hours = assumed.flatMap(a => {
-    if (a.kind !== 'hours') return [];
+    // the office day nobody works by is for the cases coming in, which the spec doesn't give a line
+    if (a.kind !== 'hours' || a.people.length === 0) return [];
     const names = a.people.map(id => personName(flow, id));
     const [one] = names;
     const last = names.length > 1 ? ` and ${names.at(-1)}` : '';

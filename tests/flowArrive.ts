@@ -34,7 +34,9 @@ await c.check(
 );
 
 await c.check('a volume that says nothing of when has no arrive, and the rest of it is as it was', () => {
-  const none = readFlow(pilotsRaw()).volume;
+  const raw = pilotsRaw();
+  delete part(raw, 'volume').arrive;
+  const none = readFlow(raw).volume;
   assert.ok(none && !('arrive' in none));
   const said = readFlow(withArrive({ at: 'always', cards: ['queue'] })).volume;
   const { arrive: _, ...rest } = said ?? assert.fail('the volume is gone');

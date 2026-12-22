@@ -48,7 +48,14 @@ const claims = (): Flow =>
       { id: 'm5', from: 'review', to: 'done' },
     ],
     cases: [{ id: 'k', name: 'K' }],
-    volume: { perWeek: 20, weeks: 26, one: 'claim', many: 'claims', cards: ['v'] },
+    volume: {
+      perWeek: 20,
+      weeks: 26,
+      one: 'claim',
+      many: 'claims',
+      cards: ['v'],
+      arrive: { at: 'office', cards: ['v'] },
+    },
   });
 
 const flow = claims();
@@ -76,6 +83,7 @@ await c.check('alone, neither guess changes the result: nothing piles up either 
           ['higher', 0.6, false],
         ],
       ],
+      ['hours:', false, []],
     ],
   );
 });

@@ -779,6 +779,7 @@
     "tests/flowTries.ts": "Tests with no app that each kind of try changes the expense flow as it should, in order, leaving the flow given as it was, that a try that fits nothing is listed with why, and reads in words.",
     "tests/flowScore.ts": "Tests with no app that the expense flow scores as worked out by hand, tries move the numbers they should, and cases hold, still break, now break or stop breaking, with the rules newly broken.",
     "tests/flowTime.ts": "Tests with no app that a case's steps go on a timeline, what ran only because it went round again is marked, and what held a case up is found and costs the hours it saves.",
+    "tests/guessArrive.ts": "When cases come in as a Simulate guess, with no app: its row and the question Fenmyr words, the office day listed whenever cases come in in it, and the number a change build takes off or keeps.",
     "tests/guessAsk.ts": "The guesses Simulate sends to be put on the board as questions, with no app: read where they enter, refused when wrong, too many or too long, the words of each question and finding the checklist.",
     "tests/guessLimits.ts": "No limit as a Simulate guess, with no app: only for someone on the main path, counted, tried as one person, worded and sent with the steps they do.",
     "tests/guessWords.ts": "Tests with no app the words Simulate gives each kind of guess, and what trying one did: a line that stops or starts growing, a typical case clearly faster or slower, or no difference.",

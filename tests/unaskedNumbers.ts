@@ -30,6 +30,8 @@ const reworded = (id: string): BoardBrief => ({
   cards: CARDS.map(x => (x.id === id ? { ...x, title: `${x.title}, reworded` } : x)),
 });
 
+// when the fixture's cases come in, which a volume that replaces its own says again
+const ARRIVE = { at: 'office', cards: ['intake'] };
 const isRecord = (x: unknown): x is Raw => typeof x === 'object' && x !== null && !Array.isArray(x);
 const clone = (): Raw => structuredClone(PILOTS);
 const listOf = (flow: Raw, key: string): Raw[] => {
@@ -87,7 +89,10 @@ await c.check(
 );
 
 await c.check('the volume goes back the same way, and the words of a request that speak of it keep it', () => {
-  const more = { ...clone(), volume: { perWeek: 9, weeks: 26, one: 'idea', many: 'ideas', cards: ['intake'] } };
+  const more = {
+    ...clone(),
+    volume: { perWeek: 9, weeks: 26, one: 'idea', many: 'ideas', cards: ['intake'], arrive: ARRIVE },
+  };
   const r = back(more);
   assert.deepEqual(lines(r), [['volume', '', 'changed', 'how many ideas come in, 6 ideas a week for 26 weeks']]);
   assert.deepEqual(r.flow, PILOTS);
@@ -97,6 +102,7 @@ await c.check('the volume goes back the same way, and the words of a request tha
   const { volume: _, ...none } = clone();
   assert.deepEqual(lines(back(none)), [
     ['volume', '', 'removed', 'how many ideas come in, 6 ideas a week for 26 weeks'],
+    ['volume', '', 'removed', 'when ideas come in, in the office day, Monday to Friday'],
   ]);
 });
 
@@ -156,7 +162,7 @@ await c.check(
     // and a number that came with a source of the request but whose figure the request never said
     const lie = {
       ...clone(),
-      volume: { perWeek: 12, weeks: 26, one: 'idea', many: 'ideas', cards: [], source: 'request' },
+      volume: { perWeek: 12, weeks: 26, one: 'idea', many: 'ideas', cards: [], source: 'request', arrive: ARRIVE },
     };
     assert.equal(back(lie, BOARD, 'Build the process').parts.length, 1);
     assert.equal(back(lie, BOARD, 'There are 12 ideas a week').parts.length, 0);
@@ -191,7 +197,7 @@ await c.check(
 );
 
 await c.check('a number the request says of a month or a quarter is the one the flow has of a week, rounded', () => {
-  const volume = { perWeek: 5.8, weeks: 26, one: 'idea', many: 'ideas', cards: [], source: 'request' };
+  const volume = { perWeek: 5.8, weeks: 26, one: 'idea', many: 'ideas', cards: [], source: 'request', arrive: ARRIVE };
   assert.deepEqual(back({ ...clone(), volume }, BOARD, 'We get 25 a month').parts, []);
   assert.equal(back({ ...clone(), volume }, BOARD, 'We get 40 a month').parts.length, 1, 'not any figure of a month');
   const owner = change(clone(), 'people', 'owner', {
