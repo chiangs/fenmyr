@@ -4,10 +4,10 @@ import type { Flow } from './flow.ts';
 import { hasItem, type InVolume, inVolume, type Key, type Read, read, type Slot, slotsOf } from './numberSlots.ts';
 import { clockHoursIn, hasFigure, hasHour, hasRate, hasShare, hasTime, numbersIn, timesIn } from './requestNumbers.ts';
 
-// What a change build did to the numbers of a flow (flow.ts: the volume, its busy weeks and how many are in progress as it
-// starts, a step's time, its range and its work, a field's mix, a move's share, a person's handles, meets, people and hours) that
-// nothing asked for, so that a number nobody said is never passed off as said. Two things go back to what the version before
-// had, or off the file when it had none:
+// What a change build did to the numbers of a flow (flow.ts: the volume, its busy weeks, how many are in progress as it
+// starts and when its cases come in, a step's time, its range and its work, a field's mix, a move's share, a person's
+// handles, meets, people and hours) that nothing asked for, so that a number nobody said is never passed off as said. Two
+// things go back to what the version before had, or off the file when it had none:
 //   - a number that changed or went while every card that said it, before and after, is as it was, unless the request
 //     speaks of it: it names the person, the field or the step, or says the new figure, as a target is kept;
 //   - a number that came to be or changed and has no card, when the request doesn't say its figure: a number the builder
@@ -65,7 +65,7 @@ const PAIRS: Partial<Record<Key, string[]>> = { takes: ['takes', 'takesSaid'], w
 
 const itemIn = (raw: unknown, { key, id }: Slot): unknown => {
   if (key === 'volume') return raw;
-  if (key === 'busy' || key === 'inProgress') return isRecord(raw) ? raw.volume : undefined;
+  if (inVolume(key)) return isRecord(raw) ? raw.volume : undefined;
   return listIn(raw, LIST[key]).find(x => idOf(x) === id);
 };
 
@@ -86,11 +86,11 @@ function withPair(step: Raw, keys: string[], value: unknown): Raw {
 function putRaw(flow: Raw, slot: Slot, value: unknown): Raw {
   const { key } = slot;
   const volume = isRecord(flow.volume) ? flow.volume : undefined;
-  // the volume, its busy weeks and how many are in progress are judged apart, so each goes back without the others
-  const own = (v: Raw) => withKey(withKey(v, 'busy', volume?.busy), 'inProgress', volume?.inProgress);
+  // the volume, its busy weeks, how many are in progress and when cases come in are judged apart, so each goes back without
+  // the others
+  const own = (v: Raw) => ['busy', 'inProgress', 'arrive'].reduce((o, apart) => withKey(o, apart, volume?.[apart]), v);
   if (key === 'volume') return withKey(flow, 'volume', isRecord(value) ? own(value) : value);
-  if (key === 'busy' || key === 'inProgress')
-    return volume ? withKey(flow, 'volume', withKey(volume, key, value)) : flow;
+  if (inVolume(key)) return volume ? withKey(flow, 'volume', withKey(volume, key, value)) : flow;
   const list = LIST[key];
   const pair = PAIRS[key];
   const put = (x: Raw) => (pair ? withPair(x, pair, value) : withKey(x, key, value));
@@ -115,6 +115,13 @@ export function keepNumbers(part: string, items: unknown[], now: unknown[], ids:
 /** What the request says of how many cases come in, in any words a person would use. */
 const VOLUME_WORDS =
   /\b(volume|per week|a week|each week|weekly|come in|comes in|coming in|arrive|arrives|how many|in progress)\b/i;
+
+/** What the request says of cases coming in at any hour of any day, and of their coming in in the office day: neither holds a
+ *  figure, so it is the words that say which. */
+const ANYTIME_WORDS =
+  /\b(round the clock|around the clock|24\/7|24 hours|any hours?|all hours|any time|overnight|nights?|weekends?|7 days|seven days)\b/i;
+const OFFICE_WORDS =
+  /\b(office (hours?|day)|working (hours?|days?)|business (hours?|days?)|weekdays?|monday (to|through|-) friday|mon-fri|nine to five|9 ?(to|-) ?5)\b/i;
 
 /** What the request says of a step that keeps nobody busy, which is a work of 0. */
 const WAIT_WORDS = /\b(waits?|waiting|waited|no work|nobody works?)\b/i;
@@ -148,6 +155,24 @@ const asksFor = (r: Read | undefined, { nums, times, clocks }: Asked): boolean =
   (r.day ?? []).every(h => hasHour(clocks, h)) &&
   r.shares.every(n => hasShare(nums, n));
 
+// whether the request says when cases come in the way `r` has it, or at all
+const arriveSaid = (r: Read | undefined, request: string): boolean =>
+  r?.arrive !== undefined && (r.arrive === 'always' ? ANYTIME_WORDS : OFFICE_WORDS).test(request);
+const arriveSpoken = (request: string): boolean => ANYTIME_WORDS.test(request) || OFFICE_WORDS.test(request);
+
+// whether the request speaks of the number in a slot, by any figure or none: the words for how many or when come in, or what
+// a case is called, for the volume's numbers, and the part named for the others
+function speaksOf(slot: Slot, c: Context, flows: (Flow | undefined)[]): boolean {
+  if (slot.key === 'arrive') return arriveSpoken(c.request);
+  if (!inVolume(slot.key)) {
+    const part = LIST[slot.key];
+    return c.named(part, slot.id);
+  }
+  const call = (n: string | undefined) =>
+    n !== undefined && n.length > 2 && c.request.toLowerCase().includes(n.toLowerCase());
+  return VOLUME_WORDS.test(c.request) || flows.some(f => call(f?.volume?.one) || call(f?.volume?.many));
+}
+
 /** What of the numbers in `now` the build left that nothing asked for, with `raw` (the file as it was written, parsed) as it
  *  is with each put back. `was` is the flow of the version before, none for a first build, and `rawWas` its file. */
 export function numbersUnasked(
@@ -176,17 +201,11 @@ export function numbersUnasked(
     const part = inVolume(slot.key) ? undefined : LIST[slot.key];
     // a work of 0 is said as a wait, of the step the request names
     const says =
-      (has?.all !== true && asksFor(has, askedOf(slot))) ||
+      (slot.key === 'arrive' && arriveSaid(has, c.request)) ||
+      (slot.key !== 'arrive' && has?.all !== true && asksFor(has, askedOf(slot))) ||
       (slot.key === 'work' && has?.hours === 0 && WAIT_WORDS.test(c.request) && c.named('steps', slot.id)) ||
       (slot.key === 'work' && has?.all === true && ALL_WORDS.test(c.request) && c.named('steps', slot.id));
-    const spoken =
-      says ||
-      (inVolume(slot.key)
-        ? VOLUME_WORDS.test(c.request) ||
-          [was?.volume, now.volume].some(v =>
-            [v?.one, v?.many].some(n => n && n.length > 2 && c.request.toLowerCase().includes(n.toLowerCase())),
-          )
-        : part !== undefined && c.named(part, slot.id));
+    const spoken = says || speaksOf(slot, c, [was, now]);
     // went, or changed, with no card that said it any different: nobody asked
     const unmoved = had !== undefined && cards.length > 0 && cards.every(card => !c.moved.has(card)) && !spoken;
     // came to be or changed with no card and no word of the request behind it

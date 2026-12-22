@@ -40,22 +40,31 @@ export function RangeBoxes(props: { edits: Edits; step: string; name: string; fr
   );
 }
 
-/** The hours of the day a role works, or with no `person` ('') the office day of everyone with no hours of their own. */
-export function DayBoxes(props: { edits: Edits; person: string; name: string; from: number; to: number }) {
-  const { edits, person, name, from, to } = props;
+/** The hours of the day a role works, or with no `person` ('') the office day of everyone with no hours of their own, which
+ *  is `office` when nobody works it and only the cases coming in follow it. */
+export function DayBoxes(props: {
+  edits: Edits;
+  person: string;
+  name: string;
+  from: number;
+  to: number;
+  office?: boolean;
+}) {
+  const { edits, person, name, from, to, office } = props;
   const work = person === '' ? 'work' : 'works';
+  const [lead, called] = office ? ['from', name] : [work, `${name} ${work}`];
   return (
     <>
-      <span className={words}>{work}</span>
+      <span className={words}>{lead}</span>
       <NumberBox
-        label={`${name} ${work} from`}
+        label={`${called} from`}
         shown={hourText(from)}
         kind="hour"
         take={v => applyTo(edits, dayUpdate(person, v, to))}
       />
       <span className={words}>to</span>
       <NumberBox
-        label={`${name} ${work} to`}
+        label={`${called} to`}
         shown={hourText(to)}
         kind="hour"
         take={v => applyTo(edits, dayUpdate(person, from, v))}

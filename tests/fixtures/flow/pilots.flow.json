@@ -2,7 +2,14 @@
   "v": 1,
   "name": "AI pilot ideas",
   "target": { "hours": 1008, "cards": ["goal"] },
-  "volume": { "perWeek": 6, "weeks": 26, "one": "idea", "many": "ideas", "cards": ["intake"] },
+  "volume": {
+    "perWeek": 6,
+    "weeks": 26,
+    "one": "idea",
+    "many": "ideas",
+    "cards": ["intake"],
+    "arrive": { "at": "office", "cards": ["intake"] }
+  },
   "people": [
     {
       "id": "owner",

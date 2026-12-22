@@ -53,7 +53,14 @@ const requests = (check: Record<string, unknown> = {}): Flow =>
       { id: 'm2', from: 'check', to: 'no', choice: 'Reject' },
     ],
     cases: [{ id: 'k', name: 'K' }],
-    volume: { perWeek: 70, weeks: 8, one: 'request', many: 'requests', cards: ['v'] },
+    volume: {
+      perWeek: 70,
+      weeks: 8,
+      one: 'request',
+      many: 'requests',
+      cards: ['v'],
+      arrive: { at: 'office', cards: ['v'] },
+    },
   });
 
 const c = checks();
@@ -79,13 +86,14 @@ await c.check('Assumptions shows it and counts it with the guesses', () => {
     [row.label, row.value, row.where, row.guess],
     ['Check', '8 in 10 visits take 1.1 to 3.7 hours', 'No card says how much it varies, so it varies a little', true],
   );
-  assert.strictEqual(top, '1 of these 9 is a guess. The results are only as good as it is.');
+  // the other is the office day, which nobody's hours follow and cases come in in
+  assert.strictEqual(top, '2 of these 11 are guesses. The results are only as good as they are.');
   assert.strictEqual(
     guessLine(requests()),
-    'This rests on 1 guess of 9 numbers: how much Check varies (1.1 to 3.7 hours). A different number could change it.',
+    'This rests on 2 guesses of 11 numbers, such as how much Check varies (1.1 to 3.7 hours). A different number could change it.',
   );
   const said = assumedOf(requests({ takesRange: { from: 1.5, to: 3, cards: ['r'] } }));
-  assert.strictEqual(said.top, 'None of these 9 is a guess.');
+  assert.strictEqual(said.top, '1 of these 11 is a guess. The results are only as good as it is.');
   assert.strictEqual(must(said.rows.find(r => r.key === 'spread:check')).value, '8 in 10 visits take 1.5 to 3 hours');
 });
 

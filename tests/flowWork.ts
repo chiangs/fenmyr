@@ -52,7 +52,14 @@ const raw = (desk: Raw, check: Raw): Raw => ({
     { id: 'm2', from: 'check', to: 'no', choice: 'Reject', share: { of: 0.5, cards: ['s'] } },
   ],
   cases: [{ id: 'k', name: 'K' }],
-  volume: { perWeek: 12, weeks: 10, one: 'request', many: 'requests', cards: ['v'] },
+  volume: {
+    perWeek: 12,
+    weeks: 10,
+    one: 'request',
+    many: 'requests',
+    cards: ['v'],
+    arrive: { at: 'office', cards: ['v'] },
+  },
 });
 const one = { people: { count: 1, cards: ['p'] } };
 const requests = (desk: Raw, check: Raw = {}): Flow => readFlow(raw(desk, check));
@@ -157,10 +164,10 @@ await c.check('Assumptions has a row for each, counted among the guesses, and th
       ['Ana', 'has 2 people', 'No card says how many people they are', true],
     ],
   );
-  assert.strictEqual(top, '3 of these 8 are guesses. The results are only as good as they are.');
+  assert.strictEqual(top, '3 of these 9 are guesses. The results are only as good as they are.');
   assert.strictEqual(
     guessLine(flow),
-    'This rests on 3 guesses of 8 numbers, such as how much of Check is work (all of its 8 hours). A different number could change it.',
+    'This rests on 3 guesses of 9 numbers, such as how much of Check is work (all of its 8 hours). A different number could change it.',
   );
   const wait = requests(one, { work: 0, workSaid: { cards: ['w'] } });
   assert.deepStrictEqual(

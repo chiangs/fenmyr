@@ -18,7 +18,7 @@ import { casesOf, MOST_CASES, withLimit } from './volume.ts';
 // that it asks whether taking cases one at a time moves the result. A way that would change nothing, or that the flow can't
 // take, is left out. The shares at its step follow a share as they do for a control (numberControls.ts), and the flow it is
 // given is changed in the numbers and nowhere else, so the same cases are made. A guess about how a field varies has no
-// number to try. Pure.
+// number to try, nor has when cases come in or an office day that only they follow. Pure.
 
 /** One way of trying a guess: the flow with it set to `value`, a share from 0 to 1, a number of cases or of hours, or for how
  *  far a step's time varies, the slowest of 8 in 10 visits over the quickest. */
@@ -152,6 +152,8 @@ function tryOne(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
         lower: { flow: withPerson(flow, a.id, p => withLimit(p, { people: { count: 1, cards: [] } })), value: 1 },
       };
     case 'hours': {
+      // the office day that only cases come in in has nobody's hours to move
+      if (a.people.length === 0) return {};
       const { from, to } = a.value;
       const day = to - from;
       // as much longer or shorter at each end, kept within the day
@@ -163,6 +165,7 @@ function tryOne(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
       return sides(day, Math.max(2, day - 2), Math.min(24, day + 2), make);
     }
     case 'field':
+    case 'arrive':
       return {};
     default: {
       const unhandled: never = a;

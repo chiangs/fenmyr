@@ -106,6 +106,7 @@ function saying(flow: Flow, a: Assumption, value: number, timed?: ReadonlyMap<st
       return { lead: `${who} worked`, now, was: String(a.value.to - a.value.from), at: now };
     }
     case 'field':
+    case 'arrive':
       return undefined;
     default: {
       const unhandled: never = a;

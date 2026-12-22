@@ -23,7 +23,15 @@ export function contractsRaw(people: number, review: Raw, more: Raw[] = [], volu
   return {
     v: 1,
     name: 'Contracts',
-    volume: { perWeek: 6, weeks: 26, one: 'contract', many: 'contracts', cards: ['vol'], ...volume },
+    volume: {
+      perWeek: 6,
+      weeks: 26,
+      one: 'contract',
+      many: 'contracts',
+      cards: ['vol'],
+      arrive: { at: 'office', cards: ['vol'] },
+      ...volume,
+    },
     people: [
       { id: 'owner', name: 'Owner' },
       { id: 'legal', name: 'Legal', people: { count: people, cards: ['c'] } },

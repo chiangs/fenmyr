@@ -41,7 +41,14 @@ const requests = (check: Record<string, unknown>): Flow =>
       { id: 'm2', from: 'check', to: 'no', choice: 'Reject' },
     ],
     cases: [{ id: 'k', name: 'K' }],
-    volume: { perWeek: 3, weeks: 10, one: 'request', many: 'requests', cards: ['v'] },
+    volume: {
+      perWeek: 3,
+      weeks: 10,
+      one: 'request',
+      many: 'requests',
+      cards: ['v'],
+      arrive: { at: 'office', cards: ['v'] },
+    },
   });
 
 const c = checks();
@@ -73,6 +80,7 @@ await c.check('one that moves the result is marked and said first, and sent with
       ['spread:check', false, [1.83, 11.26]],
       ['choice:check:Accept', false, [0.25, 0.75]],
       ['choice:check:Reject', false, [0.25, 0.75]],
+      ['hours:', false, []],
     ],
     'the check is all a request waits for, so its time decides how long one takes, and nobody waits, so how far it varies moves it a little, not clearly',
   );
