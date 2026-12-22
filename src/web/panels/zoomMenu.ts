@@ -11,7 +11,7 @@ import { boardMenu } from '../features/export.ts';
 import { card } from '../model/boards.ts';
 import type { Box } from '../selbar/place.ts';
 import { addCard } from '../tools/penEdit.ts';
-import { openBelow } from '../ui/popover.ts';
+import { openBelow, openBeside } from '../ui/popover.ts';
 
 // ---------- zoom from the menu (click the %) or the keyboard: it glides there, centered on the part of the board you're looking at ----------
 export function zoomTo(z: number) {
@@ -107,13 +107,11 @@ export function addAtCenter<T extends CardType>(type: T, extra: Partial<CardOf<T
   if (['note', 'bigTitle', 'checklist'].includes(type)) startEdit(c.id);
   return c;
 }
-// The zoom menu: under the zoom widget's percentage, or, given `rail`, beside it level with `from`, its button there.
-function openZoomMenu(from: Element, rail?: Element) {
+// The zoom menu: under the zoom widget's percentage, or beside the rail that `from`, its button there, is in.
+function openZoomMenu(from: Element) {
   const b = from.getBoundingClientRect(),
-    at = rail
-      ? { clientX: rail.getBoundingClientRect().right + 12, clientY: b.top }
-      : { clientX: b.left, clientY: b.bottom };
-  boardMenu(at, [
+    rail = from.closest('.rail');
+  boardMenu({ clientX: b.left, clientY: b.bottom }, [
     ...[0.5, 1, 2].map(z => ({
       label: `${z * 100}%${Math.abs(session.view.z - z) < 0.01 ? '  ✓' : ''}`,
       run: () => zoomTo(z),
@@ -126,7 +124,8 @@ function openZoomMenu(from: Element, rail?: Element) {
   ]);
   const m = $('rowMenu');
   if (!m) return;
-  if (!rail) openBelow(m, from);
+  if (rail) openBeside(m, rail, from, rail.id === 'railR' ? 'left' : 'right');
+  else openBelow(m, from);
   m.classList.add('zoom-menu');
 }
 
@@ -135,6 +134,6 @@ export function initZoomMenu() {
     e.stopPropagation();
     openZoomMenu($('zoom'));
   };
-  // a prototype board's rail has a button of its own for it, which opens it straight away beside the rail
-  $('railZoom').onclick = () => openZoomMenu($('railZoom'), $('rail'));
+  // the button that stands for the widget in a rail has no popup to open first
+  $('railZoom').onclick = () => openZoomMenu($('railZoom'));
 }

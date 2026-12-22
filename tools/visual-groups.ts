@@ -24,6 +24,7 @@ import { PROCESS_GROUPS } from './visual-process.ts';
 import { PROJECT_GROUPS } from './visual-project.ts';
 import { PROTO_GROUPS } from './visual-proto.ts';
 import { PROTO_NEEDS_GROUPS } from './visual-protoNeeds.ts';
+import { RAIL_GROUPS } from './visual-rails.ts';
 import { RECORDING_GROUPS } from './visual-recording.ts';
 import { SKETCH_GROUPS } from './visual-sketch.ts';
 import { TOO_BIG_GROUPS } from './visual-tooBig.ts';
@@ -206,6 +207,7 @@ export const GROUPS: Record<string, Group> = {
   ...WHISPER_GROUPS,
   ...CLASH_GROUPS,
   ...PANELS_GROUPS,
+  ...RAIL_GROUPS,
   ...CARD_GROUPS,
   ...TOO_BIG_GROUPS,
   ...LINK_GROUPS,

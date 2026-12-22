@@ -5,8 +5,10 @@ import { appState } from '../core/state.ts';
 import { pokeGoos } from '../gooLoop.ts';
 import { renderHint } from '../myra/chatWindow.ts';
 import { goos } from '../myra/goos.ts';
+import { railButton } from '../proto/rail.ts';
 import { closestTo, htmlIn } from '../ui/dom.ts';
 import { dragLoop } from '../ui/dragLoop.ts';
+import { applyRails } from '../ui/rails.ts';
 import { setSeg } from '../ui/seg.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { useFont } from '../wireframe/tilt.ts';
@@ -43,13 +45,33 @@ function wgLayout() {
 }
 
 let wgLast = '';
+// A prototype board has one column of widgets, on the left with the board: the right edge there is Myra's chat. The saved
+// layout is left as it is, and comes back on the next normal board.
 const onProto = () => document.body.classList.contains('proto');
-const layoutKey = () => JSON.stringify([wgLayout(), onProto()]);
+function wgColumns(): Side {
+  const L = wgLayout();
+  return onProto() ? { left: [...L.left, ...L.right], right: [] } : L;
+}
+const layoutKey = () => JSON.stringify(wgColumns());
 
-// A prototype board has one column of widgets, on the left with the board: the right edge is Myra's chat. The saved
-// layout is left as it is, and comes back on every other board.
+// a widget's button is in the rail of the column the widget is in, in the same order, whether that column is folded or not
+function placeButtons() {
+  const { left, right } = wgColumns();
+  const put = (rail: HTMLElement, keys: string[], tipAt: string) => {
+    for (const k of keys) {
+      const b = railButton(k);
+      if (!b) continue;
+      // at the window's right edge a tooltip ends level with its button, as the toolbar's last column's do
+      b.dataset.tipAt = tipAt;
+      rail.append(b);
+    }
+  };
+  put($('rail'), left, 'below-start');
+  put($('railR'), right, 'below-end');
+}
+
 export function applyLayout() {
-  const L = wgLayout(),
+  const { left, right } = wgColumns(),
     key = layoutKey();
   if (key === wgLast) return;
   wgLast = key;
@@ -58,8 +80,9 @@ export function applyLayout() {
       const el = wgEl(k);
       if (el && !el.classList.contains('in-sheet')) col.appendChild(el);
     }); // a widget showing in a phone sheet goes home when the sheet closes
-  put($('side'), onProto() ? [...L.left, ...L.right] : L.left);
-  put($('sideR'), onProto() ? [] : L.right);
+  put($('side'), left);
+  put($('sideR'), right);
+  placeButtons();
 }
 
 function wgDragStart(e: PointerEvent, el: HTMLElement) {
@@ -88,7 +111,8 @@ function wgDragStart(e: PointerEvent, el: HTMLElement) {
     [$('sideR'), false],
   ];
   columns.forEach(([col, pinned]) => {
-    const kids = [...col.children].filter(c => !c.classList.contains('wg-off') && c.id !== 'rail');
+    // a folded column shows only its rail, so it gets one box, under that, and what is dropped there is its last button
+    const kids = [...col.children].filter(c => c.checkVisibility() && !c.classList.contains('rail'));
     kids.forEach((c, i) => {
       if (pinned && i === 0) return;
       const s = document.createElement('div');
@@ -145,7 +169,9 @@ function wgDragStart(e: PointerEvent, el: HTMLElement) {
     if (drop && pick) {
       const keys = (col: HTMLElement) => [...col.children].map(wgKey).filter(k => WG_ALL.includes(k));
       settings.layout = { left: keys($('side')), right: keys($('sideR')) };
+      // the widgets are where they were dropped, so only their buttons have to follow
       wgLast = layoutKey();
+      placeButtons();
       applySettings();
     }
   };
@@ -161,12 +187,13 @@ function wgDragStart(e: PointerEvent, el: HTMLElement) {
   addEventListener('keydown', esc, true);
   move(e);
 }
-const WIDGETS: [string, () => Element | null][] = [
-  ['wLayers', () => document.querySelector('.box[data-box="layers"]')],
-  ['wColors', () => document.querySelector('.box[data-box="colors"]')],
-  ['wTray', () => $('tray')],
-  ['wZoom', () => document.querySelector('.box[data-box="zoom"]')],
-];
+// the switch in Settings that turns each widget off
+const WIDGETS = [
+  ['wLayers', 'layers'],
+  ['wColors', 'colors'],
+  ['wTray', 'tray'],
+  ['wZoom', 'zoom'],
+] as const;
 
 export function applySettings() {
   queueMicrotask(() => applyColors());
@@ -176,14 +203,15 @@ export function applySettings() {
     g.setColors(myraColors(settings.myra));
   });
   // widgets: the panels people can turn off (the Boards panel always stays: it holds their boards and Settings)
-  WIDGETS.forEach(([k, el]) => {
-    el()?.classList.toggle('wg-off', !flagOn(k));
-  });
+  // and their buttons with them
+  for (const [key, k] of WIDGETS)
+    for (const el of [wgEl(k), railButton(k)]) el?.classList.toggle('wg-off', !flagOn(key));
   for (const [sh, k] of [
     ['layers', 'wLayers'],
     ['tray', 'wTray'],
   ] as const)
     document.querySelector(`#hub [data-sheet="${sh}"]`)?.classList.toggle('wg-off', !flagOn(k));
+  applyRails();
   queueMicrotask(() => applyLayout());
   const dark = following()
     ? appState.cae?.mode === 'dark'
@@ -293,10 +321,11 @@ export function initWidgets() {
     e => {
       const h = closestTo(e.target, '.side .box > header, .side #tray .tray-head');
       if (!h || e.button !== 0 || e.pointerType === 'touch' || closestTo(e.target, 'button, input, .brand')) return;
-      // there's one column on a prototype board, so widgets are arranged on the others
+      // a prototype board has one column, so there is no other side to drag to
       if (onProto()) return;
       const el = h.parentElement;
-      if (!el || el.dataset.box === 'boards') return;
+      // a widget open from a rail is a popup, which stays put
+      if (!el || el.dataset.box === 'boards' || el.classList.contains('rail-pop')) return;
       const x0 = e.clientX,
         y0 = e.clientY;
       const stop = dragLoop(e, {

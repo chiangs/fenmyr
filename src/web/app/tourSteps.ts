@@ -42,7 +42,7 @@ export const TOUR: readonly TourStep[] = [
   {
     id: 'capture',
     el: '#tray',
-    also: '#rail [data-rail="tray"]',
+    also: '.rail [data-rail="tray"]',
     fallback: null,
     prefer: 'left',
     text: 'Got an idea mid-thought? Press ⌘K, type it and press Enter. It goes to Unsorted and you keep your place. Drag it onto the board when it finds a home.',
@@ -51,7 +51,7 @@ export const TOUR: readonly TourStep[] = [
   {
     id: 'boards',
     el: '#side .box',
-    // a raised prototype board folds the column into a rail, whose first button opens the boards
+    // a prototype board folds the column into a rail, whose first button opens the boards
     also: '#rail [data-rail="boards"]',
     prefer: 'right',
     text: 'Your boards live here, inside projects and folders. + Project starts a new one. Right-click anything to rename, move or delete it.',

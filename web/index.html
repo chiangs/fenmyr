@@ -21,21 +21,23 @@
 <div class="win-drag" id="winDrag"></div>
 
 <aside class="side side-r" id="sideR" aria-label="Right widgets">
+  <nav class="rail vitre" id="railR" aria-label="Widgets on the right"></nav>
   <!-- the zoom widget: a card like the others that you can move; the percentage opens the zoom menu -->
   <section class="box vitre" data-box="zoom">
     <header><div class="label">Zoom</div><button class="zoom" id="zoom" data-tip="Zoom" aria-haspopup="menu">100%</button></header>
   </section>
 </aside>
 <aside class="side" id="side">
-  <!-- on a prototype board in a raised look the widgets fold into this rail, and each button opens its widget beside it
-       (src/web/proto/rail.ts); everywhere else it is hidden -->
+  <!-- each column folds into its rail when the person folds that side, and a prototype board always has this one. A widget has
+       one button, written here and moved to the rail of the column its widget is in (src/web/settings/widgets.ts); it opens
+       the widget beside the rail (src/web/proto/rail.ts). A phone has no rail -->
   <nav class="rail vitre" id="rail" aria-label="Widgets">
     <button type="button" class="rl-brand" data-rail="boards" aria-label="Boards" data-tip="Boards" data-tip-at="below-start" aria-expanded="false"><svg class="brand-mark" data-ico="fenmyr-mark" width="26" height="26"></svg></button>
     <span class="rl-sep" aria-hidden="true"></span>
-    <button type="button" data-rail="layers" aria-label="Layers" data-tip="Layers" data-tip-at="below-start" aria-expanded="false"><svg class="ic" data-ico="layers" data-ico-fill width="18" height="18"></svg></button>
-    <button type="button" data-rail="colors" aria-label="Board colours" data-tip="Board colours" data-tip-at="below-start" aria-expanded="false"><svg class="ic" data-ico="palette" data-ico-fill width="18" height="18"></svg></button>
-    <button type="button" data-rail="tray" aria-label="Unsorted" data-tip="Unsorted" data-tip-at="below-start" aria-expanded="false"><svg class="ic" data-ico="tray" data-ico-fill width="18" height="18"></svg><b class="rl-count" id="railCount" hidden></b></button>
-    <button type="button" class="rl-zoom" data-rail="zoom" id="railZoom" aria-label="Zoom" data-tip="Zoom" data-tip-at="below-start" aria-haspopup="menu">100%</button>
+    <button type="button" data-rail="layers" aria-label="Layers" data-tip="Layers" aria-expanded="false"><svg class="ic" data-ico="layers" data-ico-fill width="18" height="18"></svg></button>
+    <button type="button" data-rail="colors" aria-label="Board colours" data-tip="Board colours" aria-expanded="false"><svg class="ic" data-ico="palette" data-ico-fill width="18" height="18"></svg></button>
+    <button type="button" data-rail="tray" aria-label="Unsorted" data-tip="Unsorted" aria-expanded="false"><svg class="ic" data-ico="tray" data-ico-fill width="18" height="18"></svg><b class="rl-count" id="railCount" hidden></b></button>
+    <button type="button" class="rl-zoom" data-rail="zoom" id="railZoom" aria-label="Zoom" data-tip="Zoom" aria-haspopup="menu">100%</button>
   </nav>
   <section class="box vitre" data-box="boards">
     <header><div class="brand" id="brand" data-tip="Home: all projects"><svg class="brand-mark" data-ico="fenmyr-mark" width="28" height="28"></svg><span>Fenmyr</span></div><button class="mini gear" id="gearBtn" aria-label="Settings" data-tip="Settings"><svg data-ico="settings" width="17" height="17"></svg></button><button class="mini" aria-label="Minimise" data-tip="Minimise">–</button></header>
@@ -191,7 +193,7 @@
   </aside>
 
   <button class="clean-back" id="cleanBack" type="button">Show panels <kbd>⌘\</kbd></button>
-  <div class="keys" id="keys"><span><kbd>M</kbd> ask Myra</span><span><kbd>F</kbd> focus</span><span><kbd>double-click</kbd> new note</span><span><kbd>⌘K</kbd> quick capture</span><span><kbd>⌘F</kbd> find</span><span><kbd>space</kbd> drag to pan</span><span><kbd>⌘\</kbd> just the board</span><button id="keysX" data-tip="Hide" aria-label="Hide">×</button></div>
+  <div class="keys" id="keys"><span><kbd>M</kbd> ask Myra</span><span><kbd>F</kbd> focus</span><span><kbd>double-click</kbd> new note</span><span><kbd>⌘K</kbd> quick capture</span><span><kbd>⌥B</kbd> fold both sides</span><span><kbd>space</kbd> drag to pan</span><span><kbd>⌘\</kbd> just the board</span><button id="keysX" data-tip="Hide" aria-label="Hide">×</button></div>
   <svg class="guides" id="guides"></svg>
   <input type="file" id="filePick" accept="image/*,video/*" multiple hidden>
   <input type="file" id="coverPick" accept="image/*" hidden>
@@ -412,6 +414,8 @@
         <label class="set-row"><div><b>Board colours</b><small>The colours you've saved for this board</small></div><input type="checkbox" class="tgl" data-set="wColors"></label>
         <label class="set-row"><div><b>Unsorted</b><small>Ideas waiting for a spot. ⌘K still saves there when this is off.</small></div><input type="checkbox" class="tgl" data-set="wTray"></label>
         <label class="set-row"><div><b>Zoom</b><small>The zoom percentage and its menu. The zoom keys and ⌘ + scroll still work when this is off.</small></div><input type="checkbox" class="tgl" data-set="wZoom"></label>
+        <label class="set-row"><div><b>Left side as a rail</b><small>Buttons in place of the widgets. ⌥L</small></div><input type="checkbox" class="tgl" data-set="railL"></label>
+        <label class="set-row"><div><b>Right side as a rail</b><small>The tools in one column, and buttons in place of the widgets. ⌥R</small></div><input type="checkbox" class="tgl" data-set="railR"></label>
         <div class="set-row"><div><b>Arrange them</b><small>Drag a widget by its title to any spot on either side.</small></div><button class="set-btn" id="wgReset">Reset layout</button></div>
       </section>
       <section data-tab="board"><h3>Working on the board</h3>

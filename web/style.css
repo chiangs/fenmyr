@@ -184,7 +184,9 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
    the top right of a prototype's board. A grid of the buttons, as many columns as fit; toolbarConfig.ts marks the first
    button of each group .tb-start, which starts a row under a hairline, and writes the panel's height to --tools-h, which
    starts the right widgets under it. */
-.tools { --tb-w: 40px; --tb-h: 38px; --tools-w: var(--side); position: fixed; top: calc(var(--tools-t) + var(--frame-in, 0px)); right: 34px; width: var(--tools-w); display: grid; grid-template-columns: repeat(auto-fill, var(--tb-w)); justify-content: space-between; align-items: end; gap: 2px; padding: 8px 6px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised); box-shadow: var(--rest-shadow, 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k)))); z-index: 21; }
+.tools { --tb-w: 40px; --tb-h: 38px; --tools-w: var(--side); position: fixed; top: calc(var(--tools-t) + var(--frame-in, 0px)); right: 34px; width: var(--tools-w); display: grid; grid-template-columns: repeat(auto-fill, var(--tb-w)); justify-content: space-between; align-items: end; gap: 2px; box-shadow: var(--rest-shadow, 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k)))); z-index: 21; }
+.tools, .rail { padding: 8px 6px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised); }   /* the rail is the toolbar's twin in every look (#1092) */
+.side, .top, .tools, .rail { --tools-pad: 6px; }   /* the toolbar's padding at its sides, which sizes a rail and a one-column toolbar; a raised look pads 8 px all round (below) */
 :is(.tools, .rail) button { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border: 0; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: none; font-size: 13px; font-weight: 500; cursor: pointer; }
 :is(.tools, .rail) button:hover { background: var(--blush); }
 :is(.tools, .rail) .ic { flex: none; color: var(--ink-soft); }
@@ -2352,6 +2354,8 @@ body.calm :is(button.zoom, .new-row .pill-btn .plus) { transition: none; }
 .vd-txb svg { stroke-width: 1.5; }
 .vd-bar .vd-txb:hover, .vd-bar .vd-mute:hover { background: var(--m-vd-bar-vd-txb-hover-bg); }
 
+/* a widget open from the right rail is over the toolbar and Myra's chat, as one open from the left rail is */
+body.rail-r #sideR:has(> .rail-pop) { z-index: 22; }
 /* an open doc slides over the right side: the right widget column steps back behind it (the board area is its own layer, so the doc can't rise above the column on its own) */
 body:has(.stage.doc-open) #sideR { z-index: 0; }
 
@@ -4124,54 +4128,77 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button { tra
   .tray-list::-webkit-scrollbar-track { margin-block: var(--well-r); }
 }
 
-/* ---------- the rails on a prototype board (#1041) ----------
-   A prototype board's pane is narrow, so in a raised look its column of widgets folds into a rail of buttons at the pane's top
-   left, a twin of the toolbar at its top right: the same cells, padding, radius and shadow, both one column, their tops level.
+/* ---------- the rails (#1041, #1092) ----------
+   A column of widgets folds into a rail of buttons where it stands: the left one at the board's top left, the right one under the
+   toolbar, which folds into one column with it. A rail is a twin of the toolbar: the same cells, padding, radius, fill, blur and
+   shadow in every look (.tools and .rail share their surface at the top of the file, and .vitre paints the fill; the shadow is each
+   one's own rule, which tests/floatRules.ts reads). A person folds either side (src/web/ui/rails.ts sets rail-l and rail-r). A
+   prototype board's pane is narrow, so it always has both classes; its widgets are all in the left column, so it has no right rail.
    Each button opens its widget beside the rail as a popup (src/web/proto/rail.ts marks it .rail-pop): over the board and the
-   toolbar, with a shade and no light as every popup has, and whole even when it is minimised in the column, so its minimise
-   button hides. #side shrinks to the rail, so new cards land right of it and the bars keep clear of it and of the popup.
-   Clear, Lantern, Glass and every other board keep the column. */
-.side, .top { --tb-w: 40px; --tb-h: 38px; }
-.rail { display: none; }
-.side:has(> [data-box="layers"].wg-off) [data-rail="layers"], .side:has(> [data-box="colors"].wg-off) [data-rail="colors"],
-.side:has(> [data-box="zoom"].wg-off) [data-rail="zoom"], .side:has(> #tray.wg-off) [data-rail="tray"] { display: none; }
-@container style(--surface-kind: raised) {
-  body.proto:not(.phone) .side, body.proto:not(.phone) .top { --tools-pad: 8px; --rail-w: calc(var(--tb-w) + 2 * var(--tools-pad)); }
-  body.proto:not(.phone) .side {
-    left: calc(var(--slot-l) + 14px); top: calc(var(--slot-t) + 14px); bottom: auto; width: auto; padding: 0; margin: 0; overflow: visible; z-index: 22;
-  }
-  body.proto:not(.phone) .tools { --tools-w: calc(var(--tb-w) + 2 * var(--tools-pad)); }
-  body.proto:not(.phone) .rail { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; width: var(--rail-w); box-shadow: var(--rest-shadow); }
-  .rail .rl-brand .ico { width: 26px; height: 26px; }
-  .rail .rl-sep { flex: none; width: calc(var(--tb-w) - 12px); height: 1px; margin: 5px 0; background: rgb(from var(--ink) r g b / .1); }
-  .rail .rl-zoom { color: var(--accent-text); font: 700 11.5px/1 var(--font); font-variant-numeric: tabular-nums; }
-  .rail .rl-zoom:is(:hover, :focus-visible) { color: color-mix(in oklab, var(--accent-text) 70%, var(--ink)); }   /* as #zoom: the plain accent text is under 4.5:1 on the hover fill */
-  .rail .rl-zoom[aria-expanded="true"] { background: var(--lit-bg); box-shadow: var(--inset-shadow); }   /* chosen while its menu is open */
-  .rail .rl-count { position: absolute; top: 1px; right: 0; display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--r-full); background: var(--action-paint); color: var(--action-ink); font: 800 10px/1 var(--font); pointer-events: none; }
-  .rail .rl-count[hidden] { display: none; }
-  /* The title sits right of the rail, its pill (drawn when it is over a card, and reaching 14 px left of the words and 8 px
-     above them) 12 px from the rail as the popups are and level with its top. A popup open from the rail is drawn over it */
-  body.proto:not(.phone) .top {
-    left: calc(14px + var(--rail-w) + 12px + 14px); top: 22px; max-width: calc(100% - 2 * (var(--rail-w) + 40px));
-  }
-
-  body.proto:not(.phone) .side > .box:not(.rail-pop), body.proto:not(.phone) .side > .tray:not(.rail-pop) { display: none; }
-  body.proto:not(.phone) .side > .rail-pop {
-    position: fixed; left: calc(var(--slot-l) + 14px + var(--rail-w) + 12px); top: calc(var(--slot-t) + 14px); margin: 0;
-    width: min(var(--side), calc(var(--slot-w) - var(--rail-w) - 54px)); min-height: 0; max-height: calc(100vh - var(--slot-t) - 98px);
-    display: flex; flex-direction: column; box-shadow: var(--float-shadow);
-  }
-  body.proto:not(.phone) .side > .rail-pop > :where(header):is(header, .tray-head), body.proto:not(.phone) .side > .rail-pop > .tray-head { flex: none; cursor: auto; }
-  body.proto:not(.phone) .side > .rail-pop :where(header > .mini:not(.gear)):is(header > .mini:not(.gear), #trayMin),
-  body.proto:not(.phone) .side > .rail-pop #trayMin { display: none; }
-  /* the panel scrolls inside: the board list, the layers and Unsorted's ideas */
-  body.proto:not(.phone) .side > .rail-pop > .box-body { display: flex; flex-direction: column; min-height: 0; }
-  body.proto:not(.phone) .side > .rail-pop > .box-body > * { flex: none; }
-  body.proto:not(.phone) .side > .rail-pop #boards { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
-  body.proto:not(.phone) .side > .rail-pop.min .ly-count { display: revert; }
-  body.proto:not(.phone) .side > .rail-pop.closed .tray-hint { display: block; }
-  body.proto:not(.phone) .side > .rail-pop.closed .tray-list { display: flex; }
+   toolbar, with the shade every popup has, and whole even when it is minimised in the column, so its minimise button hides. The
+   column shrinks to the rail, so new cards land right of the left one and the bars keep clear of both and of the popup.
+   A prototype's rail sits in its pane, which --slot-l, --slot-t and --slot-w (src/web/proto/layout.ts) say. On another board
+   the window is the pane, so #side gives them the values that put the rail where the column starts. A raised look pads the
+   toolbar 8 px all round where the others pad 6 px at its sides, so its rail is 4 px wider, and a raised look draws it with its
+   own radius and light (the raised block above). */
+.side, .top { --tb-w: 40px; --tb-h: 38px; --rail-w: calc(var(--tb-w) + 2 * var(--tools-pad)); }
+@container style(--surface-kind: raised) { .side, .top { --tools-pad: 8px; } }
+body.rail-r:not(.phone) .tools { --tools-w: calc(var(--tb-w) + 2 * var(--tools-pad)); }
+/* the rail's width is the column's own, so a widget can be dropped on a column that has no button to give it one */
+body.rail-l:not(.phone) #side, body.rail-r:not(.proto, .phone) #sideR { width: var(--rail-w); padding: 0; overflow: visible; }
+/* the column's content starts 14 px in, and --frame-in under a raised well's rim, level with the toolbar's top (--tools-t, which a Mac's or
+   Linux's window buttons move down) */
+body.rail-l:not(.proto, .phone) #side { --slot-l: var(--frame-in, 0px); --slot-t: calc(var(--tools-t) - 14px + var(--frame-in, 0px)); --slot-w: 100vw; }
+body.rail-l:not(.phone) #side {
+  --pop-w: calc(var(--slot-w) - var(--rail-w) - 54px); --pop-h: calc(100vh - var(--slot-t) - 98px);
+  left: calc(var(--slot-l) + 14px); top: calc(var(--slot-t) + 14px); bottom: auto; margin: 0; z-index: 22;
 }
+/* the right one keeps the column's top and bottom, so a popup ends no lower than the column would. The margin is what the
+   column's margin and its room for shadows come to */
+body.rail-r:not(.proto, .phone) #sideR { --pop-w: var(--side); --pop-h: 100%; margin: 20px; }
+.rail { display: none; }
+/* a rail with no button left on draws no empty panel */
+body.rail-l:not(.phone) #side > .rail, body.rail-r:not(.proto, .phone) #sideR > .rail:has(> [data-rail]:not(.wg-off)) {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; width: var(--rail-w);
+  box-shadow: var(--rest-shadow, 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k))));
+}
+.rail .rl-brand .ico { width: 26px; height: 26px; }
+.rail .rl-sep { flex: none; width: calc(var(--tb-w) - 12px); height: 1px; margin: 5px 0; background: rgb(from var(--ink) r g b / .1); }
+.rail .rl-zoom { color: var(--accent-text); font: 700 11.5px/1 var(--font); font-variant-numeric: tabular-nums; }
+.rail .rl-zoom:is(:hover, :focus-visible) { color: color-mix(in oklab, var(--accent-text) 70%, var(--ink)); }   /* as #zoom: the plain accent text is under 4.5:1 on the hover fill */
+.rail .rl-zoom[aria-expanded="true"] { background: var(--lit-bg); box-shadow: var(--inset-shadow); }   /* chosen while its menu is open */
+.rail .rl-count { position: absolute; top: 1px; right: 0; display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--r-full, 9px); background: var(--action-paint); color: var(--action-ink); font: 800 10px/1 var(--font); pointer-events: none; }
+.rail .rl-count[hidden] { display: none; }
+/* The title sits right of the rail, its pill (drawn when it is over a card, and reaching 14 px left of the words and 8 px
+   above them) 12 px from the rail as the popups are and level with its top, on a prototype's pane. A popup open from the rail is
+   drawn over it. It ends clear of the toolbar, a rail's width from the right when that is one, else where it ends beside the
+   toolbar's column */
+body.rail-l:not(.phone) .top {
+  left: calc(14px + var(--frame-in, 0px) + var(--rail-w) + 12px + 14px);
+  max-width: calc(100% - 2 * (var(--rail-w) + 40px + var(--frame-in, 0px)));
+}
+body.rail-l.proto:not(.phone) .top { top: calc(22px + var(--frame-in, 0px)); }
+body.rail-l:not(.rail-r):not(.phone) .top { max-width: calc(100% - var(--rail-w) - 346px); }
+
+body.rail-l:not(.phone) #side > .box:not(.rail-pop), body.rail-l:not(.phone) #side > .tray:not(.rail-pop),
+body.rail-r:not(.proto, .phone) #sideR > .box:not(.rail-pop), body.rail-r:not(.proto, .phone) #sideR > .tray:not(.rail-pop) { display: none; }
+#side > .rail-pop { left: calc(100% + 12px); }
+#sideR > .rail-pop { right: calc(100% + 12px); }
+:is(#side, #sideR) > .rail-pop {
+  position: absolute; top: 0; margin: 0; width: min(var(--side), var(--pop-w)); min-height: 0; max-height: var(--pop-h);
+  display: flex; flex-direction: column;
+  box-shadow: var(--float-shadow, 0 20px 50px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))));
+}
+:is(#side, #sideR) > .rail-pop > :where(header):is(header, .tray-head), :is(#side, #sideR) > .rail-pop > .tray-head { flex: none; cursor: auto; }
+:is(#side, #sideR) > .rail-pop :where(header > .mini:not(.gear)):is(header > .mini:not(.gear), #trayMin),
+:is(#side, #sideR) > .rail-pop #trayMin { display: none; }
+/* the panel scrolls inside: the board list, the layers and Unsorted's ideas */
+:is(#side, #sideR) > .rail-pop > .box-body { display: flex; flex-direction: column; min-height: 0; }
+:is(#side, #sideR) > .rail-pop > .box-body > * { flex: none; }
+:is(#side, #sideR) > .rail-pop #boards { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+:is(#side, #sideR) > .rail-pop.min .ly-count { display: revert; }
+:is(#side, #sideR) > .rail-pop.closed .tray-hint { display: block; }
+:is(#side, #sideR) > .rail-pop.closed .tray-list { display: flex; }
 
 /* ---------- a chosen option in a picker rises out of its well (#1041) ----------
    As in the segmented control: a picker whose options are a grid or a row of chips with one chosen lays them flat in a well sunk
