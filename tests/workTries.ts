@@ -1,9 +1,10 @@
 // The tries and boxes that change a step's work, its waiting and a role's people, with no app: doing a step's work faster and
-// waiting less after it each change their own part and the step's time by as much, are refused where a step doesn't say how
-// much of it is work, are read from outside, said in words, found in a build and offered on the steps that have that part.
-// Adding a person to a role is a limit like the others, and takes the role below 85% busy where one person more is enough.
-// The boxes in What this assumes set a step's work and a role's people as controls, refuse what the flow wouldn't take and
-// put back what the cards said. On the repairs fixture.
+// waiting less after it each change their own part and the step's time by as much, and move a range a card gave for the time
+// in proportion, are refused where a step doesn't say how much of it is work, are read from outside, said in words, found in a
+// build and offered on the steps that have that part. Adding a person to a role is a limit like the others, and takes the
+// role below 85% busy where one person more is enough. The boxes in What this assumes set a step's work and a role's people
+// as controls, refuse what the flow wouldn't take and put back what the cards said. On the repairs fixture, and for the
+// range a contract review's time is given, a review of its own.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
@@ -64,6 +65,81 @@ await c.check('waiting less cuts the step’s time and leaves its work, still sa
   assert.equal(boiler(tried({ kind: 'wait', step: 'parts', hours: 24 }).flow), boiler(flow) - 24);
   const guessed = step(tried({ kind: 'wait', step: 'visit', hours: 2 }).flow, 'visit');
   assert.deepEqual([guessed.takes, guessed.work, guessed.workSaid], [8, 6, undefined], 'a guessed work stays a guess');
+});
+
+// a contract review that takes `takes` hours by Legal's ten people, so nobody queues, with `work` of them work and a range
+// the cards gave, or none
+const reviewRaw = (work: number, takes: number, range?: [number, number]) => ({
+  v: 1,
+  name: 'Contracts',
+  volume: { perWeek: 3, weeks: 26, one: 'contract', many: 'contracts', cards: ['vol'] },
+  people: [
+    { id: 'owner', name: 'Owner' },
+    { id: 'legal', name: 'Legal', people: { count: 10, cards: ['c'] } },
+  ],
+  fields: [],
+  steps: [
+    { id: 'submit', name: 'Submit', by: 'owner', takes: 0, takesSaid: { cards: ['start'] }, days: [] },
+    {
+      id: 'review',
+      name: 'Legal review',
+      by: 'legal',
+      takes,
+      takesSaid: { cards: ['rev'] },
+      ...(range ? { takesRange: { from: range[0], to: range[1], cards: ['rev'] } } : {}),
+      work,
+      workSaid: { cards: ['w'] },
+      days: [],
+    },
+  ],
+  moves: [
+    { id: 'm1', from: 'submit', to: 'review' },
+    { id: 'm2', from: 'review', to: 'done' },
+  ],
+  ends: [{ id: 'done', name: 'Done' }],
+  cases: [{ id: 'k', name: 'K' }],
+});
+const review = (f: Flow) => step(f, 'review');
+const near = (a: number | undefined, b: number, why: string) =>
+  assert.ok(a !== undefined && Math.abs(a - b) < 1e-5, `${why}: ${a} is not ${b}`);
+
+await c.check('a work or wait try moves a range a card gave with the step’s time, in the same ratio', () => {
+  const given = readFlow(reviewRaw(12, 48, [36, 72]));
+  // the wait to 12 h takes the 48 h to 24, half; the work to 6 h takes it to 42 h
+  for (const [t, takes] of [
+    [{ kind: 'wait', step: 'review', hours: 12 }, 24],
+    [{ kind: 'work', step: 'review', hours: 6 }, 42],
+  ] as const) {
+    const after = review(tried(t, given).flow);
+    near(after.takes, takes, `${t.kind} try's time`);
+    near(after.takesRange?.from, (36 * takes) / 48, `${t.kind} try's quickest of 8 in 10`);
+    near(after.takesRange?.to, (72 * takes) / 48, `${t.kind} try's slowest of 8 in 10`);
+    assert.deepEqual(after.takesRange?.cards, ['rev'], 'the cards that gave the range still do');
+  }
+  assert.equal(review(given).takesRange?.from, 36, 'the flow tried is as it was');
+  const none = readFlow(reviewRaw(12, 48));
+  assert.equal(review(tried({ kind: 'wait', step: 'review', hours: 12 }, none).flow).takesRange, undefined);
+  // a step that takes no time has nothing to scale a range by, so it keeps the one it was given
+  const nothing = readFlow(reviewRaw(0, 0, [2, 4]));
+  const filled = review(tried({ kind: 'wait', step: 'review', hours: 5 }, nothing).flow);
+  assert.deepEqual([filled.takes, filled.takesRange?.from, filled.takesRange?.to], [5, 2, 4]);
+});
+
+await c.check('waiting less or working faster never makes the typical case longer than it was', () => {
+  // 16 h of work are two of Legal's days, so a shorter time can't make the review quicker: but a range left at 48 h round
+  // a time of 16 h drew a long tail, which made the typical contract take 96 h, twice what it was
+  const given = readFlow(reviewRaw(16, 48, [48, 48]));
+  const typical = (f: Flow) =>
+    (doneAll(f) ?? assert.fail('no runs')).over.finished.typical?.middle ?? assert.fail('no time');
+  const before = typical(given);
+  for (const t of [
+    { kind: 'wait', step: 'review', hours: 16 },
+    { kind: 'wait', step: 'review', hours: 0 },
+    { kind: 'work', step: 'review', hours: 8 },
+  ] as const) {
+    const after = typical(tried(t, given).flow);
+    assert.ok(after <= before + 1e-9, `${t.kind} to ${t.hours} h makes it ${after} h, from ${before} h`);
+  }
 });
 
 await c.check(

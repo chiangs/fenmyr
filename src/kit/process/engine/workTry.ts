@@ -7,9 +7,9 @@ import { workIn } from './work.ts';
 
 // The `work` and `wait` tries (tries.ts): a step's work done in so many hours, or the rest of its time, the waiting that keeps
 // nobody busy, cut to so many, the other part left as it is. Both change the step's time by as much as they change their part,
-// since its work comes first and the waiting after it (flow.ts). A step that doesn't say how much of it is work (work.ts) has
-// neither part to change. A try is a proposal, so what it sets reads as the person's own (`source: 'control'`). Pure, and
-// never changes the flow it is given.
+// since its work comes first and the waiting after it (flow.ts), and move a range a card gave for it in proportion, so its
+// visits keep their spread. A step that doesn't say how much of it is work (work.ts) has neither part to change. A try is a
+// proposal, so what it sets reads as the person's own (`source: 'control'`). Pure, and never changes the flow it is given.
 
 export type WorkTry = { kind: 'work'; step: string; hours: Hours };
 export type WaitTry = { kind: 'wait'; step: string; hours: Hours };
@@ -37,7 +37,14 @@ export function workFlow(flow: Flow, t: WorkTry | WaitTry): Flow | string {
   const workSaid = t.kind === 'work' ? { workSaid: byTry() } : step.workSaid ? { workSaid: step.workSaid } : {};
   // all of a step said to be work is a work now, as hours
   const { allWork: _all, ...kept } = step;
-  const changed: Step = { ...kept, takes: tick(work + wait), takesSaid: byTry(), work, ...workSaid };
+  const takes = tick(work + wait);
+  // a range a card gave moves with the step's time, as a guess tried moves it, so the visits keep their spread
+  const r = step.takesRange;
+  const range =
+    r && step.takes > 0
+      ? { takesRange: { ...r, from: tick((r.from * takes) / step.takes), to: tick((r.to * takes) / step.takes) } }
+      : {};
+  const changed: Step = { ...kept, takes, takesSaid: byTry(), work, ...workSaid, ...range };
   return { ...flow, steps: flow.steps.map(s => (s === step ? changed : s)) };
 }
 
