@@ -222,7 +222,7 @@ Folders you mark off-limits, and any note tagged `#private`, are never read.
 
 ## Settings
 
-Open Settings with **Ctrl+,** or the ⚙ in the Boards panel.
+Open Settings with **Ctrl+,** or the ⚙ in the Boards panel. **Ctrl+F** there searches every setting and keyboard shortcut, and takes you to the one you choose.
 
 | Tab | What's there |
 |---|---|

@@ -297,6 +297,19 @@ Every select, and every button that opens a list of options and shows a caret, i
 
 `tests/dropdowns.ts` holds the radius, fill and caret of each in Default light, Polar Night and Clear, that no select is the system's, and that Esc in a list leaves Settings open.
 
+## Settings
+
+Each setting has one place, chosen by what it changes:
+
+- **Appearance is how Fenmyr is drawn.** Every setting there could be judged from a still picture: theme, colours, panels, icons, fonts, how cards look, the grid, the cursor.
+- **Board is how the board behaves while you work.** These show only when you act or wait: what a click makes and what a new card starts as, how cards land, and what moves by itself.
+- **Layout is what is on screen and where:** the widgets, the rails, the shortcut hints and the tools.
+- **Most used first, where Settings is the only way.** On Appearance and Board, a row with a key of its own, such as Card style (Alt+S), sits below the rows that can only be changed here. There are two exceptions. Theme (Alt+D) is first on Appearance, because the theme pickers under it build on it. The grid's rows are last in Cards and grid, because the cursor preview under them shows them.
+
+`tests/settingsOrder.ts` holds each tab's headings and rows in this order, so a new row is added to its table, in the place these rules give it.
+
+The search in the title row takes a person straight to a setting, and nobody reads more than they have to on the way. A result is the setting's name with the letters that matched lit, and its value or its keys: no description, no count and no reason. The index is read from the panel, so a new row is found by its name with nothing to add. The words someone might type that its name doesn't have go in `data-find` on the row, or on the section when script draws what is in it. `tests/settingsIndex.ts` fails on a row the search can't find by its name, and on a section with no rows of its own that has neither everyday words nor a reason in the test's list.
+
 ## Icons
 
 Icons are Phosphor, plus Fenmyr's own in `tools/icons/custom.ts`. Ask for them by Fenmyr name with `Icon('note')`, never by pack name.
