@@ -70,14 +70,16 @@ export type Queue = {
 /** Where the time of the cases that reached `end` went at `step`, added up over every visit of theirs: the hours they waited in
  *  its person's line before it began (`line`), of those the hours before its person could first have begun it, in their hours
  *  on a day the step may start, which more people wouldn't shorten (`closed`; none for a person who meets), its work (`work`,
- *  said or guessed, work.ts), the rest of its time, which keeps nobody busy (`rest`), and the time of a step that doesn't say
- *  how much of it is work (`untold`). A case cut off is in none. */
+ *  said or guessed, work.ts), the nights and weekends that work pauses over, outside its person's hours (`paused`), the rest
+ *  of its time, which keeps nobody busy (`rest`), and the time of a step that doesn't say how much of it is work (`untold`).
+ *  A case cut off is in none. */
 export type StepTime = {
   end: string;
   step: string;
   line: Hours;
   closed: Hours;
   work: Hours;
+  paused: Hours;
   rest: Hours;
   untold: Hours;
 };
@@ -319,7 +321,7 @@ function stepTimes(
   const row = (end: string, step: string): StepTime => {
     const at = rows.get(end) ?? new Map<string, StepTime>();
     rows.set(end, at);
-    const got = at.get(step) ?? { end, step, line: 0, closed: 0, work: 0, rest: 0, untold: 0 };
+    const got = at.get(step) ?? { end, step, line: 0, closed: 0, work: 0, paused: 0, rest: 0, untold: 0 };
     at.set(step, got);
     return got;
   };
@@ -332,8 +334,11 @@ function stepTimes(
       t.line += v.day;
       t.closed += v.day;
       if (v.work) {
+        // the work's own span runs to its last piece, its nights included, and what the step takes after that is the wait
+        const span = Math.max(v.work.hours, (v.spans.at(-1)?.[1] ?? v.at) - v.at);
         t.work += v.work.hours;
-        t.rest += v.took - v.work.hours;
+        t.paused += span - v.work.hours;
+        t.rest += v.took - span;
       } else t.untold += v.took;
     }
     for (const x of r.items) {
@@ -348,6 +353,7 @@ function stepTimes(
       line: micro(t.line),
       closed: micro(t.closed),
       work: micro(t.work),
+      paused: micro(t.paused),
       rest: micro(t.rest),
       untold: micro(t.untold),
     })),

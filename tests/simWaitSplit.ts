@@ -54,7 +54,7 @@ await c.check(
     );
     assert.equal(
       splitOf(done, null)?.rows[0]?.parts,
-      '2.3 hours of work, 0.2 hours waiting for Legal, 2.2 days waiting, nobody busy',
+      '2.3 hours of work, paused 6.7 hours outside Legal’s hours, 0.2 hours waiting for Legal, 45.8 hours waiting, nobody busy',
     );
   },
 );
@@ -151,7 +151,7 @@ await c.check('Where the time goes says the hours before Legal’s day begins ap
   assert.ok(row && others.length === 0, 'one row, the review');
   assert.equal(
     row.parts,
-    '2.3 hours of work, 0.4 hours waiting for Legal, 15.5 hours for Legal’s day to begin, 2.2 days waiting, nobody busy',
+    '2.3 hours of work, paused 1.7 hours outside Legal’s hours, 0.4 hours waiting for Legal, 15.5 hours for Legal’s day to begin, 2.1 days waiting, nobody busy',
   );
   // the headline's two figures are middles of the runs, and a row is the average over every case, so they agree to a few minutes
   const { inLine, closed } = legalOf(done);
@@ -162,11 +162,12 @@ await c.check('Where the time goes says the hours before Legal’s day begins ap
 
 await c.check('Where the time goes tells the work on the clock with the waiting, not in Legal’s working days', () => {
   // 2 people of Legal, 16 hours of work in a review of 2 days: the work is told in hours, as the 15.5 hours before Legal's day
-  // begins are, and the weeks and days waiting are of the clock's 24 hours, not Legal's 8
+  // begins are, and the days its nights and weekends pause it and the weeks waiting are of the clock's 24 hours, not Legal's 8;
+  // the work and its nights fill nearly all of the 2 days, so little is left to wait after it
   const row = splitOf(contracts(2, work(16)), null)?.rows[0] ?? assert.fail('no row');
   assert.match(
     row.parts,
-    /^18\.1 hours of work, [\d.]+ weeks waiting for Legal, 15\.5 hours for Legal’s day to begin, 2\.5 days waiting/,
+    /^18\.1 hours of work, paused 2\.4 days outside Legal’s hours, [\d.]+ weeks waiting for Legal, 15\.5 hours for Legal’s day to begin, 1\.7 hours waiting, nobody busy$/,
   );
 });
 

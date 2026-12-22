@@ -2,7 +2,8 @@
 // visit waits after its work is done, on average over the hours its person could begin it, so the nights inside the work are
 // the work's and no wait. On a contract review that takes 2 days, read off a clock of its own that steps a quarter of an
 // hour at a time; the time that keeps a wait and the wait a time keeps are each other's inverse on other clocks; a try sets
-// the time that keeps the other part, in tenths of an hour, so a build that writes it is found.
+// the time that keeps the other part, in tenths of an hour, so a build that writes it is found; Where the time goes says the
+// same wait as the try, with the nights inside the work apart from it and the parts adding up to the time of a case.
 import assert from 'node:assert';
 import { type Clock, spansOf, takesFor, waitAfter } from '../src/kit/process/engine/clock.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
@@ -10,6 +11,7 @@ import { applyTries, type Try } from '../src/kit/process/engine/tries.ts';
 import { triesMade } from '../src/kit/process/engine/triesMade.ts';
 import { partsOf, workFlow } from '../src/kit/process/engine/workTry.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
+import { splitOf, totalOf } from '../src/kit/process/views/simSplit.ts';
 import { partSteps } from '../src/kit/process/views/tryOptions.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
@@ -97,6 +99,37 @@ await c.check('Wait less shortens the typical case where there is a wait to cut'
   const none = typical(applyTries(f, [{ kind: 'wait', step: 'review', hours: 0 }]).flow);
   assert.ok(half < before, `half of its wait makes it ${half} h, from ${before} h`);
   assert.ok(none <= half, `none of its wait makes it ${none} h, half ${half} h`);
+});
+
+await c.check('Where the time goes and the try say the same wait, and the nights in the work are apart from it', () => {
+  // 26 weeks of contracts, each begun in Legal's day: one that begins late in a day has its work paused overnight, and what
+  // the step takes after its work is done is the wait, the same hours "Wait less" offers to cut, to a few minutes over the
+  // hours the visits happened to begin at
+  for (const [work, wait, paused] of [
+    [12, 9.6, 37.3],
+    [2, 41.2, 5.4],
+  ] as const) {
+    const f = contracts(work);
+    const done = doneAll(f) ?? assert.fail('no runs');
+    const row = splitOf(done, null)?.rows.find(r => r.step === 'review') ?? assert.fail('no row for the review');
+    const parts = partsOf(f, reviewOf(f)) ?? assert.fail('no parts');
+    near(row.rest, parts.wait, 0.3, `${work} h of work: the wait Where the time goes shows, and the try's`);
+    near(parts.wait, wait, 0.05, `${work} h of work: the try's wait`);
+    near(row.paused, paused, 0.05, `${work} h of work: the nights and weekends inside it`);
+    assert.equal(row.work, work);
+    assert.match(
+      row.parts,
+      new RegExp(`^${work} hours of work, paused [\\d.]+ hours outside Legal’s hours, [\\d.]+ hours waiting`),
+    );
+    // each hour is one part's: the parts of the review are all of the time of a case that finished
+    const [hours, cases] = done.results
+      .flatMap(r => r.cases)
+      .reduce(
+        ([sum, n], k) => (k.end !== undefined && k.hours !== undefined && !k.cut ? [sum + k.hours, n + 1] : [sum, n]),
+        [0, 0],
+      );
+    near(totalOf(row), hours / cases, 0.05, `${work} h of work: the parts and the time of a case`);
+  }
 });
 
 await c.check('a step its work fills offers no wait worth cutting', () => {

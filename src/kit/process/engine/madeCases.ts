@@ -29,7 +29,7 @@ export function placesFrom(flow: Flow, steps: readonly StepTime[], main: Readonl
     if (!main.has(st.id)) return [];
     const rows = steps.filter(t => t.step === st.id);
     const line = rows.reduce((sum, t) => sum + t.line, 0);
-    const inStep = rows.reduce((sum, t) => sum + t.work + t.rest + t.untold, 0);
+    const inStep = rows.reduce((sum, t) => sum + t.work + t.paused + t.rest + t.untold, 0);
     return [
       ...(line > 0 ? [{ step: st.id, where: 'line' as const, weight: line }] : []),
       ...(inStep > 0 ? [{ step: st.id, where: 'in' as const, weight: inStep }] : []),
