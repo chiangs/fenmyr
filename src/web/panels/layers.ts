@@ -215,8 +215,8 @@ export function renderLayers() {
       markup = `<div class="ly${classes}" data-key="${key}" draggable="true" style="--d:${depth}">
         <button class="ly-tw${twisty}" tabindex="-1" aria-label="${twistLabel}">${caret}</button>
         <span class="ly-ic">${icon}</span><span class="ly-n">${name}</span>
-        <button class="ly-b ly-lock" title="${lockTip}">${lockIcon}</button>
-        <button class="ly-b ly-eye" title="${eyeTip}">${eyeIcon}</button>
+        <button class="ly-b ly-lock" data-tip="${lockTip}" aria-label="${lockTip}">${lockIcon}</button>
+        <button class="ly-b ly-eye" data-tip="${eyeTip}" aria-label="${eyeTip}">${eyeIcon}</button>
       </div>`;
     if (firstOn < 0 && picked) firstOn = rows.length;
     rows.push({ key: n.key, html: markup });

@@ -230,7 +230,7 @@ function showSaved() {
   const el = $('saved');
   const failed = failing.size > 0;
   el.classList.toggle('failed', failed);
-  el.title = failed ? failure : '';
+  el.dataset.tip = failed ? failure : '';
   // a change made while this was written is still to come, and "saved" waits for the write that has it
   el.textContent = failed ? "Couldn't save" : appState.saveT === undefined ? 'saved' : 'saving…';
 }

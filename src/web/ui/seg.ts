@@ -32,7 +32,7 @@ export function segHtml(o: SegOpts): string {
           shown = opt.icon ?? text,
           named = opt.icon ? ` aria-label="${text}"` : '',
           tip = opt.title ?? (opt.icon ? opt.text : undefined),
-          title = tip ? ` title="${esc(tip)}"` : '';
+          title = tip ? ` data-tip="${esc(tip)}"` : '';
         return `<button type="button" role="radio" aria-checked="${on}" tabindex="${tab}" data-v="${value}"${lit}${named}${title}${dis}>${shown}</button>`;
       })
       .join(''),

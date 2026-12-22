@@ -149,7 +149,7 @@ export function syncScreenBar() {
 const chip = (d: Device, i: number) => {
   const [w, h] = DEVICES[d],
     tip = `${d} · ${w} × ${h} · ${i + 1}`;
-  return `<button class="sc-dev" data-dev="${d}" title="${tip}" aria-pressed="false">${d}</button>`;
+  return `<button class="sc-dev" data-dev="${d}" data-tip="${tip}" aria-pressed="false">${d}</button>`;
 };
 
 export function initScreenTool() {

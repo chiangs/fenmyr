@@ -28,7 +28,9 @@ const MENU = '#rowMenu[aria-labelledby="pgWhere"]';
 // the words of the bar's second line with their tips, which change as files in the repo do
 const state = () =>
   page.evaluate(() =>
-    [...document.querySelectorAll('#prGit .pg-state [title]')].map(s => s.getAttribute('title') ?? '').join(' / '),
+    [...document.querySelectorAll('#prGit .pg-state [data-tip]')]
+      .map(s => s.getAttribute('data-tip') ?? '')
+      .join(' / '),
   );
 // another program writes a file in the repo and the person comes back to the window, which reads the repo again
 async function changeTheRepo(file: string) {
@@ -36,7 +38,9 @@ async function changeTheRepo(file: string) {
   fs.writeFileSync(path.join(repo, file), 'written while More was open\n');
   await page.evaluate(() => dispatchEvent(new Event('focus')));
   await page.waitForFunction(was => {
-    const now = [...document.querySelectorAll('#prGit .pg-state [title]')].map(s => s.getAttribute('title') ?? '');
+    const now = [...document.querySelectorAll('#prGit .pg-state [data-tip]')].map(
+      s => s.getAttribute('data-tip') ?? '',
+    );
     return now.join(' / ') !== was;
   }, before);
   await quiet(page);

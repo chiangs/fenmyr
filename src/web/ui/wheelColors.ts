@@ -28,8 +28,9 @@ export function boardColorRows(starter: string[], every: boolean) {
   }
   const used = take([...count].sort((a, b) => b[1] - a[1]).map(([h]) => ({ hex: h, name: h.toUpperCase() })));
   const dot = (x: Named) => {
-      const name = esc(x.name);
-      return `<button style="background:${x.hex}" data-hex="${x.hex}" title="${name}"></button>`;
+      const name = esc(x.name),
+        named = `data-tip="${name}" aria-label="${name}"`;
+      return `<button style="background:${x.hex}" data-hex="${x.hex}" ${named}></button>`;
     },
     dots = (xs: Named[]) => {
       const row = xs.map(dot).join('');

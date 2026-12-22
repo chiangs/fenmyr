@@ -95,7 +95,7 @@ function renderDrawbar() {
       .map(([n, c]) => {
         const label = colorLabel(n),
           bg = n === 'ink' ? 'var(--pen-ink)' : c;
-        return `<button data-ink="${n}" title="${label}" style="--sw:${bg}"></button>`;
+        return `<button data-ink="${n}" data-tip="${label}" aria-label="${label}" style="--sw:${bg}"></button>`;
       })
       .join('');
   for (const b of htmlIn(colours, '[data-ink]')) b.classList.toggle('on', b.dataset.ink === pen.color);

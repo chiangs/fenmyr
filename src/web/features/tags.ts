@@ -68,7 +68,10 @@ const addButton = (x: Suggest) => {
 export function tagEditor(c: Card) {
   const chip = (raw: string) => {
       const t = esc(raw);
-      return `<span class="te-chip">#${t}<button data-tagx="${t}" title="Remove">×</button></span>`;
+      return (
+        `<span class="te-chip">#${t}` +
+        `<button data-tagx="${t}" data-tip="Remove" aria-label="Remove">×</button></span>`
+      );
     },
     chips = (c.tags || []).map(chip).join('') || '<span class="te-none">No tags yet</span>',
     sug = tagSuggestions('', c.tags || [])

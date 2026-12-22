@@ -129,10 +129,15 @@ export function applyColors() {
       swatch = (h: string) => {
         const name = h.toUpperCase(),
           on = settings.cursor === h ? 'on' : '';
-        return `<button data-cc="${h}" title="${name}" style="background:${h}" class="${on}"></button>`;
+        return (
+          `<button data-cc="${h}" data-tip="${name}" aria-label="${name}" ` +
+          `style="background:${h}" class="${on}"></button>`
+        );
       };
     const dots = cursors.map(swatch).join('');
-    swatches.innerHTML = `${dots}<button class="rand${anyOn}" data-col="cursor" title="Any colour"></button>`;
+    swatches.innerHTML =
+      `${dots}<button class="rand${anyOn}" data-col="cursor" ` +
+      'data-tip="Any colour" aria-label="Any colour"></button>';
   }
   const pv = document.querySelector('#curPrev .mcur');
   if (pv instanceof HTMLElement) {

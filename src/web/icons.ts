@@ -35,23 +35,25 @@ const ICONS = readPack();
 const entry = (name: string) => ICONS[name] ?? ICONS.missing;
 // fill: the glyph's enclosed area (its duotone tone layer) drawn under it, for an icon card given a fill colour
 // hover: the hover fill (the pack's h) drawn under it, for a tool in the tools panel, which fills it in the accent
-const inside = (name: string, title?: string, fill?: boolean, hover?: boolean) => {
+const inside = (name: string, fill?: boolean, hover?: boolean) => {
   const e = entry(name),
-    tip = esc(title || name),
-    label = !ICONS[name] || title ? `<title>${tip}</title>` : '',
     area = fill && e?.t ? `<g class="ico-f">${e.t}</g>` : '',
     glow = hover && e?.h ? `<g class="ico-h">${e.h}</g>` : '',
     regular = e ? e.r : '',
     duotone = e ? (e.d ?? (e.t ?? '') + e.r) : '';
-  return `${label}${area}${glow}<g class="ico-r">${regular}</g><g class="ico-d">${duotone}</g>`;
+  return `${area}${glow}<g class="ico-r">${regular}</g><g class="ico-d">${duotone}</g>`;
 };
-// Icon('note', { cls: 'ic', size: 18, title: 'Note' }) → an <svg> string
+// Icon('note', { cls: 'ic', size: 18 }) → an <svg> string
 const icon: typeof Icon = (name, o = {}) => {
   const cls = o.cls ? ` ${o.cls}` : '',
     size = o.size ? ` width="${o.size}" height="${o.size}"` : '',
     shown = esc(name),
-    content = inside(name, o.title, o.fill);
-  return `<svg class="ico${cls}" viewBox="0 0 256 256" aria-hidden="true" data-ico="${shown}"${size}>${content}</svg>`;
+    tip = ICONS[name] ? '' : ` data-tip="${shown}"`,
+    content = inside(name, o.fill);
+  return (
+    `<svg class="ico${cls}" viewBox="0 0 256 256" aria-hidden="true" data-ico="${shown}"${tip}${size}>` +
+    `${content}</svg>`
+  );
 };
 export function initIcons() {
   window.Icon = icon;
@@ -62,7 +64,9 @@ export function initIcons() {
       s.setAttribute('viewBox', '0 0 256 256');
       s.setAttribute('aria-hidden', 'true');
       s.classList.add('ico');
-      s.innerHTML = inside(s.dataset.ico ?? '', undefined, false, s.dataset.icoFill !== undefined);
+      const name = s.dataset.ico ?? '';
+      if (!ICONS[name]) s.dataset.tip = name;
+      s.innerHTML = inside(name, false, s.dataset.icoFill !== undefined);
     }
   };
   window.iconKnown = name => !!ICONS[name];

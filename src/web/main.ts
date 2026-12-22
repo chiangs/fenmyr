@@ -97,10 +97,10 @@ import { initBoxes } from './ui/boxes.ts';
 import { initClearButton } from './ui/clearButton.ts';
 import { initColourPicker } from './ui/colorPicker.ts';
 import { initDropdowns } from './ui/dropdown.ts';
-import { initFixedTips } from './ui/fixedTips.ts';
 import { initMenuKeys } from './ui/menuKeys.ts';
 import { startSegs } from './ui/seg.ts';
 import { startSliders } from './ui/slider.ts';
+import { initTipLayer } from './ui/tipLayer.ts';
 import { initToolbar } from './ui/toolbar.ts';
 import { initToolbarSettings, renderTools } from './ui/toolbarConfig.ts';
 import { initVaults } from './vault/ask.ts';
@@ -136,7 +136,7 @@ const STEPS: Step[] = [
   ['library', initLibrary],
   ['library row menu', initRowMenu],
   ['deleting', initDeleting],
-  ['fixed tooltips', initFixedTips],
+  ['tooltips', initTipLayer],
   ['home', initHome],
   ['resize handles', initHandles],
   ['cards far from the view', initOffView],

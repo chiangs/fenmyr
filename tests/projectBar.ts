@@ -64,7 +64,7 @@ if (process.env.FENMYR_MOTION_DELAY)
   await page.addStyleTag({ content: `${CHANGES_AT_ONCE} { transition-delay: 0s !important; }` });
 const said = () => page.evaluate(() => document.getElementById('mcList')?.textContent ?? '');
 const state = (text: string | RegExp) => page.locator('#prGit.on .pg-state', { hasText: text }).waitFor();
-const tip = () => page.locator('#prGit .pg-state span').first().getAttribute('title');
+const tip = () => page.locator('#prGit .pg-state span').first().getAttribute('data-tip');
 const marks = () =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('#boards .node.project')].map(p => [
