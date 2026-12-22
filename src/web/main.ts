@@ -84,6 +84,7 @@ import { initCursor } from './settings/cursor.ts';
 import { initLicences } from './settings/licenses.ts';
 import { initPanelsChoice } from './settings/panelsChoice.ts';
 import { initSettings } from './settings/settings.ts';
+import { initSettingsField } from './settings/settingsField.ts';
 import { initThemeKey } from './settings/themeKey.ts';
 import { initWidgets } from './settings/widgets.ts';
 import { initPen } from './tools/draw.ts';
@@ -173,6 +174,7 @@ const STEPS: Step[] = [
   ['theme key', initThemeKey],
   ['rails', initRails],
   ['licences', initLicences],
+  ['settings search', initSettingsField],
   ['chat window', initChatWindow],
   ['chat', initChat],
   ['git bar', initGitBar],
