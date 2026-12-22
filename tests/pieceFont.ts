@@ -208,7 +208,7 @@ try {
 
   await check('the font card’s sample line says it can be typed in', async () => {
     assert.strictEqual(
-      await page.locator('#cards [data-id="font"] .fs-sample').getAttribute('title'),
+      await page.locator('#cards [data-id="font"] .fs-sample').getAttribute('data-tip'),
       'Double-click to type your own sample',
       'its title says the sample can be typed over',
     );

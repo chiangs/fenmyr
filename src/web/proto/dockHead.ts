@@ -14,7 +14,7 @@ export function renderDockHead(b: Board) {
   if (b.kind !== 'prototype') return;
   const name = $('mcBoardName');
   name.textContent = b.name;
-  name.title = b.name;
+  name.dataset.tip = b.name;
   const what = b.proto.kind === 'process' ? 'Process' : STACK[b.proto.stack];
   $('mcStack').textContent = `Prototype · ${what}`;
   showChanges(b);

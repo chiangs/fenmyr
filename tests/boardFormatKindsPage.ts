@@ -272,6 +272,8 @@ try {
     const placed = async (tool: string, stop: () => Promise<void> = () => page.keyboard.press('Escape')) => {
       const had = new Set((await cardsNow()).map(c => c.id));
       await page.click(`#tools [data-add="${tool}"]`);
+      // the Voice memo tool arms once the microphone answers, so the click waits for its ghost
+      await page.waitForSelector('#ghost.on');
       const stage = await rect(page, '#stage');
       const [x, y] = [stage.x + stage.width * 0.55, stage.y + stage.height * 0.6];
       await page.mouse.move(x, y);

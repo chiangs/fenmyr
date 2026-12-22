@@ -66,7 +66,7 @@ export function tile(
   const buttons = btns
     .map(([a, tt, s]) => {
       const icon = FBTN_OF(a) || s;
-      return `<button class="f-btn" data-a="${a}" title="${tt}">${icon}</button>`;
+      return `<button class="f-btn" data-a="${a}" data-tip="${tt}" aria-label="${tt}">${icon}</button>`;
     })
     .join('');
   t.innerHTML = `<div class="tile-art"></div><div class="tile-meta"><b></b><small>${sub}</small>${buttons}</div>`;

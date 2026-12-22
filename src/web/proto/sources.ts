@@ -52,7 +52,7 @@ export function fromCards(file: string) {
       if (!c) return [];
       const card = esc(c.id),
         name = esc(cardName(c));
-      return [`<button class="pc-card" data-card="${card}" title="Show this card on the board">${name}</button>`];
+      return [`<button class="pc-card" data-card="${card}" data-tip="Show this card on the board">${name}</button>`];
     })
     .join('');
   return chips ? `<div class="pc-from"><span>From the board</span>${chips}</div>` : '';

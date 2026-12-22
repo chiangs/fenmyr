@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { PackageManager, SpeechStatus } from '../src/shared/ops.ts';
 import { launch } from './support/launch.ts';
-import { rect, still } from './support/settled.ts';
+import { quiet, rect, still } from './support/settled.ts';
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-whisper-'));
 // markup in the folder's name, so a path drawn unescaped would not read as it is
@@ -126,12 +126,12 @@ try {
   assert.strictEqual(await repo.locator('svg[data-ico="github"]').count(), 1, 'the link is the GitHub icon');
   assert.strictEqual(await repo.innerText(), '', 'with no words of its own');
   await repo.hover();
-  await still(page);
-  const tip = await repo.evaluate(el => {
-    const after = getComputedStyle(el, '::after');
-    return { content: after.content, opacity: after.opacity };
+  await quiet(page);
+  const tip = await page.evaluate(() => {
+    const layer = document.getElementById('tipLayer');
+    return { words: layer?.textContent, shown: layer?.classList.contains('on') };
   });
-  assert.deepStrictEqual(tip, { content: '"whisper.cpp on GitHub"', opacity: '1' }, 'its tooltip says where it goes');
+  assert.deepStrictEqual(tip, { words: 'whisper.cpp on GitHub', shown: true }, 'its tooltip says where it goes');
   await repo.click();
   assert.deepStrictEqual(await opened(), [REPO], 'the project’s page opens');
 

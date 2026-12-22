@@ -75,7 +75,7 @@ export const drawnHeights = (sets: readonly CardOf<'collection'>[]) =>
 export function countBadge(n: number, limit = 0) {
   const tip = limit ? `${n} of ${limit} allowed` : `${n} card${n === 1 ? '' : 's'}`,
     shown = limit ? `${n} / ${limit}` : String(n);
-  return `<b class="kb-n" title="${tip}">${shown}</b>`;
+  return `<b class="kb-n" data-tip="${tip}">${shown}</b>`;
 }
 
 // the header's count follows the cards, and goes when the header or the count is switched off. Only the badge is touched, so a name being typed isn't disturbed.

@@ -40,7 +40,7 @@ export function showOffer({ strokes, box }: Pick<Sketch, 'strokes' | 'box'>) {
   zoom = session.view.z;
   const layer = $('sketchNudge');
   layer.style.setProperty('--hz', String(1 / zoom));
-  layer.innerHTML = `<div class="sn-box" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div class="sn-chip"><button type="button" data-nudge="name">Name this sketch</button><button type="button" data-nudge="dismiss" class="sn-x" aria-label="Not now" title="Not now">×</button></div></div>`;
+  layer.innerHTML = `<div class="sn-box" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div class="sn-chip"><button type="button" data-nudge="name">Name this sketch</button><button type="button" data-nudge="dismiss" class="sn-x" aria-label="Not now" data-tip="Not now">×</button></div></div>`;
 }
 
 function offer() {

@@ -233,7 +233,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     dueIn = dueRow(c),
     content = dueIn ? 'card-content with-due' : 'card-content',
     addTag = edgeTags(c),
-    tilt = TILTS(c) ? '<i class="rot-h" title="Drag to tilt"></i>' : '';
+    tilt = TILTS(c) ? '<i class="rot-h" data-tip="Drag to tilt" aria-label="Drag to tilt"></i>' : '';
   el.innerHTML = `<div class="card-paper"></div><div class="${content}">${body}${dueIn}</div>${label}${due}${addTag}<div class="knob"></div><div class="handle"></div>${tilt}`;
   if (c.type === 'video') setupVideo(c, el);
   if (WF.includes(c.type))

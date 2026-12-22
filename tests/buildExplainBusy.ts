@@ -141,7 +141,7 @@ try {
   assert.deepStrictEqual(
     await page.evaluate(() => [
       document.getElementById('mcStatusSay')?.textContent,
-      document.getElementById('mcStatus')?.title,
+      document.getElementById('mcStatus')?.dataset.tip,
     ]),
     ['Reading Checkout', 'Reading Checkout'],
     'in a 280 px chat, its words are whole for a screen reader and the tooltip',

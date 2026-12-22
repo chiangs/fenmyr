@@ -87,7 +87,8 @@ export function captureTag(c: CardOf<'image'>) {
   const when = new Date(cap.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }),
     words = esc(`${cap.device} ${cap.width}px · ${cap.commit.slice(0, 7)} · ${when}`),
     camera = Icon('camera', { size: 12 });
-  return `<div class="cap-tag" title="Click to see this version in the preview">${camera}<span>${words}</span></div>`;
+  return `<div class="cap-tag" data-tip="Click to see this version in the preview">
+    ${camera}<span>${words}</span></div>`;
 }
 
 // clicking a capture card, without dragging it, shows its commit in the preview

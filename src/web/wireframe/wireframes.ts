@@ -24,7 +24,8 @@ export function styleWF(c: Card, el: HTMLElement) {
   c.r = 0;
   el.style.setProperty('--rot', `${c.rot || 0}deg`);
   el.classList.toggle('grouped', !!c.group);
-  if (!el.querySelector('.rot-h')) el.insertAdjacentHTML('beforeend', '<i class="rot-h" title="Drag to rotate"></i>');
+  if (!el.querySelector('.rot-h'))
+    el.insertAdjacentHTML('beforeend', '<i class="rot-h" data-tip="Drag to rotate" aria-label="Drag to rotate"></i>');
   if (c.type === 'icon') {
     el.style.setProperty('--isz', `${Math.min(c.w, c.h)}px`);
     el.style.setProperty('--ic', c.color || '#27272a');

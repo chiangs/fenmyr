@@ -231,10 +231,14 @@ export function applySettings() {
       const label = colorLabel(n),
         hex = COLORS[n],
         on = settings.noteColor === n ? 'on' : '';
-      return `<button data-nc="${n}" title="${label}" style="background:${hex}" class="${on}"></button>`;
+      return (
+        `<button data-nc="${n}" data-tip="${label}" aria-label="${label}" ` +
+        `style="background:${hex}" class="${on}"></button>`
+      );
     };
   $('noteColors').innerHTML =
-    `<button data-nc="random" class="rand ${randomOn}" title="A random colour"></button>` +
+    `<button data-nc="random" class="rand ${randomOn}" ` +
+    'data-tip="A random colour" aria-label="A random colour"></button>' +
     COLOR_NAMES.map(noteColor).join('');
   // Myra's name, how lively she is, and whether her character shows
   const mn = (settings.myraName || '').trim() || 'Myra';
@@ -266,7 +270,10 @@ export function applySettings() {
     .map(([n, c]) => {
       const label = colorLabel(n),
         on = settings.myra === n ? 'on' : '';
-      return `<button data-mc="${n}" title="${label}" style="background:${c.B}" class="${on}"></button>`;
+      return (
+        `<button data-mc="${n}" data-tip="${label}" aria-label="${label}" ` +
+        `style="background:${c.B}" class="${on}"></button>`
+      );
     })
     .join('');
   for (const t of document.querySelectorAll('[data-set]'))

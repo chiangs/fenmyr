@@ -149,7 +149,14 @@ const openToolbarSettings = () => {
 
 const idsOf = (bs: readonly HTMLElement[]) => bs.map(b => b.dataset.add ?? '');
 
-// Each group starts a row under a hairline (.tb-start), and a tooltip in the last column ends at its button (.tb-end).
+// A tool in the last column is marked .tb-end, and its tooltip ends level with its right edge, which keeps it in the window.
+function endsAt(b: HTMLElement, last: boolean) {
+  b.classList.toggle('tb-end', last);
+  if (last) b.dataset.tipAt = 'below-end';
+  else b.removeAttribute('data-tip-at');
+}
+
+// Each group starts a row under a hairline (.tb-start).
 function markRows(shown: readonly HTMLElement[], cols: number) {
   const starts = new Set(TOOLBAR.starts(idsOf(shown))),
     more = $('tbMore');
@@ -158,10 +165,10 @@ function markRows(shown: readonly HTMLElement[], cols: number) {
     const start = starts.has(b.dataset.add ?? '');
     if (start) col = 0;
     b.classList.toggle('tb-start', start);
-    b.classList.toggle('tb-end', col === cols - 1);
+    endsAt(b, col === cols - 1);
     col = (col + 1) % cols;
   }
-  more.classList.toggle('tb-end', !more.hidden && col === cols - 1);
+  endsAt(more, !more.hidden && col === cols - 1);
 }
 
 // the most of the window's height the panel takes before tools tuck

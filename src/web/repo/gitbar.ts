@@ -212,7 +212,7 @@ export async function renderGitBar() {
     items = [heading, ...more.map(it => (it === '-' ? it : it.label))].join('\n');
   draw(
     el,
-    `<span class="pg-ic">${branchIcon}</span><b class="pg-branch" title="${repoTip}">${branch}</b><span class="pg-state"><span title="${changesTip}">${changes}</span> · <span title="${syncTip}">${syncIcon}${syncText}</span></span><button class="pv-btn pg-commit" data-git="commit">${commitIcon}Commit</button><button class="pv-btn pg-more" data-git="more" title="More git actions" aria-label="More git actions" aria-haspopup="menu" aria-expanded="false">${moreIcon}</button>${keptLine}`,
+    `<span class="pg-ic">${branchIcon}</span><b class="pg-branch" data-tip="${repoTip}">${branch}</b><span class="pg-state"><span data-tip="${changesTip}">${changes}</span> · <span data-tip="${syncTip}">${syncIcon}${syncText}</span></span><button class="pv-btn pg-commit" data-git="commit">${commitIcon}Commit</button><button class="pv-btn pg-more" data-git="more" data-tip="More git actions" aria-label="More git actions" aria-haspopup="menu" aria-expanded="false">${moreIcon}</button>${keptLine}`,
     items,
   );
   show(el, true);

@@ -80,7 +80,7 @@ function renderPick(tab = 'myra') {
       const name = esc(st.n),
         moves = st.mv ? `mv-${st.mv}` : '',
         pic = stampHTML(st);
-      return `<button data-p="${tab}:${i}" title="${name}" class="${moves}">${pic}</button>`;
+      return `<button data-p="${tab}:${i}" data-tip="${name}" aria-label="${name}" class="${moves}">${pic}</button>`;
     })
     .join('');
 }

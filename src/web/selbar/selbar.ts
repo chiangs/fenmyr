@@ -11,7 +11,7 @@ import { initPiecePick, syncPicker } from '../wireframe/piecePick.ts';
 import { initScreenHints } from '../wireframe/screenHint.ts';
 import { arrange } from './arrange.ts';
 import { initBarKeys, keepFocus } from './barKeys.ts';
-import { closeSbPops, endVisit, foldSelbar, initIcons, initPops, initTips, snapSoon } from './barKit.ts';
+import { closeSbPops, endVisit, foldSelbar, initIcons, initPops, snapSoon } from './barKit.ts';
 import { collectionColours, noteColours } from './colours.ts';
 import { type BarContext, barContext, barPaused, type SelBarContext } from './context.ts';
 import { corners } from './corners.ts';
@@ -238,7 +238,6 @@ export function initSelbar() {
   $('selbar').addEventListener('pointerdown', e => e.stopPropagation());
   // each group's handlers answer only its own buttons, so the order they are wired in doesn't matter
   for (const g of GROUPS) g.init(placeSelbar);
-  initTips();
   initPops();
   initTypingFocus();
   initBarKeys();

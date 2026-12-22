@@ -14,7 +14,7 @@ export const pieces = group({
   html: screen => {
     const id = screen.id,
       open = String(pickerScreen() === id);
-    return `<button class="sb-txt" data-pieces="${id}" aria-haspopup="dialog" aria-expanded="${open}" title="Add pieces to this screen">Pieces</button>${SEP}`;
+    return `<button class="sb-txt" data-pieces="${id}" aria-haspopup="dialog" aria-expanded="${open}" data-tip="Add pieces to this screen">Pieces</button>${SEP}`;
   },
   init: () =>
     onBar('pieces', id => {

@@ -56,7 +56,7 @@ const sees = async (id: string) => {
       x = chip?.querySelector('.mcs-x');
     return {
       label: chip?.querySelector('.mcs-t')?.textContent,
-      tip: x?.getAttribute('title'),
+      tip: x?.getAttribute('data-tip'),
       name: x?.getAttribute('aria-label'),
     };
   });

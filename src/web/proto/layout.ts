@@ -89,9 +89,9 @@ function build() {
       side = FOLD_TO[p],
       shut = side ? Icon(`caret-${side}`, { size: 14 }) : '',
       open = side ? Icon(side === 'left' ? 'caret-right' : 'caret-left', { size: 14 }) : '',
-      fold = side ? `<button class="pr-fold" data-fold="${p}" title="Fold">${shut}</button>` : '',
+      fold = side ? `<button class="pr-fold" data-fold="${p}" data-tip="Fold" aria-label="Fold">${shut}</button>` : '',
       strip = side
-        ? `<button class="pr-strip" data-open="${p}" title="Open">${open}<span>${label}</span></button>`
+        ? `<button class="pr-strip" data-open="${p}" data-tip="Open">${open}<span>${label}</span></button>`
         : '';
     return `${divider}<section class="pr-pane" data-p="${p}"><header class="pr-head"><b>${label}</b>${fold}</header><div class="pr-body" id="pr-${p}"></div>${strip}</section>`;
   }).join('');

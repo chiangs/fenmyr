@@ -182,7 +182,7 @@ const bar = () =>
       heading: document.querySelector('#selbar .sb-label')?.textContent ?? null,
       controls: [...document.querySelectorAll('#selbar :is(button, input, .sb-tilt)')].map(e => ({
         id: idOf(e),
-        tip: e.getAttribute('data-tt') ?? e.getAttribute('title'),
+        tip: e.getAttribute('data-tip'),
         name: e.getAttribute('aria-label'),
         text: e.textContent?.replace(/\s+/g, ' ').trim() ?? '',
       })),
@@ -313,7 +313,7 @@ try {
         await quit();
         await select(id, heading);
         await page.waitForFunction(() =>
-          document.querySelector('#selbar [data-sb="label"]')?.getAttribute('title')?.startsWith('Remove'),
+          document.querySelector('#selbar [data-sb="label"]')?.getAttribute('data-tip')?.startsWith('Remove'),
         );
         const again = (await bar()).controls.find(c => c.id === 'sb:label');
         expect(`${at}: the bar once it has one`, again?.tip, `Remove the ${label.toLowerCase()}`);
@@ -333,7 +333,7 @@ try {
         window.__fenmyr.renderCard(c);
       }, id);
     const tip = await page.evaluate(
-      ([id, under]) => document.querySelector(`#cards [data-id="${id}"] ${under}`)?.getAttribute('title') ?? '',
+      ([id, under]) => document.querySelector(`#cards [data-id="${id}"] ${under}`)?.getAttribute('data-tip') ?? '',
       [id, under] as const,
     );
     for (const key of parts)
@@ -356,7 +356,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#selbar [data-wb="label"]'));
   const wire = await page.evaluate(() => {
     const b = document.querySelector('#selbar [data-wb="label"]');
-    return { text: b?.textContent ?? null, tip: b?.getAttribute('data-tt') ?? b?.getAttribute('title') ?? null };
+    return { text: b?.textContent ?? null, tip: b?.getAttribute('data-tip') ?? null };
   });
   expect('a wire: its label button', wire.text, 'Label');
   scan('a wire: its label button', [wire.text, wire.tip]);

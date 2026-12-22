@@ -40,7 +40,7 @@ export function compareHtml(b: Board): string {
   const tip = esc(TIP);
   const nothing = '<option value="">Nothing</option>';
   const select = `<select class="dev-sel" data-pv-compare aria-label="Compare with">${nothing}</select>`;
-  return `<span class="pv-cmp" title="${tip}"><span>Compare with</span>${select}</span>`;
+  return `<span class="pv-cmp" data-tip="${tip}"><span>Compare with</span>${select}</span>`;
 }
 
 function post(to: Window | null | undefined) {

@@ -62,7 +62,7 @@ const folded = () =>
     const bar = document.getElementById('selbar'),
       name = (g: Element) => {
         const b = g.querySelector('button');
-        return b?.getAttribute('data-tt') || b?.getAttribute('title') || b?.textContent?.trim() || '';
+        return b?.getAttribute('data-tip') || b?.textContent?.trim() || '';
       };
     return {
       tucked: [...(bar?.querySelector('.sb-morebody')?.children ?? [])].map(name),

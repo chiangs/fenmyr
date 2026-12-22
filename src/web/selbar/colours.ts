@@ -20,7 +20,8 @@ export const colorDot = (attr: string, n: string, bg: string, on: boolean) => {
   const label = colorLabel(n),
     cls = on ? 'on' : '',
     style = `--sw:${bg};background:var(--sw)`;
-  return `<button data-${attr}="${n}" title="${label}" style="${style}" class="${cls}"></button>`;
+  return `<button data-${attr}="${n}" data-tip="${label}" aria-label="${label}"
+    style="${style}" class="${cls}"></button>`;
 };
 
 export const collectionColours = group({

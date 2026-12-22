@@ -117,7 +117,7 @@ const goTo = async (id: string) => {
 const button = () =>
   page.evaluate(() => {
     const b = document.querySelector('[data-sb="prototype"]');
-    return b ? (b.getAttribute('title') ?? '') : null;
+    return b ? (b.getAttribute('data-tip') ?? '') : null;
   });
 // the bar stands aside while the wireframe pieces are out, so its button is pressed from the page
 const prototypeThis = async () => {

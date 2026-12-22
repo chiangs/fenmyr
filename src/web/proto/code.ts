@@ -262,18 +262,18 @@ async function draw(b: Board) {
     .map(f => {
       const name = esc(f),
         label = esc(labelOf(f));
-      return `<button class="pc-file" data-file="${name}" title="${name}">${label}</button>`;
+      return `<button class="pc-file" data-file="${name}" data-tip="${name}">${label}</button>`;
     })
     .join('');
   const allLabel = all ? 'Fewer files' : 'All files',
     allIcon = Icon(all ? 'eye-off' : 'eye', { size: 14 }),
     toggle = hidden
-      ? `<button class="pv-btn pc-all" title="Fenmyr’s own wiring too">${allIcon}${allLabel}</button>`
+      ? `<button class="pv-btn pc-all" data-tip="Fenmyr’s own wiring too">${allIcon}${allLabel}</button>`
       : '';
   const copy = copyLabel(false),
     caret = CARET;
   el.classList.remove('pc-many');
-  el.innerHTML = `<div class="pc-bar"><div class="pc-files">${tabs}</div><button class="pv-btn pc-pick" aria-haspopup="menu"><span></span>${caret}</button><div class="pc-acts">${toggle}<button class="pv-btn pc-copy" title="Copy this file">${copy}</button></div></div><p class="pc-dots" hidden>Dots mark what the last build changed</p><div class="pc-from-slot"></div><pre class="pc-text"><code></code></pre>`;
+  el.innerHTML = `<div class="pc-bar"><div class="pc-files">${tabs}</div><button class="pv-btn pc-pick" aria-haspopup="menu"><span></span>${caret}</button><div class="pc-acts">${toggle}<button class="pv-btn pc-copy" data-tip="Copy this file">${copy}</button></div></div><p class="pc-dots" hidden>Dots mark what the last build changed</p><div class="pc-from-slot"></div><pre class="pc-text"><code></code></pre>`;
   if (!watching) {
     watching = true;
     new ResizeObserver(fitBar).observe(el);

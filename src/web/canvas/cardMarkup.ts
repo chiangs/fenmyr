@@ -62,7 +62,7 @@ function spotify(c: CardOf<'spotify'>) {
     art = when(c.image, `<img class="sp-art" src="${image}" alt="">`);
   return (
     `<div class="sp-head">${SPOTIFY_LOGO}<span>${title}</span></div>` +
-    `<div class="sp-wrap">${art}<iframe class="sp-frame" data-src="${embed}" src="${embed}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="${title}"></iframe><div class="sp-shield" title="Click to select, then play"></div></div>`
+    `<div class="sp-wrap">${art}<iframe class="sp-frame" data-src="${embed}" src="${embed}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="${title}"></iframe><div class="sp-shield" data-tip="Click to select, then play"></div></div>`
   );
 }
 
@@ -124,7 +124,7 @@ function videoCamera(c: CardOf<'video'>) {
     fileLabel = c.vert ? Icon('upload', { size: 16 }) : 'Use a video file',
     bar = c.rec
       ? '<button class="vd-stop" data-act="vd-stop"><i></i>Stop</button>'
-      : `<button class="vd-start" data-act="vd-start"><span class="rec-dot"></span>${startLabel}</button><button class="vd-file" data-act="vd-file" title="Use a video file">${fileLabel}</button>`;
+      : `<button class="vd-start" data-act="vd-start"><span class="rec-dot"></span>${startLabel}</button><button class="vd-file" data-act="vd-file" data-tip="Use a video file" aria-label="Use a video file">${fileLabel}</button>`;
   return (
     `<div class="vd-stage live"><video class="vd-live"></video>${notice}${count}${recDot}${device}${flip}${shape}</div>` +
     `<div class="vd-bar">${bar}</div>`
@@ -227,7 +227,7 @@ function font(c: CardOf<'font'>) {
     sample = esc(c.sample || 'The quick brown fox jumps over the lazy dog'),
     tip = `Double-click to type your own ${partWord('font', 'sample')}`;
   useFont(c.font);
-  return `<div class="fs-aa" style="font-family:'${f}', system-ui">Aa</div><div class="fs-meta"><b>${f}</b><span class="fs-src">${where}</span></div><div class="fs-sample text" title="${tip}" style="font-family:'${f}', system-ui">${sample}</div>`;
+  return `<div class="fs-aa" style="font-family:'${f}', system-ui">Aa</div><div class="fs-meta"><b>${f}</b><span class="fs-src">${where}</span></div><div class="fs-sample text" data-tip="${tip}" style="font-family:'${f}', system-ui">${sample}</div>`;
 }
 
 function collection(c: CardOf<'collection'>) {
@@ -275,11 +275,11 @@ function vaultNote(c: CardOf<'vaultNote'>) {
       ? `Show the ${partWord('vaultNote', 'title')} and ${partWord('vaultNote', 'tags')}`
       : 'Show the content',
     refresh = Icon('refresh'),
-    head = `<div class="vn-head">${notebook}<span class="vn-title text">${title}</span><button class="vn-flip" data-act="vn-flip" title="${flipTip}">${refresh}</button></div>`,
+    head = `<div class="vn-head">${notebook}<span class="vn-title text">${title}</span><button class="vn-flip" data-act="vn-flip" data-tip="${flipTip}" aria-label="${flipTip}">${refresh}</button></div>`,
     fullLabel = full ? 'Show less' : 'Show full text',
     open = Icon('open'),
     fullBtn = when(back && !gone, `<button class="vn-btn" data-act="vn-full">${fullLabel}</button>`),
-    foot = `<div class="vn-foot">${fullBtn}<button class="vn-btn" data-act="vn-open" title="Open in Obsidian">${open}<span>Obsidian</span></button></div>`;
+    foot = `<div class="vn-foot">${fullBtn}<button class="vn-btn" data-act="vn-open" data-tip="Open in Obsidian">${open}<span>Obsidian</span></button></div>`;
   if (gone) {
     const why = whyGone(c);
     return `${head}<div class="vn-gone text">${why}</div>${foot}`;
@@ -319,7 +319,7 @@ function checklist(c: CardOf<'checklist'>) {
         const done = it.done ? 'done' : '',
           checked = it.done ? 'checked' : '',
           words = esc(it.t);
-        return `<li class="${done}" data-i="${i}"><input type="checkbox" ${checked}><span>${words}</span><button class="li-x" data-act="item-x" title="Remove" aria-label="Remove this item">${close}</button></li>`;
+        return `<li class="${done}" data-i="${i}"><input type="checkbox" ${checked}><span>${words}</span><button class="li-x" data-act="item-x" data-tip="Remove" aria-label="Remove this item">${close}</button></li>`;
       })
       .join('');
   return `<div class="checklist-title">${title}</div><ul>${items}</ul><button class="add-item" data-act="item">+ add</button>`;

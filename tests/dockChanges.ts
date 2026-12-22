@@ -46,7 +46,7 @@ const head = () =>
     return {
       counter: c?.checkVisibility() ? (c.textContent ?? '') : null,
       name: c?.ariaLabel ?? '',
-      tip: c?.title ?? '',
+      tip: c?.dataset.tip ?? '',
       git: document.querySelector('#prGit .pg-state span')?.textContent ?? '',
       dots: [...(pane?.querySelectorAll<HTMLElement>('.pc-file[data-changed]') ?? [])].map(f => f.dataset.file),
       caption: !!pane?.querySelector<HTMLElement>('.pc-dots')?.checkVisibility(),

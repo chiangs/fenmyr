@@ -314,7 +314,7 @@ export function initHandles() {
   // titles size themselves to their words
   mrot = document.createElement('div');
   mrot.id = 'mrot';
-  mrot.title = 'Drag to turn them together (Shift: 15° steps)';
+  mrot.ariaLabel = mrot.dataset.tip = 'Drag to turn them together (Shift: 15° steps)';
   world.appendChild(mrot);
   // these stay upright (they only move around the turn)
   // the turn dot is a handle attached to what you selected: on top when it's straight, and it turns with it (and stays there after) like a real handle
