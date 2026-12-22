@@ -203,7 +203,7 @@ function Result(props: { done: Done; working: boolean; onTry: (t: Try) => void; 
   );
 }
 
-// the typical time has the runs one by one over the middle run's figure, on a scale of its own
+// the typical time has every case one by one as dots, on a scale of its own
 function Cards({ cards }: { cards: Card[] }) {
   const items = cards.map(c => (
     <li

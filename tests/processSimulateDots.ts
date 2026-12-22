@@ -1,14 +1,17 @@
-// The runs one by one as a strip of dots, in a process prototype's Simulate tab on the AI pilot ideas flow at 1100 px and at a
-// phone's 375: the "Half are done within" card has 20 dots over the middle run's figure, with the words the engine gives for a
-// screen reader, the middle run marked where its scale puts it, and a line under the dots, in two lines at most even in the
-// narrowest card and the widest usual font, that says each is one run and that they are 20 of the 100 runs the page says it
-// ran; no strip draws a target, which the "Meet the target" card keeps. With three changes tried, each column has its own strip, all on one scale and as tall as each other,
-// and one line over the columns says what a dot is, not one under every strip. Nothing sticks out of the page, no dot lies
-// over another or over words, and the middle run's line is named in words. Screenshots go in the folder SIM_SHOTS names.
+// Every case one by one as a strip of dots, in a process prototype's Simulate tab on the AI pilot ideas flow at 1100 px and at a
+// phone's 375: the "Half are done within" card has 20 dots, each 1 in 20 of the ideas that finished in every run, with the
+// words the engine gives for a screen reader, the line where half are done marked where its scale puts it and named "half",
+// and a line under the dots, in two lines at most even in the narrowest card and the widest usual font, that says each is 1
+// in 20 ideas, as many as are drawn, while the words say they are of the runs the page says it ran; no strip draws a target,
+// which the "Meet the target" card keeps. With three changes tried, each column has its own strip, all on one scale and as
+// tall as each other, and one line over the columns says what a dot is, not one under every strip. Nothing sticks out of the
+// page, no dot lies over another or over words, and the line for half is named in words. Screenshots go in the folder
+// SIM_SHOTS names.
 import assert from 'node:assert';
 import type { Locator } from 'playwright';
+import { DOTS } from '../src/kit/process/engine/overRuns.ts';
 import { columnFigures } from '../src/kit/process/views/simColumnFigures.ts';
-import { DOTS, scaleOf } from '../src/kit/process/views/simDots.ts';
+import { scaleOf } from '../src/kit/process/views/simDots.ts';
 import { checks } from './support/checks.ts';
 import { columns, LEGAL, LOW, SENT_BACK } from './support/simChanges.ts';
 import { changesPage } from './support/simChangesPage.ts';
@@ -23,7 +26,7 @@ const typical = cards.first();
 const dots = need(figures.cards[0]?.dots);
 
 // the strip in `where`, told from a chart of the waiting lines by its words
-const STRIP = 'svg[role="img"][aria-label*="one dot each"]';
+const STRIP = 'svg[role="img"][aria-label*=" dots, each "]';
 
 // the least width a card's words have: its columns are 170 px at least (Simulate.tsx), less 12 px of padding and 1 px of
 // border on each side
@@ -66,7 +69,7 @@ const drawn = (where: Locator) =>
     'the strip is drawn at the width of its box',
   );
 
-// a strip as drawn: its words, how many dots, every mark on it and where the middle run's is across it (0 at its left, 1 at its
+// a strip as drawn: its words, how many dots, every mark on it and where the line for half is across it (0 at its left, 1 at its
 // right), how it is drawn, its height, and the line under it, if it has one, with whether that is on show and below the dots,
 // and how many lines it takes, in its card and in the narrowest one
 const stripOf = async (where: Locator) => {
@@ -144,29 +147,31 @@ const ranOnPage = async () =>
     ).match(/\brun (\d+) times\b/)?.[1],
   );
 
-// a line that says what a dot is counts as the page does: as many dots as it says, out of the runs the page says it ran
-const counts = async (line: string, dotsDrawn: number, why: string) => {
-  assert.match(line, /^Each dot is one run: \d+ of the \d+\.$/, `${why}: the line`);
-  const [shown, of] = (line.match(/: (\d+) of the (\d+)\./) ?? []).slice(1).map(Number);
-  assert.strictEqual(shown, dotsDrawn, `${why}: it says ${shown} dots, and ${dotsDrawn} are drawn`);
+// what a strip says counts as the page does: the line under it says 1 in as many as are drawn, and its words, which a screen
+// reader gets, say they are of the runs the page says it ran
+const counts = async (line: string, words: string, dotsDrawn: number, why: string) => {
+  assert.match(line, /^Each dot is 1 in \d+ ideas\.$/, `${why}: the line`);
+  const shown = Number(line.match(/1 in (\d+) /)?.[1]);
+  assert.strictEqual(shown, dotsDrawn, `${why}: it says 1 in ${shown}, and ${dotsDrawn} dots are drawn`);
+  const of = Number(words.match(/ of the (\d+) runs: /)?.[1]);
   assert.strictEqual(
     of,
     await ranOnPage(),
-    `${why}: it says ${of} runs, and the page says it ran ${await ranOnPage()}`,
+    `${why}: the words say ${of} runs, and the page says it ran ${await ranOnPage()}`,
   );
 };
 
-// a strip draws the middle run and nothing else, and names no target
+// a strip draws the line for half and nothing else, and names no target
 const plain = (strip: Awaited<ReturnType<typeof stripOf>>, why: string) => {
-  assert.deepStrictEqual(strip.marks, ['middle'], `${why}: only the middle run is marked`);
+  assert.deepStrictEqual(strip.marks, ['middle'], `${why}: only the line for half is marked`);
   assert.deepStrictEqual(
     strip.labels.filter(t => /target/i.test(t)),
     [],
     `${why}: no target in the strip`,
   );
   assert.doesNotMatch(strip.words, /target/i, `${why}: nor in its words`);
-  assert.strictEqual(strip.look, 'solid 2', `${why}: the middle run is a solid line`);
-  assert.ok(strip.labels.includes('middle run'), `${why}: the line is named in words`);
+  assert.strictEqual(strip.look, 'solid 2', `${why}: the line for half is a solid line`);
+  assert.ok(strip.labels.includes('half'), `${why}: the line is named in words`);
 };
 
 // the line under a strip that stands alone: shown, below the dots, and short enough for the card it is in and for the narrowest
@@ -189,20 +194,20 @@ try {
   await click(tab('Simulate'));
   await w.expectPage(w.given, 'nothing tried');
 
-  await c.check('the typical time has 20 dots over the middle run, which a screen reader reads in words', async () => {
+  await c.check('the typical time has 20 dots, each 1 in 20 ideas, which a screen reader reads in words', async () => {
     const strip = await stripOf(typical);
     assert.strictEqual(strip.words, dots.words);
     assert.match(
       strip.words,
-      /^20 of 100 runs, one dot each: from [\d.]+ to [\d.]+ weeks, half of them within 8\.7 weeks\.$/,
+      /^20 dots, each 1 in 20 ideas of the 100 runs: from [\d.]+ to [\d.]+ weeks, half of them within 8\.6 weeks\.$/,
     );
     assert.strictEqual(strip.dots, DOTS);
     const scale = scaleOf([dots.values]);
-    near(strip.middle, dots.middle / scale.top, strip.width, 'the middle run');
+    near(strip.middle, dots.middle / scale.top, strip.width, 'the line for half');
     plain(strip, 'the single strip');
     lineUnder(strip, dots.caption, 2, 'the single strip');
-    assert.strictEqual(strip.caption, 'Each dot is one run: 20 of the 100.');
-    await counts(strip.caption, strip.dots, 'the single strip');
+    assert.strictEqual(strip.caption, 'Each dot is 1 in 20 ideas.');
+    await counts(strip.caption, strip.words, strip.dots, 'the single strip');
     // the strip comes after the range and before the middle run's figure
     const order = await typical.evaluate(li =>
       [...li.children].map(k => (k.querySelector('svg') ? 'dots' : k.textContent)),
@@ -256,9 +261,9 @@ try {
     strips.forEach((strip, i) => {
       const own = need(each[i]?.times?.dots);
       const name = three.variants[i]?.name;
-      assert.strictEqual(strip.words, own.words, `${why}: ${name} reads its own runs`);
+      assert.strictEqual(strip.words, own.words, `${why}: ${name} reads its own cases`);
       assert.strictEqual(strip.dots, DOTS, `${why}: ${name} has 20 dots`);
-      near(strip.middle, own.middle / scale.top, strip.width, `${why}: ${name}'s middle run on the shared scale`);
+      near(strip.middle, own.middle / scale.top, strip.width, `${why}: ${name}'s line for half on the shared scale`);
       plain(strip, `${why}: ${name}`);
       assert.strictEqual(strip.caption, '', `${why}: ${name} has no line of its own under it`);
     });
@@ -271,7 +276,7 @@ try {
     );
     const [said, over] = await Promise.all([line.boundingBox(), list.boundingBox()]);
     assert.ok(said && over && said.y + said.height <= over.y + 0.5, `${why}: the line is over the columns`);
-    await counts(await line.innerText(), DOTS, why);
+    for (const strip of strips) await counts(await line.innerText(), strip.words, DOTS, why);
     assert.strictEqual(new Set(strips.map(s => s.height)).size, 1, `${why}: the strips are as tall as each other`);
     for (const v of three.variants) assert.deepStrictEqual(await crowded(column(v.name)), [], `${why}: ${v.name}`);
   };

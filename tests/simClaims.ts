@@ -12,8 +12,8 @@
 // numbers are guesses, of how many, as What this assumes counts them. And a headline that names a clearly faster change says
 // what it saves in 8 in 10 runs, and how many changes it was picked from. The views themselves are in support/simViews.ts.
 import assert from 'node:assert';
+import { DOTS } from '../src/kit/process/engine/overRuns.ts';
 import { assumedOf } from '../src/kit/process/views/simAssume.ts';
-import { DOTS } from '../src/kit/process/views/simDots.ts';
 import { checks } from './support/checks.ts';
 import { pilots } from './support/simPilots.ts';
 import { type View, views } from './support/simViews.ts';
@@ -67,21 +67,29 @@ await c.check(
 );
 
 await c.check(
-  'the line that says what a dot is counts the runs as the view ran them, never more than it ran or drew',
+  'a strip says its dots are cases, never more of them than it draws and never of more runs than the view ran',
   () => {
-    const said = /^Each dot is one run: (?:all (\d+)|the (\d+) with a time|(\d+) of the (\d+)(?: with a time)?)\.$/;
+    const line = /^Each dot is (?:one .+|1 in (\d+) .+)\.$/;
+    const words = /^(\d+) dots?, (?:each )?(?:one .+?|1 in (\d+) .+?) of the (\d+) runs: /;
     for (const v of views) {
       const ran = Number(v.carrier.match(/\brun (\d+) times\b/)?.[1]);
       assert.ok(ran > 0, `${v.name}: the carrier says how many runs: ${v.carrier}`);
-      const lines = v.lines.filter(l => l.startsWith('Each dot is one run'));
+      const lines = v.lines.filter(l => l.startsWith('Each dot is '));
       assert.ok(lines.length > 0, `${v.name}: a strip of dots says what a dot is`);
-      for (const line of lines) {
-        const m = line.match(said);
-        assert.ok(m, `${v.name}: the line counts its runs: ${line}`);
-        const [shown, of] = [Number(m[1] ?? m[2] ?? m[3]), Number(m[4] ?? m[1] ?? m[2])];
+      for (const text of lines) {
+        const m = text.match(line);
+        assert.ok(m, `${v.name}: the line says one case or 1 in as many as it draws: ${text}`);
+        assert.ok(Number(m[1] ?? 1) <= DOTS, `${v.name}: no more than ${DOTS} dots: ${text}`);
+      }
+      const strips = v.lines.filter(l => /^\d+ dots?, /.test(l));
+      assert.ok(strips.length > 0, `${v.name}: a strip of dots has its words`);
+      for (const text of strips) {
+        const m = text.match(words);
+        assert.ok(m, `${v.name}: the words count the dots, what each is and the runs: ${text}`);
+        const [shown, each, of] = [Number(m[1]), m[2] === undefined ? undefined : Number(m[2]), Number(m[3])];
         assert.ok(
-          shown <= DOTS && shown <= of && of <= ran,
-          `${v.name}: ${shown} dots of ${of} of ${ran} runs: ${line}`,
+          shown <= DOTS && (each === undefined || each === shown) && of <= ran,
+          `${v.name}: ${shown} dots, 1 in ${each}, of ${of} of ${ran} runs: ${text}`,
         );
       }
     }
@@ -154,7 +162,7 @@ await c.check('the rules find what they are for', () => {
   const view = (lines: string[], carrier = 'x'): View => ({ name: 't', flow: pilots(), lines, carrier });
   assert.equal(broken(view(['Faster in 96 of 100 runs'])).length, 1, 'a count of runs with nothing to say whose');
   assert.equal(broken(view(['8 in 10 runs: 4 to 11'])).length, 1);
-  assert.equal(broken(view(['20 of the 87 runs that have a time to give, one dot each: from 2 to 9 days.'])).length, 1);
+  assert.equal(broken(view(['20 of the 87 runs that have a time to give: from 2 to 9 days.'])).length, 1);
   assert.equal(broken(view(['Faster in 96 of 100 runs of this model'])).length, 0, 'in its own words');
   assert.equal(broken(view(['Faster in 96 of 100 runs'], 'Runs in this model.')).length, 1, 'not only the view’s');
   assert.equal(broken(view(['8 in 10 runs: 4 to 11'], 'Runs in this model.')).length, 0, 'a range leans on the view’s');
