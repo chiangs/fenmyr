@@ -4,7 +4,8 @@ import type { Flow, Hours, Step } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases, type Place, placesFrom } from './madeCases.ts';
 import { mainPath } from './mainPath.ts';
-import { busyShare, canTake, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
+import { type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
+import { queueOf } from './queueWeeks.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
 import { covered, hasWork, visitOf, type Work, workIn, workSpans } from './work.ts';
 
@@ -70,14 +71,16 @@ export type Queue = {
 /** Where the time of the cases that reached `end` went at `step`, added up over every visit of theirs: the hours they waited in
  *  its person's line before it began (`line`), of those the hours before its person could first have begun it, in their hours
  *  on a day the step may start, which more people wouldn't shorten (`closed`; none for a person who meets), its work (`work`,
- *  said or guessed, work.ts), the rest of its time, which keeps nobody busy (`rest`), and the time of a step that doesn't say
- *  how much of it is work (`untold`). A case cut off is in none. */
+ *  said or guessed, work.ts), the nights and weekends that work pauses over, outside its person's hours (`paused`), the rest
+ *  of its time, which keeps nobody busy (`rest`), and the time of a step that doesn't say how much of it is work (`untold`).
+ *  A case cut off is in none. */
 export type StepTime = {
   end: string;
   step: string;
   line: Hours;
   closed: Hours;
   work: Hours;
+  paused: Hours;
   rest: Hours;
   untold: Hours;
 };
@@ -319,7 +322,7 @@ function stepTimes(
   const row = (end: string, step: string): StepTime => {
     const at = rows.get(end) ?? new Map<string, StepTime>();
     rows.set(end, at);
-    const got = at.get(step) ?? { end, step, line: 0, closed: 0, work: 0, rest: 0, untold: 0 };
+    const got = at.get(step) ?? { end, step, line: 0, closed: 0, work: 0, paused: 0, rest: 0, untold: 0 };
     at.set(step, got);
     return got;
   };
@@ -332,8 +335,11 @@ function stepTimes(
       t.line += v.day;
       t.closed += v.day;
       if (v.work) {
+        // the work's own span runs to its last piece, its nights included, and what the step takes after that is the wait
+        const span = Math.max(v.work.hours, (v.spans.at(-1)?.[1] ?? v.at) - v.at);
         t.work += v.work.hours;
-        t.rest += v.took - v.work.hours;
+        t.paused += span - v.work.hours;
+        t.rest += v.took - span;
       } else t.untold += v.took;
     }
     for (const x of r.items) {
@@ -348,49 +354,9 @@ function stepTimes(
       line: micro(t.line),
       closed: micro(t.closed),
       work: micro(t.work),
+      paused: micro(t.paused),
       rest: micro(t.rest),
       untold: micro(t.untold),
     })),
   );
-}
-
-// how many of a list in order are no later than `at`
-function upTo(sorted: readonly Hours[], at: Hours): number {
-  let [low, high] = [0, sorted.length];
-  while (low < high) {
-    const mid = (low + high) >> 1;
-    if ((sorted[mid] ?? Number.POSITIVE_INFINITY) <= at) low = mid + 1;
-    else high = mid;
-  }
-  return low;
-}
-
-function queueOf(role: Role, made: readonly Made[], weeks: number, warm: number): Queue {
-  const reachedAt = role.all.map(x => x.since).toSorted((a, b) => a - b);
-  const begunAt = role.all.flatMap(x => (x.began === undefined ? [] : [x.began])).toSorted((a, b) => a - b);
-  const waitingAt = (at: Hours) => upTo(reachedAt, at) - upTo(begunAt, at);
-  const last = Math.max(0, ...made.map(m => m.at));
-  const first = reachedAt[0];
-  const { limit } = role;
-  const busy = busyShare(role, warm * WEEK, weeks * WEEK);
-  const people =
-    limit.kind === 'people'
-      ? {
-          people: limit.free.length,
-          doneAt: role.all.flatMap(x => (x.done === undefined ? [] : [x.done])).toSorted((a, b) => a - b),
-        }
-      : {};
-  return {
-    person: role.person,
-    // the end of week k is the Sunday midnight before hour 168k, the clock starting on a Monday
-    waiting: Array.from({ length: weeks + 1 }, (_, k) => waitingAt(k * WEEK - 9)),
-    // a week at least, so that a few reaching a person late don't read as a flood
-    reachedPerWeek: first === undefined ? 0 : upTo(reachedAt, last) / Math.max(1, (last - first) / WEEK),
-    canTakePerWeek: canTake(role),
-    waitingAtLast: waitingAt(last),
-    reachedAt,
-    begunAt,
-    ...people,
-    ...(busy === undefined ? {} : { busy }),
-  };
 }
