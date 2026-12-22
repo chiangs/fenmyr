@@ -127,7 +127,7 @@ await c.check(
     const line = busyOf(pilotsDone())?.line ?? '';
     assert.match(
       line,
-      /^For a number they can take on, the share of it that ideas use, as if each kept them busy until the next could start\. For meetings, the share of their places that ideas take\. Each share is over the 26 weeks ideas come in/,
+      /^For a number they can take on, the share of it that ideas use, as if each kept them busy until the next could start\. For meetings, the share of their places that ideas take\. Each share is over the last 20 of the 26 weeks ideas come in/,
     );
     assert.match(line, /, so a role near the mark may keep them waiting longer in a process that has run for months\./);
     assert.match(

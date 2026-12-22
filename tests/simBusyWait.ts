@@ -1,11 +1,14 @@
 // Which roles "How busy people are" names, with no app: the rule the headline names a role by, and not one share of a role's time
 // for every size of role. A role is named when its line keeps growing, or when a typical case waits for it a tenth or more of
 // its time once it could begin, since that is the wait one more person would shorten. One person kept at 78% by 4-hour cases
-// is named, and ten kept at 78% by them are not, and ten kept at 89% by 40-hour ones, whose cases wait a day for them, are.
+// is named, and ten kept at 78% by them are not, and ten kept at 89% by 40-hour ones, whose cases wait a day for them, are. The
+// line under the rows says which weeks the shares are over: those after the warm-up, as the figures beside them are.
 import assert from 'node:assert';
 import fs from 'node:fs';
+import { warmWeeks } from '../src/kit/process/engine/arrivals.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import type { Over } from '../src/kit/process/engine/overRuns.ts';
+import type { Queue } from '../src/kit/process/engine/simulate.ts';
 import { queueOf } from '../src/kit/process/views/headQueue.ts';
 import { BUSY, busyOf, waitsOn } from '../src/kit/process/views/simBusy.ts';
 import { type Done, doneAll } from '../src/kit/process/views/simDone.ts';
@@ -19,8 +22,8 @@ const c = checks();
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 /** A desk of `count` people with one step of `work` hours, `perWeek` cases a week for as many weeks as make some 500 cases,
- *  either round the clock, every day, or on an office day (09:00 to 17:00, Monday to Friday). */
-function desk(count: number, work: number, perWeek: number, roundTheClock: boolean): Flow {
+ *  either round the clock, every day, or on an office day (09:00 to 17:00, Monday to Friday), and what else `volume` says. */
+function desk(count: number, work: number, perWeek: number, roundTheClock: boolean, volume = {}): Flow {
   return readFlow({
     v: 1,
     name: 'Desk',
@@ -30,6 +33,7 @@ function desk(count: number, work: number, perWeek: number, roundTheClock: boole
       one: 'case',
       many: 'cases',
       cards: ['vol'],
+      ...volume,
     },
     people: [
       {
@@ -183,6 +187,61 @@ await c.check(
     assert.equal(waitsOn(row({ growing: true }), undefined), true, 'a line that keeps growing needs nothing else');
   },
 );
+
+/** The share of hours `from` to `to` that the one person of `queue`, round the clock, was busy: the k-th case to begin is the
+ *  k-th to be done, and every hour of their clock is a working hour. */
+function shareOver(queue: Queue, from: number, to: number): number {
+  const done = queue.doneAt ?? assert.fail('no doneAt');
+  assert.equal(done.length, queue.begunAt.length, 'every case that began was done');
+  const busy = queue.begunAt.reduce(
+    (sum, began, k) => sum + Math.max(0, Math.min(done[k] ?? 0, to) - Math.max(began, from)),
+    0,
+  );
+  return busy / (to - from);
+}
+
+await c.check('the line under the rows says the weeks the shares are over, which leave out the warm-up', () => {
+  const done = need(doneAll(desk(1, 4, 29.4, true)));
+  assert.equal(done.flow.volume?.weeks, 17);
+  assert.equal(warmWeeks(done.flow.volume ?? assert.fail('no volume')), 4);
+  assert.match(
+    busyOf(done)?.line ?? '',
+    /Each share is over the last 13 of the 17 weeks cases come in, so a role near/,
+  );
+  // the contracts' 26 weeks leave out the first 6
+  assert.match(
+    busyOf(contracts(2, work(8)))?.line ?? '',
+    /Each share is over the last 20 of the 26 weeks contracts come in, so a role near/,
+  );
+});
+
+await c.check('a share is of the hours the line says, and not of every week', () => {
+  const done = need(doneAll(desk(1, 4, 29.4, true)));
+  const middle = done.results[done.over.middleRun ?? assert.fail('no middle run')] ?? assert.fail('no middle run');
+  const queue = middle.queues.find(q => q.person === 'desk') ?? assert.fail('no queue');
+  const WEEK = 168;
+  const after = shareOver(queue, 4 * WEEK, 17 * WEEK);
+  assert.ok(Math.abs((queue.busy ?? NaN) - after) < 1e-9, `${queue.busy} against ${after}`);
+  // counted from week 0 the empty start would be in it, and the share would be another
+  const every = shareOver(queue, 0, 17 * WEEK);
+  assert.ok(Math.abs(after - every) > 0.005, `${after} against ${every}`);
+});
+
+await c.check('with cases in progress as a run begins nothing is left out, and the line says every week', () => {
+  const done = need(doneAll(desk(1, 4, 29.4, true, { inProgress: { count: 4, cards: ['ip'] } })));
+  assert.match(busyOf(done)?.line ?? '', /Each share is over the 17 weeks cases come in, so a role near/);
+  const middle = done.results[done.over.middleRun ?? assert.fail('no middle run')] ?? assert.fail('no middle run');
+  const queue = middle.queues.find(q => q.person === 'desk') ?? assert.fail('no queue');
+  const every = shareOver(queue, 0, 17 * 168);
+  assert.ok(Math.abs((queue.busy ?? NaN) - every) < 1e-9, `${queue.busy} against ${every}`);
+});
+
+await c.check('a run of under 4 weeks leaves none out, and 4 weeks leave out the first', () => {
+  const said = (weeks: number) =>
+    busyOf(need(doneAll(desk(1, 4, 5, false, { weeks }))))?.line.match(/Each share is over (.*?) cases come in/)?.[1];
+  assert.equal(said(3), 'the 3 weeks');
+  assert.equal(said(4), 'the last 3 of the 4 weeks');
+});
 
 c.done();
 console.log('SIM BUSY WAIT OK');
