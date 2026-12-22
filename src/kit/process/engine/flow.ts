@@ -79,7 +79,9 @@
 //   clock), with who said it as a limit has; a day off is the step's `days`. A step's `work` is done only in its person's
 //   hours, and waiting runs round the clock, so a step ends once its `takes` has gone by and its work is done: 8 hours of
 //   work begun Monday 15:00 end Tuesday 15:00, after the night; one that takes 48 hours with 2 of work ends 48 hours on; a
-//   wait (`work: 0`) counts its `takes` round the clock, and a step with no `work` whose person has `people` has the hours
+//   wait (`work: 0`) counts its `takes` round the clock, and a step that takes time and is not a wait begins in its person's
+//   hours, even one with no limit, as the next day's hours begin when it is reached outside them; a system works every hour,
+//   so a step of theirs begins at once. A step with no `work` whose person has `people` has the hours
 //   they work in its `takes` as its work. Hours nobody said are one guess, for all the people whose hours change the
 //   result: those with a limit, and those with a step that says it is some work.
 //   The flow's `office` is that office day when a person sets another in What this assumes (tweaks.ts): flow.json never

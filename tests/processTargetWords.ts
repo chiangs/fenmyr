@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { runCase } from '../src/kit/process/engine/run.ts';
 import { holdups } from '../src/kit/process/engine/time.ts';
+import { applyTries } from '../src/kit/process/engine/tries.ts';
 import { againstOf } from '../src/kit/process/views/againstWords.ts';
 import { whyBack } from '../src/kit/process/views/backWords.ts';
 import { actualNext, daysText, gapOf, readDays } from '../src/kit/process/views/plannedWords.ts';
@@ -73,10 +74,10 @@ await c.check('the amount is days to a tenth from two days and hours below, neve
 });
 
 await c.check(
-  'the onboarding cases: stale docs misses 7 days by 7.3, as documented by 8 hours, and both are told so',
+  'the onboarding cases: stale docs misses 7 days by 7.3, as documented by 3.3, and both are told so',
   () => {
     assert.equal(standingText(standing(168, only(runs[stale]))), 'Missed by 7.3 days');
-    assert.equal(standingText(standing(168, only(runs[documented]))), 'Missed by 8 hours');
+    assert.equal(standingText(standing(168, only(runs[documented]))), 'Missed by 3.3 days');
     assert.equal(within(168, runs), 0);
   },
 );
@@ -205,11 +206,11 @@ await c.check(
       chart.bars.map(b => [b.name, b.text, b.chosen]),
       [
         ['With stale docs', '14.3 days', true],
-        ['As documented', '7.3 days', false],
+        ['As documented', '10.3 days', false],
       ],
     );
     assert.equal(chart.bars[0]?.words, 'With stale docs, 14.3 days, missed by 7.3 days');
-    assert.equal(chart.bars[1]?.words, 'As documented, 7.3 days, missed by 8 hours');
+    assert.equal(chart.bars[1]?.words, 'As documented, 10.3 days, missed by 3.3 days');
     assert.deepEqual(chart.actual, {
       from: 336,
       to: 504,
@@ -237,7 +238,8 @@ await c.check('at most six cases, the chosen one always among them, and the rest
       id,
       name: id.toUpperCase(),
       choices: { account: ['Created'], 'portal-a': ['Passed'] },
-      takes: { hardware: 80 + n * 6 },
+      // the access is the last step, so what each case adds to it is added to its total, whichever day of the week it starts
+      takes: { access: 8 + n * 6 },
     })),
   });
   const times = many.cases.map(k => runCase(many, k));
@@ -288,30 +290,37 @@ await c.check(
   () => {
     const k = onboarding.cases[stale];
     assert.ok(k);
-    const found = holdups(onboarding, k);
+    // with the order for the hardware started with the request, so the weekend no longer takes what its send-backs save
+    const sooner = (f: Flow) => applyTries(f, [{ kind: 'sooner', step: 'hardware', after: 'request' }]).flow;
+    const started = sooner(onboarding);
+    const found = holdups(started, k);
     assert.ok(found.some(h => h.kind === 'back'));
     assert.equal(
-      whyBack(onboarding, found),
+      whyBack(started, found),
       'IT service desk can’t see Sponsor, which Create account uses. Roles lists this too.',
     );
     assert.equal(
       whyBack(
-        onboarding,
+        started,
         found.filter(h => h.kind !== 'back'),
       ),
       undefined,
       'no way back, no reason',
     );
-    assert.equal(whyBack(onboarding, []), undefined);
-    const sees = readFlow({
-      ...base,
-      people: base.people.map((p: { id: string }) => (p.id === 'it' ? { ...p, sees: ['sponsor'] } : p)),
-    });
+    assert.equal(whyBack(started, []), undefined);
+    const sees = sooner(
+      readFlow({
+        ...base,
+        people: base.people.map((p: { id: string }) => (p.id === 'it' ? { ...p, sees: ['sponsor'] } : p)),
+      }),
+    );
     assert.equal(whyBack(sees, holdups(sees, k)), undefined, 'when they can see it, no reason is guessed');
-    const two = readFlow({
-      ...base,
-      steps: base.steps.map((s: { id: string }) => (s.id === 'account' ? { ...s, uses: ['sponsor', 'project'] } : s)),
-    });
+    const two = sooner(
+      readFlow({
+        ...base,
+        steps: base.steps.map((s: { id: string }) => (s.id === 'account' ? { ...s, uses: ['sponsor', 'project'] } : s)),
+      }),
+    );
     assert.equal(
       whyBack(two, holdups(two, k)),
       'IT service desk can’t see Sponsor and Project, which Create account uses. Roles lists this too.',
@@ -323,7 +332,14 @@ await c.check(
   'the scorecard counts the cases within the target before and after, worse when fewer, and only with a target',
   () => {
     const list = (...tries: Tried['try'][]): Tried[] => tries.map((t, key) => ({ key, try: t, withRule: false }));
-    const fix = list({ kind: 'off', move: 'account-details' }, { kind: 'skip', step: 'hardware' });
+    // the access has to wait for a Monday after a Friday evening's training, so the case is within a week with the list sent
+    // with the request as well
+    const fix = list(
+      { kind: 'off', move: 'account-details' },
+      { kind: 'off', move: 'portal-a-link' },
+      { kind: 'skip', step: 'hardware' },
+      { kind: 'sooner', step: 'list', after: 'request' },
+    );
     const trial = tryOut(runAll(onboarding), fix);
     const card = scorecard(trial).find(x => x.label === 'Cases within the target');
     assert.deepEqual(card, { label: 'Cases within the target', was: '0', now: '2', changed: true, worse: false });
@@ -334,7 +350,7 @@ await c.check(
       ['Typical case takes', 'Cases within the target'],
     );
     const slower = tryOut(
-      runAll(readFlow({ ...base, target: { hours: 180 } })),
+      runAll(readFlow({ ...base, target: { hours: 260 } })),
       list({ kind: 'number', part: 'steps', id: 'hardware', field: 'takes', value: 200 }),
     );
     assert.deepEqual(
@@ -351,9 +367,9 @@ await c.check(
       onboarding.cases.map((k, i) => ({ id: k.id, run: only(trial.after.runs[i]) })),
       trial,
     );
-    assert.equal(standingPhrase(only(stands.get('stale')?.now)), 'met, with 2.2 days to spare');
+    assert.equal(standingPhrase(only(stands.get('stale')?.now)), 'met, with 2.7 days to spare');
     assert.equal(standingPhrase(only(stands.get('stale')?.was)), 'missed by 7.3 days');
-    assert.equal(standingPhrase(only(stands.get('documented')?.now)), 'met, with 3.5 days to spare');
+    assert.equal(standingPhrase(only(stands.get('documented')?.now)), 'met, with 2.7 days to spare');
     assert.equal(caseStandings(undefined, [], trial).size, 0, 'no target, nothing said of any case');
   },
 );

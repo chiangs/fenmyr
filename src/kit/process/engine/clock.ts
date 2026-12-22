@@ -161,9 +161,13 @@ export const stepEnd = (clock: Clock, start: Hours, takes: Hours, work: Hours | 
     ? tick(start + takes)
     : Math.max(tick(start + takes), workEnd(clock, start, Math.min(work, takes)));
 
-/** The hour a step reached at `at` starts when nobody holds it: at once on a day it may start, or else at the start of its
- *  person's hours on the next such day. Its work, if it says it has some, is done in their hours (stepEnd). */
-export function startsAt(step: Step, clock: Clock, at: Hours): Hours {
+/** The hour a step reached at `at` starts when nobody holds it. One that someone does, which takes time and is not a wait
+ *  (`busy`), starts in its person's hours on a day it may start: at once when it is reached in them, or else as their next
+ *  day's hours begin. Any other starts at once on a day it may start, or else at the start of its person's hours on the next
+ *  such day. Its work, if it says it has some, is done in their hours (stepEnd). */
+export function startsAt(step: Step, clock: Clock, at: Hours, busy = false): Hours {
+  const open = busy ? firstAllowed(clock, step, at) : Number.POSITIVE_INFINITY;
+  if (open < Number.POSITIVE_INFINITY) return open;
   const today = dayOf(at);
   if (mayStartOn(step, today)) return at;
   for (let day = today + 1; day <= today + 7; day++) if (mayStartOn(step, day)) return day * 24 + clock.from - 9;

@@ -32,11 +32,14 @@ const where = (list: Span[]) => list.map(s => [s.step, s.visit, s.start, s.end])
 const documented = caseOf(onboarding, 'As documented');
 const stale = caseOf(onboarding, 'With stale docs');
 const sentBack = caseOf(clearance, 'Questionnaire sent back once');
+// the onboarding flow with the order for the hardware started with the request: with it, the weekend no longer takes what
+// the stale case's send-backs would save, so they are hold-ups too
+const hardwareSooner = applyTries(onboarding, [{ kind: 'sooner', step: 'hardware', after: 'request' }]).flow;
 
 const c = checks();
 
-await c.check('a case takes 7.3 days as documented and 14.3 days with stale docs', () => {
-  assert.equal(days(run(onboarding, documented).hours), 7.3);
+await c.check('a case takes 10.3 days as documented and 14.3 days with stale docs', () => {
+  assert.equal(days(run(onboarding, documented).hours), 10.3);
   assert.equal(days(run(onboarding, stale).hours), 14.3);
 });
 
@@ -45,12 +48,13 @@ await c.check('the spans of a case are its steps in the order they started, with
     ['request', 1, 0, 4],
     ['account', 1, 4, 28],
     ['list', 1, 28, 36],
-    ['portal-a', 1, 36, 44],
-    ['account-b', 1, 44, 68],
-    ['portal-b', 1, 68, 76],
-    ['hardware', 1, 76, 148],
-    // the order was done at the weekend, so access waits for Monday
-    ['access', 1, 168, 176],
+    // the client has no limit, but starts in their own hours: the list went at 21:00 and training starts next morning
+    ['portal-a', 1, 48, 56],
+    ['account-b', 1, 72, 96],
+    ['portal-b', 1, 96, 104],
+    // the hardware team's day is over by the time the training ends on Friday, so the order starts on Monday
+    ['hardware', 1, 168, 240],
+    ['access', 1, 240, 248],
   ]);
   assert.deepEqual(where(spans(onboarding, stale)), [
     ['request', 1, 0, 4],
@@ -58,12 +62,12 @@ await c.check('the spans of a case are its steps in the order they started, with
     ['details', 1, 28, 52],
     ['account', 2, 52, 76],
     ['list', 1, 76, 84],
-    ['portal-a', 1, 84, 92],
-    ['link', 1, 92, 116],
-    ['portal-a', 2, 168, 176],
-    ['account-b', 1, 176, 200],
-    ['portal-b', 1, 200, 208],
-    ['hardware', 1, 208, 280],
+    ['portal-a', 1, 96, 104],
+    ['link', 1, 168, 192],
+    ['portal-a', 2, 192, 200],
+    ['account-b', 1, 216, 240],
+    ['portal-b', 1, 240, 248],
+    ['hardware', 1, 264, 336],
     ['access', 1, 336, 344],
   ]);
 });
@@ -138,19 +142,21 @@ await c.check(
 );
 
 await c.check(
-  'a case with stale docs is held up most by Details missing, then the hardware, then the stale link',
+  'a case with stale docs is held up most by the hardware, then once that starts sooner, by Details missing and the stale link',
   () => {
-    const found = holdups(onboarding, stale);
-    assert.deepEqual(found.slice(0, 3), [
-      { kind: 'back', move: 'account-details', saves: 156 },
-      { kind: 'sooner', step: 'hardware', after: 'request', saves: 128 },
-      { kind: 'back', move: 'portal-a-link', saves: 88 },
+    // the order waits for the hardware team's Monday, so the weekend takes what the send-backs would save
+    assert.deepEqual(holdups(onboarding, stale), [{ kind: 'sooner', step: 'hardware', after: 'request', saves: 72 }]);
+    assert.equal(days(72), 3.0);
+    const found = holdups(hardwareSooner, stale);
+    assert.deepEqual(found.slice(0, 2), [
+      { kind: 'back', move: 'account-details', saves: 48 },
+      { kind: 'back', move: 'portal-a-link', saves: 48 },
     ]);
     assert.deepEqual(
-      found.slice(0, 3).map(h => days(h.saves)),
-      [6.5, 5.3, 3.7],
+      found.slice(0, 2).map(h => days(h.saves)),
+      [2.0, 2.0],
     );
-    assert.ok(found.slice(3).every(h => h.kind === 'sooner'));
+    assert.ok(found.slice(2).every(h => h.kind === 'sooner'));
     assert.deepEqual(
       found.map(h => h.saves),
       found.map(h => h.saves).toSorted((x, y) => y - x),
@@ -162,12 +168,22 @@ await c.check(
   },
 );
 
-await c.check('the case as documented is held up only by the hardware, which could start with the request', () => {
-  assert.deepEqual(holdups(onboarding, documented), [
-    { kind: 'sooner', step: 'hardware', after: 'request', saves: 92 },
-  ]);
-  assert.equal(days(92), 3.8);
-});
+await c.check(
+  'the case as documented is held up only by steps that could start with the request, which save a weekend',
+  () => {
+    assert.deepEqual(
+      holdups(onboarding, documented).map(h => [h.kind, h.kind === 'sooner' ? h.step : '', h.saves]),
+      [
+        ['sooner', 'list', 72],
+        ['sooner', 'account-b', 72],
+        ['sooner', 'portal-b', 72],
+        ['sooner', 'hardware', 72],
+      ],
+      'with the order out on Friday evening, it waits for the hardware team’s Monday',
+    );
+    assert.equal(days(72), 3.0);
+  },
+);
 
 await c.check('the hold-ups are the hours of the case run again without them', () => {
   const sooner: Try = { kind: 'sooner', step: 'hardware', after: 'request' };
@@ -177,15 +193,15 @@ await c.check('the hold-ups are the hours of the case run again without them', (
     assert.deepEqual(ignored, []);
     return days(run(flow, caseOf(flow, 'With stale docs')).hours);
   };
-  assert.equal(hours(sooner), 9.0);
-  assert.equal(hours(missing), 7.8);
-  assert.equal(hours(sooner, missing), 4.8);
+  assert.equal(hours(sooner), 11.3);
+  assert.equal(hours(missing), 14.3, 'the weekend takes what Details missing saves, until the order goes sooner');
+  assert.equal(hours(sooner, missing), 9.3);
 });
 
 await c.check('a step is started sooner after the earliest step that saves the most', () => {
   // with nothing between, starting after the account saves the same as after the request, so the earlier one is offered
   const found = holdups(onboarding, stale).filter(h => h.kind === 'sooner' && h.step === 'hardware');
-  assert.deepEqual(found, [{ kind: 'sooner', step: 'hardware', after: 'request', saves: 128 }]);
+  assert.deepEqual(found, [{ kind: 'sooner', step: 'hardware', after: 'request', saves: 72 }]);
   // a step between that sets what the hardware needs would be skipped over, so it starts after that step instead
   const needs: Flow = {
     ...onboarding,
@@ -195,7 +211,7 @@ await c.check('a step is started sooner after the earliest step that saves the m
   };
   assert.deepEqual(
     holdups(needs, stale).filter(h => h.kind === 'sooner' && h.step === 'hardware'),
-    [{ kind: 'sooner', step: 'hardware', after: 'account', saves: 128 }],
+    [{ kind: 'sooner', step: 'hardware', after: 'account', saves: 72 }],
   );
 });
 
@@ -281,17 +297,18 @@ await c.check('a hold-up is left out when the case breaks a rule without it that
       },
     ],
   };
-  assert.deepEqual(run(flow, caseOf(flow, 'With stale docs')).broken, []);
-  const found = holdups(flow, caseOf(flow, 'With stale docs'));
+  assert.deepEqual(run(flow, documented).broken, []);
+  const found = holdups(flow, documented);
   // only starting the order once the account for portal B is done, which is as the training on portal B is reached, keeps it
   assert.deepEqual(
     found.filter(h => h.kind === 'sooner' && h.step === 'hardware'),
-    [{ kind: 'sooner', step: 'hardware', after: 'account-b', saves: 64 }],
+    [{ kind: 'sooner', step: 'hardware', after: 'account-b', saves: 72 }],
   );
-  assert.deepEqual(found.slice(0, 2), [
-    { kind: 'back', move: 'account-details', saves: 156 },
-    { kind: 'back', move: 'portal-a-link', saves: 88 },
-  ]);
+  assert.deepEqual(
+    found.flatMap(h => (h.kind === 'sooner' && h.step !== 'hardware' ? [h.step] : [])),
+    ['list', 'account-b', 'portal-b'],
+    'the others that could start with the request are not touched by the rule',
+  );
 });
 
 await c.check('a case that reaches no end has no hold-ups', () => {
@@ -305,7 +322,7 @@ await c.check(
   'the longest span is the longest a step ran, the earliest on a tie, and none when there are no spans',
   () => {
     const hardware = longest(spans(onboarding, documented));
-    assert.deepEqual([hardware?.step, hardware?.end], ['hardware', 148]);
+    assert.deepEqual([hardware?.step, hardware?.end], ['hardware', 240]);
     const tied: Span[] = [
       { step: 'a', visit: 1, start: 0, end: 5, again: false },
       { step: 'b', visit: 1, start: 5, end: 10, again: false },

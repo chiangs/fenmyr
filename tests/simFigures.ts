@@ -216,8 +216,8 @@ await c.check(
     assert.deepEqual(
       figuresOf(done, 'approved')?.cards.map(x => [x.label, x.range, x.note, x.middle]),
       [
-        ['Half are done within', '6 to 11.6 weeks', 'Over the target of 6 weeks', '8.7 weeks in the middle run'],
-        ['The slowest tenth take over', '8.7 to 15.7 weeks', '', '11.7 weeks in the middle run'],
+        ['Half are done within', '6 to 11.6 weeks', 'Over the target of 6 weeks', '8.6 weeks in the middle run'],
+        ['The slowest tenth take over', '8.8 to 15.7 weeks', '', '11.7 weeks in the middle run'],
         ['Meet the target', '6% to 47%', 'Fewer than half meet the target of 6 weeks', '21% in the middle run'],
         [
           'Sent back by “Send back for detail”',
@@ -229,7 +229,7 @@ await c.check(
     );
     assert.equal(
       figuresOf(done, 'declined')?.cards[0]?.middle,
-      '25.8 hours in the middle run',
+      '25.7 hours in the middle run',
       'a quick way out is told in its own unit',
     );
   },

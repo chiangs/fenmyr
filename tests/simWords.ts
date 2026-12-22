@@ -38,7 +38,7 @@ await c.check('two lines that keep growing are named in the order a case meets t
   assert.equal(say.headline, 'Ideas pile up in front of Legal, then Governance board');
   assert.equal(
     say.line,
-    `Legal gets about 3.7 ideas a week and handles 3. Governance board gets about 2.9 ideas a week and handles 2.5. ${AGAIN}`,
+    `Legal gets about 3.4 ideas a week and handles 3. Governance board gets about 3 ideas a week and handles 2.5. ${AGAIN}`,
   );
   assert.equal(say.count, COUNT);
 });
@@ -52,7 +52,7 @@ await c.check('one line that keeps growing is the headline alone', () => {
     }),
   );
   assert.equal(say.headline, 'Ideas pile up in front of Legal');
-  assert.equal(say.line, `Legal gets about 3.3 ideas a week and handles 3. ${AGAIN}`);
+  assert.equal(say.line, `Legal gets about 3.5 ideas a week and handles 3. ${AGAIN}`);
 });
 
 await c.check('with no line growing, the person waited for a tenth of the time or more is named with how long', () => {
@@ -334,11 +334,12 @@ await c.check('a flow with no loop says nothing of cases cut off, and its figure
   assert.equal(end, 'paid');
   assert.equal(reachLine(done, end), '40 of about 75 cases end at Paid');
   // as Simulate gave them before cases cut off were counted, with each step taking its one time as it then did, and the cases
-  // one by one under the typical time, which came later
+  // one by one under the typical time, which came later, moved only by the steps now beginning in their people's hours, so a
+  // case that reaches one outside them waits for the morning
   const figures = figuresOf(done, end);
   assert.equal(
     figures?.cards[0]?.dots?.words,
-    '20 dots, each 1 in 20 cases of the 100 runs: from 2 to 4 days, half of them within 3 days.',
+    '20 dots, each 1 in 20 cases of the 100 runs: from 2 to 5.8 days, half of them within 3 days.',
   );
   const before = figures && {
     unit: figures.unit,
@@ -358,10 +359,10 @@ await c.check('a flow with no loop says nothing of cases cut off, and its figure
       {
         id: 'slow',
         label: 'The slowest tenth take over',
-        range: '3 to 4 days',
+        range: '4 to 4.9 days',
         note: '',
         red: false,
-        middle: '3 days in the middle run',
+        middle: '4.8 days in the middle run',
       },
     ],
   });

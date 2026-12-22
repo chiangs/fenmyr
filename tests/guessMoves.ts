@@ -171,7 +171,7 @@ await c.check('on the pilots flow fewer declined by triage or the assessment sto
     ),
     [
       [-54, 44],
-      [-21, 15],
+      [-13, 15],
     ],
     'the share of the middle pair’s typical time each way saves, lower then higher',
   );
