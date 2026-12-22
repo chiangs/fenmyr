@@ -51,7 +51,7 @@ export type CaseResult = {
  *  the working hours a case held one of them), how many still wait as the last case starts, and the hours each case reached
  *  them and began, in order. A role with `people` also has how many, and the hours one of them was free again after each case,
  *  in order, so that between a case beginning and its `doneAt` one person was busy with it. Each also has `busy`, how busy it
- *  was over the weeks cases start in, at most 1 (queues.ts `busyShare`: the share of a role with people's working hours, on
+ *  was over the weeks after the warm-up, at most 1 (queues.ts `busyShare`: the share of a role with people's working hours, on
  *  the days the role works, that one of them was busy, of the number a role that handles one can take that it took, of the
  *  places at the meetings of one that meets that its cases took). */
 export type Queue = {
@@ -242,7 +242,7 @@ export function simulateCases(
   };
 }
 
-type Visit = { at: Hours; step: Step; took: Hours; work: Work | undefined; spans: [Hours, Hours][] };
+type Visit = { at: Hours; step: Step; took: Hours; work: Work | undefined; spans: [Hours, Hours][]; day: Hours };
 
 // the visits a case started, with the hours each took in it, the work of them and when that work was done; a step's visits
 // start in the order they were reached, so the nth start of a step is its nth visit
@@ -251,13 +251,13 @@ function visitsOf(flow: Flow, steps: ReadonlyMap<string, Step>, { made, w }: Run
   const visits = new Map<string, number>();
   for (const e of w.events) {
     const step = e.kind === 'start' ? steps.get(e.step) : undefined;
-    if (!step) continue;
+    if (e.kind !== 'start' || !step) continue;
     const visit = (visits.get(step.id) ?? 0) + 1;
     visits.set(step.id, visit);
     const now = visitOf(flow, step, made.kase, visit, made.luck, made.left);
     const work = workIn(flow, now, now.takes);
     const took = stepEnd(clockOf(flow, step.by), e.at, now.takes, now.work) - e.at;
-    out.push({ at: e.at, step, took, work, spans: workSpans(flow, now, e.at, work) });
+    out.push({ at: e.at, step, took, work, spans: workSpans(flow, now, e.at, work), day: e.day ?? 0 });
   }
   return out;
 }
@@ -316,6 +316,9 @@ function stepTimes(
     if (end === undefined || !r.w.done || r.w.events.some(e => e.kind === 'loop')) return;
     for (const v of seen[n] ?? []) {
       const t = row(end, v.step.id);
+      // a step with no limit that waited for its person's day to begin waited for nobody else
+      t.line += v.day;
+      t.closed += v.day;
       if (v.work) {
         t.work += v.work.hours;
         t.rest += v.took - v.work.hours;

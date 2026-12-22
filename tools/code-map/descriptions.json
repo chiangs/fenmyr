@@ -761,6 +761,7 @@
     "tests/flowShareMoves.ts": "Tests with no app that the other choices at a step move with one a control sets, in proportion, in any order, put back one at a time, and refused with why when they can't.",
     "tests/flowLuck.ts": "Tests with no app that a simulation's draw is the same for the same run, case and question, spread evenly from 0 to 1, and unrelated across neighbouring cases, runs and questions.",
     "tests/flowMadeCases.ts": "Tests with no app that made cases are steady (the same run alike, one changed number moving only its own draws), meet each share and mix, start on weekdays, are numbered in order and run to an end.",
+    "tests/flowBegin.ts": "Tests with no app that a step taking time begins in its person's hours even with no limit, that a wait, a system and a step of no time begin at once, and that Where the time goes counts the wait.",
     "tests/flowArrivals.ts": "Tests with no app Poisson arrivals: a week's count near the rate, exponential gaps, the office day and any hour with the same cases in either, a busy period's rate, and paired runs.",
     "tests/flowArrive.ts": "Tests with no app a volume's arrive (when in the week cases come in): office or always read back with its card or the request, none when left out, anything else refused.",
     "tests/flowBusy.ts": "Tests with no app a volume's busy periods: a row of Assumptions each, a guess when unsaid, tried at half and double, asked on the board, in the spec, and taken off when made up.",

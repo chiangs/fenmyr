@@ -46,13 +46,13 @@ await c.check('a visit’s time splits into its work and the waiting after it, a
   assert.equal(workCell({ hours: 0, guess: false }, 48), 'None');
 });
 
-await c.check('Time: the boiler is worked on for 13 of its 81 hours, and the bars carry the split', () => {
+await c.check('Time: the boiler is worked on for 13 of its 97 hours, and the bars carry the split', () => {
   const flow = repairs();
   const kase = caseOf(flow, 'boiler');
   const time = caseTime(flow, kase, runCase(flow, kase));
   assert.equal(
     time.working,
-    'Someone is working on it for 16% of its time, 13 h in all. Some of that work is a guess. Sign the repair off doesn’t say how much of it is work, so it counts as waiting.',
+    'Someone is working on it for 13% of its time, 13 h in all. Some of that work is a guess. Sign the repair off doesn’t say how much of it is work, so it counts as waiting.',
   );
   const bar = (step: string) => time.lanes.find(l => l.step === step)?.bars[0] ?? assert.fail(step);
   assert.equal(bar('triage').work, 1);

@@ -8,6 +8,7 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Actual, Flow } from '../src/kit/process/engine/flow.ts';
+import { applyTries } from '../src/kit/process/engine/tries.ts';
 import { askMyra, type GapFacts, gapFacts, inFenmyr } from '../src/kit/process/views/gapFacts.ts';
 import { runAll } from '../src/kit/process/views/tryRun.ts';
 import {
@@ -34,6 +35,10 @@ const factsFor = (flow: Flow): GapFacts | null => gapFacts(runAll(flow), flow);
 const onboarding = flowWith(days(14, 21));
 const facts = factsFor(onboarding);
 if (!facts) assert.fail('onboarding with 14 to 21 days has a gap');
+// with the order for the hardware started with the request, the weekend no longer takes what the stale case's send-backs
+// would save, so they hold it up and are told as what sent it back
+const soonerFlow = applyTries(onboarding, [{ kind: 'sooner', step: 'hardware', after: 'request' }]).flow;
+const soonerFacts = factsFor(soonerFlow) ?? assert.fail('with the order sooner there is still a gap');
 
 const c = checks();
 
@@ -71,15 +76,30 @@ await c.check('and each step that case went through, with who does it, its hours
       hours: 48,
       cards: [],
       again: true,
-      back: { by: 'Create account', choice: 'Details missing' },
       unseen: ['Sponsor'],
     },
-    'it ran twice, because its own choice sent the case round, and IT can’t see Sponsor, which it uses',
+    'it ran twice, and IT can’t see Sponsor, which it uses; the weekend takes what its send-back would save, so it is no hold-up',
   );
-  assert.deepStrictEqual(by('Training on portal A')?.back, { by: 'Training on portal A', choice: 'Link is stale' });
+  assert.strictEqual(by('Training on portal A')?.again, true);
   assert.strictEqual(by('Request onboarding')?.again, false);
   assert.ok(!('back' in (by('Request onboarding') ?? {})), 'a step the case was not sent back to has no back');
   assert.deepStrictEqual(by('Order hardware')?.unseen, [], 'and nobody is told of a field they can see');
+});
+
+await c.check('a step the case came back to is told what sent it back when that held the case up', () => {
+  const by = (name: string) => soonerFacts.steps.find(s => s.name === name);
+  assert.deepStrictEqual(by('Create account')?.back, { by: 'Create account', choice: 'Details missing' });
+  assert.deepStrictEqual(by('Training on portal A')?.back, { by: 'Training on portal A', choice: 'Link is stale' });
+  assert.ok(!('back' in (by('Request onboarding') ?? {})), 'a step the case was not sent back to has no back');
+  const inside = gapQuestion(soonerFacts, new Set()).sent.split('\n');
+  for (const fact of [
+    'Create account. Done by IT service desk. Took 2 days. Ran again. The case came back to it after "Create account" chose "Details missing". IT service desk can’t see Sponsor, which it uses.',
+    'Training on portal A. Done by Client. Took 16 hours. Ran again. The case came back to it after "Training on portal A" chose "Link is stale".',
+  ])
+    assert.ok(
+      inside.some(line => line.endsWith(fact)),
+      `the facts say: ${fact}`,
+    );
 });
 
 await c.check('a gap that starts above the shortest time says at least how much', () => {
@@ -265,8 +285,8 @@ await c.check('the facts are inside markers, once, and she is told they are data
     'Not on any card: up to 6.7 days',
     'The steps of that case, in the order it reached them:',
     '1. Request onboarding. Done by Host manager. Took 4 hours.',
-    '2. Create account. Done by IT service desk. Took 2 days. Ran again. The case came back to it after "Create account" chose "Details missing". IT service desk can’t see Sponsor, which it uses.',
-    '5. Training on portal A. Done by Client. Took 16 hours. Ran again. The case came back to it after "Training on portal A" chose "Link is stale".',
+    '2. Create account. Done by IT service desk. Took 2 days. Ran again. IT service desk can’t see Sponsor, which it uses.',
+    '5. Training on portal A. Done by Client. Took 16 hours. Ran again.',
   ])
     assert.ok(inside.split('\n').includes(fact), `the facts say: ${fact}\n${inside}`);
   assert.ok(!told.includes('Create account'), 'none of the process’s words are outside the markers');
