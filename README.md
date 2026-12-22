@@ -203,7 +203,7 @@ Everything Fenmyr connects to is in **Settings → Connections**.
 
 **Claude usage** counts Myra's share of your Claude use, today, over the last 7 days and since you started, with a link to your plan's limits. Myra's requests run with your Claude Code hooks off, so hooks meant for your own sessions don't fire while she thinks. Skills, plugins, connectors and your sign-in work as usual.
 
-**Myra's helpers** are Claude Code, Mobbin and Higgsfield. Claude Code is listed first, marked **ready** once Fenmyr finds it. Mobbin and Higgsfield each have a switch, with **ready** or a **Connect** button just left of it. A third switch is for the web:
+**Myra's helpers** are Claude Code, Mobbin and Higgsfield. Claude Code is listed first, marked **ready** once Fenmyr finds it. Mobbin and Higgsfield each have a switch, with **ready** or a **Connect** button just left of it. A third switch, for the web, is in Settings → Myra:
 
 - **Let Myra search the web** is off until you turn it on. She can then look things up and read public pages, including public GitHub repositories, and her searches can include words from your board.
 - **Let Myra use Mobbin** finds real app screens for inspiration, and **Let Myra use Higgsfield** generates pictures. Both are on, but work only once you add them as connectors in your Claude account at [claude.ai/settings/connectors](https://claude.ai/settings/connectors). Higgsfield costs credits, so Myra always asks first, and that check can't be turned off.
@@ -228,10 +228,10 @@ Open Settings with **Ctrl+,** or the ⚙ in the Boards panel.
 |---|---|
 | **General** | Your name and birthday, where your boards are saved, and your camera and microphone |
 | **Appearance** | Light or dark and a theme for each, Follow Caelestia, panels raised or glass, your own colours, icon style and window buttons; the default font, card style and grid; your cursor; and the Accessibility switches, with a theme that offers them |
-| **Layout** | The tools panel (icon size, which tools show, their order) and the widgets |
-| **Board** | Snapping to the grid, the new note colour, double-click for a new note, tilted cards, moving stamps and wiggles, the shortcut hints, and every keyboard shortcut |
-| **Myra** | Her name and colour, whether her character shows, how lively and chatty she is, emojis, whether she says hi when you open the app, how chats are kept, her thinking on or off, and plans |
-| **Connections** | Claude usage, Myra's helpers, whisper.cpp, Git and GitHub, and Obsidian vaults |
+| **Layout** | The widgets, the shortcut hints, and the tools panel (icon size, which tools show, their order) |
+| **Board** | Snapping to the grid, the new note colour, double-click for a new note, tilted cards, moving stamps and wiggles, and every keyboard shortcut |
+| **Myra** | Her thinking on or off, plans and web search; how chatty she is, emojis and whether she says hi when you open the app; how chats are kept; and her name, colour, character and how lively she is |
+| **Connections** | Claude usage, Myra's helpers, Git and GitHub, Obsidian vaults, and whisper.cpp |
 | **About** | The version and **Copy details**, updates and the channel, the tour and the example board, feedback and **Copy diagnostics**, and licences |
 
 ## Your data

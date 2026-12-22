@@ -78,6 +78,15 @@ async function press(page: Page, selector: string, down: boolean) {
   await held.cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: down ? ['active'] : [] });
 }
 
+// Chrome snaps a scaled handle and check to pixels on their own, so a switch that lands at some fractions of a pixel draws
+// its pressed check up to 0.9 px off centre. Which fraction it lands at depends on the rows above it, so it is put on a
+// whole pixel before it is measured.
+async function onWholePixel(page: Page, selector: string) {
+  const { y } = await rect(page, selector);
+  await page.addStyleTag({ content: `${ROW} { position: relative; top: ${Math.round(y) - y}px; }` });
+  await still(page);
+}
+
 type Seen = { handle: [number, number]; check: [number, number]; handleSize: number; checkInk: number };
 
 // Takes a picture of the switch and says where the handle's middle is and where the check's is. Each pixel is a mix of
@@ -193,6 +202,7 @@ for (const l of LOOKS) {
   try {
     await installPaint(page);
     await openMyra(page);
+    await onWholePixel(page, ON);
 
     // sizes: 12 off, 16 on, and 20 pressed whichever it is, or in the raised look 28 either way and 25 pressed, the check on a
     // handle of the same size in both

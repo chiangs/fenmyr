@@ -33,11 +33,20 @@ const ORDER: [tab: string, sections: Section[]][] = [
   [
     'layout',
     [
-      ['Toolbar', ['Icon size', 'Your tools']],
       [
         'Widgets',
-        ['Layers', 'Board colours', 'Unsorted', 'Zoom', 'Left column as a rail', 'Toolbar as a rail', 'Arrange them'],
+        [
+          'Layers',
+          'Board colours',
+          'Unsorted',
+          'Zoom',
+          'Left column as a rail',
+          'Toolbar as a rail',
+          'Shortcut hints',
+          'Arrange them',
+        ],
       ],
+      ['Toolbar', ['Icon size', 'Your tools']],
     ],
   ],
   [
@@ -51,7 +60,6 @@ const ORDER: [tab: string, sections: Section[]][] = [
           'Double-click to add a note',
           'Loose, tilted cards',
           'Moving stamps and wiggles',
-          'Shortcut hints',
         ],
       ],
       ['Keyboard shortcuts', []],
@@ -60,33 +68,20 @@ const ORDER: [tab: string, sections: Section[]][] = [
   [
     'myra',
     [
-      [
-        'Myra',
-        [
-          'Her name',
-          'How lively she is',
-          'Show her character',
-          'Her colour',
-          'How chatty she is',
-          'Emojis in her replies',
-          'Remember chats',
-          'How many messages to keep',
-          'Saved chats',
-          'Say hi when I open the app',
-          "Myra's thinking (AI)",
-          'Skip plans',
-        ],
-      ],
+      ['What she can do', ["Myra's thinking (AI)", 'Skip plans', 'Let Myra search the web']],
+      ['How she talks', ['How chatty she is', 'Emojis in her replies', 'Say hi when I open the app']],
+      ['Her chats', ['Remember chats', 'How many messages to keep', 'Saved chats']],
+      ['How she looks', ['Her name', 'Her colour', 'Show her character', 'How lively she is']],
     ],
   ],
   [
     'connections',
     [
       ['Claude usage', []],
-      ["Myra's helpers", ['Let Myra search the web']],
-      ['whisper.cpp', []],
+      ["Myra's helpers", []],
       ['Git and GitHub', []],
       ['Obsidian vaults', []],
+      ['whisper.cpp', []],
     ],
   ],
   [

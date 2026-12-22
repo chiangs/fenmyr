@@ -148,7 +148,7 @@ try {
     const shown = await page.evaluate(() => {
       const keys = document.getElementById('setKeys'),
         section = keys?.closest('section'),
-        toggle = document.querySelector('#settings [data-set="keys"]')?.getBoundingClientRect();
+        toggle = document.querySelector('#settings [data-set="motion"]')?.getBoundingClientRect();
       return {
         visible: !!section?.checkVisibility(),
         heading: section?.querySelector('h3')?.textContent ?? '',
