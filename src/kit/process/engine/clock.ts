@@ -96,6 +96,36 @@ export const workingIn = (clock: Clock, takes: Hours): Hours => {
   return tick(workedBetween(clock, open, open + takes));
 };
 
+/** The clock hours `work` hours of work take when begun at each quarter of an hour of a week that `clock` works in, from the
+ *  quickest: begun late in a day it runs on into the next. Just `work` for a clock with no working hour. */
+export function spansOf(clock: Clock, work: Hours): Hours[] {
+  const spans: Hours[] = [];
+  for (let q = 0; q < 7 * 24 * 4; q++) {
+    const at = q / 4 - 9;
+    if (openAt(clock, at) === at) spans.push(tick(workEnd(clock, at, work) - at));
+  }
+  return spans.length === 0 ? [work] : spans.toSorted((a, b) => a - b);
+}
+
+/** How long, on average over `spans`, a step that takes `takes` waits after its work is done: none for a visit whose work
+ *  runs past its time. */
+export const waitAfter = (spans: readonly Hours[], takes: Hours): Hours =>
+  spans.length === 0 ? 0 : tick(spans.reduce((sum, s) => sum + Math.max(0, takes - s), 0) / spans.length);
+
+/** The time a step must take for its visits to wait `wait` after their work on average, as `waitAfter` counts it. It is the
+ *  quickest span for a wait of none, since a step that takes less than that leaves no visit waiting. */
+export function takesFor(spans: readonly Hours[], wait: Hours): Hours {
+  // only the spans below the answer wait, so with the quickest `i + 1` of them its time is what makes their waits add up to
+  // `wait` in all, and it is the one that comes in under the next span
+  let sum = 0;
+  for (const [i, span] of spans.entries()) {
+    sum += span;
+    const takes = (spans.length * wait + sum) / (i + 1);
+    if (takes <= (spans[i + 1] ?? Number.POSITIVE_INFINITY)) return tick(Math.max(takes, spans[0] ?? 0));
+  }
+  return wait;
+}
+
 /** How many hours make a day and a week of a step's work: its role's working day, and that many times the days they work.
  *  A system's are 24 and 168, as on the clock, and so are those of a step nobody does. */
 export function workUnits(flow: Flow, step: string): { day: Hours; week: Hours } {

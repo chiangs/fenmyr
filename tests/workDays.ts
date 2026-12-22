@@ -232,12 +232,12 @@ await c.check('the tries that set a work say it in its role’s days, and the wa
   );
   assert.strictEqual(
     must(partSteps(contracts, 'wait')[0]).label,
-    'Legal review, now waits 1 day 8 h',
-    'the 32 hours left of its 48 are a day and 8 hours of the clock',
+    'Legal review, now waits 24 min',
+    'the 2 days of work fill all but 24 minutes of its 48 hours on average, and what is left is told on the clock',
   );
   assert.deepStrictEqual(tryText({ kind: 'wait', step: 'review', hours: 24 }, contracts), {
     what: 'Legal review waits 1 day after its work',
-    was: 'Was 1 day 8 h',
+    was: 'Was 24 min',
   });
   const bot = readFlow(
     withPeople(contractsRaw(2, {}, [{ id: 'check', by: 'bot', takes: 48, ...work(36) }]), legalOf({}), {
