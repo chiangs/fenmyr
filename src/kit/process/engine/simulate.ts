@@ -169,18 +169,30 @@ export function simulateCases(
         const role = roles.find(x => x.person === step?.by);
         if (r.seen.has(key) || !step || !role) continue;
         r.seen.add(key);
-        const work = visitOf(flow, step, r.made.kase, q.visit, r.made.luck, r.made.left).work ?? 0;
+        const now = visitOf(flow, step, r.made.kase, q.visit, r.made.luck, r.made.left);
+        const work = now.work ?? 0;
+        // one person who has no limit, as a guess tries them, is held for a step that says no work for its own time
+        const timed =
+          now.work === undefined && flow.people.find(p => p.id === step.by)?.asTimed ? now.takes : undefined;
         // a case placed partway through a step is already in it, so a meeting or a count a week it would have waited for
         // does not hold it back again
         const begun = q.visit === 1 && r.made.left?.step === step.id;
         // a step that keeps none of a role's people busy needs none of them, so it goes at once, and what that lets
         // happen may queue another
-        if ((role.limit.kind === 'people' && work === 0) || (begun && role.limit.kind !== 'people')) {
+        if ((role.limit.kind === 'people' && work === 0 && !timed) || (begun && role.limit.kind !== 'people')) {
           letGo(r.w, q.step, q.visit, q.since);
           fresh = true;
           break;
         }
-        const item: Item = { run: r.i, start: r.made.at, step, visit: q.visit, work, since: q.since };
+        const item: Item = {
+          run: r.i,
+          start: r.made.at,
+          step,
+          visit: q.visit,
+          work,
+          since: q.since,
+          ...(timed ? { timed } : {}),
+        };
         r.items.push(item);
         join(role, item);
       }

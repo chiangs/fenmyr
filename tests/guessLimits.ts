@@ -1,13 +1,14 @@
 // No limit as a Simulate guess, with no app. The main path is the steps at least half of a run's cases start, and someone with
 // no limit who does a step on it that takes time is a guess: counted, tried as one person, who is busy for the work of each of
-// their steps, or for the hours they work in one that says none, marked when that moves the result, said in words and sent with
-// who to ask and the steps they do. Someone only off the main path, a system, and someone whose only step there takes no time
-// keep no limit and no guess.
+// their steps, or for a step that says none its own time on the clock, so that it adds only the wait in that one person's
+// line, marked when that moves the result, said in words and sent with who to ask and the steps they do. Someone only off
+// the main path, a system, and someone whose only step there takes no time keep no limit and no guess.
 import assert from 'node:assert';
 import { assumptions } from '../src/kit/process/engine/assumptions.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
 import { mainPath } from '../src/kit/process/engine/mainPath.ts';
+import { simulate } from '../src/kit/process/engine/simulate.ts';
 import { guessFacts } from '../src/kit/process/views/guessFacts.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { effectLine, matterLine } from '../src/kit/process/views/guessWords.ts';
@@ -61,6 +62,44 @@ const requests = (more: Raw = {}): Flow =>
       arrive: { at: 'office', cards: ['v'] },
     },
     ...more,
+  });
+
+// Legal reviews in 2 days, which it says nothing of the work of unless a test does, 6 contracts a week unless a test says
+const contracts = (review: Raw = {}, perWeek = 6): Flow =>
+  readFlow({
+    v: 1,
+    name: 'Contracts',
+    people: [
+      { id: 'owner', name: 'Owner' },
+      { id: 'legal', name: 'Legal' },
+    ],
+    steps: [
+      { id: 'submit', name: 'Submit', by: 'owner', takes: 0, takesSaid: { cards: ['s'] }, days: [] },
+      {
+        id: 'review',
+        name: 'Legal review',
+        by: 'legal',
+        takes: 48,
+        takesSaid: { cards: ['r'] },
+        takesRange: { from: 48, to: 48, cards: ['r'] },
+        days: [],
+        ...review,
+      },
+    ],
+    moves: [
+      { id: 'm1', from: 'submit', to: 'review' },
+      { id: 'm2', from: 'review', to: 'done' },
+    ],
+    ends: [{ id: 'done', name: 'Done' }],
+    cases: [{ id: 'k', name: 'K' }],
+    volume: {
+      perWeek,
+      weeks: 26,
+      one: 'contract',
+      many: 'contracts',
+      cards: ['v'],
+      arrive: { at: 'office', cards: ['v'] },
+    },
   });
 
 // each person with no limit, whether it is a guess, and the steps on the main path that make it one
@@ -135,7 +174,7 @@ await c.check('it is tried as one person, lower only, and nothing else changes',
   const [tried] = guessesOf(flow);
   assert.deepStrictEqual(must(tried?.lower).flow, {
     ...flow,
-    people: [{ ...must(flow.people[0]), people: { count: 1, cards: [] } }],
+    people: [{ ...must(flow.people[0]), people: { count: 1, cards: [] }, asTimed: true }],
   });
   assert.ok(
     guessesOf(pilots(noLimits)).every(t => t.key !== 'limit:owner'),
@@ -175,11 +214,11 @@ await c.check('when it moves the result it is marked, said, and sent with who to
   );
   assert.strictEqual(
     matterLine(flow, got),
-    'If Ana were 1 person and not free for every request at once, a typical request would take 7.3 hours longer.',
+    'If Ana were 1 person and not free for every request at once, a typical request would take 6.3 hours longer.',
   );
   assert.strictEqual(
     effectLine(flow, must(got.effects[0])),
-    'At 1 person, a typical request would take 7.3 hours longer.',
+    'At 1 person, a typical request would take 6.3 hours longer.',
   );
   const facts = must(guessFacts(flow, got.effects));
   assert.deepStrictEqual(facts.guesses, [
@@ -194,49 +233,12 @@ await c.check('when it moves the result it is marked, said, and sent with who to
   );
 });
 
-await c.check('one person is held for a step’s work, or for the hours they work in a step that says none', () => {
-  // Legal reviews in 2 days, a wait of 16 working hours, 6 contracts a week unless a test says
-  const contracts = (review: Raw = {}, perWeek = 6): Flow =>
-    readFlow({
-      v: 1,
-      name: 'Contracts',
-      people: [
-        { id: 'owner', name: 'Owner' },
-        { id: 'legal', name: 'Legal' },
-      ],
-      steps: [
-        { id: 'submit', name: 'Submit', by: 'owner', takes: 0, takesSaid: { cards: ['s'] }, days: [] },
-        {
-          id: 'review',
-          name: 'Legal review',
-          by: 'legal',
-          takes: 48,
-          takesSaid: { cards: ['r'] },
-          takesRange: { from: 48, to: 48, cards: ['r'] },
-          days: [],
-          ...review,
-        },
-      ],
-      moves: [
-        { id: 'm1', from: 'submit', to: 'review' },
-        { id: 'm2', from: 'review', to: 'done' },
-      ],
-      ends: [{ id: 'done', name: 'Done' }],
-      cases: [{ id: 'k', name: 'K' }],
-      volume: {
-        perWeek,
-        weeks: 26,
-        one: 'contract',
-        many: 'contracts',
-        cards: ['v'],
-        arrive: { at: 'office', cards: ['v'] },
-      },
-    });
+await c.check('one person is held for a step’s work, or for the time of a step that says none', () => {
   const words = (flow: Flow) => matterLine(flow, must(guessAll(must(doneAll(flow)))));
   assert.strictEqual(
     words(contracts()),
     'If Legal were 1 person and not free for every contract at once, contracts would pile up in front of Legal.',
-    'a review of 2 days that says no work holds them for 16 hours of it, 96 a week against the 40 they work',
+    'a review of 2 days that says no work holds them for those 48 hours, 288 a week of the 168 there are',
   );
   assert.strictEqual(
     words(contracts({ work: 2, workSaid: { cards: ['w'] } })),
@@ -247,6 +249,37 @@ await c.check('one person is held for a step’s work, or for the hours they wor
     words(contracts({ work: 2, workSaid: { cards: ['w'] } }, 16)),
     'If Legal were 1 person and not free for every contract at once, a typical contract would take 3.5 hours longer.',
     'and 32 a week of the 40 they work, held for that and not for the 16 hours of the wait',
+  );
+});
+
+// what the one person adds to each case, on average over the first 20 runs paired by case, and how long those cases waited in
+// their line once they could have begun: a case of no limit begins in its person's hours and takes its time on the clock, so
+// the one person, held for that, makes it wait only for the person before it
+const addsOf = (flow: Flow, who: string) => {
+  const one = must(must(guessesOf(flow).find(t => t.guess.kind === 'nolimit')).lower).flow;
+  let [adds, line, n] = [0, 0, 0];
+  for (let run = 0; run < 20; run++) {
+    const alone = new Map(simulate(one, run).cases.map(k => [k.n, k]));
+    for (const k of simulate(flow, run).cases) {
+      const tried = alone.get(k.n);
+      if (k.hours === undefined || tried?.hours === undefined) continue;
+      adds += tried.hours - k.hours;
+      line += (tried.waited[who] ?? 0) - (tried.closed?.[who] ?? 0);
+      n++;
+    }
+  }
+  return [adds / n, line / n].map(x => x.toFixed(1));
+};
+
+await c.check('the one person adds only the wait in their line', () => {
+  // Ana works 09:00 to 17:00, so a night follows every request, and Legal a review of 2 days, which a weekend falls in
+  const ana = requests({ people: [{ ...ANA, hours: { from: 9, to: 17, cards: ['h'] } }] });
+  assert.deepStrictEqual(addsOf(ana, 'ana'), ['19.1', '19.1'], 'not the nights between 17:00 and 09:00 as well');
+  assert.deepStrictEqual(addsOf(contracts({}, 1), 'legal'), ['17.7', '17.7'], 'nor the weekends');
+  assert.deepStrictEqual(
+    addsOf(contracts({ work: 2, workSaid: { cards: ['w'] } }, 16), 'legal'),
+    ['14.4', '14.4'],
+    'and when the review says its work, held for that and no more',
   );
 });
 

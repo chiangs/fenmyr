@@ -144,7 +144,8 @@
 //     busy. So a step of 2 hours' work that takes 2 days holds a person for 2 working hours and the case for 2 days, and
 //     one of 8 hours' work begun at 15:00 holds them until 15:00 the next working day. A step with no `work` holds them for
 //     the hours they work in its `takes`, as if those were its `work`; `hold` (set only by a guess tried at less) holds
-//     them for that share of those hours, and the step still ends when its `takes` do. One with
+//     them for that share of those hours, and the step still ends when its `takes` do. The one person that a guess tries
+//     someone with no limit as (`asTimed`) is held instead for the step's `takes` on the clock, as it ran with no limit. One with
 //     `work: 0` needs none of them, so it doesn't wait for one: it starts when it is reached, as a step of someone with
 //     no limit does.
 
@@ -181,6 +182,10 @@ export type Person = Part & {
   sees: string[];
   // the hours of the day they work, when a card says; 09:00 to 17:00 when none does (clock.ts)
   hours?: WorkingHours;
+  // set only by the guess that someone with no limit is one person (guesses.ts), which flow.json can't set: one of their
+  // people is held for a step of theirs that doesn't say its work for the step's own time on the clock, as it runs with no
+  // limit, and not for the hours they work in it
+  asTimed?: true;
 } & Capacity;
 export type Field = Part & { label: string; type: FieldType; options: string[]; mix?: Mix };
 export type Step = Part & {
