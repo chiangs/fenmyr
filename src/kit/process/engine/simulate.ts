@@ -6,8 +6,7 @@ import { type Made, madeCases, type Place, placesFrom } from './madeCases.ts';
 import { mainPath } from './mainPath.ts';
 import { bringsOf, busyShare, canTake, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
-import { visited } from './timeRange.ts';
-import { covered, hasWork, type Work, withWork, workIn, workSpans } from './work.ts';
+import { covered, hasWork, visitOf, type Work, workIn, workSpans } from './work.ts';
 
 // A simulation: all the cases a run of the flow is made of, on one clock, with each person who has a limit taking them from a
 // line as flow.ts says. Every case runs by run.ts, the same rules as a case alone, so what a limit changes is only when a
@@ -157,6 +156,7 @@ export function simulateCases(
         limited,
         ...(m.luck ? { luck: m.luck } : {}),
         ...(m.from ? { from: m.from } : {}),
+        ...(m.left ? { left: m.left } : {}),
       }),
       stamp: 0,
       seen: new Set(),
@@ -174,11 +174,10 @@ export function simulateCases(
         const role = roles.find(x => x.person === step?.by);
         if (r.seen.has(key) || !step || !role) continue;
         r.seen.add(key);
-        const now = visited(withWork(flow, step, r.made.kase.takes[step.id]), r.made.kase, q.visit, r.made.luck);
-        const work = Math.min(now.work ?? 0, r.made.kase.takes[step.id] ?? now.takes);
+        const work = visitOf(flow, step, r.made.kase, q.visit, r.made.luck, r.made.left).work ?? 0;
         // a case placed partway through a step is already in it, so a meeting or a count a week it would have waited for
         // does not hold it back again
-        const begun = q.visit === 1 && r.made.from === step.id && r.made.kase.takes[step.id] !== undefined;
+        const begun = q.visit === 1 && r.made.left?.step === step.id;
         // a step that keeps none of a role's people busy needs none of them, so it goes at once, and what that lets
         // happen may queue another
         if ((role.limit.kind === 'people' && work === 0) || (begun && role.limit.kind !== 'people')) {
@@ -260,10 +259,9 @@ function visitsOf(flow: Flow, steps: ReadonlyMap<string, Step>, { made, w }: Run
     if (!step) continue;
     const visit = (visits.get(step.id) ?? 0) + 1;
     visits.set(step.id, visit);
-    const now = visited(withWork(flow, step, made.kase.takes[step.id]), made.kase, visit, made.luck);
-    const takes = made.kase.takes[step.id] ?? now.takes;
-    const work = workIn(flow, now, takes);
-    const took = stepEnd(clockOf(flow, step.by), e.at, takes, now.work) - e.at;
+    const now = visitOf(flow, step, made.kase, visit, made.luck, made.left);
+    const work = workIn(flow, now, now.takes);
+    const took = stepEnd(clockOf(flow, step.by), e.at, now.takes, now.work) - e.at;
     out.push({ at: e.at, step, took, work, spans: workSpans(flow, now, e.at, work) });
   }
   return out;

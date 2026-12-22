@@ -3,8 +3,7 @@ import { fill, filled, holds, told } from './cond.ts';
 import type { Case, Flow, Hours, Message, Reminder, Rule, Step, Value } from './flow.ts';
 import { isOptionalChoice } from './optionalMoves.ts';
 import { heldFor } from './reach.ts';
-import { visited } from './timeRange.ts';
-import { withWork } from './work.ts';
+import { type Left, visitOf } from './work.ts';
 
 // Runs one case of a flow over time, as pure functions: each takes a State and returns a new one, never changing the one
 // it was given, so a view can keep every state it has shown. How a case runs is written at the top of flow.ts.
@@ -64,6 +63,8 @@ export type State = {
   // the people whose steps queue, and the luck each visit's time is drawn by (timeRange.ts), which a case alone has neither of
   limited?: ReadonlySet<string>;
   luck?: { run: number; n: number };
+  // what is left of the visit a case in progress is partway through as a simulation begins
+  left?: Left;
 };
 
 export type Outcome = {
@@ -87,7 +88,7 @@ const tick = (h: Hours): Hours => Math.round(h * 1e6) / 1e6;
 export function start(
   flow: Flow,
   kase: Case,
-  { at = 0, from, ...o }: Partial<Pick<State, 'at' | 'limited' | 'luck'>> & { from?: string } = {},
+  { at = 0, from, ...o }: Partial<Pick<State, 'at' | 'limited' | 'luck' | 'left'>> & { from?: string } = {},
 ) {
   const w: State = {
     flow,
@@ -297,9 +298,9 @@ function schedule(w: State, a: Active, step: Step) {
 // visit) and its work is done in its person's working hours (clock.ts)
 function launch(w: State, a: Active, step: Step) {
   const clock = clockOf(w.flow, step.by);
-  const now = visited(withWork(w.flow, step, w.kase.takes[step.id]), w.kase, a.visit, w.luck);
+  const now = visitOf(w.flow, step, w.kase, a.visit, w.luck, w.left);
   a.starts = startsAt(step, clock, w.at);
-  a.due = stepEnd(clock, a.starts, w.kase.takes[step.id] ?? now.takes, now.work);
+  a.due = stepEnd(clock, a.starts, now.takes, now.work);
   if (a.starts === w.at) begin(w, a);
 }
 

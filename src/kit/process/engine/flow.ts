@@ -99,9 +99,10 @@
 //   figures leave out the cases that start in the first quarter of the weeks (rounded down: 6 of 26). A volume's
 //   `inProgress` is how many cases are already under way when a run begins, `count` whole and above 0 with its own `cards`
 //   or `source`: "about 20 in progress at any time" is {"count": 20}. They start at hour 0 along the main path (mainPath.ts), as a
-//   process that has run a while holds its cases: each in a step with part of its time gone or in the line in front of one,
-//   as likely as a case is to spend its time there (simulate.ts). The flow carries them on as it does any case, the figures
-//   leave them out, and then no weeks are left out. Leave it out when no card says how many are in progress. A volume's
+//   process that has run a while holds its cases: each in a step with part of its time and its work gone, the work first, for
+//   that visit only, or in the line in front of one, as likely as a case is to spend its time there (simulate.ts). The flow
+//   carries them on as it does any case, the figures leave them out, and then no weeks are left out. Leave it out when no
+//   card says how many are in progress. A volume's
 //   `arrive` says when in the week its cases come in, `at` being `office` for the office day, Monday to Friday, or `always`
 //   for any hour of any day ("round the clock", "24/7"), with its own `cards` or `source`. With none they come in in the
 //   office day, as `office` says. Leave it out when no card says when they come in. A field's `mix` is how its value varies:

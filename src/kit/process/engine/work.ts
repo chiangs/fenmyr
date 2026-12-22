@@ -1,5 +1,7 @@
 import { clockOf, workingIn, workPieces } from './clock.ts';
-import type { Flow, Hours, Step } from './flow.ts';
+import type { Case, Flow, Hours, Step } from './flow.ts';
+import type { Luck } from './luck.ts';
+import { visited } from './timeRange.ts';
 import { isSaid } from './volume.ts';
 
 // How much of a step's time is work, as flow.ts says it, for the figures that set work against waiting: a step's own `work`,
@@ -25,6 +27,21 @@ export function workIn(flow: Flow, step: Step, takes: Hours): Work | undefined {
 export function withWork(flow: Flow, step: Step, takes: Hours = step.takes): Step {
   if (step.work !== undefined || !flow.people.find(p => p.id === step.by)?.people) return step;
   return { ...step, work: Math.round(workingIn(clockOf(flow, step.by), takes) * (step.hold ?? 1) * 1e6) / 1e6 };
+}
+
+/** What is left of the visit to `step` that a case in progress is partway through as a simulation begins: the hours until it
+ *  ends, and the hours of its work still to do, none for a step that doesn't say how much is work. */
+export type Left = { step: string; takes: Hours; work?: Hours };
+
+/** Visit number `visit` of `kase` to `step`, with its time and its work written out: what is `left` of it, for the first visit
+ *  of a case placed partway through the step, and otherwise the case's own time for the step or one drawn by its luck, with
+ *  the work of that time, at most all of it. */
+export function visitOf(flow: Flow, step: Step, kase: Case, visit: number, luck: Luck | undefined, left?: Left): Step {
+  if (left?.step === step.id && visit === 1) return { ...step, takes: left.takes, work: left.work };
+  const own = kase.takes[step.id];
+  const now = visited(withWork(flow, step, own), kase, visit, luck);
+  const takes = own ?? now.takes;
+  return { ...now, takes, work: now.work === undefined ? undefined : Math.min(now.work, takes) };
 }
 
 /** Whether a card, the request or a control said that all of the step is work, which is then the guess and no guess. */

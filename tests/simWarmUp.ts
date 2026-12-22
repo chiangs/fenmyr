@@ -266,7 +266,7 @@ await c.check('a case placed partway through a meeting step is in it at the star
   const made = madeCases(flow, 0, places);
   const own = made.slice(0, 6);
   assert.ok(
-    own.every(m => (m.kase.takes.decide ?? 0) > 0),
+    own.every(m => (m.left?.takes ?? 0) > 0),
     'each has part of the meeting step still to go',
   );
   const r = simulateCases(flow, made, undefined, 0);
