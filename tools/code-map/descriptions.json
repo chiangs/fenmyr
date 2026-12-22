@@ -762,6 +762,7 @@
     "tests/flowLuck.ts": "Tests with no app that a simulation's draw is the same for the same run, case and question, spread evenly from 0 to 1, and unrelated across neighbouring cases, runs and questions.",
     "tests/flowMadeCases.ts": "Tests with no app that made cases are steady (the same run alike, one changed number moving only its own draws), meet each share and mix, start on weekdays, are numbered in order and run to an end.",
     "tests/flowArrivals.ts": "Tests with no app Poisson arrivals: a week's count with mean and variance near the rate, exponential gaps, a busy period's rate, and the same cases in paired runs.",
+    "tests/flowArrive.ts": "Tests with no app a volume's arrive (when in the week cases come in): office or always read back with its card or the request, none when left out, anything else refused.",
     "tests/flowBusy.ts": "Tests with no app a volume's busy periods: a row of Assumptions each, a guess when unsaid, tried at half and double, asked on the board, in the spec, and taken off when made up.",
     "tests/flowQueues.ts": "Tests with no app the queues of a simulation worked out by hand: 2 a week, two steps, a weekend, meetings, a case coming back, a join, a step on another day, two cases at one hour, and a step waiting.",
     "tests/flowHours.ts": "Tests with no app, by hand, people's working hours in a process simulation: work in them across a night and a weekend, waits round the clock, begins and busy shares, the guess and the pause.",
