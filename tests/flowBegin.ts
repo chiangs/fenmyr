@@ -124,11 +124,11 @@ await c.check(
       Math.abs(rows - hours / cases) < 0.1,
       `the rows add up to ${rows} of the ${hours / cases} hours of a case`,
     );
-    // the owner has no limit, so their step waits for nobody else but their day
-    const owner =
-      split.rows.find(r => r.name === 'Add the missing detail') ?? assert.fail('no row for the owner’s step');
-    assert.ok(owner.day > 0 && owner.line === 0, `${owner.name}: ${owner.parts}`);
-    assert.match(owner.parts, /hours for Idea owner’s day to begin/);
+    // the idea owner has no limit, so their step waits for nobody else but their day
+    const ideaOwner =
+      split.rows.find(r => r.name === 'Add the missing detail') ?? assert.fail('no row for the idea owner’s step');
+    assert.ok(ideaOwner.day > 0 && ideaOwner.line === 0, `${ideaOwner.name}: ${ideaOwner.parts}`);
+    assert.match(ideaOwner.parts, /hours for Idea owner’s day to begin/);
   },
 );
 

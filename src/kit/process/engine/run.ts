@@ -301,9 +301,11 @@ function schedule(w: State, a: Active, step: Step) {
 function launch(w: State, a: Active, step: Step) {
   const clock = clockOf(w.flow, step.by);
   const now = visitOf(w.flow, step, w.kase, a.visit, w.luck, w.left);
-  // a visit the case is already partway through began before the run did, so there is no start of its person's day to wait for
+  // a visit the case is already partway through began before the run did, so there is no start of its person's day to wait
+  // for, and a queue lets a visit go only in its person's hours, which it has waited for already
   const placed = w.left?.step === step.id && a.visit === 1;
-  a.starts = startsAt(step, clock, w.at, !placed && now.takes > 0 && now.work !== 0);
+  const own = !placed && !w.limited?.has(step.by) && now.takes > 0 && now.work !== 0;
+  a.starts = startsAt(step, clock, w.at, own);
   a.due = stepEnd(clock, a.starts, now.takes, now.work);
   if (a.starts > w.at) a.day = a.starts - w.at;
   if (a.starts === w.at) begin(w, a);
