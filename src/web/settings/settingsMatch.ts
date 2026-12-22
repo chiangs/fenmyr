@@ -16,7 +16,7 @@ export type HitGroup = { tab: string; shortcuts: boolean; hits: SettingHit[] };
 
 // How well one query word matches a setting: a higher rank is a better match.
 const RANK = { nameStart: 6, nameWord: 5, inName: 4, everyday: 3, heading: 2, about: 1, none: 0 } as const;
-// A shorter run inside a word would match nearly every name.
+// Anything shorter inside a word would match nearly every name.
 const SHORTEST_RUN = 3;
 
 type Marks = SettingHit['marks'];
@@ -25,17 +25,21 @@ type Found = SettingHit & { rank: number };
 const wordsOf = (text: string) =>
   Array.from(text.matchAll(/[\p{L}\p{N}]+/gu), m => ({ text: m[0].toLowerCase(), at: m.index }));
 
-const startsAWord = (text: string, word: string) => wordsOf(text).some(w => w.text.startsWith(word));
+// "fonts" finds Default font: a plural reads as its singular too, from three letters, so "as" is not a plural of "a"
+const begins = (text: string, word: string) =>
+  text.startsWith(word) || (text.length >= SHORTEST_RUN && word === `${text}s`);
+
+const startsAWord = (text: string, word: string) => wordsOf(text).some(w => begins(w.text, word));
 
 const queryOf = (query: string) =>
   wordsOf(query).map(w => w.text.replaceAll('color', 'colour').replaceAll('gray', 'grey'));
 
 function inName(name: string, word: string): { rank: number; marks: Marks } {
   const words = wordsOf(name);
-  const starting = words.filter(w => w.text.startsWith(word));
+  const starting = words.filter(w => begins(w.text, word));
   if (starting.length) {
-    const rank = words[0]?.text.startsWith(word) ? RANK.nameStart : RANK.nameWord;
-    return { rank, marks: starting.map(w => [w.at, w.at + word.length]) };
+    const rank = starting[0] === words[0] ? RANK.nameStart : RANK.nameWord;
+    return { rank, marks: starting.map(w => [w.at, w.at + Math.min(word.length, w.text.length)]) };
   }
   const holding = word.length < SHORTEST_RUN ? [] : words.filter(w => w.text.includes(word));
   const marks: Marks = holding.map(w => {

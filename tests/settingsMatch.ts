@@ -69,6 +69,14 @@ await c.check('color and gray read as colour and grey', () => {
   assert.deepEqual(marksOf('color', 'Colours'), [[0, 6]]);
 });
 
+await c.check('a plural finds the singular, and marks only the letters that are there', () => {
+  assert.deepEqual(found('fonts', [entry('Default font')]), ['Default font']);
+  assert.deepEqual(found('colors', [entry('Colour names'), entry('Colours')]), ['Colour names', 'Colours']);
+  assert.deepEqual(found('vaults', [entry('Notes', { words: 'vault' })]), ['Notes']);
+  assert.deepEqual(marksOf('fonts', 'Default font'), [[8, 12]]);
+  assert.deepEqual(found('as', [entry('Add a note')]), []);
+});
+
 await c.check("Myra's and whisper.cpp are found as typed", () => {
   const list = [entry("Myra's thinking"), entry('whisper.cpp'), entry('Camera')];
   assert.deepEqual(found("Myra's", list), ["Myra's thinking"]);
