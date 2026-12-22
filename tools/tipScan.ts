@@ -43,7 +43,7 @@ export function titleAttributes(fileName: string, text: string): Hit[] {
 // The page's own `<title>` sits in the head, which is not an SVG one.
 export function svgTitles(fileName: string, text: string): Hit[] {
   const code = withoutComments(fileName, text);
-  const head = fileName.endsWith('.html') ? /<head[\s>][\s\S]*?<\/head>/i.exec(code) : null;
+  const head = /<head[\s>][\s\S]*?<\/head>/i.exec(code);
   const inHead = (i: number) => head !== null && i >= head.index && i < head.index + head[0].length;
   return [...code.matchAll(SVG_TITLE)]
     .filter(m => !inHead(m.index))

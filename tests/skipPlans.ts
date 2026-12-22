@@ -135,7 +135,7 @@ await check('on a fresh launch Settings → Myra shows no line about skipping', 
 await check('the plan offers Skip plans, not Just do it, and its tooltip says how long it lasts', async () => {
   await planWaits();
   assert.deepStrictEqual((await plans()).at(-1)?.acts, WAITING);
-  const tip = await page.locator('#mcList .m-acts button:text-is("Skip plans")').getAttribute('title');
+  const tip = await page.locator('#mcList .m-acts button:text-is("Skip plans")').getAttribute('data-tip');
   assert.strictEqual(tip, TIP);
 });
 

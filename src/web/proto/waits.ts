@@ -23,7 +23,7 @@ function showButton(board: string) {
 /** The preview bar's button for a process's waits, hidden until it has some. */
 export const waitsButton = (b: Board): string =>
   b.kind === 'prototype' && b.proto.kind === 'process'
-    ? `<button class="pv-btn" data-pv="waits" aria-pressed="false" title="${TIP}" hidden>Waits on board</button>`
+    ? `<button class="pv-btn" data-pv="waits" aria-pressed="false" data-tip="${TIP}" hidden>Waits on board</button>`
     : '';
 
 /** What a frame sent as the waits of `b`'s process, drawn on its cards when they read; otherwise the line to log is returned,

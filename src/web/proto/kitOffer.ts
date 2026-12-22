@@ -13,7 +13,7 @@ type Where = { root: string; dir: string; box: HTMLElement; refresh: () => void 
 
 const TIP =
   'Bring this prototype’s process engine up to date. Its flow and controls stay as they are, and nothing is committed';
-const UPDATE = `<button class="pv-btn hot" data-kit="update" title="${TIP}">Update</button>`;
+const UPDATE = `<button class="pv-btn hot" data-kit="update" data-tip="${TIP}">Update</button>`;
 const SHOWN = 3;
 
 const known = new Map<string, KitState>();

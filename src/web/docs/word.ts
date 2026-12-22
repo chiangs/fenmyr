@@ -79,6 +79,8 @@ export function initWordExport() {
     const w = $('docview').classList.toggle('wide');
     requestAnimationFrame(fitTools);
     $('dvWide').textContent = w ? '⤡' : '⤢';
-    $('dvWide').title = w ? 'Half page' : 'Full page';
+    const tip = w ? 'Half page' : 'Full page';
+    $('dvWide').dataset.tip = tip;
+    $('dvWide').ariaLabel = tip;
   };
 }

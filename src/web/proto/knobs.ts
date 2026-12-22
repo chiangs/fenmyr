@@ -126,7 +126,7 @@ const field = (
     case 'colour': {
       const hex = readColour(str(values[key], k.value)) ?? '#000000',
         shown = esc(writeColour(hex, formats[key] ?? 'hsl'));
-      return `<div class="kb"><span>${label}<b>${shown}</b></span><button class="kb-colour" data-colour="${name}" style="background:${hex}" title="Choose a colour"${off}></button></div>`;
+      return `<div class="kb"><span>${label}<b>${shown}</b></span><button class="kb-colour" data-colour="${name}" style="background:${hex}" data-tip="Choose a colour" aria-label="Choose a colour"${off}></button></div>`;
     }
     case 'toggle': {
       const checked = values[key] === true ? ' checked' : '';
