@@ -1,3 +1,4 @@
+import { workUnits } from './clock.ts';
 import { same } from './diff.ts';
 import type { Flow } from './flow.ts';
 import { hasItem, type InVolume, inVolume, type Key, type Read, read, type Slot, slotsOf } from './numberSlots.ts';
@@ -157,6 +158,9 @@ export function numbersUnasked(
   c: Context,
 ): { parts: Found[]; flow: Raw } {
   const asked = { nums: numbersIn(c.request), times: timesIn(c.request), clocks: clockHoursIn(c.request) };
+  // a step's work is told in its role's working days: "2 days of work" is 16 hours for someone who works 09:00 to 17:00
+  const askedOf = (slot: Slot): Asked =>
+    slot.key === 'work' ? { ...asked, times: timesIn(c.request, workUnits(now, slot.id)) } : asked;
   const parts: Found[] = [];
   let flow = raw;
   for (const slot of slotsOf(...(was ? [was, now] : [now]))) {
@@ -172,7 +176,7 @@ export function numbersUnasked(
     const part = inVolume(slot.key) ? undefined : LIST[slot.key];
     // a work of 0 is said as a wait, of the step the request names
     const says =
-      (has?.all !== true && asksFor(has, asked)) ||
+      (has?.all !== true && asksFor(has, askedOf(slot))) ||
       (slot.key === 'work' && has?.hours === 0 && WAIT_WORDS.test(c.request) && c.named('steps', slot.id)) ||
       (slot.key === 'work' && has?.all === true && ALL_WORDS.test(c.request) && c.named('steps', slot.id));
     const spoken =
