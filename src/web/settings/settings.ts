@@ -57,6 +57,11 @@ export const DEFAULTS = {
   wColors: true,
   wTray: true,
   wZoom: true,
+  // whether a normal board's left column, or its toolbar, is folded into a rail of buttons. A prototype board always has both
+  // rails, whatever these say. They are this computer's, kept with the other settings in its storage and never in a board, as
+  // the layout of the widgets is: the room a screen has is a fact about the computer
+  railL: false,
+  railR: false,
   myra: 'golden',
   greet: true,
   // the grid's look, None included: there is no separate switch for it to disagree with

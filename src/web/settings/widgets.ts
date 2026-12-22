@@ -7,6 +7,7 @@ import { renderHint } from '../myra/chatWindow.ts';
 import { goos } from '../myra/goos.ts';
 import { closestTo, htmlIn } from '../ui/dom.ts';
 import { dragLoop } from '../ui/dragLoop.ts';
+import { applyRails } from '../ui/rails.ts';
 import { setSeg } from '../ui/seg.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { useFont } from '../wireframe/tilt.ts';
@@ -43,11 +44,11 @@ function wgLayout() {
 }
 
 let wgLast = '';
-const onProto = () => document.body.classList.contains('proto');
-const layoutKey = () => JSON.stringify([wgLayout(), onProto()]);
+const oneColumn = () => document.body.classList.contains('rail-r');
+const layoutKey = () => JSON.stringify([wgLayout(), oneColumn()]);
 
-// A prototype board has one column of widgets, on the left with the board: the right edge is Myra's chat. The saved
-// layout is left as it is, and comes back on every other board.
+// With the toolbar a rail there is one column of widgets, on the left with the board: a prototype board has it, and the
+// right edge there is Myra's chat. The saved layout is left as it is, and comes back when the toolbar does.
 export function applyLayout() {
   const L = wgLayout(),
     key = layoutKey();
@@ -58,8 +59,8 @@ export function applyLayout() {
       const el = wgEl(k);
       if (el && !el.classList.contains('in-sheet')) col.appendChild(el);
     }); // a widget showing in a phone sheet goes home when the sheet closes
-  put($('side'), onProto() ? [...L.left, ...L.right] : L.left);
-  put($('sideR'), onProto() ? [] : L.right);
+  put($('side'), oneColumn() ? [...L.left, ...L.right] : L.left);
+  put($('sideR'), oneColumn() ? [] : L.right);
 }
 
 function wgDragStart(e: PointerEvent, el: HTMLElement) {
@@ -184,6 +185,8 @@ export function applySettings() {
     ['tray', 'wTray'],
   ] as const)
     document.querySelector(`#hub [data-sheet="${sh}"]`)?.classList.toggle('wg-off', !flagOn(k));
+  // before the layout, which reads whether the toolbar is a rail
+  applyRails();
   queueMicrotask(() => applyLayout());
   const dark = following()
     ? appState.cae?.mode === 'dark'
@@ -299,8 +302,8 @@ export function initWidgets() {
     e => {
       const h = closestTo(e.target, '.side .box > header, .side #tray .tray-head');
       if (!h || e.button !== 0 || e.pointerType === 'touch' || closestTo(e.target, 'button, input, .brand')) return;
-      // there's one column on a prototype board, so widgets are arranged on the others
-      if (onProto()) return;
+      // there's one column while the toolbar is a rail, so widgets are arranged when it is not
+      if (oneColumn()) return;
       const el = h.parentElement;
       if (!el || el.dataset.box === 'boards') return;
       const x0 = e.clientX,

@@ -34,7 +34,10 @@ const ORDER: [tab: string, sections: Section[]][] = [
     'layout',
     [
       ['Toolbar', ['Icon size', 'Your tools']],
-      ['Widgets', ['Layers', 'Board colours', 'Unsorted', 'Zoom', 'Arrange them']],
+      [
+        'Widgets',
+        ['Layers', 'Board colours', 'Unsorted', 'Zoom', 'Left column as a rail', 'Toolbar as a rail', 'Arrange them'],
+      ],
     ],
   ],
   [
