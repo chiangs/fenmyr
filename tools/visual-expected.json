@@ -151,5 +151,9 @@
   "settings-layout": "Settings → Layout lists Widgets above Toolbar, so the tab opens on the widget rows, with Shortcut hints now among them. The title row also has the new search field beside the close button.",
   "settings-myra": "The Myra tab is four headed sections, with web search moved into it. The title row also has the new search field beside the close button.",
   "whisper-found-settings": "whisper.cpp is now the last section of Connections, under Obsidian vaults. The title row also has the new search field beside the close button.",
-  "whisper-missing-settings": "whisper.cpp is now the last section of Connections, under Obsidian vaults. The title row also has the new search field beside the close button."
+  "whisper-missing-settings": "whisper.cpp is now the last section of Connections, under Obsidian vaults. The title row also has the new search field beside the close button.",
+  "settings-search-clear-results": "New state: Settings' search lists what it found, under each tab's name, in place of the tab's content, and the tabs with nothing found fade. In Clear.",
+  "settings-search-dark-results": "New state: Settings' search lists what it found, under each tab's name, in place of the tab's content, and the tabs with nothing found fade. In dark.",
+  "settings-search-none": "New state: with nothing found, Settings shows No settings found in place of the tab's content, and every tab fades.",
+  "settings-search-results": "New state: Settings' search lists what it found, under each tab's name, in place of the tab's content, and the tabs with nothing found fade."
 }

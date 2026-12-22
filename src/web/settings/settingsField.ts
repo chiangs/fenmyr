@@ -8,7 +8,8 @@ import { elementById, isTyping } from '../ui/dom.ts';
 const field = () => elementById('setSearch', HTMLInputElement);
 const settingsOpen = () => $('settings').classList.contains('on');
 
-function empty() {
+/** Empties the field, heard as typing is. */
+export function emptySettingsField() {
   const input = field();
   if (!input.value) return;
   input.value = '';
@@ -28,7 +29,7 @@ function keys(e: KeyboardEvent) {
     // on an empty field Esc goes on to close Settings, as it does anywhere in it (input/shortcuts.ts)
     e.preventDefault();
     e.stopImmediatePropagation();
-    empty();
+    emptySettingsField();
   }
 }
 
@@ -37,11 +38,11 @@ export function initSettingsField() {
   $('setSearchKey').textContent = SHORTCUTS.find(s => s.id === 'find')?.keys ?? '';
   addEventListener('keydown', keys, true);
   $('setSearchClear').onclick = () => {
-    empty();
+    emptySettingsField();
     field().focus();
   };
   // Settings closes by more than one way, and each takes the class off
   new MutationObserver(() => {
-    if (!settingsOpen()) empty();
+    if (!settingsOpen()) emptySettingsField();
   }).observe($('settings'), { attributeFilter: ['class'] });
 }

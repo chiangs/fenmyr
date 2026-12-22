@@ -887,6 +887,24 @@ body.calm .set-search, body.calm .set-search *, body.calm #setSearch::placeholde
 .set-body h3 { margin: 0 0 8px; font: 700 10.5px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; cursor: default; }
 .set-row[hidden] { display: none; }   /* the display above would otherwise show a hidden row */
+/* Settings' search results (settings/settingsResults.ts) take the place of the tab's content, whatever tab script opens
+   meanwhile. A result or a section that is scrolled to stops below the sticky tab band. */
+.set-body.searching > :not(.set-tabs-band, .set-results) { display: none !important; }
+.seg.set-tabs button.no-hit { opacity: .4; }
+.set-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.set-results h3 { margin: 16px 12px 6px; }
+.set-results [role="group"]:first-child h3 { margin-top: 8px; }
+.sr { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 12px; border-radius: 12px; corner-shape: var(--corner, squircle); cursor: pointer; scroll-margin-block: 52px 8px; }
+.sr[aria-selected="true"] { background: color-mix(in oklab, var(--ink) 7%, transparent); }
+.sr-name { min-width: 0; overflow-wrap: anywhere; font: 600 14px/1.3 var(--font); }
+.sr-name mark { padding: 0 1px; margin: 0 -1px; border-radius: 4px; background: color-mix(in oklab, var(--accent-text) 20%, transparent); color: inherit; }
+.sr-now { flex: none; max-width: 40%; text-align: right; font: 500 12.5px/1.3 var(--font); color: var(--ink-soft); }
+.sr .keycap { flex: none; max-width: 50%; text-align: right; }
+.sr-more { display: block; margin: 2px 12px 0; padding: 6px 0; font: 600 12.5px/1 var(--font); }
+.sr-more[hidden] { display: none; }
+.sr-more:focus-visible { outline: 2px solid var(--select); outline-offset: 1px; }
+.sr-none { margin: 0; padding: 56px 20px; text-align: center; font: 700 16px/1.3 var(--font); }
+.set-body section { scroll-margin-top: 52px; }
 label.set-row { cursor: pointer; }
 .set-row b { display: block; font: 600 14px/1.3 var(--font); }
 .set-row small { display: block; margin-top: 2px; font: 400 12.5px/1.4 var(--font); color: var(--ink-soft); }
@@ -1496,10 +1514,11 @@ body.away .coach-ring { animation-iteration-count: 0; animation-fill-mode: forwa
 /* the connect step points at the newest card's dot, so it shows without a hover */
 body[data-tour="connect"] #cards .card:last-child .knob { opacity: 1; transition: none; }
 /* a Settings row the tour's end opened Settings for: a tint that fades; with motion off it holds, then goes at once */
-.set-row.look-here { border-radius: 12px; background: rgb(from var(--accent-tint) r g b / .35); box-shadow: 0 0 0 8px rgb(from var(--accent-tint) r g b / .35); animation: look-here 2.4s ease-in 0.6s both; }
+/* the doubled class outweighs the fills that rows and sections of Settings have of their own */
+#settings .set-body .look-here.look-here { border-radius: 12px; background: rgb(from var(--accent-tint) r g b / .35); box-shadow: 0 0 0 8px rgb(from var(--accent-tint) r g b / .35); animation: look-here 2.4s ease-in 0.6s both; }
 @keyframes look-here { to { background: transparent; box-shadow: 0 0 0 8px transparent; } }
-body.calm .set-row.look-here { animation: look-here 0s 3s; }
-@media (prefers-reduced-motion: reduce) { .set-row.look-here { animation: look-here 0s 3s; } }
+body.calm #settings .set-body .look-here.look-here { animation: look-here 0s 3s; }
+@media (prefers-reduced-motion: reduce) { #settings .set-body .look-here.look-here { animation: look-here 0s 3s; } }
 .coach-acts #coachBack { margin: 0 4px 0 auto; }   /* Back sits beside Continue, End tour stays on its own at the left */
 /* Myra's "what next" ideas */
 .m-acts button.next { background: var(--blush); border-color: color-mix(in oklch, var(--accent-wash) 16%, var(--blush)); color: var(--chat-ink-4); }

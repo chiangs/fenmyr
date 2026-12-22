@@ -189,10 +189,11 @@ try {
 
   await c.check('with Licences over Settings its keys leave the field alone', async () => {
     await openSettings();
-    await page.locator('#setSearch').fill('grid');
     await page.click('#setTabs [data-tab="about"]');
     await page.click('#openLicenses');
-    await still(page);
+    // typed after, since words in the field put their results where About's button was
+    await page.locator('#setSearch').fill('grid');
+    await blur();
     await page.keyboard.press('Control+f');
     await page.keyboard.press('/');
     assert.notStrictEqual(await focused(), 'setSearch');
