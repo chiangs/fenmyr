@@ -1,6 +1,6 @@
 // Every sentence Simulate makes about a result claims no more than the model knows, with no app. The words of each view are
 // made from the pilots, expense, requests and repairs flows and from changes tried on them side by side: the headline, the
-// line under it, the count of runs, the guesses and what trying them does, the figures for every end with the words of the
+// line under it, the count of runs, the guesses and what trying them does, the figures for every end and what people say beside them, the words of the
 // strip of dots and the line that says what a dot is, the bars, where a case's time goes and how busy people are, the rules
 // broken and the cases cut off; and for each column, how sure it is, what it does to the queue, how long a typical case takes,
 // its strip of dots, how many reach the end and how many were cut off, with the line over the columns that says what a dot is. None says "will", "chance" or "likely",
@@ -61,7 +61,9 @@ function single(name: string, done: Done, tryGuesses = false): View {
   const figures = ends.flatMap(end => {
     const f = figuresOf(done, end);
     const cards =
-      f?.cards.flatMap(k => some(`${k.label}: ${k.range}`, k.note, k.dots?.words, k.dots?.caption, k.middle)) ?? [];
+      f?.cards.flatMap(k =>
+        some(`${k.label}: ${k.range}`, k.note, k.dots?.words, k.dots?.caption, k.middle, k.said?.line, k.said?.gap),
+      ) ?? [];
     const split = splitOf(done, end);
     const steps = split ? [split.title, split.line, ...split.rows.map(r => `${r.name}: ${r.parts}`)] : [];
     return [reachLine(done, end), ...cards, ...some(f && barsOf(done, end, f.unit)?.said), ...steps];
@@ -137,6 +139,7 @@ const waitedFor = (raw: Raw): void => {
   Object.assign(part(personOf(raw, 'legal'), 'handles'), { cases: 6 });
 };
 const fewerBack: Try = { kind: 'share', step: 'review', choice: 'Send back', of: 0.5 };
+const weekOrTwo = { actual: { from: WEEK, to: 2 * WEEK, cards: ['t'] } };
 // the repairs flow, whose roles have people and whose steps have work; at 8 a week the fixer, on an office day, can't keep up
 const repairs = (perWeek: number): Flow => {
   const raw = JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8'));
@@ -176,6 +179,7 @@ const views: View[] = [
   single('a board that is waited for', pilotsDone(waitedFor)),
   single('contracts in a day to wait for', contracts(2, work(2))),
   single('contracts in two parts of a wait', contracts(3, { takes: 72, ...work(10) })),
+  single('claims people say take longer', need(doneAll({ ...claims(REVIEW, 3 * WEEK), ...weekOrTwo }))),
   compared('pilots with three changes', columns([LEGAL, SENT_BACK, LOW])),
   compared('pilots against an earlier version', columns([], pilots(), { label: 'Before', flow: pilots(noLimits) })),
   compared('requests that loop, with fewer sent back', columns([fewerBack], looping(0.95))),
