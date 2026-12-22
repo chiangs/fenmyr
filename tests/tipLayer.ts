@@ -103,6 +103,31 @@ await c.check('the keyboard’s focus shows a toolbar button’s tooltip, and a 
   await page.mouse.up();
 });
 
+// the old CSS tooltip showed on :focus-visible, which a key turns on for a control a click had focused
+await c.check('a key pressed after a click shows the clicked button’s tooltip, as keyboard focus does', async () => {
+  const button = '#tools [data-add="note"]';
+  await page.hover(button);
+  await page.mouse.down();
+  await page.mouse.move(700, 500);
+  await page.mouse.up();
+  await quiet(page);
+  assert.strictEqual(
+    await page.evaluate(() => document.activeElement?.getAttribute('data-add')),
+    'note',
+    'focused by the click',
+  );
+  assert.strictEqual(await layerOn(), false, 'no tooltip once the pointer has left');
+  await page.keyboard.press('Shift');
+  await quiet(page);
+  assert.strictEqual(await layerOn(), true, 'the key shows it');
+  assert.strictEqual(
+    await page.$eval('#tipLayer', t => t.textContent),
+    await page.$eval(button, b => b.getAttribute('data-tip')),
+  );
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
+});
+
 assert.deepStrictEqual(l.errors, [], 'no page errors');
 await l.close();
 c.done();

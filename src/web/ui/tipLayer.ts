@@ -95,6 +95,12 @@ export function initTipLayer() {
     const el = closestTo(e.target, '[data-tip]');
     if (el?.matches(':focus-visible')) wait(el);
   });
+  // A control focused by a click turns :focus-visible when a key is pressed, with no new focus event; the old CSS tooltip
+  // (:focus-visible) showed then, so this does too.
+  document.addEventListener('keydown', () => {
+    const el = closestTo(document.activeElement, '[data-tip]');
+    if (el?.matches(':focus-visible')) wait(el);
+  });
   document.addEventListener('focusout', e => {
     if (held && e.target instanceof Node && held.contains(e.target)) hide();
   });
