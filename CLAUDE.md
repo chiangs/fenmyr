@@ -87,10 +87,12 @@ An uncaught error on the page fails the test that caused it, whether or not the 
 
 Planning, issues and review need the strongest model. Following a plan that leaves nothing to judgement doesn't. Name a model by its family (`opus`, `sonnet`), never by a version, so each is the latest one.
 
-- **Plan in the main session.** It runs on Opus or Fable, as the person chooses, and writes plans and issues with them. A plan meant for a worker names, for each part, the files it may change, the behaviour, the tests that prove it and the commands to run, so the worker has nothing to decide.
+- **Plan in the main session.** It runs on Opus or Fable, as the person chooses, and writes plans and issues with them. A plan meant for a worker names, for each part, the files it may change, the behaviour, the tests that prove it and the commands to run, so the worker has nothing to decide. It shows the plan and waits for the go-ahead before it starts a builder.
 - **Build with `fenmyr-builder`** (Sonnet, `.claude/agents/fenmyr-builder.md`) when a part takes more than a few edits. The main session does the work itself when it is only a few edits, or when writing the part out precisely would take as long as making it. Haiku isn't used.
-- **Verify with `fenmyr-verifier`** (Opus, `.claude/agents/fenmyr-verifier.md`) before a change is reported done or opened as a pull request. It always follows a builder. It follows the main session's own work too, unless that is a small fix already proved with `fenmyr-pr-proof`. It gets the plan, the branch and the base, never the builder's report. A builder then fixes its findings with `fenmyr-fix-round`.
+- **Verify with `fenmyr-verifier`** (Opus, `.claude/agents/fenmyr-verifier.md`) before a change is reported done or opened as a pull request. It always follows a builder. It follows the main session's own work too, unless that is a small fix already proved with `fenmyr-pr-proof`. It gets the plan, the branch and the base, never the builder's report. A builder then fixes its findings with `fenmyr-fix-round`. After a fix round the verifier checks again, but only the findings it raised.
 - **Workers run at once only on separate files.** When the plan splits into parts that change different files, each builder gets its own worktree (see A new branch is a new worktree, below) and they run side by side. Otherwise they run one at a time. A workflow that starts many agents runs only when the person asks for one.
+
+`/pstack:poteto-mode` takes over when the person runs it. From then until the session ends, or until the person says to go back, its playbooks decide who builds, on which model, who verifies, when to ask and how a pull request is opened, in place of this section. Where it says nothing, such as the sign-off line, the rules below still hold. Without it, this section applies.
 
 Nothing checks this, because the repo can't see which model ran. It is written here so no session has to be told.
 
