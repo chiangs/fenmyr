@@ -404,27 +404,27 @@
         <p class="set-lead">Writes out voice memos and videos on this computer. Without it, recordings still play.</p>
         <div class="git-setup" id="whisperSetup"></div>
       </section>
+      <section data-tab="layout"><h3>Widgets</h3>
+        <p class="set-lead">Turn on the ones you use. The Boards panel always stays, since it's home to your boards and Settings.</p>
+        <label class="set-row" data-find="list outline"><div><b>Layers</b><small>Everything on the board, top first. Rename, hide, lock and restack</small></div><input type="checkbox" class="tgl" data-set="wLayers"></label>
+        <label class="set-row" data-find="swatches palette"><div><b>Board colours</b><small>The colours you've saved for this board</small></div><input type="checkbox" class="tgl" data-set="wColors"></label>
+        <label class="set-row" data-find="tray ideas capture inbox"><div><b>Unsorted</b><small>Ideas waiting for a spot. ⌘K still saves there when this is off.</small></div><input type="checkbox" class="tgl" data-set="wTray"></label>
+        <label class="set-row" data-find="magnify scale percentage"><div><b>Zoom</b><small>The zoom percentage and its menu. The zoom keys and ⌘ + scroll still work when this is off.</small></div><input type="checkbox" class="tgl" data-set="wZoom"></label>
+        <label class="set-row" data-find="sidebar collapse fold hide narrow"><div><b>Left column as a rail</b><small>Buttons in place of the widgets. ⌥L</small></div><input type="checkbox" class="tgl" data-set="railL"></label>
+        <label class="set-row" data-find="tools sidebar collapse fold hide narrow"><div><b>Toolbar as a rail</b><small>The tools in one column. ⌥R</small></div><input type="checkbox" class="tgl" data-set="railR"></label>
+        <label class="set-row" data-find="keyboard keys tips"><div><b>Shortcut hints</b><small>The key list in the bottom corner</small></div><input type="checkbox" class="tgl" data-set="keys"></label>
+        <div class="set-row" data-find="reset order move position"><div><b>Arrange them</b><small>Drag a widget by its title to any spot on either side.</small></div><button class="set-btn" id="wgReset">Reset layout</button></div>
+      </section>
       <section data-tab="layout"><h3>Toolbar</h3>
         <div class="set-row"><div><b>Icon size</b><small>The size of the tools at the top right. Tools that don't fit go into a ··· menu.</small></div><div class="seg" role="radiogroup" aria-label="Icon size" data-seg="tbSize"><button type="button" role="radio" aria-checked="false" data-v="s">Small</button><button type="button" role="radio" aria-checked="false" data-v="m">Default</button></div></div>
         <div class="set-row"><div><b>Your tools</b><small>Switch tools on or off and drag to reorder them. Shortcuts still work for hidden tools.</small></div><button class="set-btn" id="tbReset">Reset</button></div>
         <div class="tbe-list set-tblist" id="setTbList"></div></section>
-      <section data-tab="layout"><h3>Widgets</h3>
-        <p class="set-lead">Turn on the ones you use. The Boards panel always stays, since it's home to your boards and Settings.</p>
-        <label class="set-row"><div><b>Layers</b><small>Everything on the board, top first. Rename, hide, lock and restack</small></div><input type="checkbox" class="tgl" data-set="wLayers"></label>
-        <label class="set-row"><div><b>Board colours</b><small>The colours you've saved for this board</small></div><input type="checkbox" class="tgl" data-set="wColors"></label>
-        <label class="set-row"><div><b>Unsorted</b><small>Ideas waiting for a spot. ⌘K still saves there when this is off.</small></div><input type="checkbox" class="tgl" data-set="wTray"></label>
-        <label class="set-row"><div><b>Zoom</b><small>The zoom percentage and its menu. The zoom keys and ⌘ + scroll still work when this is off.</small></div><input type="checkbox" class="tgl" data-set="wZoom"></label>
-        <label class="set-row"><div><b>Left column as a rail</b><small>Buttons in place of the widgets. ⌥L</small></div><input type="checkbox" class="tgl" data-set="railL"></label>
-        <label class="set-row"><div><b>Toolbar as a rail</b><small>The tools in one column. ⌥R</small></div><input type="checkbox" class="tgl" data-set="railR"></label>
-        <div class="set-row"><div><b>Arrange them</b><small>Drag a widget by its title to any spot on either side.</small></div><button class="set-btn" id="wgReset">Reset layout</button></div>
-      </section>
       <section data-tab="board"><h3>Working on the board</h3>
         <label class="set-row"><div><b>Snap to the grid</b><small>Cards line up with the grid when you drop them</small></div><input type="checkbox" class="tgl" data-set="snap"></label>
         <div class="set-row"><div><b>New note colour</b><small>What a fresh note starts as</small></div><div class="myra-colors" id="noteColors"></div></div>
         <label class="set-row"><div><b>Double-click to add a note</b><small>Double-click an empty spot for a new note.</small></div><input type="checkbox" class="tgl" data-set="dblNote"></label>
         <label class="set-row"><div><b>Loose, tilted cards</b><small id="tiltWords">Off sits every card straight. A stamp keeps its tilt.</small></div><input type="checkbox" class="tgl" data-set="tilt" id="tiltSwitch"></label>
         <label class="set-row"><div><b>Moving stamps and wiggles</b><small>Turn off for a calmer board</small></div><input type="checkbox" class="tgl" data-set="motion"></label>
-        <label class="set-row"><div><b>Shortcut hints</b><small>The key list in the bottom corner</small></div><input type="checkbox" class="tgl" data-set="keys"></label>
       </section>
       <section data-tab="board"><h3>Keyboard shortcuts</h3><div id="setKeys"></div></section>
       <section data-tab="general"><h3>Your boards</h3>

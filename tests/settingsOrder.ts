@@ -33,11 +33,20 @@ const ORDER: [tab: string, sections: Section[]][] = [
   [
     'layout',
     [
-      ['Toolbar', ['Icon size', 'Your tools']],
       [
         'Widgets',
-        ['Layers', 'Board colours', 'Unsorted', 'Zoom', 'Left column as a rail', 'Toolbar as a rail', 'Arrange them'],
+        [
+          'Layers',
+          'Board colours',
+          'Unsorted',
+          'Zoom',
+          'Left column as a rail',
+          'Toolbar as a rail',
+          'Shortcut hints',
+          'Arrange them',
+        ],
       ],
+      ['Toolbar', ['Icon size', 'Your tools']],
     ],
   ],
   [
@@ -51,7 +60,6 @@ const ORDER: [tab: string, sections: Section[]][] = [
           'Double-click to add a note',
           'Loose, tilted cards',
           'Moving stamps and wiggles',
-          'Shortcut hints',
         ],
       ],
       ['Keyboard shortcuts', []],

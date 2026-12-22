@@ -90,12 +90,11 @@ try {
     '[data-set="dblNote"]',
     '[data-set="tilt"]',
     '[data-set="motion"]',
-    '[data-set="keys"]',
   ])
     assert.strictEqual(await tabOf(selector), 'board', `${selector} is on Board`);
   assert.strictEqual(await tabOf('[data-set="mobbin"]'), 'connections', 'the Mobbin switch is on Connections');
   assert.strictEqual(await tabOf('[data-set="webAccess"]'), 'myra', 'the web search switch is on Myra');
-  for (const selector of ['#setTbList', '[data-set="wLayers"]', '[data-set="wZoom"]'])
+  for (const selector of ['#setTbList', '[data-set="wLayers"]', '[data-set="wZoom"]', '[data-set="keys"]'])
     assert.strictEqual(await tabOf(selector), 'layout', `${selector} is on Layout`);
 
   // opening Appearance shows them, and General no longer does

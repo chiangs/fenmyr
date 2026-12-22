@@ -147,7 +147,7 @@ await c.check(
   },
 );
 
-await c.check('Settings shows the two switches after Zoom, with their keys', async () => {
+await c.check('Settings shows the two switches after Zoom and before Shortcut hints, with their keys', async () => {
   const l = await open();
   try {
     const { page } = l;
@@ -168,8 +168,8 @@ await c.check('Settings shows the two switches after Zoom, with their keys', asy
       (process.platform === 'darwin' ? '⌥' : 'Alt+') + (SHORTCUTS.find(s => s.id === id)?.keys.slice(1) ?? '');
     assert.deepStrictEqual(
       rows.map(r => r.name),
-      ['Layers', 'Board colours', 'Unsorted', 'Zoom', 'Left column as a rail', 'Toolbar as a rail'],
-      'the Widgets section ends with the two switches, after Zoom',
+      ['Layers', 'Board colours', 'Unsorted', 'Zoom', 'Left column as a rail', 'Toolbar as a rail', 'Shortcut hints'],
+      'the two switches sit between Zoom and Shortcut hints',
     );
     assert.ok(
       rows.every(r => r.shown),
