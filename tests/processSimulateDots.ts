@@ -194,7 +194,7 @@ try {
     assert.strictEqual(strip.words, dots.words);
     assert.match(
       strip.words,
-      /^20 of 100 runs, one dot each: from [\d.]+ to [\d.]+ weeks, half of them within 8\.6 weeks\.$/,
+      /^20 of 100 runs, one dot each: from [\d.]+ to [\d.]+ weeks, half of them within 8\.7 weeks\.$/,
     );
     assert.strictEqual(strip.dots, DOTS);
     const scale = scaleOf([dots.values]);

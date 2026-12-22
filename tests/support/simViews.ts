@@ -19,7 +19,7 @@ import { splitOf } from '../../src/kit/process/views/simSplit.ts';
 import { countAgainst, sayOf } from '../../src/kit/process/views/simWords.ts';
 import { readFlow } from './readFlow.ts';
 import { type Columns, columns, LEGAL, LOW, SENT_BACK } from './simChanges.ts';
-import { contracts, work } from './simContracts.ts';
+import { ANY_HOUR, contracts, work } from './simContracts.ts';
 import { edit, type Raw, sim } from './simFlow.ts';
 import { noLimits, part, personOf, pilots, pilotsDone } from './simPilots.ts';
 import { type Change, claims, claimsColumns, REVIEW, WEEK } from './simTailFlow.ts';
@@ -166,10 +166,10 @@ export const views: View[] = [
   single('repairs', need(doneAll(repairs(4))), true),
   single('busy repairs', need(doneAll(repairs(8)))),
   // a headline for the wait more people would shorten, for a role that meets, and the line for Legal's day to begin, which they
-  // wouldn't, said alone and, when neither part is enough, as a whole with its two parts
+  // wouldn't, said alone and, when neither part is enough, as a whole with its two parts, for contracts that come in at any hour
   single('a board that is waited for', pilotsDone(waitedFor)),
-  single('contracts in a day to wait for', contracts(2, work(2))),
-  single('contracts in two parts of a wait', contracts(3, { takes: 72, ...work(10) })),
+  single('contracts in a day to wait for', contracts(2, work(2), [], ANY_HOUR)),
+  single('contracts in two parts of a wait', contracts(3, { takes: 168, ...work(12) }, [], ANY_HOUR)),
   single('claims people say take longer', need(doneAll({ ...claims(REVIEW, 3 * WEEK), ...weekOrTwo }))),
   single(
     'ideas far more in progress than people say',

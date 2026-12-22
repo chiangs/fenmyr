@@ -143,7 +143,7 @@ await c.check('each share is met to 1 in 100 over 20,000 draws', () => {
       runs.flatMap(r => starts(r).map(at => weekday(at))),
       2,
     ),
-    24 / 111,
+    1 / 5,
     'the cases that start on a Wednesday',
   );
 });

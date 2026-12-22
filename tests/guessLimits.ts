@@ -134,8 +134,8 @@ await c.check('it is tried as one person, lower only, and nothing else changes',
 
 await c.check('when it moves the result it is marked, said, and sent with who to ask and the steps they do', () => {
   // one person, who works Monday to Friday round the clock (120 hours), busy 8 hours for each request, is busy 20% of that
-  // at 3 a week, so requests seldom wait and nothing moves clearly, and 67% at 10 a week, so they often do; about 2 of the
-  // 5.5 hours are the weekend, which no limit works through
+  // at 3 a week, so requests seldom wait and nothing moves clearly, and 67% at 10 a week, so they often do; a line left at
+  // the end of Friday waits through the weekend, which no limit works through
   const quiet = requests();
   assert.deepStrictEqual(
     must(guessAll(must(doneAll(quiet)))).effects.map(e => [e.key, e.matters, e.tried.map(t => [t.dir, t.value])]),
@@ -149,11 +149,11 @@ await c.check('when it moves the result it is marked, said, and sent with who to
   );
   assert.strictEqual(
     matterLine(flow, got),
-    'If Ana were 1 person and not free for every request at once, a typical request would take 5.5 hours longer.',
+    'If Ana were 1 person and not free for every request at once, a typical request would take 7.3 hours longer.',
   );
   assert.strictEqual(
     effectLine(flow, must(got.effects[0])),
-    'At 1 person, a typical request would take 5.5 hours longer.',
+    'At 1 person, a typical request would take 7.3 hours longer.',
   );
   const facts = must(guessFacts(flow, got.effects));
   assert.deepStrictEqual(facts.guesses, [{ kind: 'nolimit', who: 'Ana', steps: ['Check'] }]);
@@ -166,8 +166,8 @@ await c.check('when it moves the result it is marked, said, and sent with who to
 });
 
 await c.check('one person is held for a step’s work, or for the hours they work in a step that says none', () => {
-  // Legal reviews in 2 days, a wait of 16 working hours, 6 contracts a week
-  const contracts = (review: Raw = {}): Flow =>
+  // Legal reviews in 2 days, a wait of 16 working hours, 6 contracts a week unless a test says
+  const contracts = (review: Raw = {}, perWeek = 6): Flow =>
     readFlow({
       v: 1,
       name: 'Contracts',
@@ -194,7 +194,7 @@ await c.check('one person is held for a step’s work, or for the hours they wor
       ],
       ends: [{ id: 'done', name: 'Done' }],
       cases: [{ id: 'k', name: 'K' }],
-      volume: { perWeek: 6, weeks: 26, one: 'contract', many: 'contracts', cards: ['v'] },
+      volume: { perWeek, weeks: 26, one: 'contract', many: 'contracts', cards: ['v'] },
     });
   const words = (flow: Flow) => matterLine(flow, must(guessAll(must(doneAll(flow)))));
   assert.strictEqual(
@@ -204,8 +204,13 @@ await c.check('one person is held for a step’s work, or for the hours they wor
   );
   assert.strictEqual(
     words(contracts({ work: 2, workSaid: { cards: ['w'] } })),
-    'If Legal were 1 person and not free for every contract at once, a typical contract would take 6.3 hours longer.',
-    'with 2 hours of work said they are held for that, 12 a week',
+    'None of the guesses changed the result much when tried lower and higher, alone or the biggest together.',
+    'with 2 hours of work said they are held for that, 12 a week, which one person can take on',
+  );
+  assert.strictEqual(
+    words(contracts({ work: 2, workSaid: { cards: ['w'] } }, 16)),
+    'If Legal were 1 person and not free for every contract at once, a typical contract would take 3.5 hours longer.',
+    'and 32 a week of the 40 they work, held for that and not for the 16 hours of the wait',
   );
 });
 

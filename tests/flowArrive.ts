@@ -1,5 +1,5 @@
 // A volume's `arrive` (flow.ts), which says when in the week its cases come in: what parseFlow reads of it and what it
-// refuses, with what to write. No run uses it yet. In Node, with no app.
+// refuses, with what to write. What a run does with it is tests/flowArrivals.ts. In Node, with no app.
 import assert from 'node:assert';
 import { parseFlow } from '../src/kit/process/engine/parse.ts';
 import { checks } from './support/checks.ts';
