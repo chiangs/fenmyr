@@ -25,7 +25,7 @@ try {
 
   const button = await page.evaluate(() => {
     const b = document.querySelector('#dvTools [data-c="image"]');
-    return { title: b?.getAttribute('title'), aria: b?.getAttribute('aria-label') };
+    return { title: b?.getAttribute('data-tip'), aria: b?.getAttribute('aria-label') };
   });
   assert.deepStrictEqual(
     button,
@@ -40,7 +40,9 @@ try {
   });
   await page.click('#dvTools [data-pop="more"]');
   await page.waitForSelector('#dvPop [data-c2="image"]');
-  const folded = await page.evaluate(() => document.querySelector('#dvPop [data-c2="image"]')?.getAttribute('title'));
+  const folded = await page.evaluate(() =>
+    document.querySelector('#dvPop [data-c2="image"]')?.getAttribute('data-tip'),
+  );
   assert.strictEqual(folded, 'Add an image', 'and so is its entry in the More menu');
 
   // the paragraph styles are named for styles

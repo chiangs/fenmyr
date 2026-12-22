@@ -170,7 +170,7 @@ await check(
     assert.deepStrictEqual(await under(l.page, 'Long titles.'), [
       `sources: I read 4 web pages | ${'Long '.repeat(16).slice(0, 79)}… · example.com | abc gpj.exe · example.org | x · xn--e1afmkfd.xn--p1ai | example.net`,
     ]);
-    assert.strictEqual(await link(l.page, 'Long Long').getAttribute('title'), `${LONG}\nhttps://example.com/long`);
+    assert.strictEqual(await link(l.page, 'Long Long').getAttribute('data-tip'), `${LONG}\nhttps://example.com/long`);
     for (const label of ['Long Long', 'gpj.exe', 'xn--', 'example.net']) {
       const box = await link(l.page, label).boundingBox();
       assert.ok(box && box.width >= 24 && box.height >= 24, `${label} link is ${box?.width}×${box?.height}`);

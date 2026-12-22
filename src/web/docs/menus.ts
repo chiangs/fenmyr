@@ -63,7 +63,7 @@ export function showPop(kind: string, btn: Element | null) {
       .map(h => {
         const state = on(String(cur || '').toLowerCase() === h.toLowerCase()),
           name = h.toUpperCase();
-        return `<button type="button" class="dp-sw ${state}" ${attr}="${h}" style="--sw:${h}" title="${name}" aria-label="${name}"></button>`;
+        return `<button type="button" class="dp-sw ${state}" ${attr}="${h}" style="--sw:${h}" data-tip="${name}" aria-label="${name}"></button>`;
       })
       .join('');
   const boardCols = [
@@ -135,14 +135,16 @@ export function showPop(kind: string, btn: Element | null) {
     const linkIcon = () => {
         const state = on(ed.isActive('link')),
           pic = DICON.link;
-        return `<button type="button" class="dp-ic ${state}" data-flink="1" title="Link">${pic}</button>`;
+        return `<button type="button" class="dp-ic ${state}" data-flink="1"
+          data-tip="Link" aria-label="Link">${pic}</button>`;
       },
       toolIcon = (k: string) => {
         const node = LIST_NODES[k],
           state = on(node && ed.isActive(node)),
           title = FOLD_TITLES[k],
           pic = DICON[k];
-        return `<button type="button" class="dp-ic ${state}" data-c2="${k}" title="${title}">${pic}</button>`;
+        return `<button type="button" class="dp-ic ${state}" data-c2="${k}"
+          data-tip="${title}" aria-label="${title}">${pic}</button>`;
       };
     const foldIcons = folded
         .filter(k => k !== 'align')

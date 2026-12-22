@@ -119,7 +119,7 @@ function renderHistory() {
             const when = esc(whenText(c.t)),
               n = c.msgs.length,
               count = `${n} message${n === 1 ? '' : 's'}`;
-            return `<div class="mh-row" data-i="${i}"><button class="mh-open" data-h="open"><b></b><small>${when} · ${count}</small></button><button class="mh-del" data-h="del" title="Delete this chat">×</button></div>`;
+            return `<div class="mh-row" data-i="${i}"><button class="mh-open" data-h="open"><b></b><small>${when} · ${count}</small></button><button class="mh-del" data-h="del" data-tip="Delete this chat" aria-label="Delete this chat">×</button></div>`;
           })
           .join('')
       : `<div class="mc-empty">${none}</div>`) +

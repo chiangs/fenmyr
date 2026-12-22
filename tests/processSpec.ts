@@ -158,7 +158,7 @@ try {
   await c.check('only a process prototype has the button, and it says what it does', async () => {
     assert.strictEqual(await button.textContent(), 'Put spec on board');
     assert.match(
-      (await button.getAttribute('title')) ?? '',
+      (await button.getAttribute('data-tip')) ?? '',
       /^Put a snapshot of this process on the board as a doc card, or refresh the one put there before$/,
     );
   });

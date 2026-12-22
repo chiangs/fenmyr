@@ -11,16 +11,16 @@ const sizeField = () => elementById('dtSize', HTMLInputElement);
 // ---------- the toolbar ----------
 export function buildTools() {
   const tb = (c: string, label: string | undefined, tip: string, cls = '') =>
-    `<button type="button" class="dt-b ${cls}" data-c="${c}" title="${tip}" aria-label="${tip}">${label}</button>`;
+    `<button type="button" class="dt-b ${cls}" data-c="${c}" data-tip="${tip}" aria-label="${tip}">${label}</button>`;
   const pop = (p: string, label: string | undefined, tip: string, cls = '') =>
-    `<button type="button" class="dt-b dt-drop ${cls}" data-pop="${p}" title="${tip}" aria-label="${tip}" aria-haspopup="true">${label}</button>`;
+    `<button type="button" class="dt-b dt-drop ${cls}" data-pop="${p}" data-tip="${tip}" aria-label="${tip}" aria-haspopup="true">${label}</button>`;
   $('dvTools').innerHTML = [
     tb('undo', DICON.undo, 'Undo · ⌘Z', 'dt-fold f7'),
     tb('redo', DICON.redo, 'Redo · ⇧⌘Z', 'dt-fold f8'),
     '<span class="dt-sep"></span>',
     pop('style', `<span class="dt-lbl" id="dtStyle">Body</span>${CARET}`, 'Text style', 'dt-style'),
     pop('font', `<span class="dt-lbl" id="dtFont">Figtree</span>${CARET}`, 'Font', 'dt-font'),
-    `<span class="dt-size" title="Text size"><button type="button" class="dt-b" data-c="smaller" aria-label="Smaller">−</button><input id="dtSize" inputmode="numeric" aria-label="Text size" value="16"><button type="button" class="dt-b" data-c="bigger" aria-label="Bigger">+</button></span>`,
+    `<span class="dt-size" data-tip="Text size" role="group" aria-label="Text size"><button type="button" class="dt-b" data-c="smaller" aria-label="Smaller">−</button><input id="dtSize" inputmode="numeric" aria-label="Text size" value="16"><button type="button" class="dt-b" data-c="bigger" aria-label="Bigger">+</button></span>`,
     '<span class="dt-sep"></span>',
     tb('bold', '<b>B</b>', 'Bold · ⌘B', 'dt-t'),
     tb('italic', '<i>I</i>', 'Italic · ⌘I', 'dt-t'),
@@ -47,7 +47,7 @@ export function buildTools() {
     pop('color', '<span class="dt-a">A<i class="dtBar"></i></span>', 'Text colour'),
     pop('hl', DICON.hl, 'Highlight', 'dt-hl'),
     pop('link', DICON.link, 'Link'),
-    `<button type="button" class="dt-myra" data-pop="myra" title="Ask Myra to rewrite this">${DICON.myra}<span>Myra</span></button>`,
+    `<button type="button" class="dt-myra" data-pop="myra" data-tip="Ask Myra to rewrite this" aria-label="Myra">${DICON.myra}<span>Myra</span></button>`,
   ].join('');
   [$('dvTools'), bubbleEl].forEach(bar => {
     bar.addEventListener('mousedown', e => {

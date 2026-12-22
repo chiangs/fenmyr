@@ -98,7 +98,7 @@ async function menuKeys(t: Smoke) {
   const named = await page.evaluate(() => ({
     send: window.__t.el('.mc-send').getAttribute('aria-label'),
     rowTitles: window.__t.all('.slash-menu button[title]').length,
-    descTitles: window.__t.all('.slash-menu button > span[title]').length,
+    descTitles: window.__t.all('.slash-menu button > span[data-tip]').length,
   }));
   await page.keyboard.press('ArrowDown');
   const down = await look(t);

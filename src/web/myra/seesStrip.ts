@@ -168,15 +168,15 @@ function chipHTML(c: Chip, order: readonly string[]): string {
     read = esc(v.read ?? ''),
     cls = v.open ? `${kind} paste` : kind,
     open = v.open
-      ? `<button type="button" class="mcs-open" data-open="${openId}" title="${read}" aria-label="${read}">Open</button>`
+      ? `<button type="button" class="mcs-open" data-open="${openId}" data-tip="${read}" aria-label="${read}">Open</button>`
       : '';
   return v.on
-    ? `<span class="mcs-chip ${cls}" data-chip="${kind}">${icon}<span class="mcs-t">${label}</span>${open}<button type="button" class="mcs-x" data-flip="${key}" title="${tip}" aria-label="${tip}">×</button></span>`
-    : `<button type="button" class="mcs-chip ${kind} out" data-chip="${kind}" data-flip="${key}" title="${tip}" aria-label="${tip}">${icon}<span class="mcs-t">${label}</span><span class="mcs-x" aria-hidden="true">+</span></button>`;
+    ? `<span class="mcs-chip ${cls}" data-chip="${kind}">${icon}<span class="mcs-t">${label}</span>${open}<button type="button" class="mcs-x" data-flip="${key}" data-tip="${tip}" aria-label="${tip}">×</button></span>`
+    : `<button type="button" class="mcs-chip ${kind} out" data-chip="${kind}" data-flip="${key}" data-tip="${tip}" aria-label="${tip}">${icon}<span class="mcs-t">${label}</span><span class="mcs-x" aria-hidden="true">+</span></button>`;
 }
 
 const ADD_TIP = 'Add pictures, files or a vault note to the next message',
-  ADD = `<button type="button" class="mcs-add" title="${ADD_TIP}" aria-label="${ADD_TIP}" aria-haspopup="menu">+ Add</button>`;
+  ADD = `<button type="button" class="mcs-add" data-tip="${ADD_TIP}" aria-label="${ADD_TIP}" aria-haspopup="menu">+ Add</button>`;
 
 let drawn = '';
 // what the strip last read of the board's own rules and design, so a change to them is told from one to anything else
