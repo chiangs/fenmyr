@@ -1,6 +1,7 @@
 // With no app, the steps Simulate asks about before it first runs: those of a role with people that say nothing of how much of
 // their time is work, in the order a case meets them, each with the hours its role works in that time, which hours typed
-// for it stay under. A control that says how much is work or that all of it is, or either said in the flow, takes a step out;
+// for it stay under, and the quick answers, which are a quarter, a half and three quarters of those hours. A control that says
+// how much is work or that all of it is, or either said in the flow, takes a step out;
 // a step that takes no time, a role with no people, a flow with no volume and a window outside Fenmyr ask nothing; and
 // running with the guess stops it.
 import assert from 'node:assert';
@@ -10,7 +11,7 @@ import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import type { Said } from '../src/kit/process/views/readBack.ts';
 import { allWorkUpdate, dayUpdate, workUpdate } from '../src/kit/process/views/simEdits.ts';
-import { askedWork, tooMuch, workAskOf, workHeading } from '../src/kit/process/views/workAsk.ts';
+import { askedWork, quickAnswers, tooMuch, workAskOf, workHeading } from '../src/kit/process/views/workAsk.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { contractsRaw } from './support/simContracts.ts';
@@ -125,6 +126,42 @@ await c.check('hours typed at or above all of it are refused, and the heading na
   assert.strictEqual(workHeading([ask]), 'How much of “Legal review” is work?');
   assert.strictEqual(workHeading([ask, ask]), 'How much of each step is work?');
 });
+
+await c.check(
+  'the quick answers are a quarter, half and three quarters of the hours the role works in the step',
+  () => {
+    const answers = (flow: Flow) => {
+      const [ask] = workAskOf(flow);
+      assert.ok(ask);
+      return quickAnswers(ask);
+    };
+    assert.deepStrictEqual(
+      answers(contracts()),
+      [
+        { label: 'About a quarter', hours: 4 },
+        { label: 'About half', hours: 8 },
+        { label: 'About three quarters', hours: 12 },
+      ],
+      'Legal works 16 hours in 2 days',
+    );
+    assert.deepStrictEqual(
+      answers(contracts({ takes: 2 })).map(a => a.hours),
+      [0.5, 1, 1.5],
+      'a step of 2 hours gives each of them, an hour among them and no answer of its own',
+    );
+    const asked = contracts({ takes: 0.5 });
+    for (const answer of answers(asked)) {
+      const [ask] = workAskOf(asked);
+      assert.ok(ask);
+      assert.strictEqual(tooMuch(ask, answer.hours), undefined, `${answer.label} is under all of it`);
+      assert.deepStrictEqual(
+        names(withTweaks(asked, workUpdate('review', answer.hours, 'hours')).flow),
+        [],
+        answer.label,
+      );
+    }
+  },
+);
 
 await c.check('nothing is asked outside Fenmyr, nor once the person runs with the guess', () => {
   assert.deepStrictEqual(
