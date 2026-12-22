@@ -4,7 +4,8 @@ import type { Flow, Hours, Step } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases, type Place, placesFrom } from './madeCases.ts';
 import { mainPath } from './mainPath.ts';
-import { busyShare, canTake, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
+import { type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
+import { queueOf } from './queueWeeks.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
 import { covered, hasWork, visitOf, type Work, workIn, workSpans } from './work.ts';
 
@@ -358,45 +359,4 @@ function stepTimes(
       untold: micro(t.untold),
     })),
   );
-}
-
-// how many of a list in order are no later than `at`
-function upTo(sorted: readonly Hours[], at: Hours): number {
-  let [low, high] = [0, sorted.length];
-  while (low < high) {
-    const mid = (low + high) >> 1;
-    if ((sorted[mid] ?? Number.POSITIVE_INFINITY) <= at) low = mid + 1;
-    else high = mid;
-  }
-  return low;
-}
-
-function queueOf(role: Role, made: readonly Made[], weeks: number, warm: number): Queue {
-  const reachedAt = role.all.map(x => x.since).toSorted((a, b) => a - b);
-  const begunAt = role.all.flatMap(x => (x.began === undefined ? [] : [x.began])).toSorted((a, b) => a - b);
-  const waitingAt = (at: Hours) => upTo(reachedAt, at) - upTo(begunAt, at);
-  const last = Math.max(0, ...made.map(m => m.at));
-  const first = reachedAt[0];
-  const { limit } = role;
-  const busy = busyShare(role, warm * WEEK, weeks * WEEK);
-  const people =
-    limit.kind === 'people'
-      ? {
-          people: limit.free.length,
-          doneAt: role.all.flatMap(x => (x.done === undefined ? [] : [x.done])).toSorted((a, b) => a - b),
-        }
-      : {};
-  return {
-    person: role.person,
-    // the end of week k is the Sunday midnight before hour 168k, the clock starting on a Monday
-    waiting: Array.from({ length: weeks + 1 }, (_, k) => waitingAt(k * WEEK - 9)),
-    // a week at least, so that a few reaching a person late don't read as a flood
-    reachedPerWeek: first === undefined ? 0 : upTo(reachedAt, last) / Math.max(1, (last - first) / WEEK),
-    canTakePerWeek: canTake(role),
-    waitingAtLast: waitingAt(last),
-    reachedAt,
-    begunAt,
-    ...people,
-    ...(busy === undefined ? {} : { busy }),
-  };
 }

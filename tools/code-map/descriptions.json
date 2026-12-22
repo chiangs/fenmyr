@@ -154,6 +154,7 @@
     "src/kit/process/engine/mainPath.ts": "A flow's main path: the steps at least half of a simulation's first run of cases start, each case run alone, so that no limit for someone on it counts as a guess, and the order a case starts them in.",
     "src/kit/process/engine/simulate.ts": "Runs all the cases of a simulation on one clock by the engine that runs one, with a queue in front of each person who has a limit, and gives each case's result and each queue by the week.",
     "src/kit/process/engine/queues.ts": "The people with a limit in a simulation and the line in front of each: when one who handles a number or meets lets the next case go, in their hours, and how busy each was.",
+    "src/kit/process/engine/queueWeeks.ts": "The line in front of one person with a limit over a run: how many wait at the end of each week, how many reach them and how busy they are after the warm-up.",
     "src/kit/process/engine/clock.ts": "The clock a process role works by: its days and hours (09:00 to 17:00 unless a card says), when work done in them ends, when a step that waits round the clock does, and a step's wait after its work.",
     "src/kit/process/engine/hours.ts": "A process person's working hours as flow.json writes them, read with what is wrong with them, and said as a clock says them.",
     "src/kit/process/engine/numberSlots.ts": "Each number of a process flow a change build is checked for, as a slot: the key and part that hold it, who said it, its figures and its words.",
