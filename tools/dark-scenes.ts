@@ -335,6 +335,9 @@ export const SCENES: Scene[] = [
     name: 'home',
     run: async page => {
       await pressEscape(page);
+      // a prototype board folds the boards list into the rail in every look, and its first button opens it
+      const rail = page.locator('#rail [data-rail="boards"]');
+      if (await rail.isVisible()) await rail.click();
       await page.locator('#homeBtn').click();
     },
   },

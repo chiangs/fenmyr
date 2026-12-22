@@ -2,7 +2,7 @@ import { $ } from '../core/dom.ts';
 import { closestTo } from '../ui/dom.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
 
-// In a raised look the column of widgets folds into a rail of buttons beside the board, on a prototype board and on any
+// In every look the column of widgets folds into a rail of buttons beside the board, on a prototype board and on any
 // other board the person folds (src/web/ui/rails.ts), and each button opens its widget beside the rail as a popup, one
 // at a time. style.css decides when the rail shows; this only says which widget is open. The widgets stay in the
 // column, so their minimised state is untouched and the column comes back as it was.
