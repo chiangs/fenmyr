@@ -62,6 +62,5 @@
   "src/web/vault/access.ts": 1,
   "src/web/wireframe/pieceGrid.ts": 3,
   "src/web/wireframe/tilt.ts": 1,
-  "src/web/wireframe/wireframes.ts": 1,
-  "web/index.html": 41
+  "src/web/wireframe/wireframes.ts": 1
 }
