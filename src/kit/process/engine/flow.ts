@@ -101,9 +101,11 @@
 //   or `source`: "about 20 in progress at any time" is {"count": 20}. They start at hour 0 along the main path (mainPath.ts), as a
 //   process that has run a while holds its cases: each in a step with part of its time gone or in the line in front of one,
 //   as likely as a case is to spend its time there (simulate.ts). The flow carries them on as it does any case, the figures
-//   leave them out, and then no weeks are left out. Leave it out when no card says how many are in progress. A field's
-//   `mix` is how its value varies: `shares` of the values of a choice or a yes or no (`true`
-//   and `false`) that add up to 1, or `from` and `to` for money and a number. A move's `share` is how often its `choice` is made at its step, 0 to 1; it
+//   leave them out, and then no weeks are left out. Leave it out when no card says how many are in progress. A volume's
+//   `arrive` says when in the week its cases come in, `at` being `office` for the office day, Monday to Friday, or `always`
+//   for any hour of any day ("round the clock", "24/7"), with its own `cards` or `source`: nothing in a run reads it yet.
+//   Leave it out when no card says when they come in. A field's `mix` is how its value varies: `shares` of the values of a
+//   choice or a yes or no (`true` and `false`) that add up to 1, or `from` and `to` for money and a number. A move's `share` is how often its `choice` is made at its step, 0 to 1; it
 //   belongs to the choice, so the moves of a step that have one choice carry the one number, whichever of them says it.
 //   A person's `handles` are how many cases the whole role begins at most in a day or a week, and `meets` is that cases
 //   wait for a meeting every `everyWeeks` weeks and the role takes `upTo` of them at it. `people` is how many people the
@@ -239,7 +241,11 @@ export type Volume = Said & {
   many: string;
   busy?: Busy[];
   inProgress?: InProgress;
+  arrive?: Arrive;
 };
+/** When in the week cases come in, as a card says: in the office day, Monday to Friday (`office`), or at any hour of any day
+ *  (`always`: "round the clock", "24/7", "any time"). */
+export type Arrive = Said & { at: 'office' | 'always' };
 // the values of a choice or a yes or no ("true", "false") with how often each comes, or the range of money or a number
 export type Mix = Said & ({ shares: Record<string, number> } | { from: number; to: number });
 export type Share = Said & { of: number };

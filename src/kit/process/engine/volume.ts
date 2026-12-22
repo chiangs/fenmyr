@@ -1,5 +1,6 @@
 import { expectedCases } from './arrivals.ts';
 import type {
+  Arrive,
   Busy,
   Capacity,
   Field,
@@ -98,6 +99,21 @@ function readBusy(v: Raw, weeks: number, say: Say, cards: Cards): { busy?: Busy[
   return sorted.length === 0 ? {} : { busy: sorted };
 }
 
+// when in the week a volume's flow.json object says its cases come in, and what is wrong with it by `say`
+function readArrive(v: Raw, say: Say, cards: Cards): { arrive?: Arrive } | undefined {
+  const { arrive: a } = v;
+  if (a === undefined) return {};
+  const at = 'volume.arrive';
+  if (!isRecord(a) || (a.at !== 'office' && a.at !== 'always')) {
+    say(
+      at,
+      'must be {"at": "office"} for cases that come in in the office day, or {"at": "always"} for any hour of any day',
+    );
+    return undefined;
+  }
+  return { arrive: { at: a.at, cards: cards(a, 'cards', at), ...readSource(a, at, say) } };
+}
+
 // how many cases a volume's flow.json object says are in progress as a run begins, and what is wrong with it by `say`
 function readInProgress(v: Raw, say: Say, cards: Cards): { inProgress?: InProgress } | undefined {
   const { inProgress: g } = v;
@@ -145,7 +161,8 @@ export function readVolume(x: Raw, say: Say, cards: Cards): { volume?: Volume } 
   if (!fine || !isNumber(perWeek) || !wholeFrom(weeks, 1)) return {};
   const busy = readBusy(v, weeks, say, cards);
   const going = readInProgress(v, say, cards);
-  if (busy === undefined || going === undefined) return {};
+  const arrive = readArrive(v, say, cards);
+  if (busy === undefined || going === undefined || arrive === undefined) return {};
   const made = casesOf({ perWeek, weeks, ...busy }) + (going.inProgress?.count ?? 0);
   if (made > MOST_CASES) {
     say(
@@ -164,6 +181,7 @@ export function readVolume(x: Raw, say: Say, cards: Cards): { volume?: Volume } 
       ...readSource(v, 'volume', say),
       ...busy,
       ...going,
+      ...arrive,
     },
   };
 }
