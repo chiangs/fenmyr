@@ -1899,7 +1899,7 @@
     "src/kit/process/views/simBusy.ts": "How busy each role with a limit is in Simulate, over the weeks cases come in, as the range 8 in 10 runs fall in, with each role named whose cases wait for it longer than the work each brings.",
     "src/kit/process/views/SimBusy.tsx": "Simulate's How busy people are: a line naming each role cases wait for, then a row for each role with a limit, a bar to the middle run's share with a mark at 85%, and the range.",
     "tests/simBusyLimits.ts": "Tests with no app the share of its number a role that handles one, and of its meetings' places one that meets, is busy for, exactly on cases made at fixed hours, and the pilots' rows for them.",
-    "tests/simBusyWait.ts": "Tests with no app that a role is named by how long its cases wait against the work each brings, not one share of its time: one person at 78% is, ten at 90% are not, and a growing line says so.",
+    "tests/simBusyWait.ts": "Tests with no app that \"How busy people are\" names a role by the rule the headline does, so the two name the same roles: one person at 78% is named, ten at 78% are not.",
     "tests/simWaitSplit.ts": "Tests with no app that a wait for a person is split at the hour they could first have begun, so the headline blames them only for the hours more people would shorten and says the rest apart.",
     "tests/simWords.ts": "Tests with no app what Simulate says: the headline for growing queues and long waits, the count and guess lines, no volume or no limit, and the count and warning for cases cut off.",
     "tests/simClaims.ts": "Tests with no app that no sentence Simulate makes about a result says will, chance or likely or sets a time against itself, that runs are of this model, and that each view counts its guesses.",

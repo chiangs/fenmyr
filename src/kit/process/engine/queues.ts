@@ -86,25 +86,6 @@ function heldOf(role: Role): number | undefined {
   return held.length === 0 ? undefined : held.reduce((sum, h) => sum + h, 0) / held.length;
 }
 
-/** The working hours each case a role took keeps it from the next: for a role with people, the hours it kept one of them busy
- *  (`heldOf`), and for one that handles a number, the working hours from one begin to the next. None for one that meets, whose
- *  cases wait for the next meeting however few come. */
-export function bringsOf(role: Role): number | undefined {
-  const { limit } = role;
-  switch (limit.kind) {
-    case 'people':
-      return heldOf(role);
-    case 'handles':
-      return limit.gap;
-    case 'meets':
-      return undefined;
-    default: {
-      const unhandled: never = limit;
-      return unhandled;
-    }
-  }
-}
-
 const order = (a: Item, b: Item): number => a.since - b.since || a.start - b.start || a.run - b.run;
 
 /** Puts an item that has begun to wait in its place: first come first served by the hour it began to wait, and at one hour

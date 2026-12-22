@@ -15,11 +15,18 @@ export type Queue =
  *  a typical case takes. The hours before their day begins are not counted, since more people would not shorten them. */
 export function waitsFor(flow: Flow, over: Over): { person: string; wait: number } | undefined {
   const person = longestWait(flow, over);
-  const wait = over.people.find(p => p.person === person)?.inLine?.middle;
-  const typical = over.finished.typical?.middle;
-  return person !== undefined && wait !== undefined && typical !== undefined && wait * 10 >= typical
+  const p = over.people.find(x => x.person === person);
+  const wait = p?.inLine?.middle;
+  return person !== undefined && wait !== undefined && p !== undefined && holdsUp(p, over.finished.typical?.middle)
     ? { person, wait }
     : undefined;
+}
+
+/** Whether a typical case waits for `p` a tenth or more of its time once they could have begun it, the wait more of them would
+ *  shorten: the one rule by which the headline and "How busy people are" name a role. */
+export function holdsUp(p: Over['people'][number], typical: number | undefined): boolean {
+  const wait = p.inLine?.middle;
+  return wait !== undefined && typical !== undefined && wait * 10 >= typical;
 }
 
 /** What a typical case waits for a person that `waitsFor` names no one for: only the hours before they could begin (`day`), or

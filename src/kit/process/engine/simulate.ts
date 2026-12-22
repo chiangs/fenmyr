@@ -1,10 +1,10 @@
 import { warmWeeks } from './arrivals.ts';
-import { clockOf, firstAllowed, stepEnd, workedBetween } from './clock.ts';
+import { clockOf, firstAllowed, stepEnd } from './clock.ts';
 import type { Flow, Hours, Step } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases, type Place, placesFrom } from './madeCases.ts';
 import { mainPath } from './mainPath.ts';
-import { bringsOf, busyShare, canTake, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
+import { busyShare, canTake, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
 import { covered, hasWork, visitOf, type Work, workIn, workSpans } from './work.ts';
 
@@ -40,9 +40,6 @@ export type CaseResult = {
   // day the step may start; none for one who meets, who begins a case only at a meeting, so that all they made it wait is for
   // the next meeting, which meeting more often would shorten
   closed?: Record<string, Hours>;
-  // of the same people, the hours of theirs from when they could first have begun it until they did: the wait in line counted
-  // in their working hours, which more of them would shorten
-  queued?: Record<string, Hours>;
   path: string[];
   broke: string[];
   cut?: Cut;
@@ -56,8 +53,7 @@ export type CaseResult = {
  *  in order, so that between a case beginning and its `doneAt` one person was busy with it. Each also has `busy`, how busy it
  *  was over the weeks cases start in, at most 1 (queues.ts `busyShare`: the share of a role with people's working hours, on
  *  the days the role works, that one of them was busy, of the number a role that handles one can take that it took, of the
- *  places at the meetings of one that meets that its cases took), and `brings`, the working hours a case it took keeps it
- *  from the next (queues.ts `bringsOf`; none for a role that meets). */
+ *  places at the meetings of one that meets that its cases took). */
 export type Queue = {
   person: string;
   waiting: number[];
@@ -69,7 +65,6 @@ export type Queue = {
   people?: number;
   doneAt?: Hours[];
   busy?: number;
-  brings?: number;
 };
 
 /** Where the time of the cases that reached `end` went at `step`, added up over every visit of theirs: the hours they waited in
@@ -279,13 +274,11 @@ function caseOf(r: Run, visits: readonly Visit[], flow: Flow, meets: ReadonlySet
   for (const x of items) waited[x.step.by] = (waited[x.step.by] ?? 0) + ((x.began ?? TEN_YEARS) - x.since);
   for (const [person, hours] of Object.entries(waited)) waited[person] = micro(hours);
   const closed: Record<string, Hours> = {};
-  const queued: Record<string, Hours> = {};
   for (const x of items) {
     const by = x.step.by;
     if (meets.has(by)) continue;
     const open = openOf(flow, x);
     closed[by] = micro((closed[by] ?? 0) + open - x.since);
-    queued[by] = micro((queued[by] ?? 0) + workedBetween(clockOf(flow, by), open, x.began ?? TEN_YEARS));
   }
   const end = w.ended.at(-1);
   const loop = w.events.findLast(e => e.kind === 'loop');
@@ -298,7 +291,6 @@ function caseOf(r: Run, visits: readonly Visit[], flow: Flow, meets: ReadonlySet
     ...(worked > 0 ? { worked } : {}),
     waited,
     closed,
-    queued,
     path: w.events.flatMap(e => (e.kind === 'start' ? [e.step] : [])),
     broke: w.events.flatMap(e => (e.kind === 'broke' ? [e.rule] : [])),
     ...(loop?.kind === 'loop' ? { cut: { kind: 'visits', step: loop.step, cap: MAX_VISITS } } : {}),
@@ -366,7 +358,6 @@ function queueOf(role: Role, made: readonly Made[], weeks: number, warm: number)
   const first = reachedAt[0];
   const { limit } = role;
   const busy = busyShare(role, warm * WEEK, weeks * WEEK);
-  const brings = bringsOf(role);
   const people =
     limit.kind === 'people'
       ? {
@@ -386,6 +377,5 @@ function queueOf(role: Role, made: readonly Made[], weeks: number, warm: number)
     begunAt,
     ...people,
     ...(busy === undefined ? {} : { busy }),
-    ...(brings === undefined ? {} : { brings }),
   };
 }

@@ -46,16 +46,12 @@ export type Over = {
   // and the part before that (`day`: the hours until their working day began, on a day the step may start; none for one who
   // meets),
   // how many wait as the last case starts, whether more reach them than they can take in at least 9 of 10 runs, so that
-  // their line keeps growing, how busy they were and the working hours each case they took keeps them from the next (`brings`,
-  // none for one who meets), and the part of the wait in line counted in their working hours (`queued`), which a night in line
-  // doesn't add to (simulate.ts)
+  // their line keeps growing, and how busy they were
   people: {
     person: string;
     wait?: Spread;
     inLine?: Spread;
     day?: Spread;
-    queued?: Spread;
-    brings?: Spread;
     waitingAtLast: Spread;
     growing: boolean;
     busy?: Spread;
@@ -114,21 +110,15 @@ function timesOf(runs: readonly CaseResult[][], target: Hours | undefined): Time
 const unique = (lists: readonly (readonly string[])[]): string[] => [...new Set(lists.flat())];
 const ended = (c: CaseResult): boolean => c.hours !== undefined;
 // the mean of the hours the cases of a run waited for `person`; with `inLine` only those from when they could have begun, with
-// `day` only those before, and with `queued` the working hours of the `inLine` part, added up in the order the cases come, with
-// no list made of them
-function meanWait(r: SimResult, person: string, part: 'all' | 'inLine' | 'day' | 'queued' = 'all'): number | undefined {
+// `day` only those before, added up in the order the cases come, with no list made of them
+function meanWait(r: SimResult, person: string, part: 'all' | 'inLine' | 'day' = 'all'): number | undefined {
   let sum = 0;
   let n = 0;
   for (const c of r.cases) {
     const waited = c.waited[person];
     if (waited === undefined) continue;
     const closed = c.closed?.[person] ?? 0;
-    if (part === 'queued') {
-      // a case made by hand may not say it, and then has none
-      const queued = c.queued?.[person];
-      if (queued === undefined) continue;
-      sum += queued;
-    } else if (part === 'day') sum += closed;
+    if (part === 'day') sum += closed;
     else sum += part === 'inLine' ? waited - closed : waited;
     n++;
   }
@@ -207,8 +197,6 @@ export function overRuns(results: readonly SimResult[], target?: Hours): Over | 
       const wait = over(results.map(r => meanWait(r, person)));
       const inLine = over(results.map(r => meanWait(r, person, 'inLine')));
       const day = over(results.map(r => meanWait(r, person, 'day')));
-      const queued = over(results.map(r => meanWait(r, person, 'queued')));
-      const brings = over(queues.map(q => q?.brings));
       const growing = queues.filter(q => q !== undefined && q.reachedPerWeek > q.canTakePerWeek).length;
       const busy = over(queues.map(q => q?.busy));
       return {
@@ -216,8 +204,6 @@ export function overRuns(results: readonly SimResult[], target?: Hours): Over | 
         ...(wait ? { wait } : {}),
         ...(inLine ? { inLine } : {}),
         ...(day ? { day } : {}),
-        ...(queued ? { queued } : {}),
-        ...(brings ? { brings } : {}),
         ...(busy ? { busy } : {}),
         waitingAtLast: always(queues.map(q => q?.waitingAtLast ?? 0)),
         growing: growing * 10 >= results.length * 9,
