@@ -5,6 +5,7 @@ import { dockReset, gooFrom, hopFrom, wonderIfEmpty } from '../myra/perch.ts';
 import { heightGrip } from '../settings/panelHeights.ts';
 import { applyLayout } from '../settings/widgets.ts';
 import { applyBoxes } from '../ui/boxes.ts';
+import { applyRails } from '../ui/rails.ts';
 import { checkNewest } from './buildCheck.ts';
 import { watchCaptures } from './capture.ts';
 import { initChatPictures } from './chatPictures.ts';
@@ -304,6 +305,7 @@ export function showProto(b: Board) {
   // a widget open from one prototype's rail is not left open over the next board
   closeRail();
   document.body.classList.toggle('proto', on);
+  applyRails();
   applyLayout();
   applyBoxes();
   dockChat(on);

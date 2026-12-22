@@ -98,6 +98,7 @@ import { initClearButton } from './ui/clearButton.ts';
 import { initColourPicker } from './ui/colorPicker.ts';
 import { initDropdowns } from './ui/dropdown.ts';
 import { initMenuKeys } from './ui/menuKeys.ts';
+import { initRails } from './ui/rails.ts';
 import { startSegs } from './ui/seg.ts';
 import { startSliders } from './ui/slider.ts';
 import { initTipLayer } from './ui/tipLayer.ts';
@@ -170,6 +171,7 @@ const STEPS: Step[] = [
   ['card style choice', initCardStyleChoice],
   ['card style key', initCardStyleKey],
   ['theme key', initThemeKey],
+  ['rails', initRails],
   ['licences', initLicences],
   ['chat window', initChatWindow],
   ['chat', initChat],
