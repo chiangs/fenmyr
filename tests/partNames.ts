@@ -182,7 +182,7 @@ const bar = () =>
       heading: document.querySelector('#selbar .sb-label')?.textContent ?? null,
       controls: [...document.querySelectorAll('#selbar :is(button, input, .sb-tilt)')].map(e => ({
         id: idOf(e),
-        tip: e.getAttribute('data-tip') ?? e.getAttribute('title'),
+        tip: e.getAttribute('data-tip'),
         name: e.getAttribute('aria-label'),
         text: e.textContent?.replace(/\s+/g, ' ').trim() ?? '',
       })),
@@ -333,7 +333,7 @@ try {
         window.__fenmyr.renderCard(c);
       }, id);
     const tip = await page.evaluate(
-      ([id, under]) => document.querySelector(`#cards [data-id="${id}"] ${under}`)?.getAttribute('title') ?? '',
+      ([id, under]) => document.querySelector(`#cards [data-id="${id}"] ${under}`)?.getAttribute('data-tip') ?? '',
       [id, under] as const,
     );
     for (const key of parts)

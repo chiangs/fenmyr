@@ -155,7 +155,7 @@ export function openColor(c: ColourCard | Tint) {
       : c.presets
           .map(h => {
             const name = h.toUpperCase();
-            return `<button style="background:${h}" data-hex="${h}" title="${name}"></button>`;
+            return `<button style="background:${h}" data-hex="${h}" data-tip="${name}" aria-label="${name}"></button>`;
           })
           .join('');
     $('cpQuick').classList.toggle('rows', !!c.boardColors);
@@ -177,8 +177,9 @@ export function openColor(c: ColourCard | Tint) {
   $('cpDot').style.background = c.hex;
   $('cpQuick').innerHTML = palette()
     .map(p => {
-      const name = esc(p.name);
-      return `<button style="background:${p.hex}" data-hex="${p.hex}" title="${name}"></button>`;
+      const name = esc(p.name),
+        named = `data-tip="${name}" aria-label="${name}"`;
+      return `<button style="background:${p.hex}" data-hex="${p.hex}" ${named}></button>`;
     })
     .join('');
   $('cpSave').textContent = palette().some(p => p.hex === c.hex) ? 'Update board colour' : 'Save to board colours';

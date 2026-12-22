@@ -27,14 +27,14 @@ export function renderCrumbs() {
     const [first] = btns;
     if (first) {
       first.textContent = p.name;
-      first.title = p.name;
+      first.dataset.tip = p.name;
     }
   }
   chainF.forEach((x, i) => {
     const bt = btns[i + (p ? 1 : 0)];
     if (!bt) return;
     bt.textContent = x.name;
-    bt.title = x.name;
+    bt.dataset.tip = x.name;
   });
   // inside a canvas: the boards it lives in, so you can climb back out
   const chain: BoardSummary[] = [];
@@ -52,6 +52,6 @@ export function renderCrumbs() {
     const bt = el.lastElementChild;
     if (!(bt instanceof HTMLElement)) return;
     bt.textContent = pb.name;
-    bt.title = `Back to ${pb.name}`;
+    bt.dataset.tip = `Back to ${pb.name}`;
   });
 }

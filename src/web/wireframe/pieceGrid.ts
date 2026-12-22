@@ -17,14 +17,14 @@ function cellHtml(c: Cell) {
         kw = wordsOf(name),
         tip = `Add ${name.toLowerCase()}`,
         thumb = pieceThumb(name);
-      return `<button type="button" class="pk-cell" tabindex="-1" data-pk-piece="${name}" data-kw="${kw}" title="${tip}"><span class="pk-th">${thumb}</span><span class="pk-n">${name}</span></button>`;
+      return `<button type="button" class="pk-cell" tabindex="-1" data-pk-piece="${name}" data-kw="${kw}" data-tip="${tip}"><span class="pk-th">${thumb}</span><span class="pk-n">${name}</span></button>`;
     }
     case 'tool': {
       const { name, icon, tip } = TOOL[c.tool],
         kw = wordsOf(name),
         svg = Icon(icon, { size: 22 }),
         key = c.key;
-      return `<button type="button" class="pk-cell pk-tool" tabindex="-1" data-pk-tool="${c.tool}" data-kw="${kw}" title="${tip}"><span class="pk-th">${svg}</span><span class="pk-n">${name}<kbd>${key}</kbd></span></button>`;
+      return `<button type="button" class="pk-cell pk-tool" tabindex="-1" data-pk-tool="${c.tool}" data-kw="${kw}" data-tip="${tip}"><span class="pk-th">${svg}</span><span class="pk-n">${name}<kbd>${key}</kbd></span></button>`;
     }
     default: {
       const unknown: never = c;
@@ -53,7 +53,7 @@ function iconsHtml() {
         tip = name.replace(/-/g, ' '),
         kw = i.kw,
         svg = Icon(name);
-      return `<button type="button" class="pk-icon" tabindex="-1" data-pk-icon="${name}" data-kw="${kw}" title="${tip}" aria-label="${tip}">${svg}</button>`;
+      return `<button type="button" class="pk-icon" tabindex="-1" data-pk-icon="${name}" data-kw="${kw}" data-tip="${tip}" aria-label="${tip}">${svg}</button>`;
     })
     .join('');
   return `<div class="pk-cells pk-icons">${iconsMarkup}</div>`;

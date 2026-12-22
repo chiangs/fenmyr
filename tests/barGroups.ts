@@ -26,7 +26,7 @@ const record = () =>
       const data = Object.entries(e instanceof HTMLElement ? e.dataset : {})
           .filter(([k]) => !IGNORE.has(k))
           .map(([k, v]) => (v ? `${k}=${v}` : k)),
-        tip = e.getAttribute('data-tip') ?? e.getAttribute('title'),
+        tip = e.getAttribute('data-tip'),
         name = e.getAttribute('aria-label'),
         words = e.textContent?.replace(/\s+/g, ' ').trim(),
         flags = [
