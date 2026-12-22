@@ -1,8 +1,8 @@
-// A normal board's left column and toolbar fold into rails with ⌥L, ⌥R and ⌥B, and with the two switches in
+// A normal board's left and right sides fold into rails with ⌥L, ⌥R and ⌥B, and with the two switches in
 // Settings → Layout → Widgets. The keys set `rail-l` and `rail-r` on <body>, a second press clears them, the switches and the
 // saved choice follow, and ⌥B folds both unless both are folded already. The choice survives a restart; the keys do nothing
 // while typing, in quick capture or with another modifier held; a prototype board has both rails whatever the choice and the
-// keys change nothing there; and with the toolbar a rail the widgets of the right-hand column join the left one.
+// keys change nothing there; and on a normal board the right-hand widgets stay on the right however the sides are folded.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { SHORTCUTS } from '../src/web/input/keymap.ts';
@@ -94,7 +94,7 @@ await c.check(
 );
 
 await c.check(
-  'a switch in Settings sets its side, and with the toolbar a rail the right-hand widgets join the left column',
+  'a switch in Settings sets its side, and the right-hand widgets stay on the right whichever is folded',
   async () => {
     const l = await open();
     try {
@@ -112,7 +112,7 @@ await c.check(
           [true, false],
           [true, false],
         ],
-        'Left column as a rail',
+        'Left side as a rail',
       );
       assert.deepStrictEqual(
         now.widgets,
@@ -128,18 +128,18 @@ await c.check(
           [true, true],
           [true, true],
         ],
-        'Toolbar as a rail',
+        'Right side as a rail',
       );
       assert.deepStrictEqual(
         now.widgets,
-        { tray: 'side', zoom: 'side' },
-        'the right-hand widgets join the left column',
+        { tray: 'sideR', zoom: 'sideR' },
+        'the right rail leaves the right-hand widgets on the right',
       );
       await page.click('[data-set="railR"]');
       await still(page);
       now = await rails(page);
-      assert.deepStrictEqual(now.classes, [true, false], 'the toolbar is a column again');
-      assert.deepStrictEqual(now.widgets, { tray: 'sideR', zoom: 'sideR' }, 'and the widgets go back to the right');
+      assert.deepStrictEqual(now.classes, [true, false], 'the right side is a column again');
+      assert.deepStrictEqual(now.widgets, { tray: 'sideR', zoom: 'sideR' }, 'with its widgets in it');
       assert.deepStrictEqual(l.errors, [], 'no page errors');
     } finally {
       await l.close();
@@ -168,7 +168,7 @@ await c.check('Settings shows the two switches after Zoom, with their keys', asy
       (process.platform === 'darwin' ? '⌥' : 'Alt+') + (SHORTCUTS.find(s => s.id === id)?.keys.slice(1) ?? '');
     assert.deepStrictEqual(
       rows.map(r => r.name),
-      ['Layers', 'Board colours', 'Unsorted', 'Zoom', 'Left column as a rail', 'Toolbar as a rail'],
+      ['Layers', 'Board colours', 'Unsorted', 'Zoom', 'Left side as a rail', 'Right side as a rail'],
       'the Widgets section ends with the two switches, after Zoom',
     );
     assert.ok(
@@ -180,7 +180,11 @@ await c.check('Settings shows the two switches after Zoom, with their keys', asy
       `Buttons in place of the widgets. ${key('railLeft')}`,
       'the left rail says its key',
     );
-    assert.strictEqual(rows[5]?.note, `The tools in one column. ${key('railRight')}`, 'the toolbar rail says its key');
+    assert.strictEqual(
+      rows[5]?.note,
+      `The tools in one column, and buttons in place of the widgets. ${key('railRight')}`,
+      'the right rail says its key',
+    );
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {
     await l.close();
@@ -195,7 +199,7 @@ await c.check('the choice survives a restart', async () => {
     await press(first.page, 'Alt+r');
     await press(first.page, 'Alt+l');
     kept = await first.page.evaluate(() => JSON.parse(localStorage.getItem('fenmyr:settings') || '{}'));
-    assert.deepStrictEqual([kept.railL, kept.railR], [false, true], 'the toolbar alone is what was saved');
+    assert.deepStrictEqual([kept.railL, kept.railR], [false, true], 'the right side alone is what was saved');
   } finally {
     await first.close();
   }
@@ -203,9 +207,9 @@ await c.check('the choice survives a restart', async () => {
   const again = await open(kept);
   try {
     const now = await rails(again.page);
-    assert.deepStrictEqual(now.classes, [false, true], 'the toolbar is a rail after a start');
+    assert.deepStrictEqual(now.classes, [false, true], 'the right side is a rail after a start');
     assert.deepStrictEqual(now.switches, [false, true], 'and its switch is on in Settings');
-    assert.deepStrictEqual(now.widgets, { tray: 'side', zoom: 'side' }, 'with the right-hand widgets on the left');
+    assert.deepStrictEqual(now.widgets, { tray: 'sideR', zoom: 'sideR' }, 'with its widgets on the right');
     await press(again.page, 'Alt+r');
     assert.deepStrictEqual((await rails(again.page)).classes, [false, false], 'and the next press opens it again');
   } finally {

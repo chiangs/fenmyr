@@ -1,7 +1,7 @@
-// On a normal board the left column and the toolbar can each fold into a rail of buttons, from Settings → Layout → Widgets or
-// with ⌥L, ⌥R and ⌥B (⌥B does both). A prototype board always has both rails, and the keys do nothing there. This sets the
-// classes `rail-l` and `rail-r` on <body>, which the stylesheet and the widgets' layout (settings/widgets.ts) read. The keys
-// press the switches in Settings, as ⌥S and ⌥D press their rows, so the switches, the saved choice and the classes follow as
+// On a normal board each side can fold into rails where it stands, from Settings → Layout → Widgets or with ⌥L, ⌥R and ⌥B
+// (⌥B does both): the left column into a rail of buttons, and on the right the toolbar into one column with the widgets'
+// buttons under it. A prototype board is always folded, and the keys do nothing there. This sets the classes `rail-l` and
+// `rail-r` on <body>, which the stylesheet reads. The keys press the switches in Settings, as ⌥S and ⌥D press their rows, so the switches, the saved choice and the classes follow as
 // they do for a click. By code, as Option+L types ¬.
 import { $ } from '../core/dom.ts';
 import { settings } from '../settings/settings.ts';

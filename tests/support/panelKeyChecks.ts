@@ -136,14 +136,14 @@ export function panelChecks(page: Page, k: Kit): Record<string, Check> {
     railLeft: async () => {
       await k.reset();
       await k.press(k.chord('railLeft'));
-      assert.deepStrictEqual(await rails(), [true, false], 'the left column is a rail');
+      assert.deepStrictEqual(await rails(), [true, false], 'the left side is a rail');
       await k.press(k.chord('railLeft'));
       assert.deepStrictEqual(await rails(), [false, false], 'and a second press opens it again');
     },
     railRight: async () => {
       await k.reset();
       await k.press(k.chord('railRight'));
-      assert.deepStrictEqual(await rails(), [false, true], 'the toolbar is a rail');
+      assert.deepStrictEqual(await rails(), [false, true], 'the right side is a rail');
       await k.press(k.chord('railRight'));
       assert.deepStrictEqual(await rails(), [false, false], 'and a second press opens it again');
     },

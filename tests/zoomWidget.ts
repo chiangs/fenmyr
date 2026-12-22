@@ -39,9 +39,9 @@ const kids = (page: Page, id: string) =>
     i =>
       Array.from(
         document.getElementById(i)?.children ?? [],
-        c => c.id || (c instanceof HTMLElement ? (c.dataset.box ?? '') : ''),
-        // the rail a raised prototype board folds the column into is not a widget
-      ).filter(k => k && k !== 'rail'),
+        // the rail each column folds into is not a widget
+        c => (c.classList.contains('rail') ? '' : c.id || (c instanceof HTMLElement ? (c.dataset.box ?? '') : '')),
+      ).filter(k => k),
     id,
   );
 const saved = (page: Page) =>

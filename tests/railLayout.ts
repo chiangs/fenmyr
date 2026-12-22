@@ -1,7 +1,8 @@
-// A normal board's left column and toolbar fold into rails (⌥L, ⌥R, ⌥B; tests/railKeys.ts has the keys). The left rail sits
+// A normal board's sides fold into rails (⌥L, ⌥R, ⌥B; tests/railKeys.ts has the keys, tests/railRight.ts the right side's
+// widgets). The left rail sits
 // where the column started, its buttons open the widgets beside it and the title clears it; the toolbar is one column at its
 // usual place and level with the rail; and a new card and the selection bar keep clear of the rails. That is so in the raised
-// look and in Clear, Lantern and Glass, where the rail is the toolbar's twin in fill, blur, radius and shadow and a widget
+// look and in Clear, Lantern and Glass, where each rail is the toolbar's twin in fill, blur, radius and shadow and a widget
 // open from it has a shade of its own; a prototype board has both rails in Clear too, and a phone has none.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
@@ -163,7 +164,7 @@ await c.check(
   },
 );
 
-// the looks that are not raised; the raised one is above
+// the looks that are not raised; the raised one is above, and tests/railRight.ts holds the right rail in it
 const LOOKS = [
   ['Clear', { theme: 'light', lightTheme: 'clear' }],
   ['Lantern', { theme: 'dark', darkTheme: 'lantern' }],
@@ -235,12 +236,15 @@ for (const [look, settings] of LOOKS) {
     },
   );
 
-  await c.check(`${look}: the rail has the toolbar's fill, blur, radius and shadow`, async () => {
+  await c.check(`${look}: both rails have the toolbar's fill, blur, radius and shadow`, async () => {
     const l = await open(settings);
     try {
       const { page } = l;
       await press(page, 'Alt+b');
-      assert.deepStrictEqual(await surface(page, '#rail'), await surface(page, '#tools'));
+      const tools = await surface(page, '#tools');
+      assert.deepStrictEqual(await surface(page, '#rail'), tools, 'the left rail');
+      assert.ok(await box(page, '#railR'), 'the right rail shows');
+      assert.deepStrictEqual(await surface(page, '#railR'), tools, 'the right rail');
       assert.deepStrictEqual(l.errors, [], 'no page errors');
     } finally {
       await l.close();
@@ -280,8 +284,8 @@ await c.check('a phone has no rail in any look, whatever is folded', async () =>
     });
     await page.waitForFunction(() => document.body.classList.contains('phone'));
     await still(page);
-    assert.ok(!(await box(page, '#rail')), 'no rail');
-    assert.ok(!(await box(page, '#side')), 'and no column');
+    assert.ok(!(await box(page, '#rail')) && !(await box(page, '#railR')), 'no rail');
+    assert.ok(!(await box(page, '#side')) && !(await box(page, '#sideR')), 'and no column');
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {
     await l.close();
