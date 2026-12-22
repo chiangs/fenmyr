@@ -43,8 +43,8 @@ export const timesFor = ({ over }: Done, end: string | null): Times =>
 
 /** What a card says: its label, the range 8 in 10 runs fall in, a line under it (which is the one place a figure over the
  *  target says so in words) and the middle run's figure, none when the range is that one figure. `red` is a middle figure over
- *  the target. The typical time also has the runs one by one, as a strip of dots over the middle run's figure, and what people
- *  say a case usually takes (`said`), when the flow has it and the figures are for its default end. */
+ *  the target. The typical time also has every case one by one, as a strip of dots, and what people say a case usually takes
+ *  (`said`), when the flow has it and the figures are for its default end. */
 export type Card = {
   id: 'typical' | 'slow' | 'target' | 'working' | 'back';
   label: string;
@@ -76,7 +76,7 @@ export function figuresOf(done: Done, end: string | null): Figures | undefined {
     const range = rangeText(t.low, t.high, unit);
     return { id, label, range, note, red, middle: middleOf(range, timeText(t.middle, unit)) };
   };
-  const dots = dotsOf(times, unit, done.over.runs);
+  const dots = dotsOf(times, unit, done.over.runs, namesOf(flow));
   // what people say a case takes is of the process as a whole, so it stands beside the end the figures are for until the
   // person picks another
   const said = end === defaultEnd(done) ? actualSaid(flow, typical) : undefined;
