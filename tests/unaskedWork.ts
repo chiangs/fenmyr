@@ -197,4 +197,30 @@ await c.check('a length of work the request says is the person’s, as a step’
   assert.equal(back(people, BOARD, 'Assume more idea owners').parts.length, 1);
 });
 
+await c.check('a request’s days of work are the role’s working days, and a step’s own days stay the clock’s', () => {
+  const legal = (work: number, takes: number) =>
+    change(clone(), 'steps', 'legal', { takes, work, workSaid: { cards: [], source: 'request' } });
+  const kept = (work: number, takes: number, request: string) => back(legal(work, takes), BOARD, request).parts;
+  // Legal works 09:00 to 17:00, so a day of its work is 8 hours and a week of it 40
+  assert.deepEqual(kept(16, 48, 'Legal review is 2 days of work'), [], 'two working days');
+  assert.deepEqual(kept(48, 48, 'Legal review is 2 days of work'), [], 'the clock’s two days, as before');
+  assert.deepEqual(kept(4, 24, 'Legal review is half a day of work'), [], 'half a working day');
+  assert.deepEqual(kept(40, 168, 'Legal review is a week of work'), [], 'a working week');
+  assert.deepEqual(kept(12, 24, 'Legal review is 1.5 days of work'), [], 'a day and a half, in figures');
+  const r = back(legal(20, 24), BOARD, 'Legal review is 2 days of work');
+  assert.deepEqual(
+    lines(r).map(l => l.slice(0, 3)),
+    [['steps', 'legal', 'made up']],
+    'a figure that is neither a role’s two days nor the clock’s',
+  );
+  assert.deepEqual(r.flow, PILOTS);
+  // a step's time is a clock's: "takes 2 days" is 48, and its work follows the role's hours only when it is of work
+  const takes = back(change(clone(), 'steps', 'legal', { takes: 16 }), BOARD, 'Legal review takes 2 days');
+  assert.deepEqual(
+    lines(takes).map(l => l.slice(0, 3)),
+    [['steps', 'legal', 'changed']],
+    'a step that takes 2 days is not 16 hours',
+  );
+});
+
 c.done();

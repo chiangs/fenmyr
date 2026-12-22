@@ -196,6 +196,35 @@ await c.check('the lengths of time a request says are read in hours, each way th
   assert.ok(!said('takes 2 days', 2) && !said('Build it', 24) && !said('6 ideas a week', 6));
 });
 
+await c.check(
+  'a day or a week of work is also the role’s working day or week, and a step’s time is only the clock’s',
+  () => {
+    const office = { day: 8, week: 40 };
+    const said = (text: string, hours: number, units?: { day: number; week: number }) =>
+      hasTime(timesIn(text, units), hours);
+    assert.ok(said('Legal review is 2 days of work', 16, office) && said('Legal review is 2 days of work', 48, office));
+    assert.ok(said('half a day of work', 4, office) && said('a week of work', 40, office));
+    assert.ok(
+      said('two to three weeks', 80, office) && said('two to three weeks', 336, office),
+      'both ends of a range',
+    );
+    assert.ok(said('2 hours of work', 2, office) && !said('2 hours of work', 16, office), 'hours are not scaled');
+    assert.ok(!said('Legal review is 2 days of work', 16), 'with no role’s hours, the clock’s alone');
+    assert.ok(!said('Legal review is 2 days of work', 16, { day: 24, week: 168 }), 'a system’s day is the clock’s');
+  },
+);
+
+await c.check(
+  'the builder is told a day of work is the person’s working day and a day a step takes is the clock’s',
+  () => {
+    for (const says of [
+      'A day or a week of work is the working day or week of the person who does it, 8 and 40 hours for someone who works 09:00 to 17:00 on weekdays',
+      'a system\'s is a clock day: "2 days of work" by an office role is "work": 16 and "a week of work" is 40, while "takes 2 days" is still "takes": 48',
+    ])
+      assert.ok(prompt.includes(says), `the builder is told: ${says}`);
+  },
+);
+
 await c.check('the controls that set the numbers are named plainly, and a key that is not one has no name', () => {
   assert.equal(ownKnobLabel('flow.target.hours'), 'Target, in hours');
   assert.equal(ownKnobLabel('flow.volume.perWeek'), 'How many come in a week');

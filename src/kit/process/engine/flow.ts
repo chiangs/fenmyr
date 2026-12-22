@@ -63,6 +63,9 @@
 //   both out when no card or request says how much is work. `work` keeps someone busy only when the step's person has
 //   `people` (below); a step of theirs with no `work` keeps one of them busy for all of the hours they work in its `takes`,
 //   which is a guess, and the views ask how much of the step is work. A case's own `takes` for a step caps its work at that.
+//   A day of work is its role's working day and a week of it their working week, so a request's "2 days of work" is 16 hours
+//   of an office day, as a build writes it, while "takes 2 days" is 48, since a step's time runs on the clock and its work
+//   in its person's hours.
 // - `allWork: true` says that guess is right: a card or the request says all of the step is someone's work ("all of the
 //   review is work", "someone is on it the whole two days"), so one of the role's people works on it for all of their hours
 //   in the step's `takes`, exactly as the guess has it, and it is no guess. It is the same as a `work` of those hours
