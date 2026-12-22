@@ -21,12 +21,12 @@ const record = () =>
   page.evaluate(() => {
     const bar = document.getElementById('selbar');
     if (!bar?.classList.contains('on')) return ['(no bar)'];
-    const IGNORE = new Set(['tt', 'for', 'popw']);
+    const IGNORE = new Set(['tip', 'for', 'popw']);
     const control = (e: Element): string => {
       const data = Object.entries(e instanceof HTMLElement ? e.dataset : {})
           .filter(([k]) => !IGNORE.has(k))
           .map(([k, v]) => (v ? `${k}=${v}` : k)),
-        tip = e.getAttribute('title') ?? (e instanceof HTMLElement ? e.dataset.tt : undefined),
+        tip = e.getAttribute('data-tip') ?? e.getAttribute('title'),
         name = e.getAttribute('aria-label'),
         words = e.textContent?.replace(/\s+/g, ' ').trim(),
         flags = [

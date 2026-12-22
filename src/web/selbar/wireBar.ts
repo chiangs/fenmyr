@@ -59,7 +59,7 @@ const shapeOf = (lw: Wire): Shape => (lw.angled ? 'angled' : lw.bend === 0 ? 'st
 const tb = (a: string, label: string, on: boolean, tip: string, disabled = false) => {
   const cls = on ? 'on' : '',
     off = disabled ? ' disabled' : '';
-  return `<button class="sb-txt ${cls}" data-wb="${a}" title="${tip}"${off}>${label}</button>`;
+  return `<button class="sb-txt ${cls}" data-wb="${a}" data-tip="${tip}"${off}>${label}</button>`;
 };
 
 const wline = (n: number) =>
@@ -88,9 +88,10 @@ function wireBarHtml(lw: Wire) {
   const colours = WCOL.map(([n, hex]) => {
       const cls = (cw === hex ? 'on' : '') + (hex ? '' : ' sb-wdef'),
         style = hex ? `background:${hex}` : '';
-      return `<button data-wb="col:${hex}" title="${n}" class="${cls}" style="${style}"></button>`;
+      return `<button data-wb="col:${hex}" data-tip="${n}" aria-label="${n}" class="${cls}" style="${style}"></button>`;
     }).join(''),
-    dots = `${colours}<button data-wb="colcustom" title="Pick another colour…" class="sb-wcustom"></button>`;
+    dots = `${colours}<button data-wb="colcustom" data-tip="Pick another colour…" aria-label="Pick another colour…"
+      class="sb-wcustom"></button>`;
   const curCls = cw ? '' : ' sb-wdef',
     curStyle = cw ? `background:${cw}` : '',
     trig = colourTrig('pen', `<i class="sb-cur${curCls}" style="${curStyle}"></i>`);
@@ -138,7 +139,7 @@ function wireBarHtml(lw: Wire) {
       : '') +
     (lw.w || lw.color ? G(3, sep + tb('reset', 'Reset', false, 'Back to the default weight and colour')) : '') +
     moreHtml() +
-    `${sep}<button class="sb-ic" data-wb="del" title="Delete">${del}</button>`
+    `${sep}<button class="sb-ic" data-wb="del" data-tip="Delete" aria-label="Delete">${del}</button>`
   );
 }
 

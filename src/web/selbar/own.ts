@@ -52,7 +52,7 @@ export const imageSpot = group({
     const box = only(ctx, 'box');
     return box?.img && !box.src ? box : null;
   },
-  html: () => `<button class="sb-txt" data-fill="1" title="Fill this image spot">Fill image ✦</button>`,
+  html: () => `<button class="sb-txt" data-fill="1" data-tip="Fill this image spot">Fill image ✦</button>`,
   init: () => onBar('fill', (_, cs) => offerFill(spotsIn(cs))),
 });
 

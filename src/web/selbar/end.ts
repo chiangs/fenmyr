@@ -24,7 +24,7 @@ export const tilt = group({
       icon = Icon('refresh');
     return G(
       3,
-      `${SEP}<button class="sb-tilt" data-sb="tiltpop" title="Tilt"${off}>${icon}<span class="sb-deg">${seen}°</span></button>`,
+      `${SEP}<button class="sb-tilt" data-sb="tiltpop" data-tip="Tilt" aria-label="Tilt"${off}>${icon}<span class="sb-deg">${seen}°</span></button>`,
     );
   },
   init: () =>
@@ -44,7 +44,7 @@ export const newSection = group({
   html: () =>
     G(
       9,
-      `${SEP}<button class="sb-txt sb-glass" data-sb="section" title="Create section · ⌥⌘G">Create section</button>`,
+      `${SEP}<button class="sb-txt sb-glass" data-sb="section" data-tip="Create section · ⌥⌘G">Create section</button>`,
     ),
   init: () =>
     onBar('sb', (a, cs) => {
@@ -57,7 +57,7 @@ export const newSketch = group({
   html: () =>
     G(
       9,
-      `${SEP}<button class="sb-txt sb-glass" data-sb="sketch" title="Name these strokes as one sketch">Name sketch</button>`,
+      `${SEP}<button class="sb-txt sb-glass" data-sb="sketch" data-tip="Name these strokes as one sketch">Name sketch</button>`,
     ),
   init: () =>
     onBar('sb', (a, cs) => {
@@ -79,7 +79,7 @@ export const prototype = group({
       : null;
   },
   html: ({ title }) =>
-    G(9, `${SEP}<button class="sb-txt sb-glass" data-sb="prototype" title="${title}">Prototype this</button>`),
+    G(9, `${SEP}<button class="sb-txt sb-glass" data-sb="prototype" data-tip="${title}">Prototype this</button>`),
   init: () =>
     onBar('sb', (a, cs) => {
       if (a === 'prototype') prototypeThis(cs);
@@ -105,8 +105,8 @@ export const sectionColour = group({
 export const section = group({
   on: ctx => only(ctx, 'section'),
   html: () =>
-    `<button class="sb-txt" data-sb="rensection" title="Rename">Rename</button>` +
-    `<button class="sb-txt" data-sb="unsection" title="Remove section">Remove section</button>`,
+    `<button class="sb-txt" data-sb="rensection" data-tip="Rename">Rename</button>` +
+    `<button class="sb-txt" data-sb="unsection" data-tip="Remove section">Remove section</button>`,
   init: () =>
     onBar('sb', (a, cs) => {
       const [one] = cs;
@@ -122,7 +122,7 @@ export const grouping = group({
       act = grouped ? 'ungroup' : 'group',
       tip = grouped ? 'Ungroup · ⇧⌘G' : 'Group · ⌘G',
       label = grouped ? 'Ungroup' : 'Group';
-    return G(8, `${SEP}<button class="sb-txt" data-sb="${act}" title="${tip}">${label}</button>`);
+    return G(8, `${SEP}<button class="sb-txt" data-sb="${act}" data-tip="${tip}">${label}</button>`);
   },
   init: () =>
     onBar('sb', a => {

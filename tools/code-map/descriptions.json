@@ -804,6 +804,7 @@
     "tests/kitAlone.ts": "Tests with no app that the process kit imports only its own files and React, since it is copied into prototypes as it is.",
     "tests/kitStamp.ts": "Tests with no app that the kit’s sum leaves out its data files and follows its code, and that tools/kit-stamp.ts raises the version once per branch and fails --check on a stale sum.",
     "tests/kitPlan.ts": "Tests with no window which kit a process prototype has, which files an update writes and removes, its state, and the update on a real git repo.",
+    "tests/selbarTips.ts": "Checks the selection bar's tooltips are the shared layer's: above the bar or below it at the top, in its colours, none on an open dropdown's button, and by the control inside a dropdown.",
     "tests/settingsEsc.ts": "Tests in the app that Esc closes Settings from the name field and the birthday menus, and that typing a name triggers no shortcut.",
     "tests/sketchAskRedraw.ts": "Tests in the app that Myra's line about unnamed sketches keeps its Show me button when her chat is drawn again, and drops it once no sketch is left unnamed.",
     "tests/softChosen.ts": "Checks that a chosen option in a picker rises out of its well in the raised look, with no accent or select fill: Corners, Tilt, dashes, line style, Case and weight.",

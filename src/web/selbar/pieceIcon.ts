@@ -22,7 +22,7 @@ export const changeIcon = group({
       CARET = caret();
     return G(
       FOLD_PIECE,
-      `<button class="sb-txt sb-chicon" data-chicon="${ids}" title="Change icon" aria-label="${read}" aria-haspopup="dialog" aria-expanded="${open}">${glyph}${CARET}</button>`,
+      `<button class="sb-txt sb-chicon" data-chicon="${ids}" data-tip="Change icon" aria-label="${read}" aria-haspopup="dialog" aria-expanded="${open}">${glyph}${CARET}</button>`,
     );
   },
   init: () =>

@@ -50,7 +50,8 @@ function show(el: HTMLElement | SVGElement) {
     layer.dataset.lines = '';
     box = layer.getBoundingClientRect();
   }
-  const zone = closestTo(el, '[data-tip-zone]') ?? el;
+  const around = closestTo(el, '[data-tip-zone]'),
+    zone = around && around.dataset.tipZone !== 'off' ? around : el; // zone="off": a group inside a zone places its own
   const at = parseTipAt(el.dataset.tipAt ?? zone.dataset.tipAt);
   const placed = placeTip(
     el.getBoundingClientRect(),

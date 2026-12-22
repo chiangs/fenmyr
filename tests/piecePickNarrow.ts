@@ -40,7 +40,7 @@ const look = () =>
         const r = b.getBoundingClientRect();
         return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button') === b;
       },
-      name = (b: HTMLElement) => b.textContent?.trim() || b.title;
+      name = (b: HTMLElement) => b.textContent?.trim() || b.dataset.tip || '';
     const s = document.querySelector('#cards [data-id="S"]')?.getBoundingClientRect();
     let shows = 0;
     if (s)

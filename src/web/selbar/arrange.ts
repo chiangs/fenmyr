@@ -54,7 +54,7 @@ function buttonsHtml(n: number, onScreen: boolean, locked: boolean) {
     const gap = i === 3 || i === 6 ? '<i class="sb-gap"></i>' : '',
       tip = onScreen ? s : t,
       svg = Icon(icon);
-    return `${gap}<button data-arr="${k}" title="${tip}"${off}>${svg}</button>`;
+    return `${gap}<button data-arr="${k}" data-tip="${tip}" aria-label="${tip}"${off}>${svg}</button>`;
   });
   const list = buttons.join('');
   return `<div class="sb-sizes sb-style sb-arrange">${list}</div>`;
