@@ -132,7 +132,7 @@ await c.check(
         'steps',
         'security',
         'made up',
-        'a number no card or request gave: how much of Review its security is work, 8 h',
+        'a number no card or request gave: how much of Review its security is work, 1 day',
       ],
       ['people', 'owner', 'made up', 'a number no card or request gave: how many people Idea owner has, 3 people'],
     ]);

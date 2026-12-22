@@ -1,11 +1,12 @@
 // No limit as a Simulate guess, with no app. The main path is the steps at least half of a run's cases start, and someone with
-// no limit who does a step on it that takes time is a guess: counted, tried with a limit of the busiest week the runs show,
-// marked when that moves the result, said in words and sent with who to ask and the steps they do. Someone only off the main
-// path, a system, and someone whose only step there takes no time keep no limit and no guess.
+// no limit who does a step on it that takes time is a guess: counted, tried as one person, who is busy for the work of each of
+// their steps, or for the hours they work in one that says none, marked when that moves the result, said in words and sent with
+// who to ask and the steps they do. Someone only off the main path, a system, and someone whose only step there takes no time
+// keep no limit and no guess.
 import assert from 'node:assert';
 import { assumptions } from '../src/kit/process/engine/assumptions.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
-import { busiestWeeks, guessesOf } from '../src/kit/process/engine/guesses.ts';
+import { guessesOf } from '../src/kit/process/engine/guesses.ts';
 import { mainPath } from '../src/kit/process/engine/mainPath.ts';
 import { guessFacts } from '../src/kit/process/views/guessFacts.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
@@ -24,7 +25,8 @@ const must = <T>(x: T | undefined | null): T => {
 };
 
 // a request that Ana checks in 8 hours, every time, and accepts or refuses half the time each, every number said by a card but
-// what she can take on; she works round the clock, as a card says, so that a limit tried is one of how many and not of when
+// what she can take on; she works round the clock, as a card says, so a limit tried adds no nights, though it keeps her to
+// Monday to Friday
 const ANA = { id: 'ana', name: 'Ana', hours: { from: 0, to: 24, cards: ['h'] } };
 const requests = (more: Raw = {}): Flow =>
   readFlow({
@@ -112,56 +114,46 @@ await c.check(
   },
 );
 
-await c.check(
-  'it is tried with a limit of the busiest week the runs show, lower only, and nothing else changes',
-  () => {
-    const flow = requests();
-    const done = must(doneAll(flow));
-    const busiest = busiestWeeks(flow, done.results.slice(0, 20));
-    assert.deepStrictEqual(
-      [...busiest],
-      [['ana', 7]],
-      'at 3 a week, the busiest of the 20 runs’ 200 weeks brings Ana 7',
-    );
-    assert.deepStrictEqual(
-      guessesOf(flow).map(t => [t.key, t.lower, t.higher]),
-      [['limit:ana', undefined, undefined]],
-      'with no runs to read it has nothing to be tried at',
-    );
-    const [tried] = guessesOf(flow, busiest);
-    assert.deepStrictEqual([tried?.lower?.value, tried?.higher], [7, undefined]);
-    assert.deepStrictEqual(must(tried?.lower).flow, {
-      ...flow,
-      people: [{ ...must(flow.people[0]), handles: { cases: 7, per: 'week', cards: [] } }],
-    });
-    const off = pilots(noLimits);
-    assert.ok(
-      guessesOf(off, busiestWeeks(off, must(doneAll(off)).results.slice(0, 20))).every(t => t.key !== 'limit:owner'),
-      'someone off the main path is no guess, so is not tried',
-    );
-  },
-);
+await c.check('it is tried as one person, lower only, and nothing else changes', () => {
+  const flow = requests();
+  assert.deepStrictEqual(
+    guessesOf(flow).map(t => [t.key, t.lower?.value, t.higher]),
+    [['limit:ana', 1, undefined]],
+    'with no runs to read',
+  );
+  const [tried] = guessesOf(flow);
+  assert.deepStrictEqual(must(tried?.lower).flow, {
+    ...flow,
+    people: [{ ...must(flow.people[0]), people: { count: 1, cards: [] } }],
+  });
+  assert.ok(
+    guessesOf(pilots(noLimits)).every(t => t.key !== 'limit:owner'),
+    'someone off the main path is no guess, so is not tried',
+  );
+});
 
 await c.check('when it moves the result it is marked, said, and sent with who to ask and the steps they do', () => {
-  // at 3 a week the busiest week is so far above the rest that a limit of it moves nothing clearly, and at 10 it does
+  // one person, who works Monday to Friday round the clock (120 hours), busy 8 hours for each request, is busy 20% of that
+  // at 3 a week, so requests seldom wait and nothing moves clearly, and 67% at 10 a week, so they often do; about 2 of the
+  // 5.5 hours are the weekend, which no limit works through
   const quiet = requests();
   assert.deepStrictEqual(
     must(guessAll(must(doneAll(quiet)))).effects.map(e => [e.key, e.matters, e.tried.map(t => [t.dir, t.value])]),
-    [['limit:ana', false, [['lower', 7]]]],
+    [['limit:ana', false, [['lower', 1]]]],
   );
   const flow = requests({ volume: { perWeek: 10, weeks: 10, one: 'request', many: 'requests', cards: ['v'] } });
   const got = must(guessAll(must(doneAll(flow))));
   assert.deepStrictEqual(
     got.effects.map(e => [e.key, e.matters, e.tried.map(t => [t.dir, t.value])]),
-    [['limit:ana', true, [['lower', 18]]]],
+    [['limit:ana', true, [['lower', 1]]]],
   );
   assert.strictEqual(
     matterLine(flow, got),
-    'If Ana handled at most 18 a week and not as many as came, a typical request would take 0.9 hours longer.',
+    'If Ana were 1 person and not free for every request at once, a typical request would take 5.5 hours longer.',
   );
   assert.strictEqual(
     effectLine(flow, must(got.effects[0])),
-    'At 18 a week, a typical request would take 0.9 hours longer.',
+    'At 1 person, a typical request would take 5.5 hours longer.',
   );
   const facts = must(guessFacts(flow, got.effects));
   assert.deepStrictEqual(facts.guesses, [{ kind: 'nolimit', who: 'Ana', steps: ['Check'] }]);
@@ -170,6 +162,50 @@ await c.check('when it moves the result it is marked, said, and sent with who to
   assert.strictEqual(
     guessItem(read.set, must(read.set.guesses[0])),
     'Ana: how many requests can be taken on in a week, or how many people do “Check”? Simulate guesses no limit.',
+  );
+});
+
+await c.check('one person is held for a step’s work, or for the hours they work in a step that says none', () => {
+  // Legal reviews in 2 days, a wait of 16 working hours, 6 contracts a week
+  const contracts = (review: Raw = {}): Flow =>
+    readFlow({
+      v: 1,
+      name: 'Contracts',
+      people: [
+        { id: 'owner', name: 'Owner' },
+        { id: 'legal', name: 'Legal' },
+      ],
+      steps: [
+        { id: 'submit', name: 'Submit', by: 'owner', takes: 0, takesSaid: { cards: ['s'] }, days: [] },
+        {
+          id: 'review',
+          name: 'Legal review',
+          by: 'legal',
+          takes: 48,
+          takesSaid: { cards: ['r'] },
+          takesRange: { from: 48, to: 48, cards: ['r'] },
+          days: [],
+          ...review,
+        },
+      ],
+      moves: [
+        { id: 'm1', from: 'submit', to: 'review' },
+        { id: 'm2', from: 'review', to: 'done' },
+      ],
+      ends: [{ id: 'done', name: 'Done' }],
+      cases: [{ id: 'k', name: 'K' }],
+      volume: { perWeek: 6, weeks: 26, one: 'contract', many: 'contracts', cards: ['v'] },
+    });
+  const words = (flow: Flow) => matterLine(flow, must(guessAll(must(doneAll(flow)))));
+  assert.strictEqual(
+    words(contracts()),
+    'If Legal were 1 person and not free for every contract at once, contracts would pile up in front of Legal.',
+    'a review of 2 days that says no work holds them for 16 hours of it, 96 a week against the 40 they work',
+  );
+  assert.strictEqual(
+    words(contracts({ work: 2, workSaid: { cards: ['w'] } })),
+    'If Legal were 1 person and not free for every contract at once, a typical contract would take 6.3 hours longer.',
+    'with 2 hours of work said they are held for that, 12 a week',
   );
 });
 

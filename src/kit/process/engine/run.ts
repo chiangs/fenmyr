@@ -4,6 +4,7 @@ import type { Case, Flow, Hours, Message, Reminder, Rule, Step, Value } from './
 import { isOptionalChoice } from './optionalMoves.ts';
 import { heldFor } from './reach.ts';
 import { visited } from './timeRange.ts';
+import { withWork } from './work.ts';
 
 // Runs one case of a flow over time, as pure functions: each takes a State and returns a new one, never changing the one
 // it was given, so a view can keep every state it has shown. How a case runs is written at the top of flow.ts.
@@ -81,8 +82,13 @@ const RANK: Record<Due['kind'], number> = { finish: 0, start: 1, reminder: 2 };
 // Hours are kept to the millionth, so lengths that don't add up exactly (0.1 + 24 + 25) still meet where they should.
 const tick = (h: Hours): Hours => Math.round(h * 1e6) / 1e6;
 
-// reaches the first step at hour `at` of the clock (0 when a case runs alone)
-export function start(flow: Flow, kase: Case, { at = 0, ...o }: Partial<Pick<State, 'at' | 'limited' | 'luck'>> = {}) {
+// reaches the first step at hour `at` of the clock (0 when a case runs alone), or the step `from`, for a case already in
+// progress as a simulation begins
+export function start(
+  flow: Flow,
+  kase: Case,
+  { at = 0, from, ...o }: Partial<Pick<State, 'at' | 'limited' | 'luck'>> & { from?: string } = {},
+) {
   const w: State = {
     flow,
     kase,
@@ -96,7 +102,7 @@ export function start(flow: Flow, kase: Case, { at = 0, ...o }: Partial<Pick<Sta
     done: false,
     ...o,
   };
-  const first = flow.steps[0];
+  const first = (from === undefined ? undefined : flow.steps.find(s => s.id === from)) ?? flow.steps[0];
   if (first) reach(w, first);
   settle(w);
   return w;
@@ -291,7 +297,7 @@ function schedule(w: State, a: Active, step: Step) {
 // visit) and its work is done in its person's working hours (clock.ts)
 function launch(w: State, a: Active, step: Step) {
   const clock = clockOf(w.flow, step.by);
-  const now = visited(step, w.kase, a.visit, w.luck);
+  const now = visited(withWork(w.flow, step, w.kase.takes[step.id]), w.kase, a.visit, w.luck);
   a.starts = startsAt(step, clock, w.at);
   a.due = stepEnd(clock, a.starts, w.kase.takes[step.id] ?? now.takes, now.work);
   if (a.starts === w.at) begin(w, a);

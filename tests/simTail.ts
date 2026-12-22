@@ -40,7 +40,7 @@ await c.check('a change that shortens only the path a few cases take reads faste
   assert.ok(tail.faster > 70, `the slowest tenth is faster in ${tail.faster} of ${tail.runs} runs, more than 70`);
   assert.equal(column.tail.kind, 'faster');
   assert.equal(column.tail.words, `Slowest tenth faster in ${column.tail.of}`);
-  assert.match(column.tail.words, /^Slowest tenth faster in \d+ of 100 runs$/);
+  assert.match(column.tail.words, /^Slowest tenth faster in \d+ of 100 runs of this model$/);
   assert.equal(column.sure.kind, 'same', 'a typical claim never goes through the fix, so it is no clear difference');
   assert.equal(column.sure.words, 'No clear difference');
 });
@@ -145,7 +145,7 @@ await c.check('a change that helps a typical claim and hurts the slowest tenth s
   assert.equal(headline.best, 'Quicker review', 'the typical claim is what wins');
   assert.match(
     headline.text,
-    /^“Quicker review” makes claims faster\. It saves [\d.]+ to [\d.]+ hours in 8 in 10 runs\. A typical claim takes .*\. In the middle run it takes .*\. Its slowest tenth of claims take longer, in \d+ of 100 runs, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+    /^“Quicker review” makes claims faster\. It saves [\d.]+ to [\d.]+ hours in 8 in 10 runs\. A typical claim takes .*\. In the middle run it takes .*\. Its slowest tenth of claims take longer, in \d+ of 100 runs of this model, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
     'the sentences about a typical claim stay together, and the trade-off follows them',
   );
 });
@@ -158,7 +158,7 @@ await c.check('a change that hurts a typical claim and helps the slowest tenth s
   assert.equal(headline.best, undefined, 'a change that is slower for a typical claim is not the best');
   assert.match(
     headline.text,
-    /^“Longer review” makes claims slower\. It adds [\d.]+ to [\d.]+ hours in 8 in 10 runs\. .* Its slowest tenth of claims are faster, in \d+ of 100 runs, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+    /^“Longer review” makes claims slower\. It adds [\d.]+ to [\d.]+ hours in 8 in 10 runs\. .* Its slowest tenth of claims are faster, in \d+ of 100 runs of this model, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
   );
 });
 
@@ -198,7 +198,7 @@ await c.check(
     );
     assert.match(
       headline.text,
-      /Now the slowest tenth of claims are faster, in \d+ of 100 runs, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
+      /Now the slowest tenth of claims are faster, in \d+ of 100 runs of this model, by [\d.]+ to [\d.]+ days in 8 in 10 runs\.$/,
       'now the slowest tenth is the faster one',
     );
     const alike = claimsColumns(NOW, [['Before', claims(REVIEW * 0.8, 3 * WEEK), 'was']]);
@@ -263,11 +263,11 @@ await c.check('the slowest tenth needs more than 7 in 10 pairs, where a typical 
   assert.equal(tail(70).words, 'No clear difference in the slowest tenth');
   assert.equal(typical(70).kind, 'faster', 'though it is more than 6 in 10 for a typical case');
   assert.equal(tail(71).kind, 'faster', 'and 71 is');
-  assert.equal(tail(71).words, 'Slowest tenth faster in 71 of 100 runs');
-  assert.equal(tail(71).of, '71 of 100 runs');
+  assert.equal(tail(71).words, 'Slowest tenth faster in 71 of 100 runs of this model');
+  assert.equal(tail(71).of, '71 of 100 runs of this model');
   assert.equal(tail(30).kind, 'same', '70 slower is no clearer the other way');
   assert.equal(tail(29).kind, 'slower', 'and 71 slower is');
-  assert.equal(tail(29).words, 'Slowest tenth slower in 71 of 100 runs');
+  assert.equal(tail(29).words, 'Slowest tenth slower in 71 of 100 runs of this model');
 });
 
 await c.check('a saving under 5% of the middle pair’s slowest tenth is not clear however often it wins', () => {

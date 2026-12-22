@@ -13,7 +13,7 @@ import {
   volumeUpdate,
   workUpdate,
 } from './simEdits.ts';
-import type { Unit } from './simTime.ts';
+import { CLOCK, type Unit, workScale } from './simTime.ts';
 
 // The boxes that change what Simulate assumes, where it says it. A number is typed into a box and read on leaving the box or
 // pressing Enter, as Planned against actual's are; a number that is no number, or that the flow would not take, is said not to
@@ -150,7 +150,8 @@ const UNITS: readonly Unit[] = ['hours', 'days', 'weeks'];
 
 /** How long a step takes, or how much of that is work (`part`), typed as a number of hours, days or weeks. The unit chosen
  *  stays while the time reads in it, and a new one keeps the number and changes the time, as a day or a week does for what a
- *  person handles. With no `hours` the box is empty, in hours until another unit is chosen, as when nothing is said yet. */
+ *  person handles. With no `hours` the box is empty, in hours until another unit is chosen, as when nothing is said yet. A
+ *  step's days are on the clock, and its work's are its role's working days. */
 export function TimeBoxes(props: {
   edits: Edits;
   step: string;
@@ -160,11 +161,13 @@ export function TimeBoxes(props: {
 }) {
   const { edits, step, name, hours, part } = props;
   const [chosen, setChosen] = useState<Unit | undefined>();
+  // work is done in its role's working hours, so a day of it is theirs
+  const scale = part === 'work' ? workScale(edits.base, step) : CLOCK;
   const { figure, unit } =
-    hours === undefined ? { figure: undefined, unit: chosen ?? 'hours' } : timeShown(hours, chosen);
+    hours === undefined ? { figure: undefined, unit: chosen ?? 'hours' } : timeShown(hours, chosen, scale);
   const options = UNITS.map(u => ({ value: u, label: figure === 1 ? u.slice(0, -1) : u }));
   const take = (n: number, u: Unit) => {
-    const said = applyTo(edits, part === 'takes' ? takesUpdate(step, n, u) : workUpdate(step, n, u));
+    const said = applyTo(edits, part === 'takes' ? takesUpdate(step, n, u) : workUpdate(step, n, u, scale));
     if (said === undefined) setChosen(u);
     return said;
   };

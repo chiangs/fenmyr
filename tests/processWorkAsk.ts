@@ -1,11 +1,12 @@
 // Before a process prototype's first simulation, and after the read-back, Simulate asks how much of each step is work when
-// the flow says nothing and its role has people (a guess that holds one of them for all of it): on the contracts flow, Legal's
-// review of 2 days, at 1100 px and at a phone's 375, in place of the figures and with no runs made. All of it says the guess is
-// right, so it gives exactly the figures Run with the guess does and is no guess any more; About an hour and hours typed, which
-// stay under all of it, set the step's work. Each is a control that changes the run and takes the step out of the list; Keep
-// these values keeps one, and one not kept is asked again once the prototype is left. Run with the guess runs it for the page
-// only, so a build asks again. With two steps the keyboard moves from an answer to the next one, every control is reached in
-// order, and once the last is answered the figures' heading has the keyboard. Screenshots go in the folder SIM_SHOTS names.
+// the flow says nothing and its role has people (a guess that holds one of them for all the hours their role works in it): on
+// the contracts flow, Legal's review of 2 days, at 1100 px and at a phone's 375, in place of the figures and with no runs
+// made. All of it says the guess is right, so it gives exactly the figures Run with the guess does, which are those of the 16
+// hours Legal works in its 2 days said, and is no guess any more; About an hour and hours typed, which stay under all of it,
+// set the step's work. Each is a control that changes the run and takes the step out of the list; Keep these values keeps
+// one, and one not kept is asked again once the prototype is left. Run with the guess runs it for the page only, so a build
+// asks again. With two steps the keyboard moves from an answer to the next one, every control is reached in order, and once
+// the last is answered the figures' heading has the keyboard. Screenshots go in the folder SIM_SHOTS names.
 import assert from 'node:assert';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
@@ -25,7 +26,7 @@ const ABOUT = 'About an hour';
 const ALL = 'All of it';
 const ONE = 'How much of “Legal review” is work?';
 const TITLE = 'How much of each step is work?';
-const GUESS_WHY = 'No card says how much of it is work, so someone is busy for all of its 2 days';
+const GUESS_WHY = 'No card says how much of it is work, so someone is busy for the 16 hours Legal works in its 2 days';
 const raw = (...more: Record<string, unknown>[]) => contractsRaw(2, {}, more);
 const SIGN = { id: 'sign', name: 'Sign', takes: 24 };
 // what the engine gives for the contracts with the controls the person set
@@ -161,7 +162,11 @@ try {
   await c.check('All of it gives exactly the figures Run with the guess does, and the step is then said', async () => {
     const [guess1, all] = [given({}), given(ALLWORK)];
     assert.deepStrictEqual(all.results, guess1.results, 'the same runs');
-    assert.notDeepStrictEqual(given({ 'flow.steps.review.work': 16 }).results, all.results, 'and not 16 hours of work');
+    assert.deepStrictEqual(
+      given({ 'flow.steps.review.work': 16 }).results,
+      all.results,
+      'the same as the 16 hours Legal works in 2 days',
+    );
     const other = await w.open(raw(), 'Contracts');
     await click(tab('Simulate'));
     await frame.getByRole('heading', { level: 2, name: ONE }).waitFor();

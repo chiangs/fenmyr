@@ -20,7 +20,8 @@ import type { Guessed } from './guessMoves.ts';
 import { andList } from './roleWords.ts';
 import { namesOf } from './simDone.ts';
 import { fromWords } from './simFrom.ts';
-import { spanText, timeText } from './simTime.ts';
+import { spanText, timeText, workScale } from './simTime.ts';
+import { workedIn } from './workedWords.ts';
 
 // What Simulate assumes, in words: each number the runs are made from, its value, where it came from (the card by the name the
 // board gives it when Fenmyr has said, or else that a card said it, never a made-up name) and, for a number nobody said, why
@@ -29,7 +30,8 @@ import { spanText, timeText } from './simTime.ts';
 
 /** What a row can be changed with, by the boxes the panel draws for it. A share is changed through the control of one of
  *  the moves that make its choice (`key`), and the others at its step follow (engine/shareMoves.ts). Someone with no limit
- *  is given one. A step's work is set in hours, none being shown while all of it is work, and a role's people by how many. How far a step's time varies is set by its
+ *  is given one. A step's work is set in hours, or in its role's working days and weeks, none being shown while all of it is
+ *  work, and a role's people by how many. How far a step's time varies is set by its
  *  two ends in hours, and the hours a role works, or with no `person` ('') the office day, by the hours of the day. */
 export type Edit =
   | { kind: 'volume'; one: string; many: string; perWeek: number; weeks: number }
@@ -63,7 +65,7 @@ export type Assumed = { top: string; rows: Row[]; nolimit: string | null; free: 
 export type Context = { names?: CardNames | null; written?: Flow; base?: Flow };
 
 // what a number nobody said is called, and why it is a guess
-function guessWhy(a: Assumption): string {
+function guessWhy(flow: Flow, a: Assumption): string {
   switch (a.kind) {
     case 'volume':
       return 'No card says how many come in';
@@ -75,10 +77,10 @@ function guessWhy(a: Assumption): string {
       return 'No card says how long it takes';
     case 'spread':
       return a.given ? 'No card says how much it varies' : 'No card says how much it varies, so it varies a little';
-    case 'work':
-      return a.whole
-        ? `No card says how much of it is work, so someone is busy for all of its ${timeText(a.value)}`
-        : 'No card says how much of it is work';
+    case 'work': {
+      if (!a.whole) return 'No card says how much of it is work';
+      return `No card says how much of it is work, so someone is busy for ${workedIn(flow, a.id, a.value).busyFor}`;
+    }
     case 'field':
       return 'No card says how it varies, so the example cases are used';
     case 'choice':
@@ -103,7 +105,7 @@ function guessWhy(a: Assumption): string {
 // where a number came from: a control the person moved, one that moved with it, the cards that said it, or the request they
 // gave it in
 function whereFrom(flow: Flow, a: Assumption, names: CardNames | null): string {
-  if (a.guess) return guessWhy(a);
+  if (a.guess) return guessWhy(flow, a);
   if (a.source === 'control') return 'You set this';
   if (a.kind === 'choice' && a.source === 'moved') {
     const set = sharesAt(flow, a.id).flatMap(s => (s.from === 'control' ? [s.choice] : []));
@@ -115,7 +117,7 @@ function whereFrom(flow: Flow, a: Assumption, names: CardNames | null): string {
 }
 
 // a number as it follows "Was"
-function wasWords(a: Assumption | undefined): string {
+function wasWords(flow: Flow, a: Assumption | undefined): string {
   if (!a || a.kind === 'nolimit') return 'no limit';
   switch (a.kind) {
     case 'volume':
@@ -127,7 +129,7 @@ function wasWords(a: Assumption | undefined): string {
     case 'takes':
       return timeText(a.value);
     case 'work':
-      return a.whole ? 'all of it' : timeText(a.value);
+      return a.whole ? 'all of it' : timeText(a.value, undefined, workScale(flow, a.id));
     case 'spread':
       return spanText(a.value.from, a.value.to);
     case 'field':
@@ -153,7 +155,7 @@ function wasWords(a: Assumption | undefined): string {
 function wasLine(written: Flow, before: Assumption | undefined, names: CardNames | null): string | undefined {
   if (before === undefined) return undefined;
   if (before.kind === 'nolimit') return 'Was no limit';
-  return `Was ${wasWords(before)}. ${whereFrom(written, before, names)}`;
+  return `Was ${wasWords(written, before)}. ${whereFrom(written, before, names)}`;
 }
 
 function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefined {
@@ -185,9 +187,9 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
     }
     case 'work': {
       const name = stepName(flow, a.id);
-      // all of a step's time is no figure of work: a number typed in its box says some of it, in hours
+      // all of the hours its role works in a step's time is no figure of work: a number typed in its box says some of them
       if (a.whole) return row(name, 'all of it', { kind: 'work', step: a.id, name, hours: undefined });
-      const value = a.value === 0 ? 'no work' : `${timeText(a.value)} of work`;
+      const value = a.value === 0 ? 'no work' : `${timeText(a.value, undefined, workScale(flow, a.id))} of work`;
       return row(name, value, { kind: 'work', step: a.id, name, hours: a.value });
     }
     case 'field': {
@@ -276,7 +278,7 @@ export function assumedOf(flow: Flow, context: Context = {}): Assumed {
     const name = personName(flow, a.id);
     const had =
       written && before && before.kind !== 'nolimit'
-        ? `${name} had a limit: ${wasWords(before)}. ${whereFrom(written, before, names)}`
+        ? `${name} had a limit: ${wasWords(written, before)}. ${whereFrom(written, before, names)}`
         : undefined;
     return [{ id: a.id, name, ...(had ? { was: had } : {}) }];
   });
@@ -301,8 +303,12 @@ function guessOf(flow: Flow, a: Assumption): string {
       return `how long ${stepName(flow, a.id)} takes (${timeText(a.value)})`;
     case 'spread':
       return `how much ${stepName(flow, a.id)} varies (${spanText(a.value.from, a.value.to)})`;
-    case 'work':
-      return `how much of ${stepName(flow, a.id)} is work (${a.whole ? 'all of its ' : ''}${timeText(a.value)})`;
+    case 'work': {
+      const value = a.whole
+        ? workedIn(flow, a.id, a.value).busyFor
+        : timeText(a.value, undefined, workScale(flow, a.id));
+      return `how much of ${stepName(flow, a.id)} is work (${value})`;
+    }
     case 'field':
       return `how ${flow.fields.find(f => f.id === a.id)?.label ?? a.id} varies`;
     case 'choice':
