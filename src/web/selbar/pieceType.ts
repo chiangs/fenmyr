@@ -145,7 +145,7 @@ function typeHtml(ts: Texts) {
     aligns = alignsHtml(ts),
     read = readOf(ts),
     CARET = caret();
-  const sizeRow = `<div class="sbc-top sb-fsrow"><span>Size</span><button class="sb-fsstep" data-ty-step="-1" title="Smaller (⇧ for 10)" aria-label="Smaller">−</button><input type="number" min="${SIZE.min}" max="${SIZE.max}" step="1" value="${size}" placeholder="–" data-ty-size aria-label="Text size in pixels"><span class="sb-fspx">px</span><button class="sb-fsstep" data-ty-step="1" title="Bigger (⇧ for 10)" aria-label="Bigger">+</button></div>`,
+  const sizeRow = `<div class="sbc-top sb-fsrow"><span>Size</span><button class="sb-fsstep" data-ty-step="-1" data-tip="Smaller (⇧ for 10)" aria-label="Smaller">−</button><input type="number" min="${SIZE.min}" max="${SIZE.max}" step="1" value="${size}" placeholder="–" data-ty-size aria-label="Text size in pixels"><span class="sb-fspx">px</span><button class="sb-fsstep" data-ty-step="1" data-tip="Bigger (⇧ for 10)" aria-label="Bigger">+</button></div>`,
     lhRow = `<div class="sbc-top"><span>Line height</span>${slide}<input type="number" min="${LH.min}" max="${LH.max}" step="${LH.step}" value="${lh}" placeholder="–" data-ty-lhn aria-label="Line height as a multiple of the size"><b class="sb-unit">×</b></div>`;
   return G(
     FOLD_PIECE,

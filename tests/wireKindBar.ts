@@ -67,7 +67,7 @@ await c.check(
     assert.strictEqual(w1.kind, undefined, 'a new wire has no kind');
     await pick(w1.id);
     assert.strictEqual((await trigger.textContent())?.trim(), 'Plain');
-    assert.strictEqual(await trigger.getAttribute('title'), 'Kind of wire');
+    assert.strictEqual(await trigger.getAttribute('data-tip'), 'Kind of wire');
     await trigger.click();
     const names = await page.locator('#selbar .sb-pop-wkind button span').allTextContents();
     const hints = await page.locator('#selbar .sb-pop-wkind button em').allTextContents();

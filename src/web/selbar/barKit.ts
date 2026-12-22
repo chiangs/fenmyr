@@ -53,11 +53,20 @@ export function syncPair(target: EventTarget | null, rangeAttr: string, numAttr:
   return { r, rg, key: r.getAttribute(rangeAttr) || r.getAttribute(numAttr) || '' };
 }
 
-// a little dropdown inside the bar (its options use the same buttons, so they work exactly like before)
+// a little dropdown inside the bar (its options use the same buttons, so they work exactly like before). Its contents sit
+// in a tooltip zone of their own, so a tip there is placed by its control and not past the whole bar's edge.
 export const pop = (id: string, trig: string, body: string, tip: string, read?: string) => {
-  const name = read ? ` aria-label="${read}"` : '';
-  return `<span class="sb-popw" data-popw="${id}"><button class="sb-poptrig" data-pop="${id}" title="${tip}"${name}>${trig}</button><div class="sb-pop sb-pop-${id}">${body}</div></span>`;
+  const hasWords = trig.replace(/<[^>]*>/g, '').trim() !== '',
+    label = read ?? (hasWords ? '' : tip),
+    name = label ? ` aria-label="${label}"` : '';
+  return `<span class="sb-popw" data-popw="${id}"><button class="sb-poptrig" data-pop="${id}" data-tip="${tip}" aria-expanded="false"${name}>${trig}</button><div class="sb-pop sb-pop-${id}" data-tip-zone="off">${body}</div></span>`;
 };
+
+// the dropdown is open or shut; its button says so, which is also when the shared tooltip keeps its words to itself
+function setPopOpen(w: Element, open: boolean) {
+  w.classList.toggle('open', open);
+  oneIn(w, ':scope > [data-pop]')?.setAttribute('aria-expanded', String(open));
+}
 
 // a group that folds into the ··· menu when the bar runs out of room (higher numbers fold first, 0 last)
 export const G = (fold: number, html: string) => `<span class="sb-g" data-fold="${fold}">${html}</span>`;
@@ -72,7 +81,7 @@ export const btn = (a: string, icon: string, tip: string, on?: boolean, disabled
   const cls = on ? 'on' : '',
     svg = ICON[icon] ?? '',
     off = disabled ? ' disabled' : '';
-  return `<button class="sb-ic ${cls}" data-sb="${a}" title="${tip}"${off}>${svg}</button>`;
+  return `<button class="sb-ic ${cls}" data-sb="${a}" data-tip="${tip}" aria-label="${tip}"${off}>${svg}</button>`;
 };
 
 export const caret = () => CARET;
@@ -101,7 +110,7 @@ export const SLIDER_KEYS: Readonly<Record<string, number>> = {
 export function closeSbPops() {
   const was = document.querySelector('.sb-popw.open');
   htmlIn(document, '.sb-popw.open').forEach(w => {
-    w.classList.remove('open');
+    setPopOpen(w, false);
   });
   marks.fs = marks.sp = marks.sk = marks.sq = false;
   endVisit();
@@ -221,61 +230,6 @@ export function initIcons() {
   setTimeout(snapSoon, 300);
 }
 
-const TIP_NAMES: Record<string, string> = {
-  color: 'Colour',
-  size: 'Text size',
-  more: 'More',
-  bold: 'Bold',
-  italic: 'Italic',
-  under: 'Underline',
-  strike: 'Strikethrough',
-};
-
-// hover a button in the selection bar, or reach it from the keyboard: a quick little name bubble above it (the same
-// look as the main toolbar's), or below it when the bar is at the top of the view
-export function initTips() {
-  const tipEl = document.createElement('div');
-  tipEl.className = 'sb-tipbub';
-  document.body.appendChild(tipEl);
-  let tT: ReturnType<typeof setTimeout> | undefined;
-  const tip = (target: EventTarget | null) => {
-    const b = closestTo(target, 'button, .sb-tilt', HTMLElement);
-    if (!b || b.closest('.sb-pop')) return;
-    if (b.title) {
-      // our bubble instead of the slow system one; an icon keeps the name the title gave it
-      if (!b.ariaLabel && !b.textContent?.trim()) b.ariaLabel = b.title;
-      b.dataset.tt = b.title;
-      b.removeAttribute('title');
-    }
-    const txt =
-      b.dataset.tt || TIP_NAMES[b.dataset.pop ?? ''] || b.getAttribute('aria-label') || TIP_NAMES[b.dataset.ts ?? ''];
-    if (!txt || b.closest('.sb-popw.open')) return;
-    clearTimeout(tT);
-    tT = setTimeout(() => {
-      const r = b.getBoundingClientRect(),
-        above = r.top - tipEl.offsetHeight - 10;
-      tipEl.textContent = txt;
-      tipEl.classList.add('on');
-      tipEl.style.left = `${Math.max(8, Math.min(innerWidth - tipEl.offsetWidth - 8, r.left + r.width / 2 - tipEl.offsetWidth / 2))}px`;
-      tipEl.style.top = `${above < 8 ? r.bottom + 10 : above}px`;
-    }, 250);
-  };
-  const hide = () => {
-    clearTimeout(tT);
-    tipEl.classList.remove('on');
-  };
-  $('selbar').addEventListener('pointerover', e => tip(e.target));
-  $('selbar').addEventListener('focusin', e => {
-    if (e.target instanceof Element && e.target.matches(':focus-visible')) tip(e.target);
-  });
-  $('selbar').addEventListener('focusout', hide);
-  $('selbar').addEventListener('pointerout', e => {
-    const to = e.relatedTarget instanceof Element ? e.relatedTarget : null;
-    if (!to?.closest('#selbar') || !to.closest('button, .sb-tilt')) hide();
-  });
-  $('selbar').addEventListener('pointerdown', hide, true);
-}
-
 export function initPops() {
   closeOnOutsidePress('.sb-popw', () => !!document.querySelector('.sb-popw.open'), closeSbPops);
 
@@ -301,10 +255,10 @@ export function initPops() {
       e.stopImmediatePropagation();
       const was = w.classList.contains('open');
       htmlIn(document, '.sb-popw.open').forEach(x => {
-        if (x === w || !x.contains(w)) x.classList.remove('open');
+        if (x === w || !x.contains(w)) setPopOpen(x, false);
       }); // a dropdown inside the ··· menu keeps the menu open
       if (was) return;
-      w.classList.add('open');
+      setPopOpen(w, true);
       // a dropdown inside the ··· menu opens to its side
       const p = oneIn(w, ':scope > .sb-pop');
       if (p && !w.closest('.sb-morebody')) w.classList.toggle('down', !opensUp($('selbar'), p.offsetHeight + 14));

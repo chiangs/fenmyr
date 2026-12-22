@@ -37,7 +37,7 @@ export function keepFocus(bar: HTMLElement, redraw: () => void) {
   const had = document.activeElement,
     name =
       had instanceof HTMLElement && bar.contains(had) && keyedButton(had)
-        ? [...had.attributes].find(a => a.name.startsWith('data-') && a.name !== 'data-tt')
+        ? [...had.attributes].find(a => a.name.startsWith('data-') && a.name !== 'data-tip')
         : undefined;
   redraw();
   if (name) oneIn(bar, `[${name.name}="${CSS.escape(name.value)}"]`)?.focus({ preventScroll: true });

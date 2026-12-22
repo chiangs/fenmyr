@@ -30,7 +30,7 @@ const c = checks({
     await page.keyboard.press('Escape');
   },
 });
-const noStroke = page.locator('#selbar .sb-pop-stroke button[title="No stroke"]');
+const noStroke = page.locator('#selbar .sb-pop-stroke button[data-tip="No stroke"]');
 
 try {
   await c.check('a scroll into view moves neither the board nor the button', async () => {

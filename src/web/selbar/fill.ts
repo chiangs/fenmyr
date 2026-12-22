@@ -63,7 +63,8 @@ const fillOf = (c: Card) =>
 
 const dot = (attr: string, v: string, on: boolean) => {
   const cls = on ? 'on' : '';
-  return `<button data-${attr}="${v}" title="${v}" style="background:${v}" class="${cls}"></button>`;
+  return `<button data-${attr}="${v}" data-tip="${v}" aria-label="${v}"
+    style="background:${v}" class="${cls}"></button>`;
 };
 
 // box (and screen) fill: wireframe grays, your pastels, and any color
@@ -82,7 +83,7 @@ function boxFillHtml(cs: [Card, ...Card[]]) {
     pop(
       'fill',
       trig,
-      `<div class="sb-fillbox"><div class="sb-dots sb-fills"><button data-bfill="none" title="No fill" class="sb-nofill ${noneOn}"></button>${dots}<button class="sb-anycolor" data-bfwheel="1" title="Any colour"></button></div>${opacity}</div>`,
+      `<div class="sb-fillbox"><div class="sb-dots sb-fills"><button data-bfill="none" data-tip="No fill" aria-label="No fill" class="sb-nofill ${noneOn}"></button>${dots}<button class="sb-anycolor" data-bfwheel="1" data-tip="Any colour" aria-label="Any colour"></button></div>${opacity}</div>`,
       'Fill',
     ),
   );
@@ -106,10 +107,12 @@ function textFillHtml(cs: [Card, ...Card[]]) {
     noneCls = none ? ' sb-none' : '',
     c = dotColour(cur),
     noneOn = none ? 'on' : '',
-    noFill = icons ? '' : `<button data-tf="none" title="No fill" class="sb-nofill ${noneOn}"></button>`,
+    noFill = icons
+      ? ''
+      : `<button data-tf="none" data-tip="No fill" aria-label="No fill" class="sb-nofill ${noneOn}"></button>`,
     // Default looks like a connector's Default, half light and half dark, so it stands apart from the colours
     defOn = allDefault(cs) ? 'on' : '',
-    def = `<button data-tf="default" title="Default" class="sb-wdef ${defOn}"></button>`,
+    def = `<button data-tf="default" data-tip="Default" aria-label="Default" class="sb-wdef ${defOn}"></button>`,
     dots = TEXT_FILLS.map(v => dot('tf', v, cur.toLowerCase() === v)).join(''),
     glyph = tip === 'Colour' ? 'drop' : 'text-colour',
     trig = colourTrig(glyph, `<i class="sb-cur sb-tcur${noneCls}" style="--c:${c}"></i>`),
@@ -120,7 +123,7 @@ function textFillHtml(cs: [Card, ...Card[]]) {
     pop(
       'tfill',
       trig,
-      `<div class="sb-dots sb-fills">${noFill}${def}${dots}<button class="sb-anycolor" data-tfwheel="1" title="Any colour"></button></div>`,
+      `<div class="sb-dots sb-fills">${noFill}${def}${dots}<button class="sb-anycolor" data-tfwheel="1" data-tip="Any colour" aria-label="Any colour"></button></div>`,
       tip,
       tip,
     ),
@@ -133,12 +136,16 @@ function shapeFillHtml(one: CardOf<'shape'>) {
     named = !!SHAPE_FILL[fill],
     cur = named ? `var(--sh-${fill})` : fill,
     noneOn = one.fill === 'none' ? 'on' : '',
-    noFill = one.shape === 'line' ? '' : `<button data-sf="none" title="No fill" class="sb-nofill ${noneOn}"></button>`,
+    noFill =
+      one.shape === 'line'
+        ? ''
+        : `<button data-sf="none" data-tip="No fill" aria-label="No fill" class="sb-nofill ${noneOn}"></button>`,
     dots = Object.keys(SHAPE_FILL)
       .map(n => {
         const label = colorLabel(n),
           cls = fill === n ? 'on' : '';
-        return `<button data-sf="${n}" title="${label}" style="background:var(--sh-${n})" class="${cls}"></button>`;
+        return `<button data-sf="${n}" data-tip="${label}" aria-label="${label}"
+          style="background:var(--sh-${n})" class="${cls}"></button>`;
       })
       .join(''),
     anyCls = named ? '' : 'on',
@@ -148,7 +155,7 @@ function shapeFillHtml(one: CardOf<'shape'>) {
   const picker = pop(
     'color',
     trig,
-    `<div class="sb-dots">${noFill}${dots}<label class="sf-any ${anyCls}" title="Any colour"${anyStyle}><input type="color" data-sfany value="${anyValue}"></label></div>`,
+    `<div class="sb-dots">${noFill}${dots}<label class="sf-any ${anyCls}" data-tip="Any colour"${anyStyle}><input type="color" data-sfany value="${anyValue}"></label></div>`,
     'Colour',
   );
   return G(2, `${picker}<span class="sb-sep"></span>`);

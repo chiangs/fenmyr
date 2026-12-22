@@ -68,7 +68,7 @@ const arrange = () =>
       .map(b => b.getAttribute('data-arr')),
     inside: [...document.querySelectorAll('#selbar .sb-pop-align [data-arr]')].map(b => [
       b.getAttribute('data-arr'),
-      b.getAttribute('title') ?? b.getAttribute('aria-label'),
+      b.getAttribute('data-tip') ?? b.getAttribute('aria-label'),
       b.matches(':disabled'),
     ]),
   }));

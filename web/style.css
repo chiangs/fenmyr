@@ -2536,7 +2536,7 @@ body.phone .selbar { backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop
 .selbar .sb-ic.on { color: var(--sb-on); }
 .selbar [data-sb="hidename"], .selbar [data-sb="hidehex"] { color: var(--sb-ink); }
 .selbar [data-sb="hidename"].on, .selbar [data-sb="hidehex"].on { background: var(--lit-bg); color: var(--sb-on); }
-.sb-tipbub { position: fixed; z-index: 9997; padding: 6px 10px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--m-sb-tipbub-bg); color: var(--m-sb-tipbub-ink); font: 600 11px/1 var(--font); white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .12s, transform .12s; }
+#selbar { --tip-bg: var(--m-sb-tipbub-bg); --tip-ink: var(--m-sb-tipbub-ink); --tip-dur: .12s; }   /* the bar's names, in its own colours */
 /* A segmented choice on the bar or in its popovers (seg.ts: a wire's shape, the spacing presets) is drawn as every one is, so the
    bar's own button rules give way: its padding, its hover and its lit chosen fill. On the bar itself it is a control's height. */
 .selbar .seg button { padding: 7px 12px; background: none; color: var(--seg-ink); }
@@ -2550,7 +2550,7 @@ body.phone .selbar { backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop
 .seg.icons.fill button, .selbar .seg.icons.fill button { width: auto; }
 .seg.icons button svg.ico { width: 19px; height: 19px; }
 :is(.selbar, .sb-morebody) > .sb-g > .seg.icons button { width: auto; height: auto; aspect-ratio: 1; }
-.sb-tipbub.on { opacity: 1; transform: none; }/* Corners: a slider + number, and quick picks with a little corner preview */
+/* Corners: a slider + number, and quick picks with a little corner preview */
 .sb-corners { display: grid; gap: 10px; width: 300px; padding: 4px; }
 .sb-pop-corners > .sb-corners { width: min(340px, calc(100vw - 48px)); }   /* room for Reset beside the slider */
 .sbc-top { display: flex; align-items: center; gap: 10px; font: 700 12.5px/1 var(--font); color: var(--ink); }

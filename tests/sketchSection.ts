@@ -85,7 +85,7 @@ await check('three strokes offer Name sketch, not Create section', async () => {
   await page.waitForSelector(SKETCH_BTN);
   assert.strictEqual((await page.locator(SKETCH_BTN).textContent())?.trim(), 'Name sketch');
   assert.strictEqual(
-    await page.locator(SKETCH_BTN).getAttribute('title'),
+    await page.locator(SKETCH_BTN).getAttribute('data-tip'),
     'Name these strokes as one sketch',
     'with its tip',
   );

@@ -76,7 +76,7 @@ const triggers = () =>
         return [
           {
             pop: p,
-            tip: t.getAttribute('title') || t.getAttribute('data-tt') || '',
+            tip: t.getAttribute('data-tip') || '',
             glyph: glyph?.getAttribute('data-ico') ?? '',
             shown,
             dot: !!t.querySelector('.sb-cur'),
@@ -85,7 +85,7 @@ const triggers = () =>
       }),
     COLOUR_POPS,
   );
-const swatch = (pop: string, label: string) => page.locator(`#selbar .sb-pop-${pop} button[title="${label}"]`);
+const swatch = (pop: string, label: string) => page.locator(`#selbar .sb-pop-${pop} button[data-tip="${label}"]`);
 const lit = async (pop: string, label: string) => {
   assert.strictEqual(await swatch(pop, label).count(), 1, `${pop}'s dropdown has ${label}`);
   return swatch(pop, label).evaluate(b => b.classList.contains('on'));

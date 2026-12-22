@@ -56,8 +56,7 @@ const SELECTIONS: Record<string, string[]> = { text: ['ftext'], piece, font: ['f
 const strip = () =>
   page.evaluate(() => {
     const bar = document.getElementById('selbar'),
-      name = (b: Element | null) =>
-        b?.getAttribute('data-tt') || b?.getAttribute('title') || b?.getAttribute('aria-label') || '';
+      name = (b: Element | null) => b?.getAttribute('data-tip') || b?.getAttribute('aria-label') || '';
     const shown = [
       ...(bar?.querySelectorAll(
         ':scope > button, :scope > .sb-popw > button, :scope > .sb-g > button, :scope > .sb-g > .sb-popw > button',

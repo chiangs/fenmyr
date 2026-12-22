@@ -13,8 +13,7 @@ const { page, app } = l;
 const bar = (p: Page) =>
   p.evaluate(() => {
     const b = document.getElementById('selbar'),
-      name = (el: Element | null) =>
-        el?.getAttribute('data-tt') || el?.getAttribute('title') || el?.getAttribute('aria-label') || '';
+      name = (el: Element | null) => el?.getAttribute('data-tip') || el?.getAttribute('aria-label') || '';
     return {
       // a group on the bar has no box of its own, so it is there or in ···
       shown: [...(b?.querySelectorAll(':scope > .sb-g') ?? [])].map(g => name(g.querySelector('button'))),

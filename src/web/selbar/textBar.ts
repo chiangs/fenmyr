@@ -67,7 +67,7 @@ function sizeHtml(sized: Card[], first: Card) {
   return pop(
     'size',
     `<b>${shown}</b>${CARET}`,
-    `<div class="sb-fsbox"><div class="sbc-top sb-fsrow"><span>Size</span><button class="sb-fsstep" data-fsstep="-1" title="Smaller (⇧ for 10)">−</button><input type="number" min="6" max="400" step="1" value="${px}" placeholder="–" data-fsnum aria-label="Text size in pixels"><span class="sb-fspx">px</span><button class="sb-fsstep" data-fsstep="1" title="Bigger (⇧ for 10)">+</button></div><div class="sb-sizelist">${list}</div></div>`,
+    `<div class="sb-fsbox"><div class="sbc-top sb-fsrow"><span>Size</span><button class="sb-fsstep" data-fsstep="-1" data-tip="Smaller (⇧ for 10)">−</button><input type="number" min="6" max="400" step="1" value="${px}" placeholder="–" data-fsnum aria-label="Text size in pixels"><span class="sb-fspx">px</span><button class="sb-fsstep" data-fsstep="1" data-tip="Bigger (⇧ for 10)">+</button></div><div class="sb-sizelist">${list}</div></div>`,
     'Text size',
   );
 }
@@ -125,7 +125,7 @@ function spacingHtml(f: Card) {
     lsChips = spChips('ls', f),
     cases = CASES.map(([k, g, t]) => {
       const cls = (f.tcase || '') === k ? 'on' : '';
-      return `<button data-tcase="${k}" title="${t}" class="${cls}"><b>${g}</b><small>${t}</small></button>`;
+      return `<button data-tcase="${k}" data-tip="${t}" class="${cls}"><b>${g}</b><small>${t}</small></button>`;
     }).join(''),
     icon = Icon('spacing', { cls: 'sb-l24' }),
     CARET = caret();
@@ -153,7 +153,7 @@ function typingFormatsHtml(typing: boolean) {
       pressed = k === 'clear' ? '' : ` aria-pressed="${on}"`,
       name = nameOf(t),
       svg = Icon(icon);
-    return `<button data-fmt="${k}" title="${t}" aria-label="${name}"${pressed} class="${cls}">${svg}</button>`;
+    return `<button data-fmt="${k}" data-tip="${t}" aria-label="${name}"${pressed} class="${cls}">${svg}</button>`;
   }).join('');
   return `<span class="sb-g sb-typing" data-fold="1"><div class="sb-sizes sb-style sb-align">${buttons}</div></span>`;
 }
@@ -184,7 +184,7 @@ function textBarHtml({ sized, all }: { sized: [Card, ...Card[]]; all: Card[] }) 
       const on = typing ? formatOn(k) : sized.every(c => isOn(c, k)),
         cls = on ? 'on' : '',
         name = nameOf(t);
-      return `<button data-ts="${k}" title="${t}" aria-label="${name}" aria-pressed="${on}" class="${cls}">${l}</button>`;
+      return `<button data-ts="${k}" data-tip="${t}" aria-label="${name}" aria-pressed="${on}" class="${cls}">${l}</button>`;
     }).join(''),
     aligns = alignHtml(sized),
     font = fontButton(fontTargets(all)),
