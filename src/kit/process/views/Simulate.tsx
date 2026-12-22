@@ -25,7 +25,7 @@ import { type Done, namesOf } from './simDone.ts';
 import { scaleOf } from './simDots.ts';
 import type { Edits } from './simEdits.ts';
 import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFigures.ts';
-import type { Said } from './simSaid.ts';
+import { countSaid, type Said } from './simSaid.ts';
 import { emptyOf, sayOf } from './simWords.ts';
 import type { Trying } from './tryRun.ts';
 import { useSimulation } from './useSimulation.ts';
@@ -135,6 +135,7 @@ function Result(props: { done: Done; working: boolean; onTry: (t: Try) => void; 
   const figures = figuresOf(done, which);
   const cut = cutSay(done);
   const leftOut = leftOutLine(leftOutOf([done.flow]));
+  const going = countSaid(done);
   const told = working ? '' : `${say.headline}. ${say.count}`;
   const every = `Every ${namesOf(done.flow).one} that reaches an end`;
   const choices = options.map(o => (
@@ -150,6 +151,7 @@ function Result(props: { done: Done; working: boolean; onTry: (t: Try) => void; 
         </h2>
         <p className={`m-0 text-[13px] ${muted}`}>{say.line}</p>
         <p className={`m-0 text-[13px] ${muted}`}>{say.count}</p>
+        {going && <Gap said={going} />}
         <SimGuess flow={done.flow} />
         <GuessLine done={done} working={working} />
         {working && <p className={`m-0 text-[13px] font-semibold ${muted}`}>Working it out again…</p>}

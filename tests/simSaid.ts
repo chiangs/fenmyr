@@ -1,17 +1,19 @@
-// What Simulate sets beside its typical time from what people say a case usually takes (the flow's `actual`), with no app: it
-// stands beside the typical time of the end the figures start at, and says how far apart the two are only when the model's
-// range is wholly more than half as much again quicker or slower than what people said, so a right figure is never said to be
-// off, on the boards where a run reads furthest from the long run.
+// What Simulate sets beside its figures from the two real figures people give it, with no app: how long a case usually takes
+// (the flow's `actual`), beside the typical time of the end the figures start at, and how many are in progress, beside how
+// many the runs have in progress over their last 4 weeks. Each says how far apart the two are only when one is more than half
+// as much again as the other (the typical time's whole range, for the first), so a right figure is never said to be off, on
+// the boards where a run reads furthest from the long run.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { defaultEnd, figuresOf } from '../src/kit/process/views/simFigures.ts';
+import { countSaid } from '../src/kit/process/views/simSaid.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { contractsRaw, work } from './support/simContracts.ts';
 import type { Raw } from './support/simFlow.ts';
-import { pilotsRaw } from './support/simPilots.ts';
+import { part, personOf, pilotsRaw } from './support/simPilots.ts';
 import { claims, REVIEW, WEEK } from './support/simTailFlow.ts';
 
 const c = checks();
@@ -59,6 +61,11 @@ const desk = (more: Raw = {}): Raw => ({
   ends: [{ id: 'done', name: 'Done' }],
   cases: [{ id: 'k', name: 'K' }],
   ...more,
+});
+// `raw` with `perWeek` cases coming in a week and `count` said to be in progress, by cards unless `cards` is left empty
+const going = (raw: Raw, count: number, cards = ['ip'], perWeek?: number): Raw => ({
+  ...raw,
+  volume: { ...part(raw, 'volume'), ...(perWeek ? { perWeek } : {}), inProgress: { count, cards } },
 });
 // the desk with no wait before it, at 89% busy
 const alone = (): Raw =>
@@ -140,6 +147,65 @@ await c.check('a figure that is right for the model is not said to be off, even 
   ] as const)
     assert.equal(typicalSaid(readFlow({ ...raw, ...said(days) })).length, 1, `${name}: ${days} days`);
   assert.equal(typicalSaid(claimsAt(said(2.2))).length, 1, 'claims: 2.2 days');
+});
+
+// what the line under the count says, the line and the gap
+function countLines(raw: Raw): string[] {
+  const said = countSaid(doneAll(readFlow(raw)) ?? assert.fail('no runs'));
+  return said ? [said.line, ...(said.gap ? [said.gap] : [])] : [];
+}
+
+await c.check(
+  'a count people said in progress stands beside how many the runs have in progress over their last 4 weeks',
+  () => {
+    assert.deepEqual(countLines(going(desk(), 15)), [
+      'People say about 15 cases are in progress. Starting from them, this model has about 14 in progress over its last 4 weeks.',
+    ]);
+    assert.deepEqual(countLines(going(desk(), 15, [])), [], 'nothing for a count nobody said');
+    assert.deepEqual(countLines(desk()), [], 'nor for none');
+  },
+);
+
+await c.check(
+  'a count more than half as much again as the runs hold is said to be far fewer, and one under, far more',
+  () => {
+    assert.deepEqual(countLines(going(desk(), 22, ['ip'], 3.58)), [
+      'People say about 22 cases are in progress. Starting from them, this model has about 11 in progress over its last 4 weeks.',
+      'That is far fewer, so the model may get through cases faster than the process does or bring fewer in, or the process has fallen behind.',
+    ]);
+    assert.deepEqual(countLines(going(desk(), 6)), [
+      'People say about 6 cases are in progress. Starting from them, this model has about 13 in progress over its last 4 weeks.',
+      'That is far more, so the model may take longer over cases than the process does or bring more in.',
+    ]);
+  },
+);
+
+await c.check(
+  'a count at what the model holds in the long run is not said to be off, even near a role’s full load',
+  () => {
+    // each count is what the model holds in the long run, by Little's law: 15 after the wait, 6 at a desk of one person 89%
+    // busy with no wait before it, 19 at repairs at 4 a week, where the fixer is 91% busy, and 12 for pilots with Legal at 6 a
+    // week and the board at up to 20, so that no line grows
+    const steady = pilotsRaw();
+    Object.assign(part(personOf(steady, 'legal'), 'handles'), { cases: 6 });
+    Object.assign(part(personOf(steady, 'board'), 'meets'), { upTo: 20 });
+    for (const [name, raw] of [
+      ['desk after a wait', going(desk(), 15)],
+      ['desk alone', going(alone(), 6)],
+      ['repairs', going(repairs(), 19)],
+      ['pilots', going(steady, 12)],
+    ] as const)
+      assert.equal(countLines(raw).length, 1, `${name}: ${countLines(raw).join(' ')}`);
+  },
+);
+
+await c.check('a count a case or so from the model’s is not said to be off, even at many times as many', () => {
+  const [line, gap] = countLines(going(alone(), 2, ['ip'], 1));
+  assert.match(
+    line ?? '',
+    /^People say about 2 cases are in progress\. Starting from them, this model has about 0 in progress/,
+  );
+  assert.equal(gap, undefined);
 });
 
 c.done();
