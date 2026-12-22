@@ -146,8 +146,7 @@
 //     the hours they work in its `takes`, as if those were its `work`; `hold` (set only by a guess tried at less) holds
 //     them for that share of those hours, and the step still ends when its `takes` do. The one person that a guess tries
 //     someone with no limit as (`asTimed`) is held instead for the step's `takes` on the clock, as it ran with no limit. One with
-//     `work: 0` needs none of them, so it doesn't wait for one: it starts when it is reached, as a step of someone with
-//     no limit does.
+//     `work: 0` needs none of them, so it waits neither for one nor for their day to begin: it starts when it is reached.
 
 export type Hours = number;
 export type Value = string | number | boolean;
