@@ -103,7 +103,7 @@ On the selected cards, or the words selected in a note.
 | Linux | Mac | Does |
 |---|---|---|
 | **Ctrl+K** | **⌘K** | Quick capture |
-| **Ctrl+F** | **⌘F** | Find on the board |
+| **Ctrl+F** | **⌘F** | Find on the board, or a setting in Settings |
 | **Enter** | **Enter** | Next match, in the find bar |
 | **Shift+Enter** | **⇧Enter** | Previous match, in the find bar |
 | **Ctrl+,** | **⌘,** | Open Settings |

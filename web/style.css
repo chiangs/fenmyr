@@ -850,7 +850,30 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 .set-body { overflow: auto; padding: 6px 32px 24px; flex: 1; }
 .set-panel { height: min(600px, calc(100vh - 60px)); }
 /* The tab strip sits in Settings' scrolling body, so it and the rows share one box and end at the same edge, and the reserved gutter keeps that edge from moving between tabs with a scrollbar and without. Licences shares .set-body and has no strip. */
-#settings .set-head { padding-bottom: 14px; }
+#settings .set-head { position: relative; padding-bottom: 14px; }
+/* Settings' search field (settings/settingsField.ts). It stands clear of the flow, so the heading and the close button never
+   move: 72 px in from the right is the head's 28 px padding, the 34 px close button and 10 px. Open, 50% less those 72 px
+   puts its left edge on the panel's centre line. Width is what moves, not a transform, since the right edge stays put and the
+   words must not stretch. It has no edge and no ring, as Myra's message box has none. The input fills the well, so the ring a
+   theme draws on every control goes round the well. */
+.set-search { position: absolute; right: 72px; width: 96px; height: 34px; border-radius: 99px; corner-shape: round; background: var(--surface-2); color: var(--ink-soft); transition: width .24s cubic-bezier(.2, .8, .2, 1); }
+.set-search:hover:not(:focus-within) { color: var(--ink); }
+body.phone .set-search { width: 38px; }
+body .set-search:is(:focus-within, :has(input:not(:placeholder-shown))) { width: calc(50% - 72px); }
+#setSearch { width: 100%; height: 100%; padding: 0 11px 0 34px; border: 0; border-radius: inherit; corner-shape: inherit; outline: none; background: none; font: 500 13.5px/1.2 var(--font); color: var(--ink); cursor: pointer; user-select: text; -webkit-user-select: text; }
+#setSearch:focus { cursor: text; }
+#setSearch:not(:placeholder-shown) { padding-right: 34px; }
+#setSearch::placeholder { color: var(--ink-soft); opacity: 0; transition: opacity .15s; }
+#setSearch:focus::placeholder { opacity: 1; }
+.set-search svg { position: absolute; left: 11px; top: 50%; translate: 0 -50%; pointer-events: none; }
+.set-search kbd { position: absolute; right: 8px; top: 50%; translate: 0 -50%; transition: opacity .12s; pointer-events: none; }
+.set-search:is(:focus-within, :has(input:not(:placeholder-shown))) kbd, body.phone .set-search kbd { opacity: 0; }
+.set-search button { position: absolute; right: 5px; top: 5px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; font: 500 15px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
+.set-search button:hover { background: color-mix(in oklab, var(--ink) 9%, transparent); color: var(--ink); }
+.set-search button:focus-visible { outline: 2px solid var(--select); outline-offset: 1px; }
+.set-search input:placeholder-shown ~ button { display: none; }
+body.calm .set-search, body.calm .set-search *, body.calm #setSearch::placeholder { transition: none; }
+@media (prefers-reduced-motion: reduce) { .set-search, .set-search *, #setSearch::placeholder { transition: none; } }
 #settings .set-body { scrollbar-gutter: stable; padding-top: 0; }
 /* sticky, with an opaque band around the pill, so rows scrolling under it don't show at its corners or between it and the rows.
    A window too narrow for the tabs scrolls this band, not the strip. The band reaches 8 px past the strip on each side, so the
@@ -3160,7 +3183,7 @@ button.mcs-chip.guide:is(:hover, :focus-visible) { background: var(--blush); }
   body.following-caelestia .sm-sig { color: var(--ink-soft); }
   body.following-caelestia .set-update.ready { background: color-mix(in srgb, var(--panel) 70%, var(--mint-deep) 30%); }
   body.following-caelestia .su-icon { background: color-mix(in srgb, var(--panel) 65%, var(--dot)); }
-  body.following-caelestia .set-head .dv-btn { background: color-mix(in srgb, var(--panel) 78%, var(--dot)) !important; color: var(--ink); }
+  body.following-caelestia .set-head :is(.dv-btn, .set-search) { background: color-mix(in srgb, var(--panel) 78%, var(--dot)) !important; color: var(--ink); }
 }
 
 /* earlier chats in Myra's chat window */
@@ -3856,6 +3879,8 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   body :where(.capture input):is(.capture input, .kb input[type="text"]) {
     border-color: transparent; border-radius: var(--row-r); background: var(--raised-fill); box-shadow: var(--inset-shadow);
   }
+  /* Settings' search field is one too: opening and the caret show its focus */
+  .set-search { background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   /* Her messages lie in a well too, inset from the chat's sides as her message box is, and each bubble is lifted off it by a
      popup's shade with no light. A build's block stays flat in it. */
   .mc-list { margin: 2px 10px 0; padding: 14px; border-radius: var(--well-r); corner-shape: var(--corner); background: var(--float-well); }

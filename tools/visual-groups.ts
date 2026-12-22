@@ -189,6 +189,20 @@ export const GROUPS: Record<string, Group> = {
       },
     ]),
   },
+  // the search field open in the title row
+  'settings-search': {
+    states: [
+      [
+        'open',
+        async page => {
+          await page.click('#gearBtn');
+          // the reference may not have the field yet
+          const field = page.locator('#setSearch');
+          if (await field.count()) await field.focus();
+        },
+      ],
+    ],
+  },
   ...MYRA_GROUPS,
   ...WIREFRAME_GROUPS,
   ...CHANNEL_GROUPS,
