@@ -20,11 +20,13 @@ Check, in this order:
    proves nothing.
 3. **The rules.** Changed lines keep CLAUDE.md's rules, including the ones `check:fast` can't see: comments that say
    why, British English, Myra's voice in her lines, plain words in menus and errors.
-4. **The gates.** The ones `fenmyr-pr-proof` names for this kind of change, against the base you were given.
+4. **The gates.** The ones the `fenmyr-pr-proof` skill names for this kind of change, against the base you were
+   given. You have no Skill tool, so read `.claude/skills/fenmyr-pr-proof/SKILL.md`.
 5. **What the plan missed.** Other callers of what changed (`node tools/code-map/query.ts <file>`), edge cases, empty
    and error states, an older board or library, the lag runs (`--lag 50 --host-lag 150`).
 
-Report findings for the `fenmyr-fix-round` skill. For each one, give:
+Report findings in the form the `fenmyr-fix-round` skill takes (`.claude/skills/fenmyr-fix-round/SKILL.md`). For each
+one, give:
 
 - its severity: blocker, should-fix or nit
 - the file and line
