@@ -182,14 +182,6 @@ let drawn = '';
 // what the strip last read of the board's own rules and design, so a change to them is told from one to anything else
 let drawnGuides = '';
 
-// The board chip's tooltip, and the guide chips', are fixed to the window, since the strip scrolls and would cut them off,
-// so each is placed from its chip's box, which is measured when the chip is pointed at or focused.
-function placeTip(chip: HTMLElement) {
-  const r = chip.getBoundingClientRect();
-  chip.style.setProperty('--tip-top', `${r.bottom + 8}px`);
-  chip.style.setProperty('--tip-cx', `${r.left + r.width / 2}px`);
-}
-
 // What the board chip says of the next message: its tooltip, its name for a screen reader and, for a board that
 // wouldn't go whole, a label that says so. No estimate is the chip as it is drawn.
 function showEstimate(est?: Estimate) {
@@ -199,7 +191,6 @@ function showEstimate(est?: Estimate) {
     trimmed = !!est?.trimmed;
   chip.dataset.tip = tip;
   chip.ariaLabel = tip;
-  placeTip(chip);
   chip.classList.toggle('trimmed', trimmed);
   const label = chip.querySelector('.mcs-t');
   if (label) label.textContent = trimmed ? `${BOARD} · trimmed` : BOARD;
@@ -348,11 +339,6 @@ export function takeSees(): Sees {
 export function initSees() {
   // the strip names the board's own rules and design, which every change to the board passes through save() to reach
   whenSaved(guidesSaved);
-  for (const type of ['pointerover', 'focusin'])
-    $('mcSees').addEventListener(type, e => {
-      const chip = closestTo(e.target, '.mcs-chip[data-tip]', HTMLElement);
-      if (chip) placeTip(chip);
-    });
   initGuides();
   // a picture kept as a file has a size only once it has loaded, and until then the estimate counts it at its most
   $('cards').addEventListener(

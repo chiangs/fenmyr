@@ -9,7 +9,7 @@ import type { Page } from 'playwright';
 import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
 import { type Launched, launch } from './support/launch.ts';
 import { installPaint } from './support/paint.ts';
-import { still } from './support/settled.ts';
+import { quiet as pageQuiet, still } from './support/settled.ts';
 import { worded } from './support/worded.ts';
 
 const VNOTE = '#tools [data-add="vnote"]';
@@ -76,14 +76,15 @@ const answer = (page: Page, selector: string) =>
       halo = b.querySelector('.ico-h');
     if (!icon || !halo) throw new Error(`${s} has no icon with a fill layer`);
     const paint = (css: string) => window.__paint(css).join(',');
-    const after = getComputedStyle(b, '::after');
+    const layer = document.getElementById('tipLayer');
+    const shows = layer?.classList.contains('on') === true && layer.textContent === b.dataset.tip;
     return {
       fill: paint(getComputedStyle(b).backgroundColor),
       ink: paint(getComputedStyle(icon).color),
       dim: getComputedStyle(icon).opacity,
       halo: getComputedStyle(halo).opacity,
       cursor: getComputedStyle(b).cursor,
-      tip: after.opacity === '1' ? after.content : 'hidden',
+      tip: shows ? (layer?.textContent ?? '') : 'hidden',
     };
   }, selector);
 const hovered = async (page: Page, selector: string) => {
@@ -91,7 +92,7 @@ const hovered = async (page: Page, selector: string) => {
   await still(page);
   const rest = await answer(page, selector);
   await page.hover(selector, { force: true });
-  await still(page);
+  await pageQuiet(page);
   return { rest, hover: await answer(page, selector) };
 };
 
@@ -190,7 +191,7 @@ try {
   assert.strictEqual(dead.hover.fill, '0,0,0,0', 'and it has no fill under the pointer');
   assert.ok(Number(dead.rest.dim) < 0.5, `its icon is dimmed (${dead.rest.dim})`);
   assert.strictEqual(dead.rest.cursor, 'default', 'it shows the plain cursor, not a hand');
-  assert.strictEqual(dead.hover.tip, `"${NO_VAULT}"`, 'its tooltip still shows, in full, over the dim icon');
+  assert.strictEqual(dead.hover.tip, NO_VAULT, 'its tooltip still shows, in full, over the dim icon');
   const live = await hovered(page, '#tools [data-add="note"]');
   assert.notStrictEqual(live.hover.fill, live.rest.fill, 'while an active tool’s fill does change when it is hovered');
   assert.strictEqual(live.rest.cursor, 'pointer', 'and shows the hand');
