@@ -122,7 +122,7 @@ export function heightGrip(
 ) {
   const grip = document.createElement('div');
   grip.className = 'rz-grip';
-  grip.title = title;
+  grip.ariaLabel = grip.dataset.tip = title;
   gripBulge(grip);
   grip.addEventListener('pointerdown', e => {
     e.preventDefault();

@@ -1689,7 +1689,7 @@
     "tools/myra-sheet.ts": "Draws Myra in every busy look and pose as one sheet, for reviewing her art, which the visual diff hides.",
     "tools/themes-css.ts": "Writes web/themes.css from the theme table, one block of colour variables per theme, and fails in check:fast when the file is out of date.",
     "tools/themes-own-fills.ts": "The parts of web/themes.css that light and shade something from its own fill: a well of its own colour, and a card on a section with a colour.",
-    "tools/tip-check.ts": "Fails when web/index.html or src/web draws the browser's own tooltip (a title attribute, an SVG title, an element's title) beyond the counts in tools/tip-allowed.json, naming the file and line.",
+    "tools/tip-check.ts": "Fails when web/index.html or src/web draws the browser's own tooltip (a title attribute, an SVG title, an element's title), naming the file and line.",
     "tools/tipScan.ts": "Finds title tooltips for tools/tip-check.ts: a title attribute, an SVG title and setAttribute of title in the text, and an element's title property through the type checker.",
     "tools/token-check.ts": "Fails when a colour token is defined and read nowhere, or a var() names one nothing defines and has no fallback, with the file and line; names built at run time are listed with the reason.",
     "tools/token-sources.ts": "Finds the custom properties the stylesheets, the page and the scripts define and read, for tools/token-check.ts; a token only an unread token reads counts as unread.",

@@ -47,7 +47,7 @@ export function boardRow(b: BoardSummary): Node {
   };
   const pen = document.createElement('button');
   pen.className = 'f-btn';
-  pen.title = 'Rename';
+  pen.ariaLabel = pen.dataset.tip = 'Rename';
   pen.innerHTML = FBTN.ren;
   r.appendChild(pen);
   pen.onclick = e => {
@@ -86,7 +86,7 @@ function treeNode(obj: Thing, kind: Kind, count: number, kids: Node[], btns: [st
     buttons = btns
       .map(([a, t, s]) => {
         const icon = FBTN_OF(a) || s;
-        return `<button class="f-btn" data-a="${a}" title="${t}">${icon}</button>`;
+        return `<button class="f-btn" data-a="${a}" data-tip="${t}" aria-label="${t}">${icon}</button>`;
       })
       .join('');
   wrap.innerHTML = `<div class="node-head"><span class="chev">▶</span><span class="${pic}"></span><span class="fname"></span><small>${count}</small>${buttons}</div><div class="node-body"></div>`;

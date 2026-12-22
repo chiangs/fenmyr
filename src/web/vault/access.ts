@@ -39,7 +39,7 @@ const readerChip = (r: Reader) => {
     ai = r.ai ? ' · AI reading on' : '',
     follow = r.follows ? ` · ${r.follows} board${r.follows === 1 ? '' : 's'} follow it` : '',
     note = `${r.kind}${ai}${follow}`;
-  return `<button class="vr-chip" data-vb="edit" data-kind="${r.kind}" data-rid="${id}" title="Change what it may read">${name}<small>${note}</small></button>`;
+  return `<button class="vr-chip" data-vb="edit" data-kind="${r.kind}" data-rid="${id}" data-tip="Change what it may read">${name}<small>${note}</small></button>`;
 };
 
 function paintRow(row: HTMLElement) {
