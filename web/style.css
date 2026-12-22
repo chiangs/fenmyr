@@ -106,7 +106,7 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
 .card.c-lilac { --card-ink: var(--card-lilac-ink); --card-soft: var(--card-lilac-soft); --card-faint: var(--card-lilac-faint); --card-link: var(--card-lilac-link); --card-dot: var(--dot-lilac); }
 .card.c-sky { --card-ink: var(--card-sky-ink); --card-soft: var(--card-sky-soft); --card-faint: var(--card-sky-faint); --card-link: var(--card-sky-link); --card-dot: var(--dot-sky); }
 .card.c-peach { --card-ink: var(--card-peach-ink); --card-soft: var(--card-peach-soft); --card-faint: var(--card-peach-faint); --card-link: var(--card-peach-link); --card-dot: var(--dot-peach); }
-.card { position: absolute; border-radius: 24px; --corner: squircle; corner-shape: var(--corner); --tilt: 0deg; rotate: calc(var(--tilt) * var(--straight, 1)); transition: rotate .25s ease, box-shadow .2s ease, opacity .3s ease; }
+.card { position: absolute; border-radius: 24px; --corner: squircle; corner-shape: var(--corner); --tilt: 0deg; rotate: var(--tilt); transition: rotate .25s ease, box-shadow .2s ease, opacity .3s ease; }
 .card .card-paper { position: absolute; inset: 0; border-radius: 24px; corner-shape: var(--corner, squircle); background: var(--fill, var(--snow)); box-shadow: 0 10px 30px rgba(var(--sh), calc(.10 * var(--sh-k))), 0 1px 3px rgb(from var(--shade) r g b / .04); }
 .card .card-content { position: relative; height: 100%; padding: 16px 18px; overflow: hidden; border-radius: 24px; corner-shape: var(--corner, squircle); }
 .card { z-index: 2; }
@@ -909,7 +909,8 @@ body.calm .tgl, body.calm .tgl::before, body.calm .tgl::after { transition: none
 .set-about b { font: 800 14px/1.3 var(--font); } .set-about small { display: block; font: 400 12.5px/1.45 var(--font); color: var(--ink-soft); }
 /* what the settings switch */
 .grid.off { display: none; }
-body.neat .card { rotate: 0deg !important; }
+/* a stamp keeps the tilt it was given. :where keeps the rule as weak as it was, so a card dragged out of a list still leans */
+body.neat .card:where(:not(.stamp)) { rotate: 0deg !important; }
 body.calm .card.stamp .st img, body.calm .sp-grid img, body.calm .ws-ring img { animation: none !important; }
 /* away (src/web/ui/away.ts): each cycle has played out and holds its last frame, which is its first too; a stamp that arrives while away is drawn at its first and holds it (no iterations, filled forwards) */
 body.away :is(.card.stamp .st img, .sp-grid img, .ws-ring img, .card.note .nmyra) { animation-iteration-count: 0; animation-fill-mode: forwards; }

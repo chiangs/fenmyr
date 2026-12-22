@@ -16,7 +16,7 @@ import { applyColors, following } from './colors.ts';
 import { nameOwnPanels } from './panelsChoice.ts';
 import { choiceOf, flagOn, MYRA_COLORS, myraColors, settings } from './settings.ts';
 import { paintThemeNote, paintThemePicker } from './themePicker.ts';
-import { GLASS_ON, RING_OFF, STRAIGHT_OFF } from './themes.ts';
+import { GLASS_ON, RING_OFF } from './themes.ts';
 
 type Side = { left: string[]; right: string[] };
 
@@ -211,11 +211,18 @@ export function applySettings() {
   document.body.classList.toggle('icons-duo', settings.iconStyle === 'duotone');
   document.body.classList.toggle('no-colour-names', !settings.colourNames);
   document.body.classList.toggle(RING_OFF, !settings.thickFocus);
-  document.body.classList.toggle(STRAIGHT_OFF, !settings.straightCards);
   document.body.classList.toggle(GLASS_ON, settings.glassPanels);
   // the accessibility options are the ones the theme in use offers, so a theme without any has no section
   const offered = themeFor(dark ? 'dark' : 'light');
-  $('setAccess').hidden = !(offered?.labels || offered?.ring || offered?.straight);
+  $('setAccess').hidden = !(offered?.labels || offered?.ring);
+  // the one tilt switch stands for the answer of the theme in use, and says what that theme does
+  const straight = offered?.straight === true,
+    tiltKey = straight ? 'tiltClear' : 'tilt';
+  $('tiltSwitch').dataset.set = tiltKey;
+  $('tiltWords').textContent = straight
+    ? 'This theme sits cards straight unless this is on. A stamp keeps its tilt.'
+    : 'Off sits every card straight. A stamp keeps its tilt.';
+  document.body.classList.toggle('neat', !settings[tiltKey]);
   // the first panels choice is the theme's own surface; a name that is no theme is Default, which is raised
   nameOwnPanels(offered?.surface ?? 'raised');
   applyCardStyle(offered?.surface ?? 'raised');
@@ -262,7 +269,6 @@ export function applySettings() {
   // a Myra at rest wakes now to move or rest as her new setting says, wherever she is, in the chat's header too
   pokeGoos();
   document.body.classList.toggle('myra-hidden', settings.myraChar === false);
-  document.body.classList.toggle('neat', !settings.tilt);
   document.body.classList.toggle('calm', !settings.motion);
   $('keys').classList.toggle('hide', !settings.keys);
   document.documentElement.classList.toggle('no-win-buttons', settings.winButtons === false); // tiling compositors place the window themselves

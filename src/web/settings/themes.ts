@@ -69,7 +69,7 @@ export type Theme = {
   target: Target;
   tokens: Tokens;
   // what a theme adds for people who can't rely on colour or fill: a 1.5 px outline in the border colour on every card, so its
-  // edge doesn't depend on its fill or shadow, and cards that sit straight (a stamp keeps the tilt it was given)
+  // edge doesn't depend on its fill or shadow, and cards that start straight (Settings' tilt switch can turn that off)
   outline: boolean;
   straight: boolean;
   // what the theme adds for people who can't rely on colour: Clear and Lantern print each note's colour name on it
@@ -108,8 +108,6 @@ export const LABEL_VAR = '--colour-label';
 export const RING = { width: '3px', offset: '2px' };
 // the class on <body> that turns that ring off: Settings, Appearance, Accessibility, Thicker focus ring
 export const RING_OFF = 'no-thick-focus';
-// and the one that lets a tilted card show its tilt in a theme that sits its cards straight
-export const STRAIGHT_OFF = 'no-straight';
 // and the one that gives every theme's surfaces the glass look, the board showing through them, blurred: Settings, Appearance,
 // Look, Panels, Glass
 export const GLASS_ON = 'glass-panels';

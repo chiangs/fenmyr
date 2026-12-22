@@ -27,7 +27,7 @@ const ORDER: [tab: string, sections: Section[]][] = [
       ],
       ['Cards and grid', ['Default font', 'Card style', 'Grid shape', 'Grid size']],
       ['Your cursor', ['Cursor colour', 'Cursor', 'Name tag']],
-      ['Accessibility', ['Colour names', 'Thicker focus ring', 'Straight cards']],
+      ['Accessibility', ['Colour names', 'Thicker focus ring']],
     ],
   ],
   [

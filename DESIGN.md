@@ -101,10 +101,10 @@ Clear and Lantern are made for accessibility. They hold AAA contrast, where the 
 - **outline every card**, so a card's edge doesn't depend on its fill;
 - **make the panels solid**, so the board doesn't show through the toolbar, the panels or any other glass surface (Settings → Appearance → Look → Panels is the choice that gives them the glass);
 - **print each note's colour name** at its lower right, so colour isn't the only thing that tells notes apart;
-- **sit cards straight**, whatever tilt they were given;
+- **sit cards straight**, whatever tilt they were given, unless tilt is turned on for them (a stamp keeps its tilt);
 - **thicken the focus ring** around the control in use and a selected card.
 
-The last three have switches under Settings → Appearance → Accessibility, which shows only with a theme that offers them. Every card also has an accessible name that includes its colour name, in every theme.
+The colour names and the focus ring have switches under Settings → Appearance → Accessibility, which shows only with a theme that offers them. Tilt has one switch in every theme, Settings → Board → Working on the board → Loose, tilted cards. It remembers two answers, one for Clear and Lantern, off to begin with, and one for the other themes, on to begin with, and shows the one for the theme in use. Every card also has an accessible name that includes its colour name, in every theme.
 
 ## Type
 
@@ -118,7 +118,7 @@ People can set a default font for board text and docs. Menus and panels keep Fig
 
 - Corners are squircles (`corner-shape: squircle`). Cards use 24 px, and buttons, labels and tooltips use `--pill-r` (12 px). A raised look (see Surfaces) draws every surface off the board with round corners instead and takes its radii from the table of Raised patterns; the cards and wire labels on the board stay squircles.
 - A tooltip is `data-tip` on the control, never `title`, which draws the browser's own. One layer on top of the page draws every tooltip (`src/web/ui/tipLayer.ts`, looked after by `.tip-layer` in `web/style.css`), so nothing cuts it off and a zoomed board doesn't scale it. `src/web/ui/tipPlace.ts` places it. `data-tip-at` (`below`, `below-start`, `below-end`, `above`, `above-end`) is the side it prefers, and it flips to the other when there is no room. A `data-tip-zone` around a group of controls makes their tooltips clear the group's edge, not their own. A `data-tip-zone="off"` inside one, as on each of the selection bar's dropdowns, places its own controls' tooltips from the controls. A surface sets `--tip-bg`, `--tip-ink`, `--tip-delay` and `--tip-dur` on its controls, and `--tip-off: 1` to show none. The layer adds nothing to a control's name, so give an icon-only control an `aria-label`. `tests/tips.ts` shows each one whole.
-- Cards tilt up to 2° either way, unless Straight cards is on or Loose, tilted cards is off. Wireframe pieces, sections, screens and collections stay straight, as `src/shared/cardTypes.ts` records.
+- Cards tilt up to 2° either way, unless Loose, tilted cards is off, as it is to begin with in Clear and Lantern. A stamp keeps the tilt it was given. Wireframe pieces, sections, screens and collections stay straight, as `src/shared/cardTypes.ts` records.
 - The floating panels on each side are `--side` wide (232 px).
 - Text stays sharp at every zoom step. Any new effect on cards must keep it sharp.
 
@@ -128,7 +128,7 @@ Notes, checklists, docs and sections, and the notes in a kanban, are the cards t
 
 - **Raised** keeps the card's colour and swaps its drop shadow for the panels' light and shade, a pair between a panel's and a chip's: the light, a tight edge of it, the shade close in and a wide soft layer of it, and the bevel on the inside (`--lift-hi`, `--lift-lo`, `--lift-lo-soft` and `--lift-rim`, written out in `web/style.css`).
 - **Grey** fills the paper with the panel's colour, gives the words the panel's inks, and shows the card's colour as a 10 px dot 13 px in from the top right. The dot is `--dot-<key>`, held 3:1 against the board (Snow's is a 1.5 px ring in the soft ink), and the words keep 28 px on the right for it. A doc is a pill that is always Snow, so in Grey its dot is a ring level with its words, and the marker that it holds words stays clear of the ring.
-- A dragged card keeps its lift, and a picture of the board (`body.exporting`) is always drawn Flat. Clear and Lantern keep their outlined, straight cards, so they have no class and no row. In any raised look a kanban's header bar is a raised pill of 34 px and the counts on it and on its columns are raised pills of 20 px, whatever the card style is.
+- A dragged card keeps its lift, and a picture of the board (`body.exporting`) is always drawn Flat. Clear and Lantern keep their outlined cards, so they have no class and no row. In any raised look a kanban's header bar is a raised pill of 34 px and the counts on it and on its columns are raised pills of 20 px, whatever the card style is.
 
 `tests/cardStyle.ts` reads each style in Default light and dark, and `tests/cardDots.ts` holds the dots to their target in every theme.
 

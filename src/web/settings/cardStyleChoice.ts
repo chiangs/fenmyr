@@ -24,7 +24,7 @@ export function initCardStyleChoice() {
   $('cardStyleKey').textContent = SHORTCUTS.find(s => s.id === 'cardStyle')?.keys ?? '';
 }
 
-/** Puts the chosen style on the page. Clear and Lantern keep their outlined, straight cards whatever is chosen, so they have no
+/** Puts the chosen style on the page. Clear and Lantern keep their outlined cards whatever is chosen, so they have no
  *  class and no row to choose from. */
 export function applyCardStyle(surface: Theme['surface']) {
   const offered = surface !== 'solid';

@@ -1,6 +1,6 @@
 // Settings, Appearance, Cards and grid, Card style: how a note, a list, a section and a kanban's cards sit on the board. Flat is
 // how cards have always been drawn, Raised lifts each in its own colour, and Grey lifts it in the panel's colour with its own
-// colour a dot at the top right. Clear and Lantern keep their outlined, straight cards and have no row, and a picture of the
+// colour a dot at the top right. Clear and Lantern keep their outlined cards and have no row, and a picture of the
 // board is always drawn Flat. A doc is one of the cards: a pill that is always Snow. The cards are read as they paint: the paper's
 // fill and shadows, the dot's box, and every part of a note's, a list's and a doc's words against what is behind it.
 import assert from 'node:assert';

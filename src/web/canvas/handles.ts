@@ -35,11 +35,13 @@ export const selKey = (cs: Card[]) =>
     .sort()
     .join();
 
-export const tiltOf = (k: Card) =>
-  (k.rot || 0) +
-  (document.body.classList.contains('neat') || ROT_FIXED.includes(k.type) || (k.type === 'stamp' && !k.tilted)
-    ? 0
-    : k.r || 0);
+// The angle a card is drawn at: its tilt, and a wireframe piece's turn. body.neat sits every card straight but a stamp, and
+// a stamp nobody has turned stands upright.
+const drawnAt = (k: Card, tilt = k.r) => {
+  if (k.type === 'stamp') return k.tilted ? tilt || 0 : 0;
+  return document.body.classList.contains('neat') ? 0 : (k.rot || 0) + (tilt || 0);
+};
+export const tiltOf = (k: Card) => drawnAt(k, ROT_FIXED.includes(k.type) ? 0 : k.r);
 
 // which piece carries the dot: one thing is itself; for several, the one on top (and it keeps the dot after you turn them)
 export function anchorOf(cs: Card[]): Card | undefined {
@@ -161,7 +163,7 @@ function syncRH() {
     const w = c.type === 'bigTitle' && el && el.offsetWidth ? el.offsetWidth : c.w;
     if (c.type === 'bigTitle' && !c.fixedW && Math.abs(w - c.w) > 1) c.w = w;
     // follow the card's own turn (tilt, or a wireframe's rotation) so the corner sits exactly on it
-    const deg = (c.rot || 0) + (document.body.classList.contains('neat') ? 0 : c.r || 0),
+    const deg = drawnAt(c),
       a = (deg * Math.PI) / 180,
       cx = c.x + w / 2,
       cy = c.y + h / 2,

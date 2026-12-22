@@ -91,7 +91,7 @@ Fenmyr is built for Arch and CachyOS on Wayland, and runs on Hyprland, KDE Plasm
 </picture>
 
 - Eight themes, four for each mode: Default, Fog, Midsummer and Clear for light, and Default, Fog, Polar Night and Lantern for dark. All but Clear and Lantern raise their panels out of the board, lit from the top left, or show them as frosted glass with **Panels** set to Glass.
-- Clear and Lantern hold AAA contrast and outline every card. They also print each note's colour name, sit cards straight, thicken the focus ring and keep the panels solid and flat. Each of those has a switch under Settings → Appearance → Accessibility.
+- Clear and Lantern hold AAA contrast and outline every card. They also print each note's colour name, sit cards straight, thicken the focus ring and keep the panels solid and flat. The colour names and the focus ring have switches under Settings → Appearance → Accessibility, the panels under Settings → Appearance → Look → Panels, and cards tilt in them when you turn on Settings → Board → Working on the board → Loose, tilted cards.
 - Every card can be reached from the keyboard: **Tab** selects each in turn, **Enter** opens it, **Shift+F10** opens its menu and the arrow keys move it. Screen readers hear a card's colour and title, and F10 takes the keyboard to the bar over the selection. Every shortcut is listed in [Keyboard shortcuts](docs/shortcuts.md).
 
 ### <img src="assets/readme/built.svg" width="22" height="22" alt=""> Built to last
