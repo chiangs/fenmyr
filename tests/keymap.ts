@@ -63,7 +63,11 @@ for (const s of SHORTCUTS)
 const toolbarLetters = TOOLBAR.tools.flatMap(t => (t.key?.length === 1 ? [t.key.toLowerCase()] : [])),
   keyOnly = SHORTCUTS.filter(s => s.tool),
   keyOnlyLetters = keyOnly.map(s => s.keys.toLowerCase());
-assert.deepStrictEqual(keyOnly.map(s => s.keys).sort(), ['R', 'X'], 'the key-only tools are Box and Text');
+assert.deepStrictEqual(
+  keyOnly.map(s => s.keys).sort(),
+  ['G', 'R', 'X'],
+  'the key-only tools are a collection, from Containers, and Box and Text',
+);
 for (const s of keyOnly) {
   assert.strictEqual(s.keys.length, 1, `${s.id} is a letter`);
   assert.ok(

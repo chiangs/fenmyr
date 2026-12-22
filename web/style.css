@@ -562,7 +562,7 @@ body.dark .home-back:hover { background: var(--pn-light-ink); color: var(--pn-da
 .tools { gap: 2px; }
 :is(.tools, .rail) button { position: relative; width: var(--tb-w); height: var(--tb-h); padding: 0; justify-content: center; }
 :is(.tools, .rail) .ic { width: 19px; height: 19px; }
-.tools, .rail { --tip-bg: var(--m-tools-button-after-bg); --tip-ink: var(--m-tools-button-after-ink); --tip-delay: 0s; }   /* the toolbar's names show at once */
+.tools, .rail, .shapepick { --tip-bg: var(--m-tools-button-after-bg); --tip-ink: var(--m-tools-button-after-ink); --tip-delay: 0s; }   /* the toolbar's names show at once */
 .tools .tb-start { grid-column: 1; margin-top: 11px; }
 .tools .tb-start::before { content: ''; position: absolute; left: 0; top: -7px; width: calc(var(--tools-w) - 12px); height: 1px; background: rgb(from var(--ink) r g b / .1); pointer-events: none; }
 /* ··· lights too (syncMore) while a tool tucked in it is in hand, so drawing with Draw tucked still shows */

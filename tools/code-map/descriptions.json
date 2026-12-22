@@ -768,6 +768,7 @@
     "tests/flowPeople.ts": "Tests with no app a role with people, worked out by hand: one case each at a time, busy for the work and not the wait, a step of no work needing none; one person falls behind and two keep up.",
     "tests/flowWork.ts": "Tests with no app a step's work and a role's people: one of handles, meets and people, work at most the time, and the guesses they make with their rows, tries, words and board questions.",
     "tests/littleLaw.ts": "Tests with no app Little's law on each of 100 runs of the flows with people: the cases in progress, each role's line and its busy people, and never more busy than there are people.",
+    "tests/pickerTips.ts": "Checks that the Shapes and Containers pickers name their buttons with the shared tooltip, as the toolbar does, in light and dark, and that none keeps a title.",
     "tests/queueMG1.ts": "Tests with no app a simulation against queueing theory when step times vary: one person, Poisson arrivals, the mean wait against Pollaczek–Khinchine and M/D/1.",
     "tests/flowSimulate.ts": "Tests with no app that a simulation with no limits gives what runCase gives, that limits hold in every run, that a run is the same twice, that a looping case is cut off at the cap, and speed.",
     "tests/flowOverRuns.ts": "Tests with no app the sums over many runs by hand, and over 200 runs of the pilots flow: the lines in front of Legal and the board grow, Legal's keeps growing, and doubling Legal clears it.",
