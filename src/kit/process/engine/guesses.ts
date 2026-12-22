@@ -18,11 +18,11 @@ import { casesOf, MOST_CASES, withLimit } from './volume.ts';
 // so that it asks whether taking cases one at a time moves the result, and adds only the wait in that one person's line. A
 // way that would change nothing, or that the flow can't take, is left out. The shares at its step follow a share as they do
 // for a control (numberControls.ts), and the flow it is given is changed in the numbers and nowhere else, so the same cases
-// are made. A guess about how a field varies has no number to try, nor has when cases come in or an office day that only
-// they follow. Pure.
+// are made. The office day cases come in in is tried as any hour of any day, higher only. A guess about how a field varies
+// has no number to try, nor has an office day that only cases follow. Pure.
 
-/** One way of trying a guess: the flow with it set to `value`, a share from 0 to 1, a number of cases or of hours, or for how
- *  far a step's time varies, the slowest of 8 in 10 visits over the quickest. */
+/** One way of trying a guess: the flow with it set to `value`, a share from 0 to 1, a number of cases or of hours (in a week,
+ *  for when cases come in), or for how far a step's time varies, the slowest of 8 in 10 visits over the quickest. */
 export type Side = { flow: Flow; value: number };
 
 /** A guess and what is tried of it. `key` is the key of the row that shows it. */
@@ -169,8 +169,14 @@ function tryOne(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
       };
       return sides(day, Math.max(2, day - 2), Math.min(24, day + 2), make);
     }
+    case 'arrive': {
+      // the office day is tried against any hour of any day, the week's 168 hours, higher only: it is the one way the guess
+      // can be wrong, and the cases are made as before, since only when they come in changes
+      if (a.value !== 'office') return {};
+      const always = withVolume(flow, v => ({ ...v, arrive: { at: 'always', cards: [] } }));
+      return always ? { higher: { flow: always, value: 168 } } : {};
+    }
     case 'field':
-    case 'arrive':
       return {};
     default: {
       const unhandled: never = a;

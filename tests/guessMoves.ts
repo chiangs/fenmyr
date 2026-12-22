@@ -267,7 +267,7 @@ await c.check('a guess that moves nothing is not marked, and says so when none m
   // one that does and one that doesn't: how many come in decides the queue, and the split doesn't, as all wait for a meeting
   const busy = requests({
     people: [{ id: 'ana', name: 'Ana', hours, meets: { everyWeeks: 1, upTo: 3, cards: ['h'] } }],
-    volume: { perWeek: 2, weeks: 10, one: 'request', many: 'requests' },
+    volume: { perWeek: 2, weeks: 10, one: 'request', many: 'requests', arrive: { at: 'office', cards: ['v'] } },
   });
   const both = must(guessAll(must(doneAll(busy))));
   assert.deepStrictEqual(
@@ -276,7 +276,6 @@ await c.check('a guess that moves nothing is not marked, and says so when none m
       ['choice:check:Accept', false],
       ['choice:check:Reject', false],
       ['volume', true],
-      ['arrive', false],
       ['hours:', false],
     ].toSorted((a, b) => Number(b[1]) - Number(a[1])),
     'only the volume is marked, and comes first though the split is first in the flow',

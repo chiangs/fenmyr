@@ -1,18 +1,24 @@
 // When cases come in as a Simulate guess, with no app: a row of What this assumes that is a guess when no card says it, and is
 // sent to the board as a question Fenmyr words; the office day it follows, listed whenever cases come in in it; and the number
 // a change build is checked for, which comes off when no card or request gave it and is kept when the volume goes back
-// without it. What a run does with it is tests/flowArrivals.ts, and trying it is not done yet.
+// without it. The panel tries the office day as any hour of any day, one way only, and says whether that moves the result.
+// What a run does with it is tests/flowArrivals.ts.
 import assert from 'node:assert';
 import { assumptions, keyOf } from '../src/kit/process/engine/assumptions.ts';
 import type { BoardBrief } from '../src/kit/process/engine/board.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
+import { madeCases } from '../src/kit/process/engine/madeCases.ts';
 import { numberLines } from '../src/kit/process/engine/numberWords.ts';
 import { unasked } from '../src/kit/process/engine/unasked.ts';
 import { guessFacts } from '../src/kit/process/views/guessFacts.ts';
+import { guessAll } from '../src/kit/process/views/guessRuns.ts';
+import { effectLine, matterLine } from '../src/kit/process/views/guessWords.ts';
 import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
+import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { guessItem, readGuesses } from '../src/shared/guessAsk.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
+import { contractsRaw, work } from './support/simContracts.ts';
 import type { Raw } from './support/simFlow.ts';
 import { part, pilotsRaw } from './support/simPilots.ts';
 
@@ -90,7 +96,6 @@ await c.check('one a card or the request says is no guess, and has no box: a car
 await c.check('it is sent as a question Fenmyr words, and nothing else of it is read', () => {
   const flow = readFlow(withArrive(undefined));
   const tried = must(guessesOf(flow).find(t => t.key === 'arrive'));
-  assert.deepStrictEqual([tried.lower, tried.higher], [undefined, undefined], 'nothing is tried of it yet');
   const facts = must(guessFacts(flow, [{ key: tried.key, guess: tried.guess, tried: [], matters: false }]));
   assert.deepStrictEqual(facts.guesses, [{ kind: 'arrive', at: 'office' }]);
   const read = readGuesses(facts);
@@ -102,6 +107,64 @@ await c.check('it is sent as a question Fenmyr words, and nothing else of it is 
   assert.equal(readGuesses({ ...facts, guesses: [{ kind: 'arrive', at: 'always' }] }).kind, 'ok');
   for (const bad of [{ kind: 'arrive', at: 'noon' }, { kind: 'arrive' }, { kind: 'arrive', at: 1 }])
     assert.equal(readGuesses({ ...facts, guesses: [bad] }).kind, 'refused', JSON.stringify(bad));
+});
+
+// Legal's 2 hours of work in a 2-day review, with 6 contracts a week and no card that says when they come in
+const legal = (arrive?: unknown): Raw => {
+  const raw = contractsRaw(2, work(2));
+  const volume = part(raw, 'volume');
+  if (arrive === undefined) delete volume.arrive;
+  else volume.arrive = arrive;
+  return raw;
+};
+const arriveOf = (raw: Raw) => guessesOf(readFlow(raw)).find(t => t.key === 'arrive');
+
+await c.check('the office day is tried as any hour of any day, higher only, on the same cases', () => {
+  const flow = readFlow(legal());
+  const tried = must(arriveOf(legal()));
+  assert.deepStrictEqual([tried.lower, tried.higher?.value], [undefined, 168], 'one way, the 168 hours of a week');
+  const higher = must(tried.higher).flow;
+  assert.deepStrictEqual(
+    [higher.volume?.arrive, flow.volume?.arrive],
+    [{ at: 'always', cards: [] }, undefined],
+    'the volume says any hour, and nothing else of the flow changed',
+  );
+  assert.deepStrictEqual({ ...higher, volume: flow.volume }, flow);
+  const [was, now] = [madeCases(flow, 7), madeCases(higher, 7)];
+  assert.strictEqual(now.length, was.length, 'the same contracts come in');
+  assert.ok(
+    now.some((m, i) => m.at !== was[i]?.at),
+    'but not when',
+  );
+});
+
+await c.check('the panel says whether any hour moves the result, in a line a person can read', () => {
+  const flow = readFlow(legal());
+  const done = must(doneAll(flow));
+  const guessed = must(guessAll(done));
+  const effect = must(guessed.effects.find(e => e.key === 'arrive'));
+  assert.deepStrictEqual(
+    effect.tried.map(w => [w.dir, w.value, w.tried.sure]),
+    [['higher', 168, 'slower']],
+  );
+  assert.strictEqual(effect.matters, true);
+  assert.strictEqual(effectLine(flow, effect), 'At any hour, a typical contract would take 14.5 hours longer.');
+  assert.strictEqual(
+    matterLine(flow, guessed),
+    'If contracts came in at any hour and not in the office day, a typical contract would take 14.5 hours longer.',
+    'the guess that moves it most, ahead of the hours Legal works',
+  );
+});
+
+await c.check('one a card says, or already any hour, is not tried', () => {
+  assert.strictEqual(arriveOf(legal({ at: 'office', cards: ['vol'] })), undefined, 'a card says the office day');
+  assert.strictEqual(arriveOf(legal({ at: 'always', cards: ['vol'] })), undefined, 'a card says any hour');
+  const any = must(arriveOf(legal({ at: 'always', cards: [] })));
+  assert.deepStrictEqual(
+    [any.lower, any.higher],
+    [undefined, undefined],
+    'any hour with no card is a guess, with no way to go',
+  );
 });
 
 const NOTE = (id: string, title: string) => ({ id, type: 'note' as const, title });
