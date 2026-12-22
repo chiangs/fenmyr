@@ -46,10 +46,10 @@ for (const look of LOOKS) {
       `${look.name}: the doc viewer's bar has one way back, Back to board, and Escape closes it too`,
       async () => {
         const buttons = await page.$$eval('.dv-bar button', bs =>
-          bs.map(b => ({ id: b.id, words: b.textContent?.trim() ?? '', title: b.getAttribute('title') ?? '' })),
+          bs.map(b => ({ id: b.id, words: b.textContent?.trim() ?? '', tip: b.dataset.tip ?? '' })),
         );
         assert.deepStrictEqual(
-          buttons.filter(b => b.words === '×' || /^close$/i.test(b.title)),
+          buttons.filter(b => b.words === '×' || /^close$/i.test(b.tip)),
           [],
           'no second control that closes it',
         );

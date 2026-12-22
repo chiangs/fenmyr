@@ -113,7 +113,13 @@ export const installHoverProbe = (page: Page) =>
     };
     const keyOf = (el: Element) => {
       const classes = [...el.classList].sort().join('.');
-      const words = cut(el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent || '');
+      const words = cut(
+        el.getAttribute('aria-label') ||
+          el.getAttribute('data-tip') ||
+          el.getAttribute('title') ||
+          el.textContent ||
+          '',
+      );
       return [where(el), classes, words].join(' | ');
     };
     window.__hover = {

@@ -121,6 +121,7 @@ const tipped = () =>
     [...document.querySelectorAll<HTMLElement>('[data-tip]')].map(e => ({
       id: e.id || e.className,
       label: e.getAttribute('aria-label'),
+      words: (e.textContent ?? '').trim() !== '',
       title: e.getAttribute('title'),
     })),
   );
@@ -317,20 +318,25 @@ await check("the doc toolbar's Myra shows whole, and hides while her popover is 
   await page.keyboard.press('Escape');
 });
 
-await check('every control with a data-tip is named by its aria-label, and none has a title as well', async () => {
-  const every = await tipped();
-  assert(every.length > 20, `${every.length} controls have a tip`);
-  assert.deepStrictEqual(
-    every.filter(t => !t.label),
-    [],
-    'each has an aria-label, so the tooltip is never its name',
-  );
-  assert.deepStrictEqual(
-    every.filter(t => t.title !== null),
-    [],
-    'none shows a second tooltip',
-  );
-});
+// The layer is outside every control, so a tooltip's words never join a control's name, as the ::after's once did. A
+// control is named by its own words, or by an aria-label when it shows none.
+await check(
+  'every control with a data-tip is named by its own words or its aria-label, and none has a title as well',
+  async () => {
+    const every = await tipped();
+    assert(every.length > 20, `${every.length} controls have a tip`);
+    assert.deepStrictEqual(
+      every.filter(t => !t.label && !t.words),
+      [],
+      'each shows words of its own or has an aria-label',
+    );
+    assert.deepStrictEqual(
+      every.filter(t => t.title !== null),
+      [],
+      'none shows a second tooltip',
+    );
+  },
+);
 
 await check("a widget's round header buttons show the shared tooltip, never the system's", async () => {
   const titled = await page.evaluate(() =>
