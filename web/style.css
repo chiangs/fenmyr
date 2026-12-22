@@ -3879,7 +3879,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 body:is(.calm, .myra-calm) .m-pill.vitre::before { transition: none; }
 @media (prefers-reduced-motion: reduce) { .m-pill.vitre::before { transition: none; } }
 
-/* ---------- Card style (#1041): Settings, Appearance, On the board ----------
+/* ---------- Card style (#1041): Settings, Appearance, Cards and grid ----------
    The cards the table marks `styled` (a note, a list, a section) are drawn by what <body> says: cards-raised lifts the card off the
    board in its own colour, cards-grey lifts it in the panel's colour with its own colour a 10 px dot at the top right, and Flat, which
    has no class, is how cards have always been drawn. Clear and Lantern never get the class. A picture of the board (body.exporting)

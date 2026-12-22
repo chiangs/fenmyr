@@ -228,9 +228,9 @@ await using(fresh, async page => {
   assert.deepStrictEqual(
     kept,
     {
-      tilt: ['appearance', DEFAULTS.tilt],
+      tilt: ['board', DEFAULTS.tilt],
       snap: ['board', DEFAULTS.snap],
-      noteColor: ['appearance', DEFAULTS.noteColor],
+      noteColor: ['board', DEFAULTS.noteColor],
       inSetup: 0,
     },
     'note colour, tilt and snap are in Settings at their defaults, and not in setup',

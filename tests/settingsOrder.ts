@@ -23,20 +23,9 @@ const ORDER: [tab: string, sections: Section[]][] = [
     [
       [
         'Look',
-        ['Theme', 'Light theme', 'Dark theme', 'Panels', 'Follow Caelestia', 'Colours', 'Icon style', 'Window buttons'],
+        ['Theme', 'Light theme', 'Dark theme', 'Follow Caelestia', 'Panels', 'Colours', 'Icon style', 'Window buttons'],
       ],
-      [
-        'On the board',
-        [
-          'Default font',
-          'New note colour',
-          'Loose, tilted cards',
-          'Card style',
-          'Moving stamps and wiggles',
-          'Grid shape',
-          'Grid size',
-        ],
-      ],
+      ['Cards and grid', ['Default font', 'Card style', 'Grid shape', 'Grid size']],
       ['Your cursor', ['Cursor colour', 'Cursor', 'Name tag']],
       ['Accessibility', ['Colour names', 'Thicker focus ring', 'Straight cards']],
     ],
@@ -51,7 +40,17 @@ const ORDER: [tab: string, sections: Section[]][] = [
   [
     'board',
     [
-      ['Working on the board', ['Double-click to add a note', 'Snap to the grid', 'Shortcut hints']],
+      [
+        'Working on the board',
+        [
+          'Snap to the grid',
+          'New note colour',
+          'Double-click to add a note',
+          'Loose, tilted cards',
+          'Moving stamps and wiggles',
+          'Shortcut hints',
+        ],
+      ],
       ['Keyboard shortcuts', []],
     ],
   ],

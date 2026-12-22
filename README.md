@@ -227,9 +227,9 @@ Open Settings with **Ctrl+,** or the ⚙ in the Boards panel.
 | Tab | What's there |
 |---|---|
 | **General** | Your name and birthday, where your boards are saved, and your camera and microphone |
-| **Appearance** | Light or dark and a theme for each, Follow Caelestia, panels raised or glass, your own colours, icon style and window buttons; the default font, new note colour, tilted cards, motion and grid; your cursor; and the Accessibility switches, with a theme that offers them |
+| **Appearance** | Light or dark and a theme for each, Follow Caelestia, panels raised or glass, your own colours, icon style and window buttons; the default font, card style and grid; your cursor; and the Accessibility switches, with a theme that offers them |
 | **Layout** | The tools panel (icon size, which tools show, their order) and the widgets |
-| **Board** | Double-click for a new note, snapping to the grid, the shortcut hints, and every keyboard shortcut |
+| **Board** | Snapping to the grid, the new note colour, double-click for a new note, tilted cards, moving stamps and wiggles, the shortcut hints, and every keyboard shortcut |
 | **Myra** | Her name and colour, whether her character shows, how lively and chatty she is, emojis, whether she says hi when you open the app, how chats are kept, her thinking on or off, and plans |
 | **Connections** | Claude usage, Myra's helpers, whisper.cpp, Git and GitHub, and Obsidian vaults |
 | **About** | The version and **Copy details**, updates and the channel, the tour and the example board, feedback and **Copy diagnostics**, and licences |

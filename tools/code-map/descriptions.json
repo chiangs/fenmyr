@@ -670,7 +670,7 @@
     "src/web/settings/panelsChoice.ts": "The Panels row in Settings, Appearance, Look: the theme's own surface (Raised or Solid) or Glass, drawn with the segmented control and named after the theme in use.",
     "src/web/settings/cardStyleKey.ts": "Alt+S: switches the card style Flat, Raised, Grey and back by pressing the next option of the Card style row, and says what the cards are now, or why it did nothing in Clear and Lantern.",
     "src/web/settings/themeKey.ts": "Alt+D: switches the theme Light, Dark, Follow Caelestia and back by pressing the Theme row and the Follow Caelestia switch in Settings, and says which it landed on.",
-    "src/web/settings/cardStyleChoice.ts": "The Card style row in Settings, Appearance, On the board (Flat, Raised or Grey) and the class on <body> that style.css reads, none for Flat or for the themes that keep outlined cards.",
+    "src/web/settings/cardStyleChoice.ts": "The Card style row in Settings, Appearance, Cards and grid (Flat, Raised or Grey) and the class on <body> that style.css reads, none for Flat or for the themes that keep outlined cards.",
     "src/web/settings/themePicker.ts": "The theme picker in Settings: radio rows for light and dark, each with the theme's name and a row of its colours, moved with the arrow keys.",
     "src/web/settings/themeVars.ts": "The CSS variable each colour token of a theme sets, in the order web/themes.css writes them and the running app sets them.",
     "src/web/settings/themes.ts": "The colour themes (Default, Midsummer, Clear, Polar Night, Fog, Lantern): every core token for each mode, written to web/themes.css, the contrast each promises, and the checks that measure it.",
