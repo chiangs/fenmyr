@@ -2,10 +2,10 @@ import { $ } from '../core/dom.ts';
 import { closestTo } from '../ui/dom.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
 
-// On a prototype board in a raised look, the column of widgets folds into a rail of buttons beside the board, and each
-// button opens its widget beside the rail as a popup, one at a time. style.css decides when the rail shows; this only
-// says which widget is open. The widgets stay in the column, so their minimised state is untouched and the column comes
-// back as it was.
+// In every look the column of widgets folds into a rail of buttons beside the board, on a prototype board and on any
+// other board the person folds (src/web/ui/rails.ts), and each button opens its widget beside the rail as a popup, one
+// at a time. style.css decides when the rail shows; this only says which widget is open. The widgets stay in the
+// column, so their minimised state is untouched and the column comes back as it was.
 let open: string | null = null;
 
 const widget = (k: string) => (k === 'tray' ? $('tray') : document.querySelector(`#side > .box[data-box="${k}"]`));
@@ -81,8 +81,8 @@ export function initRail() {
     },
     true,
   );
-  // the rail hides when the board stops being a prototype, the look stops being raised or the board's pane folds, and
-  // what was open from it closes with it
+  // the rail hides when the column is opened again, the look stops being raised or a prototype's pane folds, and what was
+  // open from it closes with it
   new ResizeObserver(() => {
     if (!rail.checkVisibility()) closeRail();
   }).observe(rail);

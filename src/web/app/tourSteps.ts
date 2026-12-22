@@ -51,7 +51,7 @@ export const TOUR: readonly TourStep[] = [
   {
     id: 'boards',
     el: '#side .box',
-    // a raised prototype board folds the column into a rail, whose first button opens the boards
+    // a prototype board folds the column into a rail, whose first button opens the boards
     also: '#rail [data-rail="boards"]',
     prefer: 'right',
     text: 'Your boards live here, inside projects and folders. + Project starts a new one. Right-click anything to rename, move or delete it.',
