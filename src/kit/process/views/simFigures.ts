@@ -76,7 +76,7 @@ export function figuresOf(done: Done, end: string | null): Figures | undefined {
     const range = rangeText(t.low, t.high, unit);
     return { id, label, range, note, red, middle: middleOf(range, timeText(t.middle, unit)) };
   };
-  const dots = dotsOf(times, unit, done.over.runs, namesOf(flow));
+  const dots = dotsOf(times, unit, done.over.runs, namesOf(flow), target);
   // what people say a case takes is of the process as a whole, so it stands beside the end the figures are for until the
   // person picks another
   const said = end === defaultEnd(done) ? actualSaid(flow, typical) : undefined;

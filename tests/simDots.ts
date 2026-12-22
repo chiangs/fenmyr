@@ -1,10 +1,10 @@
 // The strip of dots Simulate draws for the typical time, with no app: that it is every case that finished in every run, which
 // cases the 20 dots are (the 3rd, 8th, … 98th of 100 in order, as a quantile dotplot takes them), that the line is where half
-// of them are done, the words a screen reader gets, the line that says what a dot is, which is one case, said once for strips
-// set side by side when they agree, that on a flow with a target the dots within it are as many as the cases, that the dots
-// span what single cases do, the scale strips share (from 0 to a round number at or past the slowest dot and no further), and
-// where the dots and words go: no dot over another, none past either side, the same height for strips set side by side, the
-// line for half over the stack it stands in, and the numbers at the ends of the scale kept clear of the words under it.
+// of them are done, the words a screen reader gets, with the target when the flow has one, the line that says what a dot is,
+// which is one case, said once for strips set side by side when they agree, that on a flow with a target the dots within it
+// are as many as the cases, and the dots drawn left of the target's dashed line as many as the dots within it, that the dots
+// span what single cases do, and the scale strips share: from 0 to a round number at or past the slowest dot, reaching the
+// target unless it is far past every dot. Where the dots and words go is in simDotsLayout.ts.
 import assert from 'node:assert';
 import { dotValues, overRuns } from '../src/kit/process/engine/overRuns.ts';
 import type { CaseResult, SimResult } from '../src/kit/process/engine/simulate.ts';
@@ -12,6 +12,7 @@ import type { Done } from '../src/kit/process/views/simDone.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { type Dots, dotsOf, layoutOf, scaleOf, sharedCaption, tallest } from '../src/kit/process/views/simDots.ts';
 import { defaultEnd, figuresOf } from '../src/kit/process/views/simFigures.ts';
+import { timeText } from '../src/kit/process/views/simTime.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { pilotsDone } from './support/simPilots.ts';
@@ -48,8 +49,13 @@ const shuffled = (count: number, each: number): SimResult[] => {
   );
 };
 const NAMED = { one: 'idea', many: 'ideas' };
-const stripOf = (results: SimResult[], unit: 'hours' | 'days', runs = results.length, names = NAMES): Dots =>
-  need(dotsOf(need(overRuns(results)).finished, unit, runs, names));
+const stripOf = (
+  results: SimResult[],
+  unit: 'hours' | 'days',
+  runs = results.length,
+  names = NAMES,
+  target?: number,
+): Dots => need(dotsOf(need(overRuns(results)).finished, unit, runs, names, target));
 const upTo = (n: number, from = 1) => Array.from({ length: n }, (_, i) => i + from);
 
 await c.check('of 100 cases, the dots are the 3rd, 8th, … 98th by time', () => {
@@ -114,6 +120,32 @@ await c.check(
       assert.doesNotMatch(dots.words + dots.caption, /middle run/i, 'a dot is a case and not a run');
   },
 );
+
+await c.check('a flow with a target says so at the end of the words, in the unit it reads best in', () => {
+  assert.equal(
+    stripOf(shuffled(10, 10), 'hours', 10, NAMES, 96).words,
+    '20 dots, each 1 in 20 contracts of the 10 runs: from 3 to 98 hours, half of them within 50 hours, against a target of 4 days.',
+  );
+  assert.equal(
+    stripOf(shuffled(10, 10), 'days', 100, NAMED, 6 * WEEK).words,
+    '20 dots, each 1 in 20 ideas of the 100 runs: from 0.1 to 4.1 days, half of them within 2.1 days, against a target of 6 weeks.',
+  );
+  const same = Array.from({ length: 10 }, () => run(upTo(5).map(() => 72)));
+  assert.equal(
+    stripOf(same, 'days', 100, NAMES, 96).words,
+    '20 dots, each 1 in 20 contracts of the 100 runs: all 3 days, against a target of 4 days.',
+  );
+  assert.equal(
+    stripOf([run([5])], 'hours', 100, NAMES, 96).words,
+    '1 dot, one contract of the 100 runs: all 5 hours, against a target of 4 days.',
+  );
+  assert.equal(stripOf(shuffled(10, 10), 'hours').words.includes('target'), false, 'a flow with none says none');
+  assert.equal(
+    stripOf(shuffled(10, 10), 'hours', 10, NAMES, 96).caption,
+    'Each dot is 1 in 20 contracts.',
+    'the line under the strip is the same',
+  );
+});
 
 await c.check('a strip says in a line that a dot is 1 in 20 of the cases, or one case when it has fewer', () => {
   assert.equal(stripOf(shuffled(10, 10), 'hours').caption, 'Each dot is 1 in 20 contracts.');
@@ -186,29 +218,52 @@ const legal = (): Done =>
     ),
   );
 
-await c.check('the dots within the target are as many as the cases within it', () => {
-  for (const [name, done] of [
-    ['Legal', legal()],
-    ['pilots', pilotsDone()],
-  ] as const) {
-    const target = need(done.flow.target?.hours);
-    const end = defaultEnd(done);
-    const dots = need(need(figuresOf(done, end)).cards[0]?.dots);
-    const share = (hours: number[]) => hours.filter(h => h <= target).length / hours.length;
-    const [ofDots, ofCases] = [share(dots.values), share(everyCase(done, end))];
-    assert.ok(
-      Math.abs(ofDots - ofCases) <= 0.05,
-      `${name}: ${ofDots} of the dots and ${ofCases} of the cases are within it`,
-    );
-    if (name === 'Legal') {
-      assert.deepEqual([dots.values.filter(h => h <= target).length, Math.round(ofCases * 100)], [15, 74]);
-      assert.equal(
-        dots.words,
-        '20 dots, each 1 in 20 contracts of the 100 runs: from 0.9 to 7.5 days, half of them within 2.9 days.',
+// how many dots of `dots` the strip draws left of the target's dashed line on a strip `width` px wide, and that it draws it
+const drawnWithin = (dots: Dots, target: number, width: number): number => {
+  const scale = scaleOf([dots.values], target);
+  const at = layoutOf(dots, scale, width, tallest([dots.values], scale, width));
+  assert.equal(
+    at.target?.x,
+    ((scale.aim ?? NaN) / scale.top) * width,
+    `${width} px: the line is where the scale puts it`,
+  );
+  return at.dots.filter(d => d.x < (at.target?.x ?? NaN)).length;
+};
+
+await c.check(
+  'the dots within the target are as many as the cases within it, and the strip draws them left of its line',
+  () => {
+    for (const [name, done] of [
+      ['Legal', legal()],
+      ['pilots', pilotsDone()],
+    ] as const) {
+      const target = need(done.flow.target?.hours);
+      const end = defaultEnd(done);
+      const dots = need(need(figuresOf(done, end)).cards[0]?.dots);
+      const share = (hours: number[]) => hours.filter(h => h <= target).length / hours.length;
+      const [ofDots, ofCases] = [share(dots.values), share(everyCase(done, end))];
+      assert.ok(
+        Math.abs(ofDots - ofCases) <= 0.05,
+        `${name}: ${ofDots} of the dots and ${ofCases} of the cases are within it`,
       );
+      const within = dots.values.filter(h => h <= target).length;
+      // at every width a card or a column takes, from the narrowest card to a wide screen
+      for (const width of [144, 196, 330, 520, 1000])
+        assert.equal(drawnWithin(dots, target, width), within, `${name}, ${width} px: dots left of the line`);
+      assert.ok(
+        dots.words.endsWith(`, against a target of ${timeText(target)}.`),
+        `${name}: the words name the target`,
+      );
+      if (name === 'Legal') {
+        assert.deepEqual([within, Math.round(ofCases * 100)], [15, 74]);
+        assert.equal(
+          dots.words,
+          '20 dots, each 1 in 20 contracts of the 100 runs: from 0.9 to 7.5 days, half of them within 2.9 days, against a target of 4 days.',
+        );
+      }
     }
-  }
-});
+  },
+);
 
 await c.check(
   'the dots span what single cases do: the 3rd to the 18th within their 10th to 90th, the 1st and the 20th beyond',
@@ -257,14 +312,25 @@ await c.check('the line is where half of the cases are done, for every end the p
   );
 });
 
-await c.check('the scale is from 0 to a round number at or past the slowest dot, and reaches no further', () => {
+await c.check('the scale is from 0 to a round number, and reaches the target unless it is far past every dot', () => {
   assert.deepEqual(scaleOf([[5 * WEEK, 14.4 * WEEK]]), {
     top: 15 * WEEK,
     ticks: [0, 5, 10, 15].map(t => t * WEEK),
     unit: 'weeks',
   });
+  assert.deepEqual(scaleOf([[5 * WEEK, 14.4 * WEEK]], 6 * WEEK), {
+    top: 15 * WEEK,
+    ticks: [0, 5, 10, 15].map(t => t * WEEK),
+    unit: 'weeks',
+    aim: 6 * WEEK,
+  });
   assert.equal(scaleOf([[10 * WEEK]]).top, 10 * WEEK, 'a slowest dot on a round number is where the scale ends');
+  assert.equal(scaleOf([[10 * WEEK]], 18 * WEEK).top, 20 * WEEK, 'a target past the dots stretches it');
+  assert.equal(scaleOf([[10 * WEEK]], 20 * WEEK).aim, 20 * WEEK, 'a target twice the slowest dot is still marked');
+  const far = scaleOf([[16, 65]], 6 * WEEK);
+  assert.equal(far.aim, undefined, 'a target more than twice the slowest dot is left off');
   const quick = scaleOf([[16, 65]]);
+  assert.deepEqual([far.top, far.unit], [quick.top, quick.unit], 'and sets nothing');
   assert.deepEqual([quick.top, quick.unit], [72, 'days'], 'a slowest dot of 65 hours reads in days: 3 of them');
   assert.equal(
     scaleOf([
@@ -274,73 +340,6 @@ await c.check('the scale is from 0 to a round number at or past the slowest dot,
     40,
     'side by side, the scale reaches the slowest of any',
   );
-  // that nothing but the dots sets it is the call: `scaleOf` takes no target, which tsc holds
-});
-
-// a strip of `values` in hours, with the time half are done within and no words
-const strip = (values: number[], middle: number): Dots => ({ values, middle, words: '', caption: '' });
-const overlapping = (dots: { x: number; y: number }[], r: number) =>
-  dots.flatMap((a, i) => dots.slice(i + 1).filter(b => Math.hypot(a.x - b.x, a.y - b.y) < 2 * r));
-
-await c.check('no dot lies over another or past either side, at a column’s width and a phone’s', () => {
-  const done = pilotsDone();
-  const dots = need(need(figuresOf(done, defaultEnd(done))).cards[0]?.dots);
-  for (const width of [146, 196, 330]) {
-    const scale = scaleOf([dots.values]);
-    const at = layoutOf(dots, scale, width, tallest([dots.values], scale, width));
-    assert.equal(at.dots.length, 20);
-    assert.deepEqual(overlapping(at.dots, at.r), [], `${width} px`);
-    assert.ok(
-      at.dots.every(d => d.x - at.r >= 0 && d.x + at.r <= width && d.y - at.r >= at.over && d.y + at.r <= at.baseline),
-      `${width} px: inside`,
-    );
-    assert.ok(at.r >= 3.5, `${width} px: the dots are a size to see`);
-  }
-});
-
-await c.check(
-  'strips side by side are as tall as each other, a tall stack draws its dots smaller, and the line for half shows over it',
-  () => {
-    const scale = scaleOf([[1, 20 * WEEK]]);
-    const quick = strip(
-      Array.from({ length: 20 }, () => WEEK),
-      WEEK,
-    );
-    const spread = strip(
-      Array.from({ length: 20 }, (_, i) => i * WEEK),
-      10 * WEEK,
-    );
-    const both = [quick.values, spread.values];
-    const stack = tallest(both, scale, 200);
-    assert.equal(stack, 20, 'twenty dots in one bin');
-    const [a, b] = [layoutOf(quick, scale, 200, stack), layoutOf(spread, scale, 200, stack)];
-    assert.equal(a.height, b.height);
-    assert.deepEqual(overlapping(a.dots, a.r), [], 'a tower of 20 is drawn smaller, never on itself');
-    assert.ok(a.r < 4 && a.dots.every(d => d.y - a.r >= a.over));
-    // the line for half rises over the tower it stands in, and stays inside the strip
-    assert.ok(
-      a.middle.top >= a.over && a.dots.every(d => a.middle.top < d.y - a.r),
-      'the line for half shows over its stack',
-    );
-  },
-);
-
-await c.check('the numbers at the ends of the scale stay clear of the words under the line for half', () => {
-  const scale = scaleOf([[0, 15 * WEEK]]);
-  const ends = (middle: number, width: number) => {
-    const at = layoutOf(strip([middle], middle), scale, width, 1);
-    const [l, r] = [at.middle.label.x, at.middle.label.x + 'half'.length * 6.5];
-    assert.ok(
-      l <= at.middle.x && at.middle.x <= r,
-      `${middle / WEEK} weeks at ${width} px: the line is within its words`,
-    );
-    assert.ok(l >= 0 && r <= width, `${middle / WEEK} weeks at ${width} px: the words are inside`);
-    return at.ends.map(e => e.text);
-  };
-  assert.deepEqual(ends(8.6 * WEEK, 155), ['0', '15 weeks'], 'the words move along their line to keep both');
-  assert.deepEqual(ends(8.6 * WEEK, 330), ['0', '15 weeks']);
-  assert.deepEqual(ends(0.5 * WEEK, 196), ['15 weeks'], 'a line for half near 0 takes the place of the 0');
-  assert.deepEqual(ends(14.8 * WEEK, 196), [], 'and near the end, of both');
 });
 
 c.done();
