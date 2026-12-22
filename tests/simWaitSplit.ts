@@ -23,7 +23,7 @@ const contracts: typeof contractsOf = (people, review, more) => contractsOf(peop
 const legalOf = (done: Done) => {
   const p = done.over.people.find(x => x.person === 'legal');
   assert.ok(p?.wait && p.inLine, 'Legal has a wait and the part of it in line');
-  return { wait: p.wait.middle, inLine: p.inLine.middle, closed: p.wait.middle - p.inLine.middle };
+  return { wait: p.wait.middle, inLine: p.inLine.middle, closed: p.day?.middle ?? p.wait.middle - p.inLine.middle };
 };
 
 await c.check('Legal at 15 to 19% busy is not blamed for the hours before its day begins, which are said apart', () => {
@@ -31,7 +31,7 @@ await c.check('Legal at 15 to 19% busy is not blamed for the hours before its da
   assert.equal(say.headline, 'Nothing piles up');
   assert.equal(
     say.line,
-    'No line keeps growing, and no one’s line holds up a typical contract for a tenth of its time. A contract that reaches Legal waits 15.5 hours on average for Legal’s day to begin, which more people wouldn’t shorten.',
+    'No line keeps growing, and no one’s line holds up a typical contract for a tenth of its time. A contract that reaches Legal waits 15.4 hours on average for Legal’s day to begin, which more people wouldn’t shorten.',
   );
 });
 
@@ -60,7 +60,7 @@ await c.check(
 );
 
 await c.check('the hours for Legal’s day to begin are said alone when they are a tenth of a typical contract', () => {
-  // 3 people, 8 hours of work: 2 of Legal's 17.6 hours of waiting are in line, which is not enough to say, and 15.6 are for its
+  // 3 people, 8 hours of work: 2 of Legal's 17.6 hours of waiting are in line, which is not enough to say, and 15.4 are for its
   // day to begin, which are, so the line says those and not the 2 as well
   const done = contracts(3, work(8));
   const { wait, inLine } = legalOf(done);
@@ -71,7 +71,7 @@ await c.check('the hours for Legal’s day to begin are said alone when they are
   assert.equal(say.headline, 'Nothing piles up');
   assert.match(
     say.line,
-    /A contract that reaches Legal waits 15\.6 hours on average for Legal’s day to begin, which more people/,
+    /A contract that reaches Legal waits 15\.4 hours on average for Legal’s day to begin, which more people/,
   );
   assert.match(say.line, /wouldn’t shorten\.$/);
   assert.doesNotMatch(say.line, /once Legal could begin/);
@@ -82,9 +82,11 @@ await c.check(
   () => {
     const [two, three, ten] = [2, 3, 10].map(n => legalOf(contracts(n, work(8))));
     assert.ok(two && three && ten);
-    // each is the difference of two middles of 100 runs, so they agree to within an hour, not to the minute
     for (const each of [two, three, ten])
-      assert.ok(Math.abs(each.closed - 15.5) < 1, `${each.closed} is about 15.5 hours`);
+      assert.ok(
+        Math.abs(each.closed - two.closed) < 0.05 && Math.abs(each.closed - 15.4) < 0.25,
+        `${each.closed} hours`,
+      );
     assert.ok(two.inLine > 10, `${two.inLine} hours in line at 2 people`);
     assert.ok(three.inLine < two.inLine / 4 && three.inLine > 1, `${three.inLine} hours in line at 3`);
     assert.ok(ten.inLine < 0.05, `${ten.inLine} hours in line at 10`);
