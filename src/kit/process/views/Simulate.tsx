@@ -25,6 +25,7 @@ import { type Done, namesOf } from './simDone.ts';
 import { scaleOf } from './simDots.ts';
 import type { Edits } from './simEdits.ts';
 import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFigures.ts';
+import type { Said } from './simSaid.ts';
 import { emptyOf, sayOf } from './simWords.ts';
 import type { Trying } from './tryRun.ts';
 import { useSimulation } from './useSimulation.ts';
@@ -216,11 +217,22 @@ function Cards({ cards }: { cards: Card[] }) {
         </div>
       )}
       {c.middle && <span className={`text-xs ${muted}`}>{c.middle}</span>}
+      {c.said && <Gap said={c.said} />}
     </li>
   ));
   return (
     <ul aria-label="Figures" className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-2 p-0">
       {items}
     </ul>
+  );
+}
+
+// what people said beside the model's figure, and how far apart they are when that is far
+function Gap({ said }: { said: Said }) {
+  return (
+    <span className={`text-xs ${muted}`}>
+      {said.line}
+      {said.gap && <span className="font-semibold text-amber-900"> {said.gap}</span>}
+    </span>
   );
 }
