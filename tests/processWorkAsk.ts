@@ -195,7 +195,11 @@ try {
     await click(asks(REVIEW).getByRole('button', { name: ALL }));
     await w.expectPage(all, 'all of it');
     assert.deepStrictEqual(await middle(), guessed, 'the middle and the range are the guess’s');
-    assert.deepStrictEqual((await words()).slice(0, 2), guessedWords.slice(0, 2), 'and the words under the headline');
+    // the guess's line ends by saying all of the step counts as Legal's work, which is a guess; said, the rest is the same
+    const isGuess = / All of “[^”]+” counts as [^.]+ work, which is a guess\./;
+    assert.match(guessedWords.slice(0, 2).join(' '), isGuess, 'the guess says the whole step is a guess');
+    const unsaid = guessedWords.slice(0, 2).map(line => line.replace(isGuess, ''));
+    assert.deepStrictEqual((await words()).slice(0, 2), unsaid, 'and the words under the headline, but for that');
     assert.match(await text(headline), /pile up in front of Legal/);
     assert.strictEqual(await guesses(), before - 1, 'one guess fewer');
     assert.strictEqual(await panel.getByRole('group').count(), 0, 'it is not asked again');
