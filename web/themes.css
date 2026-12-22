@@ -39,7 +39,6 @@
   --shade: #000000;
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
-  --straight: 1;
   --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
@@ -173,7 +172,6 @@ body.dark {
   --shade: #000000;
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
-  --straight: 1;
   --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
@@ -305,7 +303,6 @@ body.theme-fog {
   --shade: #000000;
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
-  --straight: 1;
   --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
@@ -437,7 +434,6 @@ body.dark.theme-fog {
   --shade: #000000;
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
-  --straight: 1;
   --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
@@ -569,7 +565,6 @@ body.theme-midsummer {
   --shade: #000000;
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
-  --straight: 1;
   --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
@@ -701,7 +696,6 @@ body.theme-clear {
   --shade: #000000;
   --colour-label: block;
   --card-edge: inset 0 0 0 1.5px var(--border);
-  --straight: 1;
   --surface-kind: solid;
   --vitre-tint: 62%;
   --vitre-sheen-1: 24%;
@@ -834,7 +828,6 @@ body.dark.theme-polar-night {
   --shade: #000000;
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
-  --straight: 1;
   --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
@@ -966,7 +959,6 @@ body.dark.theme-lantern {
   --shade: #000000;
   --colour-label: block;
   --card-edge: inset 0 0 0 1.5px var(--border);
-  --straight: 1;
   --surface-kind: solid;
   --vitre-tint: 62%;
   --vitre-sheen-1: 4%;
@@ -1645,10 +1637,6 @@ body.dark.theme-lantern:not(.no-thick-focus) :focus-visible {
 body.theme-clear:not(.no-thick-focus) .card.sel::after,
 body.dark.theme-lantern:not(.no-thick-focus) .card.sel::after {
   border-width: 3px;
-}
-body.theme-clear:not(.no-straight),
-body.dark.theme-lantern:not(.no-straight) {
-  --straight: 0;
 }
 body.theme-clear:not(.glass-panels),
 body.dark.theme-lantern:not(.glass-panels) {

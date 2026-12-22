@@ -41,8 +41,6 @@ export const DEFAULTS = {
   colourNames: true,
   // whether a theme with a thicker focus ring (Clear, Lantern) draws it, on every control and on a selected card
   thickFocus: true,
-  // whether a theme that sits its cards straight (Clear, Lantern) does; a stamp keeps the tilt it was given
-  straightCards: true,
   // whether the panels are glass, which lets the board show through, blurred, in place of the theme's own surface: raised for
   // Default, Midsummer, Polar Night and Fog, solid for Clear and Lantern
   glassPanels: false,
@@ -65,7 +63,10 @@ export const DEFAULTS = {
   gridShape: shape('dot'),
   // how far apart the grid's shapes sit at 100% zoom, in CSS pixels: one of GRID_SIZES (gridTile.ts)
   gridSize: DEFAULT_GRID,
+  // whether cards tilt, as two answers: tilt for the themes that tilt them, tiltClear for those that sit them straight
+  // (Clear, Lantern). The switch in Settings shows the one for the theme in use, and a stamp keeps its tilt either way
   tilt: true,
+  tiltClear: false,
   cardStyle: cardStyle('flat'),
   motion: true,
   keys: true,
@@ -161,6 +162,8 @@ function readSettings(raw: unknown): Settings {
   if (saved.tbSize === 'l') out.tbSize = 'm';
   // Solid panels, off, was how Clear and Lantern got their glass; the choice that replaced it is Glass
   if (typeof saved.glassPanels !== 'boolean') out.glassPanels = saved.solidPanels === false;
+  // Clear and Lantern's cards tilted where Loose, tilted cards was on and the older Straight cards switch was off
+  if (typeof saved.tiltClear !== 'boolean') out.tiltClear = out.tilt && saved.straightCards === false;
   for (const k of ['name', 'micId', 'camId', 'birthday'] as const) if (typeof saved[k] === 'string') out[k] = saved[k];
   if (typeof saved.camFlip === 'boolean') out.camFlip = saved.camFlip;
   if (isUpdateChannel(saved.updateChannel)) out.updateChannel = saved.updateChannel;

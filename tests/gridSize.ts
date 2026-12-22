@@ -1,4 +1,4 @@
-// Settings → Appearance → On the board → Grid size is the shared slider over the presets, with a tick under each and the
+// Settings → Appearance → Cards and grid → Grid size is the shared slider over the presets, with a tick under each and the
 // chosen one's name beside it. Moving it with the keys or the pointer redraws the board's grid and the cursor preview at
 // the new spacing while it moves, saves the size, and leaves the board's view alone. A saved size opens as it was, and one
 // that is not a preset opens as the nearest.
