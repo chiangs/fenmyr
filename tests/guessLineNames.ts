@@ -2,7 +2,8 @@
 // is a number, on the busiest step (the first of the role cases wait for, else the step that takes longest), and not when cases
 // come in; once it says, it names the guess that moves it most, with "answer" in place of "number" when that guess has none to
 // name. The office day cases come in in is said on the row of when they come in, with its control, and is no row of its own,
-// unless a card says cases come in in it.
+// unless a card says cases come in in it, when nobody's hours matter: a flow of systems only, since everyone else works the
+// hours of the office day in their steps, so that it is a row of theirs.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { assumptions } from '../src/kit/process/engine/assumptions.ts';
@@ -53,15 +54,21 @@ const contracts = (legal: Raw, review: Raw = {}, more: Raw[] = [], volume: Raw =
     cases: [{ id: 'k', name: 'K' }],
   };
 };
+// the same flow with every person a system, whose cases come in in the office day with nobody's hours to matter
+const systems = (raw: Raw): Raw => ({
+  ...raw,
+  people: Array.isArray(raw.people) ? raw.people.map((p: Raw) => ({ ...p, system: true })) : [],
+});
 const two = { people: { count: 2, cards: ['c'] } };
 const eight = { work: 8, workSaid: { cards: ['w'] } };
 
-// the ten boards, each with the line it has before the guesses are tried
+// the eleven boards, each with the line it has before the guesses are tried
 const lineOf = (guesses: string, numbers: string, what: string): string =>
   `This rests on ${guesses} guesses of ${numbers} numbers, such as ${what}. A different number could change it.`;
 const REVIEW = 'how much Legal review varies (1.1 to 3.7 days)';
 const BOARDS: [string, Raw, string][] = [
-  ['contracts, no limit', contracts({}), lineOf('3', '6', REVIEW)],
+  ['contracts, no limit', contracts({}), lineOf('4', '7', REVIEW)],
+  ['contracts, systems only', systems(contracts({})), lineOf('2', '5', REVIEW)],
   ['contracts, 2 people with no work said', contracts(two), lineOf('4', '8', REVIEW)],
   ['contracts, 2 people with 8 hours of work', contracts(two, eight), lineOf('3', '8', REVIEW)],
   [
@@ -78,22 +85,22 @@ const BOARDS: [string, Raw, string][] = [
   [
     'onboarding at 3 a week',
     unsaid(fixture('onboarding'), cases(3, 'case', 'cases')),
-    lineOf('29', '30', 'how long Order hardware takes (3 days)'),
+    lineOf('30', '31', 'how long Order hardware takes (3 days)'),
   ],
   [
     'clearance at 5 a week',
     unsaid(fixture('clearance'), cases(5, 'case', 'cases')),
-    lineOf('38', '39', 'how long Records checks takes (4 weeks)'),
+    lineOf('39', '40', 'how long Records checks takes (4 weeks)'),
   ],
   [
     'expense at 10 a week',
     unsaid(fixture('expense'), cases(10, 'claim', 'claims')),
-    lineOf('16', '17', 'how long Manager approves takes (24 hours)'),
+    lineOf('17', '18', 'how long Manager approves takes (24 hours)'),
   ],
   [
     'leave at 10 a week',
     unsaid(fixture('leave'), cases(10, 'request', 'requests')),
-    lineOf('14', '15', 'how long Manager decides takes (24 hours)'),
+    lineOf('15', '16', 'how long Manager decides takes (24 hours)'),
   ],
 ];
 
@@ -163,12 +170,12 @@ await c.check(
     const guessed = must(guessAll(must(doneAll(flow))));
     assert.equal(
       guessLine(flow, guessed),
-      'This rests on 3 guesses of 6 numbers, such as what Legal can take on (no limit). A different number could change it.',
+      'This rests on 4 guesses of 7 numbers, such as what Legal can take on (no limit). A different number could change it.',
       'the one that moves it most, as tried',
     );
     assert.equal(
       guessLine(flow, mostMoved(guessed, 'arrive')),
-      'This rests on 3 guesses of 6 numbers, such as when contracts come in (in the office day). A different answer could change it.',
+      'This rests on 4 guesses of 7 numbers, such as when contracts come in (in the office day). A different answer could change it.',
       'when cases come in has no number to name',
     );
   },
@@ -185,12 +192,12 @@ await c.check('how a field varies has no number to name either', () => {
   };
   assert.equal(
     guessLine(flow, guessed),
-    'This rests on 16 guesses of 17 numbers, such as how Amount varies. A different answer could change it.',
+    'This rests on 17 guesses of 18 numbers, such as how Amount varies. A different answer could change it.',
   );
 });
 
 await c.check('the office day cases come in in is said on the row of when they come in, with its control', () => {
-  const flow = readFlow(contracts({}));
+  const flow = readFlow(systems(contracts({})));
   const row = rowOf(flow, 'arrive');
   assert.deepStrictEqual(
     [row.value, row.where, row.guess, row.edit],
@@ -203,11 +210,11 @@ await c.check('the office day cases come in in is said on the row of when they c
   );
   const rows = assumedOf(flow).rows;
   assert.ok(!rows.some(r => r.label === 'The office day' || r.key === 'hours:'), 'and it is no row of its own');
-  assert.deepStrictEqual([rows.filter(r => r.guess).length, rows.length], [3, 6], '3 guesses of 6 numbers');
+  assert.deepStrictEqual([rows.filter(r => r.guess).length, rows.length], [2, 5], '2 guesses of 5 numbers');
 });
 
 await c.check('a control that sets the office day says what it was, and can be put back', () => {
-  const written = readFlow(contracts({}));
+  const written = readFlow(systems(contracts({})));
   const set: Flow = { ...written, office: { from: 10, to: 14, cards: [], source: 'control' } };
   const row = rowOf(set, 'arrive');
   assert.deepStrictEqual(
@@ -242,7 +249,7 @@ await c.check(
 );
 
 await c.check('a board whose volume says the office day keeps the office day’s row', () => {
-  const flow = readFlow(contracts({}, {}, [], { arrive: { at: 'office', cards: ['vol'] } }));
+  const flow = readFlow(systems(contracts({}, {}, [], { arrive: { at: 'office', cards: ['vol'] } })));
   const arrive = rowOf(flow, 'arrive');
   assert.deepStrictEqual(
     [arrive.value, arrive.guess, 'edit' in arrive],
@@ -255,7 +262,27 @@ await c.check('a board whose volume says the office day keeps the office day’s
     ['The office day', 'from 09:00 to 17:00', 'No card says what hours the office day is', true, OFFICE_DAY],
   );
   const rows = assumedOf(flow).rows;
-  assert.deepStrictEqual([rows.filter(r => r.guess).length, rows.length], [3, 7], 'counted as the numbers they are');
+  assert.deepStrictEqual([rows.filter(r => r.guess).length, rows.length], [2, 6], 'counted as the numbers they are');
+});
+
+await c.check('the office day of people who work in it is theirs, and a card that says it has them too', () => {
+  // the owner's step takes an hour, so it begins in their hours; one that takes no time leaves them out of it
+  const raw = contracts({}, {}, [], { arrive: { at: 'office', cards: ['vol'] } });
+  assert.ok(Array.isArray(raw.steps));
+  const hour = { ...raw, steps: raw.steps.map((s, i) => (i === 0 ? { ...s, takes: 1 } : s)) };
+  const office = (flow: Flow): Row[] => assumedOf(flow).rows.filter(r => r.key === 'hours:');
+  const where = 'No card says when they work, so an office day';
+  const [long, none] = [office(readFlow(hour)), office(readFlow(raw))];
+  assert.deepStrictEqual(
+    long.map(r => [r.label, r.value, r.where, r.guess]),
+    [['Owner and Legal', 'work 09:00 to 17:00', where, true]],
+  );
+  assert.deepStrictEqual(
+    none.map(r => [r.label, r.value, r.where, r.guess]),
+    [['Legal', 'work 09:00 to 17:00', where, true]],
+  );
+  const rows = assumedOf(readFlow(raw)).rows;
+  assert.deepStrictEqual([rows.filter(r => r.guess).length, rows.length], [3, 7]);
 });
 
 c.done();

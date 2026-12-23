@@ -1,11 +1,12 @@
 // What Simulate sets a count people say is in progress beside, with no app: how many cases the flow holds in progress once it
 // has run long from empty, which the guess panel's work makes from 20 runs of its own. A backlog the process is working off
-// is said, a right count on a busy board is not, and twice the right count is. The panel makes these runs only when a card
-// says the count, a run at a time, with or without a guess to try, and the line says nothing of them until they are made.
+// is said, a right count on a busy board is not, and twice the right count is. A flow whose line keeps growing, as more reach
+// someone than they can take in at least 9 of 10 of the runs, never settles, and says so. The panel makes these runs only when a card says the count, a run at a
+// time, with or without a guess to try, and the line says nothing of them until they are made.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
-import { SETTLE_RUNS } from '../src/kit/process/engine/settles.ts';
+import { SETTLE_RUNS, settledAt } from '../src/kit/process/engine/settles.ts';
 import { guessAll, planOf, tryAll } from '../src/kit/process/views/guessRuns.ts';
 import { type Done, doneAll } from '../src/kit/process/views/simDone.ts';
 import { countSaid } from '../src/kit/process/views/simSaid.ts';
@@ -17,6 +18,10 @@ import type { Raw } from './support/simFlow.ts';
 import { part, stepOf } from './support/simPilots.ts';
 
 const c = checks();
+
+// a fixture as it is written, with `count` in progress said by a card
+const fixture = (name: string, count: number): Raw =>
+  going(JSON.parse(fs.readFileSync(`tests/fixtures/flow/${name}.flow.json`, 'utf8')), count);
 
 // one person at a desk with 8 hours of work, and with `wait` the two weeks of waiting for a supplier before it
 const deskRaw = (perWeek: number, wait = false, weeks = 26): Raw => ({
@@ -77,8 +82,10 @@ function countLines(raw: Raw): string[] {
 }
 const fewer = (many = 'cases') =>
   `That is far fewer, so the model may get through ${many} faster than the process does or bring fewer in, or the process has fallen behind.`;
-const settled = (raw: Raw): number =>
-  settlesOf(need(doneAll(readFlow(going(raw, 1))))) ?? assert.fail('no count settled');
+const settled = (raw: Raw): number => {
+  const at = settlesOf(need(doneAll(readFlow(going(raw, 1)))));
+  return typeof at === 'number' ? at : assert.fail(`no count settled: ${at}`);
+};
 
 await c.check('a flow of a wait and then a desk, at 4 a week, settles at 13 to 15 in progress', () => {
   const at = settled(deskRaw(4, true));
@@ -184,6 +191,71 @@ await c.check('the panel’s work makes each run that settles on its own pause, 
   assert.equal(pausesOf(plan) - pausesOf(without), SETTLE_RUNS);
   assert.equal(guessAll(stated, 0, 10)?.settles, settlesOf(stated), 'and the same mean');
   assert.equal(guessAll(need(doneAll(readFlow(deskRaw(4, true)))), 0, 10)?.settles, undefined, 'none for no count');
+});
+
+const never = (many: string, said: string) =>
+  `People say about ${said} in progress. Started empty and left to run, this model never settles, as ${many} keep piling up, so it has no count to set beside that.`;
+
+await c.check('a flow whose line keeps growing never settles, and says so with no gap once the runs are made', () => {
+  const boards: [string, Raw, string][] = [
+    ['repairs at 12 a week', fixture('repairs', 20), never('repairs', '20 repairs are')],
+    ['pilots at 6 a week', fixture('pilots', 20), never('ideas', '20 ideas are')],
+    ['one repair', fixture('repairs', 1), never('repairs', '1 repair is')],
+  ];
+  for (const [name, raw, line] of boards) {
+    const done = need(doneAll(readFlow(raw)));
+    assert.equal(settlesOf(done), 'never', `${name} never settles`);
+    assert.deepEqual(countSaid(done, 'never'), { line }, name);
+    assert.deepEqual(countSaid(done), { line: line.slice(0, line.indexOf(' Started')) }, `${name}, before the runs`);
+  }
+  const done = need(doneAll(readFlow(fixture('repairs', 20))));
+  assert.equal(guessAll(done, 0, 10)?.settles, 'never', 'the panel hands it back');
+});
+
+await c.check('a flow a role keeps 91% busy is still filling, and settles', () => {
+  const repairs = JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8'));
+  const raw = going({ ...repairs, volume: { ...repairs.volume, perWeek: 4 } }, 19);
+  const lines = countLines(raw);
+  assert.equal(lines.length, 1, lines.join(' '));
+  assert.match(
+    lines[0] ?? '',
+    /^People say about 19 repairs are in progress\. Started empty and left to run, this model settles at about \d+\.$/,
+  );
+});
+
+// one person at a desk, 09:00 to 17:00, whose every step takes `hours`, so that they can take one in `hours / 40` weeks
+const slowDesk = (perWeek: number, hours: number): Raw => {
+  const raw = deskRaw(perWeek);
+  Object.assign(stepOf(raw, 'do'), { takes: hours, work: hours });
+  return raw;
+};
+
+await c.check(
+  'a slow desk whose line keeps growing never settles, however slowly, and one that keeps up settles',
+  () => {
+    const boards: [string, Raw, boolean][] = [
+      ['40 hours a step at 1.2 a week', slowDesk(1.2, 40), false],
+      ['40 hours a step at 1.3 a week', slowDesk(1.3, 40), false],
+      ['80 hours a step at 0.6 a week', slowDesk(0.6, 80), false],
+      ['40 hours a step at 0.9 a week', slowDesk(0.9, 40), true],
+    ];
+    for (const [name, raw, settles] of boards) {
+      const at = settlesOf(need(doneAll(readFlow(going(raw, 5)))));
+      assert.equal(at !== 'never', settles, `${name}: ${at}`);
+    }
+  },
+);
+
+await c.check('the share of runs in which more reach someone than they can take decides, at 9 in 10', () => {
+  const runs = (grew: number): { count: number; grows: boolean }[] =>
+    Array.from({ length: SETTLE_RUNS }, (_, i) => ({ count: 10, grows: i < grew }));
+  assert.equal(settledAt(runs(SETTLE_RUNS)), 'never', 'all 20');
+  assert.equal(settledAt(runs(18)), 'never', '18 of 20 is 9 in 10');
+  assert.equal(settledAt(runs(17)), 10, '17 of 20 is fewer, so the flow settles at the mean of its counts');
+  assert.equal(settledAt(runs(1)), 10, 'one run of 20 says nothing');
+  assert.equal(settledAt(runs(0)), 10, 'none');
+  const count = (n: number, grows: boolean) => ({ count: n, grows });
+  assert.equal(settledAt([count(8, false), count(12, false)]), 10, 'the mean of their counts');
 });
 
 c.done();

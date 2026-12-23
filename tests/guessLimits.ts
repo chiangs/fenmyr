@@ -152,7 +152,7 @@ await c.check(
     assert.strictEqual(counted.nolimit, 'No limit: Idea owner', 'who is off it is listed at the end, as before');
     assert.strictEqual(
       guessLine(requests()),
-      'This rests on 2 guesses of 8 numbers, such as what Ana can take on (no limit). A different number could change it.',
+      'This rests on 2 guesses of 9 numbers, such as what Ana can take on (no limit). A different number could change it.',
     );
     const given = requests({ people: [{ ...ANA, handles: { cases: 5, per: 'week', cards: ['h'] } }] });
     assert.strictEqual(

@@ -1,7 +1,7 @@
 import { arrivalClock } from '../engine/arriveHours.ts';
 import { type Assumption, assumptions, keyOf } from '../engine/assumptions.ts';
 import type { CardNames } from '../engine/cardNames.ts';
-import { officeOf } from '../engine/clock.ts';
+import { DAY_NAMES, officeOf } from '../engine/clock.ts';
 import type { Flow } from '../engine/flow.ts';
 import { spanOfDay } from '../engine/hours.ts';
 import {
@@ -67,8 +67,6 @@ export type Assumed = { top: string; rows: Row[]; nolimit: string | null; free: 
 export type Context = { names?: CardNames | null; written?: Flow; base?: Flow };
 
 type ArriveRow = Extract<Assumption, { kind: 'arrive' }>;
-
-const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 // days of the week, Monday 0, in order, as a person says them: "every day", else each run of three or more in a row as
 // "Monday to Friday", and the others by name, as a list

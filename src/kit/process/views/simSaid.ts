@@ -12,7 +12,8 @@ import { type Done, namesOf } from './simDone.ts';
 // the boards measured. For the typical time the model's whole range must be that far off, and for the count, which is a
 // single figure, the two must also be 2 apart, since a flow of a case or two in progress reads that far by luck. The count is
 // set beside what the flow settles at once it has run long from empty (settles.ts), not beside what runs that start from the
-// said count hold, which carry a backlog through and so never read it. Pure, so Node can read it.
+// said count hold, which carry a backlog through and so never read it. A flow whose line keeps growing never settles, so it
+// says that and sets nothing beside the count (settles.ts). Pure, so Node can read it.
 
 /** The line that gives what people said, and when the model is far from it, the line that says how far and what that may
  *  mean. */
@@ -48,8 +49,9 @@ export function actualSaid(flow: Flow, typical: Spread): Said | undefined {
 
 /** How many people say are in progress. Once the guess panel's work has found `settles`, how many the flow holds in progress
  *  after running long from empty, it is set beside that, with which way they differ when one is more than FAR times the other
- *  and they are at least 2 apart. None when no card or request said how many are in progress. */
-export function countSaid(done: Done, settles?: number): Said | undefined {
+ *  and they are at least 2 apart; when the flow never settles it says so, with no gap. None when no card or request said how
+ *  many are in progress. */
+export function countSaid(done: Done, settles?: number | 'never'): Said | undefined {
   const { flow, results } = done;
   const going = flow.volume?.inProgress;
   if (!going || !isSaid(going) || results.length === 0) return undefined;
@@ -57,6 +59,10 @@ export function countSaid(done: Done, settles?: number): Said | undefined {
   const said = going.count;
   const told = `People say about ${said} ${said === 1 ? `${one} is` : `${many} are`} in progress.`;
   if (settles === undefined) return { line: told };
+  if (settles === 'never')
+    return {
+      line: `${told} Started empty and left to run, this model never settles, as ${many} keep piling up, so it has no count to set beside that.`,
+    };
   const line = `${told} Started empty and left to run, this model settles at about ${Math.round(settles)}.`;
   if (said > settles * FAR && said - settles >= APART)
     return {

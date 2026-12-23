@@ -206,10 +206,10 @@ await c.check('a volume that makes fewer than one case on average says so, with 
   });
 });
 
-// the pilots flow with a card saying each person with a limit works 09:00 to 17:00, and one that cases come in at any hour,
-// which follow no office day for the idea owner, whose hours nobody says, to leave a guess of
+// the pilots flow with a card saying each person works 09:00 to 17:00, and one that cases come in at any hour, which follow no
+// office day, so that no hours are left a guess
 const saidHours = (raw: Raw) => {
-  for (const id of ['triage', 'assessors', 'security', 'legal', 'board'])
+  for (const id of ['owner', 'triage', 'assessors', 'security', 'legal', 'board'])
     personOf(raw, id).hours = { from: 9, to: 17, cards: ['said'] };
   Object.assign(part(raw, 'volume'), { arrive: { at: 'always', cards: ['said'] } });
 };
@@ -251,7 +251,7 @@ await c.check(
     saidHours(raw);
     assert.equal(
       guessLine(readFlow(raw)),
-      'None of the 29 numbers this rests on is a guess.',
+      'None of the 30 numbers this rests on is a guess.',
       'said, each is a number',
     );
     const empty = pilotsRaw();
@@ -274,7 +274,7 @@ await c.check('one guess says so as one and not as a number of them', () => {
   saidHours(raw);
   assert.equal(
     guessLine(readFlow(raw)),
-    'This rests on 1 guess of 29 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
+    'This rests on 1 guess of 30 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
   );
 });
 

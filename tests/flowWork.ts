@@ -180,11 +180,8 @@ await c.check('Assumptions has a row for each, counted among the guesses, and th
     'Check is 1 day of work (a guess).',
     'Ana works 09:00 to 17:00 (a guess).',
   ]);
-  assert.deepStrictEqual(numberLines(wait).slice(-3), [
-    'Ana has 1 person.',
-    'Check is no work.',
-    'Ana works 09:00 to 17:00 (a guess).',
-  ]);
+  // Ana's only step is a wait, which begins at once and runs on the clock, so her hours are no number of this flow
+  assert.deepStrictEqual(numberLines(wait).slice(-2), ['Ana has 1 person.', 'Check is no work.']);
 });
 
 await c.check('the guesses are tried: work at half and no more than the time, people at half and double', () => {

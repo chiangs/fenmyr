@@ -1,3 +1,4 @@
+import { DAY_NAMES } from '../engine/clock.ts';
 import { DAYS, type Day, type Hours } from '../engine/flow.ts';
 import { endName, personName, stepName } from '../engine/words.ts';
 import { hasWork, workIn } from '../engine/work.ts';
@@ -37,19 +38,9 @@ const some = (h: Hours): Hours => (h > NONE ? h : 0);
 export const totalOf = (r: Pick<SplitRow, 'work' | 'paused' | 'line' | 'day' | 'rest' | 'untold'>): Hours =>
   r.work + r.paused + r.line + r.day + r.rest + r.untold;
 
-const DAY_NAMES: Record<Day, string> = {
-  mon: 'Monday',
-  tue: 'Tuesday',
-  wed: 'Wednesday',
-  thu: 'Thursday',
-  fri: 'Friday',
-  sat: 'Saturday',
-  sun: 'Sunday',
-};
-
 // the days a step may start, in the week's order: "Monday", "Monday or Thursday", "Monday, Wednesday or Friday"
 function daysText(days: readonly Day[]): string {
-  const names = DAYS.filter(d => days.includes(d)).map(d => DAY_NAMES[d]);
+  const names = DAYS.filter(d => days.includes(d)).map(d => DAY_NAMES[DAYS.indexOf(d)] ?? '');
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names.join('');
 }
 
