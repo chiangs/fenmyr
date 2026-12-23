@@ -5,7 +5,8 @@ import { IGNORE_TAG } from '../../shared/ignoreTag.ts';
 // welcome.ts, and the column is as tall as a 1440 x 900 window can open at a zoom that can be read.
 
 const LABELS = 'Labels like “reference: spacing” say what a card is for.';
-const FLOW_WIRES = 'A Flow wire goes to the next step. It needs words only where the way splits, like “over £1,000”.';
+export const FLOW_WIRES =
+  'A Flow wire goes to the next step. It needs words only where the way splits, like “over £1,000”.';
 
 /** The note that says what Myra gets of the board, in the chat and in a build. Its picture and limit sentences follow
  *  `pictured` and `missed` in src/shared/cardTypes.ts, and tests/myraSees.ts fails when they part. */
