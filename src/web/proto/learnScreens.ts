@@ -41,7 +41,7 @@ const BOARD: readonly TourStep[] = (
     ],
     [
       'board-options',
-      'Two ideas for one thing? Name them “Sign in · option A” and “Sign in · option B”, and select the one you want. I build one, never both.',
+      'Two ideas for one thing? Name them “Sign in · option A” and “Sign in · option B”. Select one, or I’ll ask which. Ask for both to switch between them.',
     ],
     ['board-label', `${LABELS} Without one, I may build something you only meant as inspiration.`],
     [
