@@ -230,7 +230,7 @@ for (const look of LOOKS) {
         open: () =>
           page.evaluate(() => {
             const step = (id: string) => ({ id, el: null, text: 'This board is what I build from.' });
-            window.__fenmyr.startTour([step('one'), step('two')]);
+            window.__fenmyr.startTour([step('one'), step('two')], { kind: 'chapter', list: () => {}, next: null });
             document.getElementById('coachNext')?.click();
           }),
         close: putAway,

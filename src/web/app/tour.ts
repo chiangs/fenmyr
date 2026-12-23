@@ -352,6 +352,7 @@ export function initTour() {
   $('coachNext').onclick = () => step(1);
   $('coachBack').onclick = () => step(-1);
   $('coachSkip').onclick = () => (run?.way.kind === 'chapter' ? run.way.list() : endTour('ended'));
+  $('coachX').onclick = () => endTour('ended');
   // a prototype's tour is about the board it started on; the core tour is about any
   whenOpened(() => {
     if (run && !isCore(run) && run.board !== session.board.id) endTour();

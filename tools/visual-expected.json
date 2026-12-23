@@ -1,8 +1,1 @@
-{
-  "onboarding-dark-tour-capture": "The tour's card draws its fill on the glass layer behind its words, so the anti-aliasing of its round corners changes by a few pixels. Its colour, size and words are the same.",
-  "onboarding-dark-tour-first": "The tour's card draws its fill on the glass layer behind its words, so the anti-aliasing of its round corners changes by a few pixels. Its colour, size and words are the same.",
-  "onboarding-tour-capture": "The tour's card draws its fill on the glass layer behind its words, so the anti-aliasing of its round corners changes by a few pixels. Its colour, size and words are the same.",
-  "onboarding-tour-first": "The tour's card draws its fill on the glass layer behind its words, so the anti-aliasing of its round corners changes by a few pixels. Its colour, size and words are the same.",
-  "popups-dark-slash": "The slash menu lists /learn after /tour, so it is one row taller.",
-  "proto-tour-first": "The tour's card draws its fill on the glass layer behind its words, so the anti-aliasing of its round corners changes by a few pixels. Its colour, size and words are the same."
-}
+{}

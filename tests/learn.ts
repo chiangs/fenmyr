@@ -21,7 +21,7 @@ const focused = (page: Page) =>
   page.evaluate(() => document.activeElement?.id || (document.activeElement?.textContent ?? ''));
 const shown = (page: Page) =>
   page.evaluate(() =>
-    ['coachSkip', 'coachBack', 'coachNext', 'coachStep', 'coachList'].flatMap(id => {
+    ['coachX', 'coachSkip', 'coachBack', 'coachNext', 'coachStep', 'coachList'].flatMap(id => {
       const el = document.getElementById(id);
       return el?.checkVisibility() ? [id === 'coachList' ? id : `${id}: ${el.textContent}`] : [];
     }),
@@ -134,7 +134,12 @@ await using(l, async (page, app) => {
       await learn(page, '', LIST);
       await page.keyboard.press('Enter');
       await onStep(page, 'board');
-      assert.deepStrictEqual(await shown(page), ['coachSkip: Chapters', 'coachNext: Continue', 'coachStep: 1 of 5']);
+      assert.deepStrictEqual(await shown(page), [
+        'coachX: ×',
+        'coachSkip: Chapters',
+        'coachNext: Continue',
+        'coachStep: 1 of 5',
+      ]);
       await page.keyboard.press('Enter');
       await onStep(page, 'chat');
       await page.click('#coachSkip');
@@ -148,6 +153,23 @@ await using(l, async (page, app) => {
       assert.strictEqual(await focused(page), 'mcInput', 'from a chapter as from the list');
     },
   );
+
+  await c.check('× closes a chapter at once from any card, by mouse or keyboard, and gives focus back', async () => {
+    const { steps } = SCREENS_CHAPTERS[0] ?? { steps: [] };
+    for (const at of steps.keys())
+      for (const by of ['click', 'Enter', 'Space']) {
+        await learn(page, 'look', 'board');
+        for (let k = 0; k < at; k++) await next(page);
+        if (by === 'click') await page.click('#coachX');
+        else {
+          await page.focus('#coachX');
+          await page.keyboard.press(by);
+        }
+        const m = await look(page);
+        assert.ok(!m.on, `${by} on card ${at + 1} of ${steps.length} left ${m.id} open`);
+        assert.strictEqual(await focused(page), 'mcInput');
+      }
+  });
 
   await c.check('/learn with a word or a name goes straight there, and with anything else opens the list', async () => {
     for (const [words, step] of [
