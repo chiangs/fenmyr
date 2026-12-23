@@ -1,7 +1,8 @@
-// When the office day is a row of its own in What this assumes, with no app: for everyone who is not a system and does a step,
-// whatever the step says of work, since each step of theirs is done in their hours; it is listed apart from when cases come in,
-// the panel tries it, and setting it moves the result. A flow of systems only has no one it is for, so it is said on the row of
-// when they come in alone, with its control, and is never tried.
+// When the office day is a row of its own in What this assumes, with no app: for everyone who is not a system and does a step
+// that begins in their hours, whatever the step says of work, since it is one that takes time and is not a wait, even one of a
+// day or more; not for someone whose steps are all waits or take no time, which run on the clock. It is listed apart from when
+// cases come in, the panel tries it, and setting it moves the result. A flow of systems only has no one it is for, so it is
+// said on the row of when they come in alone, with its control, and is never tried.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { assumptions } from '../src/kit/process/engine/assumptions.ts';
@@ -73,6 +74,52 @@ await c.check('a flow whose only people are systems has the office day on the ro
     assumptions(flow).filter(a => a.kind === 'arrive'),
     [{ kind: 'arrive', value: 'office', cards: [], guess: true, office: true }],
   );
+});
+
+// a supplier who is not a system and whose steps are `steps`, before a desk of one person with a 4-hour step
+const suppliedBy = (steps: Raw[]): Flow =>
+  readFlow(
+    small(
+      [person('supplier'), person('desk', { people: { count: 1, cards: ['p'] } })],
+      [...steps, step('do', 'desk', { takes: 4 })],
+    ),
+  );
+const officeFor = (flow: Flow): string[] | undefined =>
+  assumptions(flow).flatMap(a => (a.kind === 'hours' && a.id === '' ? [a.people] : []))[0];
+const wait = { takes: 336, work: 0, workSaid: { cards: ['w'] } };
+
+await c.check('someone whose only step is a wait has no office day guessed for them, and none tried', () => {
+  const flow = suppliedBy([step('wait', 'supplier', wait)]);
+  assert.deepStrictEqual(officeFor(flow), ['desk']);
+  assert.ok(!guessesOf(flow).some(t => t.key === 'hours:supplier'));
+  assert.deepStrictEqual(
+    officeFor(suppliedBy([step('none', 'supplier', { takes: 0 })])),
+    ['desk'],
+    'or one that takes no time',
+  );
+});
+
+await c.check(
+  'someone who does a wait and a step has the office day guessed, and so has one whose step is two weeks',
+  () => {
+    const both = suppliedBy([step('wait', 'supplier', wait), step('sign', 'supplier', { takes: 2 })]);
+    assert.deepStrictEqual(officeFor(both), ['supplier', 'desk']);
+    const long = suppliedBy([step('wait', 'supplier', { takes: 336 })]);
+    assert.deepStrictEqual(
+      officeFor(long),
+      ['supplier', 'desk'],
+      'it still begins in their hours, though it does not end in them',
+    );
+  },
+);
+
+await c.check('a role with people whose step is held for none of its hours is a wait, so no office day', () => {
+  const flow = readFlow(
+    small([person('supplier', { people: { count: 2, cards: ['p'] } })], [step('wait', 'supplier')]),
+  );
+  assert.deepStrictEqual(officeFor(flow), ['supplier']);
+  const none: Flow = { ...flow, steps: flow.steps.map(s => ({ ...s, hold: 0 })) };
+  assert.equal(officeFor(none), undefined, 'a step with its work written out as none begins at once');
 });
 
 c.done();

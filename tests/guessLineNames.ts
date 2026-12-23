@@ -266,13 +266,22 @@ await c.check('a board whose volume says the office day keeps the office day’s
 });
 
 await c.check('the office day of people who work in it is theirs, and a card that says it has them too', () => {
-  const flow = readFlow(contracts({}, {}, [], { arrive: { at: 'office', cards: ['vol'] } }));
-  const office = rowOf(flow, 'hours:');
+  // the owner's step takes an hour, so it begins in their hours; one that takes no time leaves them out of it
+  const raw = contracts({}, {}, [], { arrive: { at: 'office', cards: ['vol'] } });
+  assert.ok(Array.isArray(raw.steps));
+  const hour = { ...raw, steps: raw.steps.map((s, i) => (i === 0 ? { ...s, takes: 1 } : s)) };
+  const office = (flow: Flow): Row[] => assumedOf(flow).rows.filter(r => r.key === 'hours:');
+  const where = 'No card says when they work, so an office day';
+  const [long, none] = [office(readFlow(hour)), office(readFlow(raw))];
   assert.deepStrictEqual(
-    [office.label, office.value, office.where, office.guess],
-    ['Owner and Legal', 'work 09:00 to 17:00', 'No card says when they work, so an office day', true],
+    long.map(r => [r.label, r.value, r.where, r.guess]),
+    [['Owner and Legal', 'work 09:00 to 17:00', where, true]],
   );
-  const rows = assumedOf(flow).rows;
+  assert.deepStrictEqual(
+    none.map(r => [r.label, r.value, r.where, r.guess]),
+    [['Legal', 'work 09:00 to 17:00', where, true]],
+  );
+  const rows = assumedOf(readFlow(raw)).rows;
   assert.deepStrictEqual([rows.filter(r => r.guess).length, rows.length], [3, 7]);
 });
 

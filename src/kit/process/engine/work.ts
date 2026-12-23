@@ -61,6 +61,11 @@ export function timedWork(flow: Flow, now: Step, usual: Hours): Hours | undefine
   return usual > 0 && usual <= to - from ? now.takes : undefined;
 }
 
+/** Whether a visit `now` (one `visitOf` gives, or a step with its work written out by `withWork`) begins in its person's
+ *  working hours: it takes some time and is not a wait (`work: 0`), which counts its time round the clock and begins at once.
+ *  A step of a day or more with no work is one, since it still begins in them, though it does not end in them (`timedWork`). */
+export const startsInHours = (now: Step): boolean => now.takes > 0 && now.work !== 0;
+
 /** Whether a card, the request or a control said that all of the step is work, which is then the guess and no guess. */
 export const allWorkSaid = (step: Step): boolean => step.allWork === true && isSaid(step.workSaid ?? { cards: [] });
 

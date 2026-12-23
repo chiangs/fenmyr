@@ -21,7 +21,7 @@ import { mainPath } from './mainPath.ts';
 import { type ShareFrom, sharesAt } from './shares.ts';
 import { DEFAULT_SIGMA, evenly, rangeAt } from './timeRange.ts';
 import { isSaid } from './volume.ts';
-import { allWorkSaid } from './work.ts';
+import { allWorkSaid, startsInHours, withWork } from './work.ts';
 
 // Every number a simulation of a flow uses, with where it came from, so that a person can see which were said and which
 // were guessed. Data only: a view words it. Pure.
@@ -41,8 +41,10 @@ import { allWorkSaid } from './work.ts';
  *  nobody did: a number with no cards and no source, or an even share of what is left. No limit is a guess for someone who
  *  does a step on the main path that takes time (mainPath.ts), and `steps` are those steps; nobody else's is, since a person
  *  only off it, a system and a step that takes no time leave nothing waiting that a typical case would meet. The hours a
- *  person works are listed for everyone who is not a system and does a step, since their steps are done in them (clock.ts),
- *  whether they have a limit, who lets cases go only in them, or say some work or none. Their own `hours` are listed with
+ *  person works are listed for everyone who is not a system and does at least one step that begins in them, which is one that
+ *  takes some time and is not a wait (work.ts `startsInHours`), whether they have a limit, who lets cases go only in them, or
+ *  say some work or none; not for one whose steps are all waits or take no time, which run on the clock. Their own `hours`
+ *  are listed with
  *  them, `people` being them alone, and an office day for all those nobody said hours of, a system aside, is one guess,
  *  listed last, whose `people` are those it is for, with an empty `id`: one question asked once, of the hours a place keeps. It is listed too
  *  when a card says cases come in in the office day, with no `people` when nobody's hours matter, since the hours cases come in
@@ -70,9 +72,11 @@ export type Assumption = { cards: string[]; source?: Source; guess: boolean } & 
 
 const sourceOf = (n: { source?: Source }): { source?: Source } => (n.source === undefined ? {} : { source: n.source });
 
-/** Whether the hours `p` works change what a simulation of `flow` gives: they are not a system and do a step, whatever it says
- *  of work, since each of their steps that is not a wait or longer than their day is done in them (clock.ts). */
-const hoursMatter = (flow: Flow, p: Person): boolean => !p.system && flow.steps.some(s => s.by === p.id);
+/** Whether the hours `p` works change what a simulation of `flow` gives: they are not a system and do a step that begins in
+ *  them (work.ts `startsInHours`, of the step with its work written out, as a case meets it), whatever it says of work, since a
+ *  step of a day or more with no work begins in them too. One whose steps are all waits or take no time runs on the clock. */
+const hoursMatter = (flow: Flow, p: Person): boolean =>
+  !p.system && flow.steps.some(s => s.by === p.id && startsInHours(withWork(flow, s)));
 
 // The work of a step: its own, said or a guess, or for a person with people when it has none, the hours its role works in its
 // time, which is a guess unless it says so itself (`allWork`, flow.ts). None for a step with no work whose person has no
