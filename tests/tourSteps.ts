@@ -1,6 +1,6 @@
 // The tour's step tables and the rules worked out without the page: which steps show for each context and layout, what
 // the counter says, where Back and Continue go, the try-its' gates, and the words: no retired phrase, every key a real
-// one, and under 220 words in all, about a minute of reading. The prototype boards' tours, for screens and
+// one, the toolbar's groups by number and name, and under 220 words in all, about a minute of reading. The prototype boards' tours, for screens and
 // for a process: their steps, the columns they open, Myra's line for what she lacks, and under 170 words, about half a minute.
 import assert from 'node:assert';
 import { counterOf, nextShown, placeCard, shownSteps, type TourContext, textOf } from '../src/web/app/tourPlan.ts';
@@ -142,6 +142,16 @@ const lines = [...TOUR, ...PROTO_TOUR, ...PROCESS_TOUR].flatMap(st =>
 for (const line of lines)
   for (const rule of RULES)
     assert.strictEqual([...line.matchAll(rule.pattern)].length, 0, `"${line}" uses a retired phrase: ${rule.say}`);
+
+// the tools step counts the toolbar's groups and names them in the table's order
+{
+  const GROUPS: Record<string, string> = { write: 'writing', structure: 'structure', media: 'media', draw: 'drawing' };
+  const COUNTS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+  const groups = [...new Set(TOOLBAR.tools.map(t => t.group))].map(g => GROUPS[g] ?? `the new group “${g}”`);
+  const said = `in ${COUNTS[groups.length]} groups: ${groups.slice(0, -1).join(', ')} and ${groups.at(-1)}.`;
+  const text = stepOf('tools').text;
+  assert.ok(typeof text === 'string' && text.includes(said), `the tools step says the tools are ${said}`);
+}
 
 // a key in the words is a Mac-symbol chord (⌘K, which osWords.ts spells Ctrl+K on Linux) or a letter after "press"
 const KEYS = new Set([...TOOLBAR.tools.flatMap(t => (t.key ? [t.key] : [])), ...SHORTCUTS.map(s => s.keys)]);
