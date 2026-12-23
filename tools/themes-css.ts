@@ -268,7 +268,6 @@ const EDGED = [
   '.find-bar',
   '.set-panel',
   '.capture',
-  '.coach-card',
   '.ob-panel',
   '.clash-review',
 ];
