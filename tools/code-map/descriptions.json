@@ -1957,6 +1957,7 @@
     "tests/simHeadlineTail.ts": "Tests with no app what Simulate says first of the slowest tenth: a change faster or slower only there, a typical case named before it, a trade-off, an earlier version told the same way.",
     "tests/simComparePilots.ts": "Tests with the engine Simulate's changes side by side on the AI pilot ideas flow: Legal at 6 a week moves the queue, fewer sent back is slower, a shorter way removes it, two are no clearer.",
     "tests/simEdits.ts": "Tests with no app what a number typed into Simulate's panel does: read, refused, the controls it sets, put back, what the flow would refuse, and the words of a changed row and its card.",
+    "tests/simFromNone.ts": "Checks that where a reading came from says nothing when no card said it, as a role a rule names, rather than a bare From.",
     "tests/simSpans.ts": "Tests with no app the office day and a role's own hours typed in What this assumes, reaching the roles they cover, and a step's range of times, its bounds and the visits drawn.",
     "tests/simTail.ts": "Tests with no app that Simulate judges a change on a typical case and the slowest tenth: a win or loss only there is named, so is an earlier version's, a trade-off said, which columns are drawn.",
     "tests/flowCardNames.ts": "Tests with no app the cards a flow.json names, what the board calls each as calledBy does, and how the page reads the names it is sent.",
