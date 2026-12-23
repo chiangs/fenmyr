@@ -12,11 +12,15 @@ I can’t hear a voice memo, watch a video, play Spotify or open a link (yet). I
 
 Labels like “reference: spacing” say what a card is for. Arrows give a flow its order.`;
 
+/** Two sentences the tours (tourSteps.ts) say as the notes do, so the two can't part. */
+export const ONE_THING = 'Ask for one thing at a time, like “build the sign-in screen from my wireframe”.';
+export const MAIN_PATH = 'Start with the main path and one decision, then ask me to build it.';
+
 const WHAT_WE_BUILD = `This is where ideas become things you can click. I write the code in a folder of your project’s repo, so nothing is locked inside Fenmyr.
 
 I’m best at components, single screens and short flows you can click through. A whole app? Just because we could doesn’t mean we should 😅`;
 
-const HOW_WE_WORK = `Ask for one thing at a time, like “build the sign-in screen from my wireframe”. Then tell me what’s wrong with the preview. I’ll take it well, mostly.
+const HOW_WE_WORK = `${ONE_THING} Then tell me what’s wrong with the preview. I’ll take it well, mostly.
 
 Want to fiddle with a colour, a size or some text yourself? Ask, and I’ll give it a control in the preview.
 
@@ -42,7 +46,7 @@ Rules go in the rules card, and messages in a doc called Messages, with details 
 
 I skip notes and Docs tagged #ignore when I build. Remove the tag to use one.`;
 
-const PROCESS_HOW_WE_WORK = `Start with the main path and one decision, then ask me to build it. Select what matters first: I build from what’s selected, or everything when nothing is.
+const PROCESS_HOW_WE_WORK = `${MAIN_PATH} Select what matters first: I build from what’s selected, or everything when nothing is.
 
 First I’ll sum up the people, steps, decisions, messages and rules, and ask about anything I can’t read, like a step with nobody to do it.
 

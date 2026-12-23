@@ -9,7 +9,7 @@ import { goos, hopMyra } from '../myra/goos.ts';
 import { say } from '../myra/say.ts';
 import type { Foldable } from '../proto/fit.ts';
 import { openForAWhile } from '../proto/layout.ts';
-import { PROTO_TOUR } from '../proto/tourSteps.ts';
+import { protoTourFor } from '../proto/tourSteps.ts';
 import { openSettingsAt } from '../settings/colors.ts';
 import { settings } from '../settings/settings.ts';
 import { onAway } from '../ui/away.ts';
@@ -76,8 +76,12 @@ const counts = (): Counts => ({
   chat: chatOpen(),
 });
 
-/** The tour that fits the open board: a prototype board's own, else the core tour. For /tour and Take the tour ✦. */
-export const startTourHere = () => startTour(session.board?.kind === 'prototype' ? PROTO_TOUR : TOUR);
+/** The tour that fits the open board: a prototype board's own, by what it makes, else the core tour. For /tour and Take
+ *  the tour ✦. */
+export function startTourHere() {
+  const b = session.board;
+  startTour(b?.kind === 'prototype' ? protoTourFor(b.proto.kind) : TOUR);
+}
 
 export function startTour(table: readonly TourStep[]) {
   if (run) endTour();
