@@ -1313,6 +1313,7 @@
     "tests/learnNames.ts": "Tests with no app that each tab, button and command /learn’s cards name is still made under that name.",
     "tests/learnScreens.ts": "Walks every chapter of /learn on a screens prototype at three window sizes.",
     "tests/learnProcess.ts": "Walks every chapter of /learn on a process prototype at three window sizes.",
+    "tests/railFold.ts": "A side folding into a rail, or opening, moves as one panel from the first frame; a press part way turns it round; what fades out takes no press; Calm, reduced motion and prototype boards start none.",
     "tests/railKeys.ts": "Alt+L, Alt+R and Alt+B fold the left and right sides into rails and back, with the switches and saved choice following; kept across a restart; prototype boards keep both; quiet while typing.",
     "tests/railLayout.ts": "On a normal board in a raised look the left rail sits where the column started and opens widgets beside it, the toolbar is one column in place, and the title, a new card and the bar clear both.",
     "tests/railRight.ts": "Folded, the right side's widgets are buttons under the toolbar: popups, zoom menu, your own order, no empty rail, a widget dropped on it, a prototype in between, a short window.",
