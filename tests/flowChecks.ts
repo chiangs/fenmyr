@@ -334,7 +334,8 @@ await c.check('a step that waits for its days counts the hours it took, not the 
 
 await c.check('a step still running when a looping case is stopped counts nothing', () => {
   const flow = flowOf({
-    people: [who('p'), who('q')],
+    // systems work every hour, so the fifty one-hour visits run back to back, not across the nights between a person's days
+    people: [who('p', { system: true }), who('q', { system: true })],
     steps: [step('s1', 'p', { takes: 1 }), step('s2', 'q', { takes: 100 })],
     moves: [{ id: 'm1', from: 's1', to: ['s2', 's1'] }],
     cases: [{ id: 'k', name: 'K' }],

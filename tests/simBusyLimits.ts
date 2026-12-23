@@ -51,7 +51,6 @@ await c.check('a role that handles 4 a week is busy for the share of its 40 work
   // one begin every 10 working hours, so 40 of them fit in the 10 weeks. Monday and Wednesday begin 20 of them
   const some = queueOf(handles4, [0, 48]);
   assert.equal(some.busy, 0.5);
-  assert.equal(some.brings, 10, 'each keeps them from the next for the 10 working hours between begins');
   // every weekday reaches 50 of them and begins the 40 it can: no more than all of it
   assert.equal(queueOf(handles4, [0, 24, 48, 72, 96]).busy, 1);
 });
@@ -63,7 +62,6 @@ await c.check(
     // first and 2 at each of the others, who came since the one before
     const some = queueOf(meets4, [0]);
     assert.equal(some.busy, 9 / 16);
-    assert.equal(some.brings, undefined, 'cases wait for the next meeting however few come');
     assert.equal(queueOf(meets4, [0, 24, 48]).busy, 1, 'three a week fill every meeting');
   },
 );
@@ -129,12 +127,12 @@ await c.check(
     const line = busyOf(pilotsDone())?.line ?? '';
     assert.match(
       line,
-      /^For a number they can take on, the share of it that ideas use, as if each kept them busy until the next could start\. For meetings, the share of their places that ideas take\. Each share is over the 26 weeks ideas come in/,
+      /^For a number they can take on, the share of it that ideas use, as if each kept them busy until the next could start\. For meetings, the share of their places that ideas take\. Each share is over the last 20 of the 26 weeks ideas come in/,
     );
     assert.match(line, /, so a role near the mark may keep them waiting longer in a process that has run for months\./);
     assert.match(
       line,
-      /wait longer for it, in its working hours, than the work each brings, and a role that meets is named only when its line keeps growing/,
+      /a role is named when its line keeps growing or a typical idea waits for it a tenth or more of its time, as the headline counts a wait\.$/,
     );
   },
 );

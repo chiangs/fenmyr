@@ -7,7 +7,8 @@ import type { Flow } from './flow.ts';
 /** One thing the model leaves out: `words` are how the line says it, and `when` which flows it is left out of, all when none. */
 export type LeftOut = { id: string; words: string; when?: (flow: Flow) => boolean };
 
-// someone who is not a system, has no limit and does a step that takes time: they begin every case they get at once
+// someone who is not a system, has no limit and does a step that takes time: they begin every case they get as their day
+// begins, however many come
 const unlimited = (flow: Flow): boolean =>
   flow.people.some(
     p => !p.system && !p.handles && !p.meets && !p.people && flow.steps.some(s => s.by === p.id && s.takes > 0),

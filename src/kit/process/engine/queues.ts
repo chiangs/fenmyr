@@ -18,6 +18,8 @@ export type Item = {
   visit: number;
   work: Hours;
   since: Hours;
+  // for one held for its step's own time on the clock (flow.ts `asTimed`), those hours, in place of its work
+  timed?: Hours;
   began?: Hours;
   done?: Hours;
 };
@@ -84,25 +86,6 @@ function heldOf(role: Role): number | undefined {
     x.began === undefined || x.done === undefined ? [] : [workedBetween(clock, x.began, x.done)],
   );
   return held.length === 0 ? undefined : held.reduce((sum, h) => sum + h, 0) / held.length;
-}
-
-/** The working hours each case a role took keeps it from the next: for a role with people, the hours it kept one of them busy
- *  (`heldOf`), and for one that handles a number, the working hours from one begin to the next. None for one that meets, whose
- *  cases wait for the next meeting however few come. */
-export function bringsOf(role: Role): number | undefined {
-  const { limit } = role;
-  switch (limit.kind) {
-    case 'people':
-      return heldOf(role);
-    case 'handles':
-      return limit.gap;
-    case 'meets':
-      return undefined;
-    default: {
-      const unhandled: never = limit;
-      return unhandled;
-    }
-  }
 }
 
 const order = (a: Item, b: Item): number => a.since - b.since || a.start - b.start || a.run - b.run;
@@ -179,7 +162,7 @@ export function release(role: Role, at: Hours): Item[] {
     const who = limit.free.indexOf(Math.min(...limit.free));
     if (one) {
       take.push(one);
-      one.done = workEnd(role.clock, at, one.work);
+      one.done = one.timed === undefined ? workEnd(role.clock, at, one.work) : at + one.timed;
       limit.free[who] = one.done;
     }
   } else {

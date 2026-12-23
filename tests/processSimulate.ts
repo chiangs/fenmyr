@@ -173,6 +173,8 @@ try {
       shown.map(r => r.boxes),
       [
         ['6', '26'],
+        // when they come in has no box: a card says it
+        [],
         ['2', 'hours'],
         ['1.1', '3.7'],
         ['35'],
@@ -197,7 +199,7 @@ try {
         ['4', '10'],
         ['09:00', '17:00'],
       ],
-      'each number is in a box, as the flow has it: how long each step takes and how far it varies, and the hours people work',
+      'each number is in a box, as the flow has it: how long each step takes and how far it varies, and the hours people work, and when they come in has none',
     );
     assert.strictEqual(held.rows[0]?.where, 'From a card no longer on the board');
     assert.strictEqual(await text(assumes.locator('p').last()), held.nolimit);

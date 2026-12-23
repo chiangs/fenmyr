@@ -4,13 +4,13 @@ import { applyTo, NumberBox } from './AssumeBoxes.tsx';
 import { button, muted } from './look.ts';
 import { allWorkUpdate, type Edits, type Update, workUpdate } from './simEdits.ts';
 import { timeText } from './simTime.ts';
-import { AN_HOUR, type WorkAsk as Asked, tooMuch, workHeading, workIntro } from './workAsk.ts';
+import { type WorkAsk as Asked, quickAnswers, tooMuch, workHeading, workIntro } from './workAsk.ts';
 
 // Before Simulate first runs a flow with steps that say nothing of how much of their time is work, each is asked about: all of
-// it (which says the guess is right, so it is no guess any more), about an hour, or hours typed, fewer than all of it. An
-// answer is a control, which Keep these values keeps and which takes the step out of the list; the person can instead run with
-// the guess for the rest of the page. The panel beside it has the same boxes for every number, which is where an answer is
-// changed after.
+// it (which says the guess is right, so it is no guess any more), a quarter, half or three quarters of it, or hours typed,
+// fewer than all of it. An answer is a control, which Keep these values keeps and which takes the step out of the list; the
+// person can instead run with the guess for the rest of the page. The panel beside it has the same boxes for every number,
+// which is where an answer is changed after.
 
 type Props = { asked: Asked[]; edits: Edits };
 
@@ -75,19 +75,25 @@ function Item({ ask, edits, onAnswer }: { ask: Asked; edits: Edits; onAnswer: ()
     return applyTo(edits, update);
   };
   const typed = (hours: number) => tooMuch(ask, hours) ?? answer(workUpdate(step, hours, 'hours'));
+  const quick = quickAnswers(ask).map(q => (
+    <button
+      key={q.label}
+      type="button"
+      onClick={() => setBad(answer(workUpdate(step, q.hours, 'hours')))}
+      className={button}
+    >
+      {q.label}
+    </button>
+  ));
   return (
     <li>
       <fieldset className="m-0 grid min-w-0 gap-1.5 rounded-[10px] border border-slate-300 p-3">
         <legend className="float-left mb-1.5 w-full p-0 text-[13px] leading-5">{legend}</legend>
         <div className="clear-both flex flex-wrap items-start gap-x-2 gap-y-1.5">
+          {quick}
           <button type="button" onClick={() => setBad(answer(allWorkUpdate(step)))} className={button}>
             All of it
           </button>
-          {ask.working > AN_HOUR && (
-            <button type="button" onClick={() => setBad(answer(workUpdate(step, AN_HOUR, 'hours')))} className={button}>
-              About an hour
-            </button>
-          )}
           <div className="flex min-h-[34px] flex-wrap items-center gap-1.5">
             <NumberBox label={`Hours of work in ${name}`} shown="" kind="time" take={typed} />
             <span className={words}>hours of work</span>

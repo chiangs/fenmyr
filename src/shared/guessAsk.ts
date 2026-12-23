@@ -7,11 +7,13 @@ import { lengthRange, lengthText } from './timeGap.ts';
 // is read where it enters: all of it or none, every field checked, the counts and the length capped, and its words clipped to a
 // line. The guesses come in the order the preview put them in, those that could change the result first.
 
-/** One guess. `who` is the person to ask where a step or a person names one. */
+/** One guess. `who` is the person to ask where a step or a person names one, and none for the office day when only the cases
+ *  coming in follow it. */
 export type Guess =
   | { kind: 'volume'; perWeek: number; weeks: number }
   | { kind: 'busy'; fromWeek: number; toWeek: number; perWeek: number }
   | { kind: 'inProgress'; count: number }
+  | { kind: 'arrive'; at: 'office' | 'always' }
   | { kind: 'takes'; step: string; who?: string; hours: number }
   | { kind: 'spread'; step: string; who?: string; from: number; to: number }
   | { kind: 'work'; step: string; who?: string; hours: number; takes: number }
@@ -62,6 +64,8 @@ function readGuess(x: unknown): Guess | null {
     }
     case 'inProgress':
       return count(x.count, 1, MOST_NUMBER) ? { kind: 'inProgress', count: x.count } : null;
+    case 'arrive':
+      return x.at === 'office' || x.at === 'always' ? { kind: 'arrive', at: x.at } : null;
     case 'takes': {
       const step = word(x.step);
       const who = x.who === undefined ? undefined : word(x.who);
@@ -118,11 +122,12 @@ function readGuess(x: unknown): Guess | null {
       return who && named.length > 0 && named.length === steps.length ? { kind: 'nolimit', who, steps: named } : null;
     }
     case 'hours': {
-      const names = Array.isArray(x.who) && x.who.length <= MOST_STEPS ? x.who.map(word) : [];
-      const who = names.flatMap(n => (n ? [n] : []));
+      // nobody is the office day that only the cases coming in follow
+      const names = Array.isArray(x.who) && x.who.length <= MOST_STEPS ? x.who.map(word) : null;
+      const who = (names ?? []).flatMap(n => (n ? [n] : []));
       const { from, to } = x;
       const hour = (h: unknown): h is number => typeof h === 'number' && h >= 0 && h <= 24;
-      return who.length > 0 && who.length === names.length && hour(from) && hour(to) && from < to
+      return names && who.length === names.length && hour(from) && hour(to) && from < to
         ? { kind: 'hours', who, from, to }
         : null;
     }
@@ -203,6 +208,11 @@ export function guessItem(set: GuessSet, g: Guess): string {
         undefined,
         `how many ${set.many} are in progress at any one time? Simulate guesses ${g.count} ${g.count === 1 ? set.one : set.many}.`,
       );
+    case 'arrive':
+      return ask(
+        undefined,
+        `when do ${set.many} come in: only in the working day, or at any hour? Simulate guesses ${g.at === 'always' ? 'at any hour of any day' : 'in the working day, Monday to Friday'}.`,
+      );
     case 'takes':
       return ask(g.who, `how long does “${g.step}” take? Simulate guesses ${lengthText(g.hours)}.`);
     case 'spread': {
@@ -233,11 +243,12 @@ export function guessItem(set: GuessSet, g: Guess): string {
         g.who,
         `how many ${set.many} can be taken on in a week, or how many people do ${quoted(g.steps)}? Simulate guesses no limit.`,
       );
-    case 'hours':
-      return ask(
-        undefined,
-        `what hours do ${listed(g.who)} work, on the days they work? Simulate guesses ${clock(g.from)} to ${clock(g.to)}.`,
-      );
+    case 'hours': {
+      const guess = `Simulate guesses ${clock(g.from)} to ${clock(g.to)}.`;
+      if (g.who.length === 0)
+        return ask(undefined, `in what hours of the day do ${set.many} come in, Monday to Friday? ${guess}`);
+      return ask(undefined, `what hours do ${listed(g.who)} work, on the days they work? ${guess}`);
+    }
     case 'field':
       return ask(
         undefined,

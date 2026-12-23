@@ -97,7 +97,7 @@ try {
     await wait.waitFor({ state: 'detached' });
     const list = await said();
     assert.match(list[0] ?? '', /^Visit and fix is 3 h of work Was 6 h/);
-    assert.match(list[1] ?? '', /^Triage the repair waits 1 h after its work Was 3 h/);
+    assert.match(list[1] ?? '', /^Triage the repair waits 1 h after its work Was 2 h 43 min/);
     await undoAll();
   });
 
@@ -181,11 +181,15 @@ try {
       await undoAll();
       const wait = await openForm('Wait less');
       assert.deepStrictEqual(await texts(wait.getByLabel('Step', { exact: true }).locator('option')), [
-        'Legal review, now waits 1 day 8 h',
+        'Legal review, now waits 24 min',
       ]);
-      // half of the 32 hours is not a day of the clock, so it starts in hours
+      // half of the 24 minutes is not a day of the clock, so it starts in hours
       assert.strictEqual(await wait.getByLabel('Wait after the work, days').inputValue(), '');
-      assert.strictEqual(await wait.getByLabel('Wait after the work, hours').inputValue(), '16');
+      assert.strictEqual(await wait.getByLabel('Wait after the work, hours').inputValue(), '0.2');
+      // and a day typed is 24 hours of the clock, not the 8 Legal works
+      await wait.getByLabel('Wait after the work, days').fill('1');
+      await wait.getByLabel('Wait after the work, hours').fill('0');
+      await wait.getByText('Legal review waits 1 day after its work.').waitFor();
       await click(wait.getByRole('button', { name: 'Cancel' }));
     },
   );

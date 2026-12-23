@@ -1,5 +1,6 @@
 import { officeOf } from './clock.ts';
 import type {
+  Arrive,
   Busy,
   Cond,
   Flow,
@@ -23,8 +24,9 @@ import { allWorkSaid } from './work.ts';
 // Every number a simulation of a flow uses, with where it came from, so that a person can see which were said and which
 // were guessed. Data only: a view words it. Pure.
 
-/** What an assumption is of, by `kind` and `id`: the flow's volume, each of its busy periods and how many are in progress as
- *  a run begins, how long the step `id`
+/** What an assumption is of, by `kind` and `id`: the flow's volume, each of its busy periods, how many are in progress as
+ *  a run begins and when its cases come in (the office day, Monday to Friday, which is a guess unless a card says it, or any
+ *  hour of any day), how long the step `id`
  *  takes, how far that varies (the times 8 in 10 visits take, from its own range, `given`, or else the spread every step with
  *  a single figure has, which is a guess; none for a step that takes no time) and how much of it someone is busy for, a field's mix (null when it has none, so its value comes from the flow's own cases), a choice at the step `id`
  *  and how often it is made, and for the person `id` what they handle, when they meet, how many people they are or that they
@@ -38,12 +40,14 @@ import { allWorkSaid } from './work.ts';
  *  person works are listed for those whose hours change the result: someone with a limit, who lets cases go only in them, or
  *  with a step that says it is some work, done in them (clock.ts). Their own `hours` are listed with them, `people` being
  *  them alone, and an office day for all those nobody said hours of, a system aside, is one guess, listed last, whose
- *  `people` are those it is for, with an empty `id`: one question asked once, of the hours a place keeps. It is no guess
- *  once a control sets it (the flow's `office`). */
+ *  `people` are those it is for, with an empty `id`: one question asked once, of the hours a place keeps. It is listed too
+ *  when cases come in in the office day (`arrive` is not `always`), with no `people` when nobody's hours matter, since the
+ *  hours cases come in are the office day's whoever works them. It is no guess once a control sets it (the flow's `office`). */
 export type Assumption = { cards: string[]; source?: Source; guess: boolean } & (
   | { kind: 'volume'; value: Volume }
   | { kind: 'busy'; value: Busy }
   | { kind: 'inProgress'; value: InProgress }
+  | { kind: 'arrive'; value: Arrive['at'] }
   | { kind: 'takes'; id: string; value: Hours }
   | { kind: 'spread'; id: string; value: { from: Hours; to: Hours }; given: boolean }
   | { kind: 'work'; id: string; value: Hours; whole: boolean }
@@ -139,6 +143,15 @@ const going = (g: InProgress): Assumption => ({
   guess: !isSaid(g),
 });
 
+// when cases come in: what the volume says, or else the office day, which nobody said and so is a guess
+const arriving = (a: Arrive | undefined): Assumption => ({
+  kind: 'arrive',
+  value: a?.at ?? 'office',
+  cards: a?.cards ?? [],
+  ...(a ? sourceOf(a) : {}),
+  guess: !a || !isSaid(a),
+});
+
 /** The numbers a simulation of `flow` uses, each once: its volume and its busy periods, then step by step as a case meets
  *  them how long the step takes, how far that varies and its work, the mix of each field the conditions of the step's moves read, how often each of its choices is
  *  made, and what its person handles, when they meet or how many people they are. A flow with no volume has no simulation,
@@ -152,6 +165,7 @@ export function assumptions(flow: Flow): Assumption[] {
       (b): Assumption => ({ kind: 'busy', value: b, cards: b.cards, ...sourceOf(b), guess: !isSaid(b) }),
     ),
     ...(volume.inProgress ? [going(volume.inProgress)] : []),
+    arriving(volume.arrive),
   ];
   const fields = new Set<string>();
   const people = new Set<string>();
@@ -249,7 +263,8 @@ export function assumptions(flow: Flow): Assumption[] {
     people.has(p.id) && !p.hours && !p.system && hoursMatter(flow, p) ? [p.id] : [],
   );
   const set = flow.office;
-  if (office.length > 0)
+  // the hours cases come in are the office day's too, so it is listed for them when nobody's hours matter
+  if (office.length > 0 || volume.arrive?.at !== 'always')
     out.push({
       kind: 'hours',
       id: '',
@@ -271,6 +286,8 @@ export const keyOf = (a: Assumption): string => {
       return `busy:${a.value.fromWeek}`;
     case 'inProgress':
       return 'inProgress';
+    case 'arrive':
+      return 'arrive';
     case 'takes':
       return `takes:${a.id}`;
     case 'spread':

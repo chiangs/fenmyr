@@ -38,7 +38,7 @@ await c.check('two lines that keep growing are named in the order a case meets t
   assert.equal(say.headline, 'Ideas pile up in front of Legal, then Governance board');
   assert.equal(
     say.line,
-    `Legal gets about 3.7 ideas a week and handles 3. Governance board gets about 2.9 ideas a week and handles 2.5. ${AGAIN}`,
+    `Legal gets about 3.4 ideas a week and handles 3. Governance board gets about 3 ideas a week and handles 2.5. ${AGAIN}`,
   );
   assert.equal(say.count, COUNT);
 });
@@ -52,7 +52,7 @@ await c.check('one line that keeps growing is the headline alone', () => {
     }),
   );
   assert.equal(say.headline, 'Ideas pile up in front of Legal');
-  assert.equal(say.line, `Legal gets about 3.3 ideas a week and handles 3. ${AGAIN}`);
+  assert.equal(say.line, `Legal gets about 3.5 ideas a week and handles 3. ${AGAIN}`);
 });
 
 await c.check('with no line growing, the person waited for a tenth of the time or more is named with how long', () => {
@@ -205,10 +205,12 @@ await c.check('a volume that makes fewer than one case on average says so, with 
   });
 });
 
-// the pilots flow with a card saying each person with a limit works 09:00 to 17:00
+// the pilots flow with a card saying each person with a limit works 09:00 to 17:00, and one that cases come in at any hour,
+// which follow no office day for the idea owner, whose hours nobody says, to leave a guess of
 const saidHours = (raw: Raw) => {
   for (const id of ['triage', 'assessors', 'security', 'legal', 'board'])
     personOf(raw, id).hours = { from: 9, to: 17, cards: ['said'] };
+  Object.assign(part(raw, 'volume'), { arrive: { at: 'always', cards: ['said'] } });
 };
 
 await c.check(
@@ -216,11 +218,11 @@ await c.check(
   () => {
     assert.equal(
       guessLine(pilots()),
-      'This rests on 10 guesses of 24 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
+      'This rests on 10 guesses of 25 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
     );
     assert.equal(
       assumedOf(pilots()).top,
-      '10 of these 24 are guesses. The results are only as good as they are.',
+      '10 of these 25 are guesses. The results are only as good as they are.',
       'as What this assumes counts them',
     );
     // with every step's time said to be the same on each visit, how far it varies is no guess
@@ -232,19 +234,19 @@ await c.check(
       if (m.id === 'triage-decline' || m.id === 'assess-decline') m.share = { of: m.share.of, cards: ['said'] };
     assert.equal(
       guessLine(readFlow(raw)),
-      'This rests on 2 guesses of 24 numbers, such as how long Add the missing detail takes (2 days). A different number could change it.',
+      'This rests on 2 guesses of 25 numbers, such as how long Add the missing detail takes (2 days). A different number could change it.',
       'a step time nobody gave is one',
     );
     stepOf(raw, 'detail').takesSaid = { cards: ['said'] };
     assert.equal(
       guessLine(readFlow(raw)),
-      'This rests on 1 guess of 24 numbers: when people work (09:00 to 17:00). A different number could change it.',
+      'This rests on 1 guess of 25 numbers: when people work (09:00 to 17:00). A different number could change it.',
       'and the hours of the people with a limit, as one',
     );
     saidHours(raw);
     assert.equal(
       guessLine(readFlow(raw)),
-      'None of the 28 numbers this rests on is a guess.',
+      'None of the 29 numbers this rests on is a guess.',
       'said, each is a number',
     );
     const empty = pilotsRaw();
@@ -267,7 +269,7 @@ await c.check('one guess says so as one and not as a number of them', () => {
   saidHours(raw);
   assert.equal(
     guessLine(readFlow(raw)),
-    'This rests on 1 guess of 28 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
+    'This rests on 1 guess of 29 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
   );
 });
 
@@ -331,10 +333,14 @@ await c.check('a flow with no loop says nothing of cases cut off, and its figure
   const end = defaultEnd(done);
   assert.equal(end, 'paid');
   assert.equal(reachLine(done, end), '40 of about 75 cases end at Paid');
-  // as Simulate gave them before cases cut off were counted, with each step taking its one time as it then did, and the runs
-  // one by one under the typical time, which came later
+  // as Simulate gave them before cases cut off were counted, with each step taking its one time as it then did, and the cases
+  // one by one under the typical time, which came later, moved only by the steps now beginning in their people's hours, so a
+  // case that reaches one outside them waits for the morning
   const figures = figuresOf(done, end);
-  assert.equal(figures?.cards[0]?.dots?.words, '20 of 100 runs, one dot each: all 3 days.');
+  assert.equal(
+    figures?.cards[0]?.dots?.words,
+    '20 dots, each 1 in 20 cases of the 100 runs: from 2 to 5.8 days, half of them within 3 days.',
+  );
   const before = figures && {
     unit: figures.unit,
     cards: figures.cards.map(({ id, label, range, note, red, middle }) => ({ id, label, range, note, red, middle })),
@@ -353,10 +359,10 @@ await c.check('a flow with no loop says nothing of cases cut off, and its figure
       {
         id: 'slow',
         label: 'The slowest tenth take over',
-        range: '3 to 4 days',
+        range: '4 to 4.9 days',
         note: '',
         red: false,
-        middle: '3 days in the middle run',
+        middle: '4.8 days in the middle run',
       },
     ],
   });

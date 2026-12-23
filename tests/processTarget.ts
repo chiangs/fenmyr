@@ -38,6 +38,7 @@ const {
   rebuild,
   tweaksOf,
   goTo,
+  tries,
   setBox,
   bars,
   barWords,
@@ -57,7 +58,7 @@ try {
   assert.deepStrictEqual(tweaksOf(tweaks), { cases: { kind: 'custom', label: 'Cases', value: null } });
   await widthTo(WIDE);
   await goTo('Time', headline);
-  assert.strictEqual(await text(headline), 'Being sent back to Create account cost 6.5 of the 14.3 days');
+  assert.strictEqual(await text(headline), 'Order hardware waits for steps it may not need');
   assert.strictEqual(await text(aimLine), 'The target is 7 days: missed by 7.3 days');
   assert.strictEqual(
     await aimLine.evaluate(p => getComputedStyle(p).fontWeight),
@@ -69,11 +70,11 @@ try {
   assert.strictEqual(await text(everyCase.locator('h3')), 'Every case against the target');
   assert.deepStrictEqual(await barWords(), [
     'With stale docs, 14.3 days, missed by 7.3 days',
-    'As documented, 7.3 days, missed by 8 hours',
+    'As documented, 10.3 days, missed by 3.3 days',
     'What people say it takes, 14 to 21 days',
   ]);
   const numbers = await texts(everyCase.locator('span.pl-1\\.5'));
-  assert.deepStrictEqual(numbers, ['14.3 days', '7.3 days', '14 to 21 days']);
+  assert.deepStrictEqual(numbers, ['14.3 days', '10.3 days', '14 to 21 days']);
   const looks = await bars().evaluateAll(all => all.map(b => b.className));
   assert.match(looks[0] ?? '', /bg-slate-900/, 'the case shown is dark');
   assert.match(looks[1] ?? '', /bg-slate-400/, 'the other is grey');
@@ -87,7 +88,7 @@ try {
     Math.abs((stale ?? 0) - 344 / 504) < 0.003,
     `the longest case is ${stale} of the way, not 344 of 504 hours`,
   );
-  assert.ok(Math.abs((documented ?? 0) - 176 / 504) < 0.003, `and the other is ${documented}`);
+  assert.ok(Math.abs((documented ?? 0) - 248 / 504) < 0.003, `and the other is ${documented}`);
   assert.ok(Math.abs((said ?? 0) - 336 / 504) < 0.003, `what people say starts as the shortest, 14 days: ${said}`);
   assert.ok(Math.abs(((await lineAt()) ?? 0) - 168 / 504) < 0.003, 'the target is at 7 days along the same hours');
   assert.strictEqual(await text(everyCase.locator('p')), '', 'no case is left out of it');
@@ -107,28 +108,50 @@ try {
     'Up to 6.7 days aren’t on your map Even the slowest case here takes 14.3 days. Some steps take longer than the cards say, or something happens that no card mentions.',
   ]);
   assert.strictEqual(await text(planned.locator('span.text-xs')), 'These times are kept with Keep these values.');
-  assert.strictEqual(
-    await text(frame.getByRole('heading', { name: 'Why it keeps coming back' }).locator('+ p')),
-    'IT service desk can’t see Sponsor, which Create account uses. Roles lists this too.',
-  );
   assert.strictEqual(await sideways(), false);
   await shot('time-both-1200');
+
+  // why the case keeps coming back is said when a send-back holds it up most, which is so once the hardware is ordered with
+  // the request: until then the order waits for the hardware team's Monday whatever the account does, so nothing is guessed
+  const why = frame.getByRole('heading', { name: 'Why it keeps coming back' });
+  assert.strictEqual(await why.count(), 0, 'the hardware holds it up most, and no send-back does');
+  await click(frame.getByRole('button', { name: 'Start it sooner: Order hardware' }));
+  await until(
+    async () => (await text(headline)) === 'Being sent back to Create account cost 2 of the 11.3 days',
+    'with the hardware sooner a send-back holds it up most',
+  );
+  assert.strictEqual(
+    await text(why.locator('+ p')),
+    'IT service desk can’t see Sponsor, which Create account uses. Roles lists this too.',
+  );
+  await click(tries.nth(0).getByRole('button', { name: /^Undo/ }));
+  await until(
+    async () => (await text(headline)) === 'Order hardware waits for steps it may not need',
+    'and undone, the hardware holds it up again',
+  );
 
   // the other case has no hold-up that was sent back, so no reason is given
   await frame.getByLabel('Case', { exact: true }).selectOption({ label: 'As documented' });
   await until(
-    async () => (await text(headline)) === 'Order hardware waits for steps it may not need',
+    async () => (await text(headline)) === 'Send training list waits for steps it may not need',
     'the other case is shown',
   );
-  assert.strictEqual(await text(aimLine), 'The target is 7 days: missed by 8 hours');
+  assert.strictEqual(await text(aimLine), 'The target is 7 days: missed by 3.3 days');
   assert.strictEqual(
     await frame.getByRole('heading', { name: 'Why it keeps coming back' }).count(),
     0,
     'nothing is guessed',
   );
-  assert.deepStrictEqual(await ticks(), ['Day 0', 'Day 2', 'Day 4', 'Day 6'], 'the days of a 7-day case');
+  assert.deepStrictEqual(
+    await ticks(),
+    ['Day 0', 'Day 2', 'Day 4', 'Day 6', 'Day 8', 'Day 10'],
+    'the days of a 10-day case',
+  );
   await frame.getByLabel('Case', { exact: true }).selectOption({ label: 'With stale docs' });
-  await until(async () => (await text(headline)).startsWith('Being sent back'), 'back to the first');
+  await until(
+    async () => (await text(headline)) === 'Order hardware waits for steps it may not need',
+    'back to the first',
+  );
 
   // the table says the target in a line above it
   await click(frame.getByRole('button', { name: 'Show as a table' }));

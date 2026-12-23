@@ -312,8 +312,8 @@ await c.check('a number a change being tried sets is shown, said so, and has no 
     ['handles 6 a week', 'Set by a change you are trying', undefined],
   );
   assert.ok(
-    got.rows.filter(r => r.label !== 'Legal').every(r => r.edit !== undefined),
-    'the others still have theirs, the steps’ times, how far they vary and the office day among them',
+    got.rows.filter(r => r.label !== 'Legal' && r.key !== 'arrive').every(r => r.edit !== undefined),
+    'the others still have theirs, the steps’ times, how far they vary and the office day among them, but for when they come in, which a card changes',
   );
 });
 
@@ -343,11 +343,11 @@ await c.check(
     const row = assumedOf(open, { names }).rows.filter(r => !r.key.startsWith('spread:'));
     assert.deepEqual(row.map(r => r.where).slice(0, 6), [
       'From “Ideas come in”',
+      'From “Ideas come in”',
       'From a card no longer on the board',
       'From a card no longer on the board',
       'No card says how often',
       'What the other choices leave',
-      'From a card on the board',
     ]);
     assert.equal(part(pilotsRaw(), 'volume').cards !== undefined, true);
   },

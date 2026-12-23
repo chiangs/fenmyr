@@ -2,7 +2,8 @@ import type { Hours } from './flow.ts';
 import type { CaseResult, SimResult } from './simulate.ts';
 
 // What many runs of a simulation say together, as data for a view to word. Each figure is worked out in every run and then
-// given as the run in the middle and the range 8 in 10 runs fall in, so that a person sees how far luck moves it. A run with
+// given as the run in the middle and the range 8 in 10 runs fall in, so that a person sees how far luck moves it; the one
+// exception is the cases themselves, pooled over every run, since a single case is what a person asks about. A run with
 // nothing to measure (no case of its kind finished) leaves that figure out of the runs it is given for, and when no run has
 // one the figure is none, never 0 or NaN. A case cut off for reaching one step too often finished nothing, so it is in no
 // figure of time and is counted on its own. Pure.
@@ -10,14 +11,28 @@ import type { CaseResult, SimResult } from './simulate.ts';
 /** A figure over runs: that of the middle run, and the range 8 in 10 runs fall in (the 10th to the 90th of them). */
 export type Spread = { middle: number; low: number; high: number };
 
+/** How many dots a strip of single cases has: each stands for 1 in 20 of them, a quantile dotplot (Kay et al. 2016). */
+export const DOTS = 20;
+
+/** Every case of one kind that finished, in every run together, as a strip of dots draws them: the `dots`, from the quickest,
+ *  and `half`, the time half of the cases are done within. */
+type Cases = { dots: Hours[]; half: Hours };
+
+/** The `n` of `sorted` that a strip of dots shows: for the i-th dot, the least that (i + ½) in n of them are no more than, by
+ *  the nearest rank the ranges are taken by; every one of them when there are no more than `n`. */
+export function dotValues(sorted: ArrayLike<number>, n = DOTS): number[] {
+  if (sorted.length <= n) return Array.from(sorted);
+  return Array.from({ length: n }, (_, i) => nearest(sorted, ((i + 0.5) * 100) / n) ?? 0);
+}
+
 /** The cases of one kind that finished: how many, the middle case's time, the time the slowest tenth take over, the share
  *  within the target, and the share of its time someone was working on the middle case by that share (`working`), each from
- *  the runs that had any. `typicals` is the middle case's time of each of those runs, from the quickest, for a view that
- *  draws the runs one by one. */
+ *  the runs that had any. `cases` is every one of them over all the runs, for a view that draws them one by one; none when no
+ *  run has one. */
 type Times = {
   count: Spread;
   typical?: Spread;
-  typicals?: Hours[];
+  cases?: Cases;
   slowTenth?: Spread;
   within?: Spread;
   working?: Spread;
@@ -46,16 +61,12 @@ export type Over = {
   // and the part before that (`day`: the hours until their working day began, on a day the step may start; none for one who
   // meets),
   // how many wait as the last case starts, whether more reach them than they can take in at least 9 of 10 runs, so that
-  // their line keeps growing, how busy they were and the working hours each case they took keeps them from the next (`brings`,
-  // none for one who meets), and the part of the wait in line counted in their working hours (`queued`), which a night in line
-  // doesn't add to (simulate.ts)
+  // their line keeps growing, and how busy they were
   people: {
     person: string;
     wait?: Spread;
     inLine?: Spread;
     day?: Spread;
-    queued?: Spread;
-    brings?: Spread;
     waitingAtLast: Spread;
     growing: boolean;
     busy?: Spread;
@@ -65,7 +76,7 @@ export type Over = {
 type Entry = { value: number; run: number };
 
 /** The nearest rank: the least value that `pct` in 100 of `sorted` are no more than, which is always one of them. */
-export const nearest = <T>(sorted: readonly T[], pct: number): T | undefined =>
+export const nearest = <T>(sorted: ArrayLike<T>, pct: number): T | undefined =>
   sorted[Math.max(1, Math.ceil((pct * sorted.length) / 100)) - 1];
 
 const byValue = (entries: readonly Entry[]): Entry[] => entries.toSorted((a, b) => a.value - b.value || a.run - b.run);
@@ -96,15 +107,23 @@ function timesOf(runs: readonly CaseResult[][], target: Hours | undefined): Time
   const each = (figure: (hours: Hours[]) => number | undefined) =>
     over(sorted.map(hours => (hours.length === 0 ? undefined : figure(hours))));
   const typical = each(h => nearest(h, 50));
-  const typicals = Array.from(
-    Float64Array.from(sorted.flatMap(h => (h.length === 0 ? [] : [nearest(h, 50) ?? 0]))).sort(),
-  );
+  // every run's cases in one typed array, sorted together without a comparator, whatever run each came from
+  const all = new Float64Array(sorted.reduce((n, h) => n + h.length, 0));
+  let at = 0;
+  for (const h of sorted) {
+    all.set(h, at);
+    at += h.length;
+  }
+  all.sort();
+  const pooled: Cases | undefined =
+    all.length === 0 ? undefined : { dots: dotValues(all), half: nearest(all, 50) ?? 0 };
   const slowTenth = each(h => nearest(h, 90));
   const within = target === undefined ? undefined : each(h => h.filter(x => x <= target).length / h.length);
   const working = over(runs.map(cases => nearest(Array.from(Float64Array.from(workShares(cases)).sort()), 50)));
   return {
     count: always(sorted.map(h => h.length)),
-    ...(typical ? { typical, typicals } : {}),
+    ...(typical ? { typical } : {}),
+    ...(pooled ? { cases: pooled } : {}),
     ...(slowTenth ? { slowTenth } : {}),
     ...(within ? { within } : {}),
     ...(working ? { working } : {}),
@@ -114,21 +133,15 @@ function timesOf(runs: readonly CaseResult[][], target: Hours | undefined): Time
 const unique = (lists: readonly (readonly string[])[]): string[] => [...new Set(lists.flat())];
 const ended = (c: CaseResult): boolean => c.hours !== undefined;
 // the mean of the hours the cases of a run waited for `person`; with `inLine` only those from when they could have begun, with
-// `day` only those before, and with `queued` the working hours of the `inLine` part, added up in the order the cases come, with
-// no list made of them
-function meanWait(r: SimResult, person: string, part: 'all' | 'inLine' | 'day' | 'queued' = 'all'): number | undefined {
+// `day` only those before, added up in the order the cases come, with no list made of them
+function meanWait(r: SimResult, person: string, part: 'all' | 'inLine' | 'day' = 'all'): number | undefined {
   let sum = 0;
   let n = 0;
   for (const c of r.cases) {
     const waited = c.waited[person];
     if (waited === undefined) continue;
     const closed = c.closed?.[person] ?? 0;
-    if (part === 'queued') {
-      // a case made by hand may not say it, and then has none
-      const queued = c.queued?.[person];
-      if (queued === undefined) continue;
-      sum += queued;
-    } else if (part === 'day') sum += closed;
+    if (part === 'day') sum += closed;
     else sum += part === 'inLine' ? waited - closed : waited;
     n++;
   }
@@ -207,8 +220,6 @@ export function overRuns(results: readonly SimResult[], target?: Hours): Over | 
       const wait = over(results.map(r => meanWait(r, person)));
       const inLine = over(results.map(r => meanWait(r, person, 'inLine')));
       const day = over(results.map(r => meanWait(r, person, 'day')));
-      const queued = over(results.map(r => meanWait(r, person, 'queued')));
-      const brings = over(queues.map(q => q?.brings));
       const growing = queues.filter(q => q !== undefined && q.reachedPerWeek > q.canTakePerWeek).length;
       const busy = over(queues.map(q => q?.busy));
       return {
@@ -216,8 +227,6 @@ export function overRuns(results: readonly SimResult[], target?: Hours): Over | 
         ...(wait ? { wait } : {}),
         ...(inLine ? { inLine } : {}),
         ...(day ? { day } : {}),
-        ...(queued ? { queued } : {}),
-        ...(brings ? { brings } : {}),
         ...(busy ? { busy } : {}),
         waitingAtLast: always(queues.map(q => q?.waitingAtLast ?? 0)),
         growing: growing * 10 >= results.length * 9,

@@ -128,8 +128,8 @@ await c.check('leaving them out makes the typical time and Legal’s wait longer
   const done = need(doneAll(pilots));
   const empty = emptyStart(done);
   const [now, was] = [done, empty].map(d => [days(d.over.finished.typical?.middle), days(legal(d))]);
-  assert.deepEqual(was, [25.2, 16.2], 'an empty start: what the figures said before');
-  assert.deepEqual(now, [37.9, 19.3], 'with the first 6 weeks left out');
+  assert.deepEqual(was, [25, 16.1], 'an empty start: what the figures said before');
+  assert.deepEqual(now, [37.9, 19.4], 'with the first 6 weeks left out');
 });
 
 await c.check(
@@ -171,9 +171,9 @@ await c.check('the more in progress as it starts, the longer the typical time an
   assert.deepEqual(
     [none, ten, twenty],
     [
-      [25.2, 16.2],
-      [47.8, 17.1],
-      [75.6, 21.7],
+      [25, 16.1],
+      [48, 16.4],
+      [75.9, 20.6],
     ],
   );
 });
@@ -266,7 +266,7 @@ await c.check('a case placed partway through a meeting step is in it at the star
   const made = madeCases(flow, 0, places);
   const own = made.slice(0, 6);
   assert.ok(
-    own.every(m => (m.kase.takes.decide ?? 0) > 0),
+    own.every(m => (m.left?.takes ?? 0) > 0),
     'each has part of the meeting step still to go',
   );
   const r = simulateCases(flow, made, undefined, 0);

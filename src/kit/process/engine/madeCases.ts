@@ -1,4 +1,5 @@
-import { arrivals, weekRates } from './arrivals.ts';
+import { arrivalClock, arrivals, weekRates } from './arrivals.ts';
+import { clockOf, workingIn } from './clock.ts';
 import type { Case, Field, Flow, Hours, Mix, Value, Volume } from './flow.ts';
 import { draw, draws, type Luck } from './luck.ts';
 import { reaches } from './reach.ts';
@@ -6,6 +7,7 @@ import { MAX_VISITS } from './run.ts';
 import { type ChoiceShare, sharesAt } from './shares.ts';
 import type { StepTime } from './simulate.ts';
 import { visited } from './timeRange.ts';
+import { type Left, withWork } from './work.ts';
 
 // The cases a run of a simulation is made of, from the flow's `volume`, its fields' `mix` and its choices' shares (flow.ts
 // says what each is). Every case is a plain Case that runCase takes as it is, and every number about it is drawn from luck.ts
@@ -15,7 +17,7 @@ import { visited } from './timeRange.ts';
 /** A case to run, the hour it starts and, for one made from luck, whose luck it has, which each visit's time is drawn by.
  *  `going` marks one already in progress when the run begins, which the figures leave out, and `from` the step it begins
  *  at, when that is not the first. */
-export type Made = { at: Hours; kase: Case; luck?: Luck; going?: true; from?: string };
+export type Made = { at: Hours; kase: Case; luck?: Luck; going?: true; from?: string; left?: Left };
 
 /** Where a case in progress may be as a run begins: in the line in front of a step's person (`line`), or in the step with
  *  part of its time gone (`in`), and how many hours the cases of a run spent there, which is how likely it is to be there. */
@@ -27,7 +29,7 @@ export function placesFrom(flow: Flow, steps: readonly StepTime[], main: Readonl
     if (!main.has(st.id)) return [];
     const rows = steps.filter(t => t.step === st.id);
     const line = rows.reduce((sum, t) => sum + t.line, 0);
-    const inStep = rows.reduce((sum, t) => sum + t.work + t.rest + t.untold, 0);
+    const inStep = rows.reduce((sum, t) => sum + t.work + t.paused + t.rest + t.untold, 0);
     return [
       ...(line > 0 ? [{ step: st.id, where: 'line' as const, weight: line }] : []),
       ...(inStep > 0 ? [{ step: st.id, where: 'in' as const, weight: inStep }] : []),
@@ -54,8 +56,13 @@ function goingCase(flow: Flow, kase: Case, luck: Luck, places: readonly Place[])
   const step = place && flow.steps.find(s => s.id === place.step);
   if (!place || !step) return made;
   if (place.where === 'in') {
-    const whole = visited(step, kase, 1, luck).takes;
-    kase.takes[step.id] = Math.round(whole * draw(luck.run, luck.n, 'left') * 1e6) / 1e6;
+    const whole = visited(withWork(flow, step), kase, 1, luck);
+    const share = draw(luck.run, luck.n, 'left');
+    const takes = tick(whole.takes * share);
+    // a step's work is done first, so the working hours gone by in it are of its work until that is done
+    const hours = Math.max(whole.work ?? 0, workingIn(clockOf(flow, step.by), whole.takes));
+    const work = whole.work === undefined ? undefined : Math.max(0, tick(whole.work - (1 - share) * hours));
+    return { ...made, from: step.id, left: { step: step.id, takes, work } };
   }
   return { ...made, from: step.id };
 }
@@ -97,6 +104,7 @@ function drawValue(field: Field, mix: Mix, luck: number): Value | undefined {
   return (least + Math.floor(luck * (most - least + 1))) / 100;
 }
 
+const tick = (h: Hours): Hours => Math.round(h * 1e6) / 1e6;
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 // case n of a run; one already in progress has a number below 0, so its draws are its own and those of the rest stay
@@ -140,11 +148,10 @@ export function madeCases(flow: Flow, run: number, places: readonly Place[] = []
   const going = Array.from({ length: volume.inProgress?.count ?? 0 }, (_, i) =>
     goingCase(flow, caseOf(flow, volume, picks, run, -(i + 1)), { run, n: -(i + 1) }, places),
   );
-  const inStep = (m: Made): boolean => m.from !== undefined && m.kase.takes[m.from] !== undefined;
-  going.sort((a, b) => Number(inStep(b)) - Number(inStep(a)));
+  going.sort((a, b) => Number(b.left !== undefined) - Number(a.left !== undefined));
   return [
     ...going,
-    ...arrivals(weekRates(volume), run).map((at, i) => ({
+    ...arrivals(weekRates(volume), run, arrivalClock(flow)).map((at, i) => ({
       at,
       kase: caseOf(flow, volume, picks, run, i + 1),
       luck: { run, n: i + 1 },

@@ -173,7 +173,7 @@ try {
   // it opens on the case that takes longest: a row for each step in the order first reached, and a bar for each visit
   assert.deepStrictEqual(await picker.locator('option').allTextContents(), ['As documented', 'With stale docs']);
   assert.strictEqual(await picker.inputValue(), 'stale');
-  assert.strictEqual(await text(headline), 'Being sent back to Create account cost 6.5 of the 14.3 days');
+  assert.strictEqual(await text(headline), 'Order hardware waits for steps it may not need');
   assert.strictEqual(await text(took), 'Took 14.3 days');
   assert.deepStrictEqual(await names(), [
     'Request onboarding Host manager',
@@ -218,17 +218,14 @@ try {
     'Without it',
     'Try it',
   ]);
-  assert.strictEqual(await rows.count(), 5, 'at most five hold-ups');
+  // the weekend takes what the send-backs would save, so the one thing that holds it up is the hardware
+  assert.strictEqual(await rows.count(), 1, 'one hold-up');
   // the cells of a row are what, what happened, the days saved and the button that tries it
-  assert.deepStrictEqual(await Promise.all([0, 1, 2].map(n => text(rows.nth(n).locator('th, td').nth(2)))), [
-    '−6.5 days',
-    '−5.3 days',
-    '−3.7 days',
+  assert.deepStrictEqual(await texts(rows.first().locator('th, td')).then(all => all.slice(0, 3)), [
+    'Order hardware waits for steps it may not need',
+    'Order hardware starts after 11 days. If it doesn’t need what comes before it, it could start right after Request onboarding.',
+    '−3 days',
   ]);
-  assert.match(
-    await text(rows.nth(1)),
-    /^Order hardware waits for steps it may not need Order hardware starts after 8\.7 days\./,
-  );
   await frame
     .getByText('Each is worked out by running the case again without it. Savings overlap, so they don’t add up.')
     .waitFor();
@@ -252,15 +249,15 @@ try {
   // another case, another timeline
   await picker.selectOption({ label: 'As documented' });
   await until(
-    async () => (await text(headline)) === 'Order hardware waits for steps it may not need',
+    async () => (await text(headline)) === 'Send training list waits for steps it may not need',
     'the other case is shown',
   );
-  assert.strictEqual(await text(took), 'Took 7.3 days');
+  assert.strictEqual(await text(took), 'Took 10.3 days');
   assert.strictEqual(await bars.count(), 8);
-  assert.strictEqual(await rows.count(), 1);
+  assert.strictEqual(await rows.count(), 4, 'four steps could start with the request, each saving the same');
   assert.strictEqual(
     await text(rows.first()),
-    'Order hardware waits for steps it may not need Order hardware starts after 3.2 days. If it doesn’t need what comes before it, it could start right after Request onboarding. −3.8 days Start it sooner',
+    'Send training list waits for steps it may not need Send training list starts after 1.2 days. If it doesn’t need what comes before it, it could start right after Request onboarding. −3 days Start it sooner',
   );
   await picker.selectOption({ label: 'With stale docs' });
   await until(async () => (await bars.count()) === 12, 'and back');
@@ -295,20 +292,26 @@ try {
   await panel.waitFor();
   await tryOff('Create account → Answer missing details, after Details missing');
   await until(async () => (await tries.count()) === 1, 'the path is turned off');
-  await until(async () => (await text(took)) === 'Took 7.8 days, was 14.3 days', 'the total says what it was');
-  assert.strictEqual(await text(headline), 'Order hardware waits for steps it may not need');
+  await until(async () => (await text(took)) === 'Took 14.3 days, as before', 'the weekend takes what it saved');
   assert.strictEqual(await bars.count(), 10, 'and the timeline is the process with it: no second go at the account');
-  assert.strictEqual((await names()).length, 9);
+  await tryOff('Training on portal A → Find the right training link, after Link is stale');
+  await until(async () => (await tries.count()) === 2, 'the other path is turned off');
+  await until(async () => (await text(took)) === 'Took 10.3 days, was 14.3 days', 'the total says what it was');
+  assert.strictEqual(await text(headline), 'Send training list waits for steps it may not need');
+  assert.strictEqual(await bars.count(), 8, 'and no second go at the link');
+  assert.strictEqual((await names()).length, 8);
   assert.strictEqual(await frame.getByText('Showing the process with').count(), 0);
   await click(tab('Walk through'));
-  await frame.getByText('Showing the process with the change you’re trying.').waitFor();
+  await frame.getByText('Showing the process with the 2 changes you’re trying.').waitFor();
   await click(tab('Time'));
   await headline.waitFor();
-  assert.strictEqual(
-    await text(took),
-    'Took 7.8 days, was 14.3 days',
+  // with both cases taking the same, the one first in the list is shown
+  await picker.selectOption({ label: 'With stale docs' });
+  await until(
+    async () => (await text(took)) === 'Took 10.3 days, was 14.3 days',
     'the change is kept as the person moves between the views',
   );
+  await click(tries.nth(1).getByRole('button', { name: /^Undo/ }));
   await click(tries.nth(0).getByRole('button', { name: /^Undo/ }));
   await until(async () => (await text(took)) === 'Took 14.3 days', 'undone, the total is as it was');
 

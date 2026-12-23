@@ -8,7 +8,7 @@ import type { Line } from './simLines.ts';
 import type { Sure } from './simPaired.ts';
 
 // One column of the side by side: what it is and what it does to the queue, how long a typical case takes (the range 8 in 10
-// runs fall in, the runs one by one as dots on the scale every column shares, then the middle run's) and how sure that is
+// runs fall in, every case one by one as dots on the scale every column shares, then the middle run's) and how sure that is
 // against the process as it is now, with a line under it for the slowest tenth when that goes another way, the share that
 // meet the target, the slowest tenth, how many reach the end and how many were cut off, the waiting lines on the scale every
 // column shares, and, for a change on its own, a button that puts that one on the board. Every column has the same seven

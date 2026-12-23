@@ -44,6 +44,7 @@ const step = (id: string, takes: number, more: Record<string, unknown> = {}) => 
   takes,
   ...more,
 });
+const system = [{ id: 'p', name: 'P', sees: ['amount'], system: true }]; // every hour: no nights between 50 visits
 type Sent = Extract<Event, { kind: 'message' }>;
 const sent = (events: Event[], message: string) =>
   events.find((e): e is Sent => e.kind === 'message' && e.message === message);
@@ -296,6 +297,7 @@ await c.check('steps held for each other do not stall the case', () => {
 await c.check('a case that goes round more than 50 times stops at the 51st, with no end rule checked', () => {
   const rounds = (again: number) =>
     tiny({
+      people: system,
       steps: [step('s', 1)],
       moves: [
         { id: 'back', from: 's', to: 's', choice: 'Again' },
@@ -323,6 +325,7 @@ await c.check('a case that goes round more than 50 times stops at the 51st, with
 
 await c.check('a loop stops the case even from a move to several steps, and holds nothing back', () => {
   const flow = tiny({
+    people: system,
     steps: [step('s', 1), step('t', 1), step('j', 1, { join: 'all' })],
     moves: [{ id: 'm', from: 's', to: ['t', 's', 'j'] }],
   });

@@ -49,7 +49,14 @@ const REQUESTS: Raw = {
     { id: 'm2', from: 'check', to: 'no', choice: 'Reject' },
   ],
   cases: [{ id: 'k', name: 'K' }],
-  volume: { perWeek: 3, weeks: 10, one: 'request', many: 'requests', cards: ['v'] },
+  volume: {
+    perWeek: 3,
+    weeks: 10,
+    one: 'request',
+    many: 'requests',
+    cards: ['v'],
+    arrive: { at: 'office', cards: ['v'] },
+  },
 };
 const requests = (more: Raw = {}): Flow => readFlow(fixedTimes({ ...structuredClone(REQUESTS), ...more }));
 
@@ -163,8 +170,8 @@ await c.check('on the pilots flow fewer declined by triage or the assessment sto
       e.tried.map(w => percent(shiftOf(w.tried))),
     ),
     [
-      [-49, 44],
-      [-13, 13],
+      [-54, 44],
+      [-13, 15],
     ],
     'the share of the middle pair’s typical time each way saves, lower then higher',
   );
@@ -248,8 +255,9 @@ await c.check('a guess that moves nothing is not marked, and says so when none m
     [
       ['choice:check:Accept', false, 2],
       ['choice:check:Reject', false, 2],
+      ['hours:', false, 0],
     ],
-    'a split between ends that take as long, with nobody waiting',
+    'a split between ends that take as long, with nobody waiting, and an office day to come in in that has no hours to try',
   );
   assert.deepStrictEqual(none.together, [], 'the two choices at Check are one guess, so nothing is tried together');
   assert.strictEqual(
@@ -259,7 +267,7 @@ await c.check('a guess that moves nothing is not marked, and says so when none m
   // one that does and one that doesn't: how many come in decides the queue, and the split doesn't, as all wait for a meeting
   const busy = requests({
     people: [{ id: 'ana', name: 'Ana', hours, meets: { everyWeeks: 1, upTo: 3, cards: ['h'] } }],
-    volume: { perWeek: 2, weeks: 10, one: 'request', many: 'requests' },
+    volume: { perWeek: 2, weeks: 10, one: 'request', many: 'requests', arrive: { at: 'office', cards: ['v'] } },
   });
   const both = must(guessAll(must(doneAll(busy))));
   assert.deepStrictEqual(
@@ -268,6 +276,7 @@ await c.check('a guess that moves nothing is not marked, and says so when none m
       ['choice:check:Accept', false],
       ['choice:check:Reject', false],
       ['volume', true],
+      ['hours:', false],
     ].toSorted((a, b) => Number(b[1]) - Number(a[1])),
     'only the volume is marked, and comes first though the split is first in the flow',
   );
@@ -315,7 +324,8 @@ await c.check('the facts are each guess in that order with who to ask, and no mo
     asked.guesses.every(g => g.kind !== 'share' || (g.step === 'Assess the pilot') === (g.who === undefined)),
     'a system is nobody to ask',
   );
-  // 8 steps of two choices with no number, each with a time and a spread nobody gave, are 32 guesses, and Ana's no limit is another
+  // 8 steps of two choices with no number, each with a time and a spread nobody gave, are 32 guesses, and Ana's no limit and
+  // the office day cases come in in are two more
   const steps = Array.from({ length: 8 }, (_, i) => ({ id: `s${i}`, name: `Step ${i}`, by: 'ana', takes: 1 }));
   const wide = readFlow({
     v: 1,
@@ -328,11 +338,11 @@ await c.check('the facts are each guess in that order with who to ask, and no mo
       { id: `${s.id}-b`, from: s.id, to: 'end', choice: 'No' },
     ]),
     cases: [{ id: 'k', name: 'K' }],
-    volume: { perWeek: 1, weeks: 10, cards: ['v'] },
+    volume: { perWeek: 1, weeks: 10, cards: ['v'], arrive: { at: 'office', cards: ['v'] } },
   });
   const sent = must(guessFacts(wide, must(guessAll(must(doneAll(wide)))).effects));
   assert.strictEqual(sent.guesses.length, 12);
-  assert.strictEqual(sent.more, 21);
+  assert.strictEqual(sent.more, 22);
   assert.strictEqual(readGuesses(sent).kind, 'ok');
 });
 

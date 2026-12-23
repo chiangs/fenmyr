@@ -2,8 +2,9 @@
 // steps say how much of them is work, in a preview 1100 px wide and then at a phone's 375. Time says how much of the case's time
 // someone is working on it, draws each bar solid for its work and pale for the waiting after it, and has a column for the work
 // in its table. Simulate has a card for the share of a typical repair's time someone is working on it, where a repair's time
-// goes step by step, with the hours before a role's day begins in a piece of each bar apart from the wait in line, and how
-// busy each role with a limit is, the one cases wait for named; each says what the engine gives for the same runs, and
+// goes step by step, with the nights its work pauses over, right after the work, and the hours before a role's day begins each
+// in a piece of the bar apart from the wait in line, and how busy each role with a limit is, the one cases wait for named;
+// each says what the engine gives for the same runs, and
 // nothing sticks out of the page or lies over another. A visit begun at 13:00, whether its work is
 // said or all of it is the fixer's working hours, stops at 17:00 and goes on the next morning: Time draws its work in two
 // pieces with the night between, and says how long it is paused. The pilots flow, which says nothing of work, shows none
@@ -130,16 +131,20 @@ try {
       .evaluateAll(all => all.map(li => li.querySelectorAll('[aria-hidden] > span').length));
     assert.deepStrictEqual(
       drawn,
-      split.rows.map(r => [r.work, r.line, r.day, r.rest, r.untold].filter(h => h > 0).length),
+      split.rows.map(r => [r.work, r.paused, r.line, r.day, r.rest, r.untold].filter(h => h > 0).length),
     );
     assert.ok(
       split.rows.some(r => r.day > 0),
       'a repair’s steps have hours before their role’s day begins',
     );
-    assert.ok((await texts(steps.locator('ul.flex > li'))).includes('Waiting for the day to begin'));
-    // the visit's bar: its work, the wait for the fixer, the hours before their day begins and the nights in its work, in
-    // proportion
+    const legend = await texts(steps.locator('ul.flex > li'));
+    assert.ok(legend.includes('Waiting for the day to begin'));
+    assert.ok(legend.includes('Work paused outside working hours'), 'and the nights in the work');
+    // the visit's bar: its work, the nights in it, the wait for the fixer and the hours before their day begins, in
+    // proportion and in that order, the work and its pauses first
     const visit = split.rows.find(r => r.step === 'visit') ?? assert.fail('no visit');
+    assert.ok(visit.paused > 0, 'a visit begun at 13:00 is paused overnight');
+    assert.match(visit.parts, /^[\d.]+ hours of work, a guess, paused [\d.]+ hours outside Fixer’s hours, /);
     const pieces = await steps
       .locator('ul.grid > li')
       .nth(split.rows.indexOf(visit))
@@ -148,7 +153,11 @@ try {
     const total = pieces.reduce((a, b) => a + b, 0);
     assert.ok(
       Math.abs((pieces[0] ?? 0) / total - visit.work / totalOf(visit)) < 0.02,
-      `work, then the wait and the rest: ${pieces}`,
+      `work, then the nights in it and the wait: ${pieces}`,
+    );
+    assert.ok(
+      Math.abs((pieces[1] ?? 0) / total - visit.paused / totalOf(visit)) < 0.02,
+      `the nights in the work come right after it: ${pieces}`,
     );
     assert.deepStrictEqual(await texts(people.locator('p.font-semibold')), busy.named);
     assert.ok(busy.named.length === 1, 'the fixer is named');

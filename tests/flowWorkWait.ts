@@ -1,6 +1,6 @@
 // Where a case's time goes in a simulation, worked out by hand with no app: each step's time split into the wait in its
-// person's line, of which the hours before the person's day began are told apart, its work and the rest of its time, which
-// keeps nobody busy, or left whole when the step doesn't say how much is work; the hours someone was working on each case, two
+// person's line, of which the hours before the person's day began are told apart, its work, the nights and weekends that work
+// pauses over, and the rest of its time, which keeps nobody busy, or left whole when the step doesn't say how much is work; the hours someone was working on each case, two
 // pieces of work at once counting once; the share of its time the middle case is worked on; and how busy a role is over the
 // weeks cases come in. The repairs fixture's boiler is worked through step by step, and on 100 runs of it the steps add up to
 // what each case waited and was worked on.
@@ -33,7 +33,9 @@ const repairs = () => readFlow(JSON.parse(fs.readFileSync('tests/fixtures/flow/r
 await c.check('a step’s time is split into the wait in line, the work and the rest, which keeps nobody busy', () => {
   // one person, three cases at once, 2 hours of work in 2 days: they begin at 0, 2 and 4
   const r = simulateCases(oneStep(1, 48, 2), at(0, 0, 0), 1);
-  assert.deepEqual(steps(r), [{ end: 'done', step: 'do', line: 6, closed: 0, work: 6, rest: 138, untold: 0 }]);
+  assert.deepEqual(steps(r), [
+    { end: 'done', step: 'do', line: 6, closed: 0, work: 6, paused: 0, rest: 138, untold: 0 },
+  ]);
   assert.deepEqual(
     r.cases.map(k => [k.hours, k.worked]),
     [
@@ -43,6 +45,38 @@ await c.check('a step’s time is split into the wait in line, the work and the 
     ],
     'each case is worked on for its 2 hours, however long it waited',
   );
+});
+
+await c.check('the nights and weekends inside a step’s work are paused, once, and the wait is what comes after', () => {
+  // ten people in the office day, so nobody is in line, and 12 hours of work in `takes`
+  const office = (takes: number) =>
+    queueFlow(
+      [{ ...desk(10), hours: { from: 9, to: 17, cards: ['hours'] } }],
+      [{ id: 'do', name: 'Do', by: 'desk', takes, work: 12 }],
+      [done('do')],
+    );
+  const row = (paused: number, rest: number) => [
+    { end: 'done', step: 'do', line: 0, closed: 0, work: 12, paused, rest, untold: 0 },
+  ];
+  // begun on the Monday at 13:00, hour 4: 4 hours that day, the night, then 8 on the Tuesday to 17:00, 28 hours in all, so 16
+  // are paused and the 20 after them are the wait
+  const monday = simulateCases(office(48), at(4), 1);
+  assert.deepEqual(steps(monday), row(16, 20));
+  // begun on the Friday at 13:00, hour 100, it is paused through the weekend too: 4 hours that day, 64 to Monday 09:00, then
+  // 8, so 76 hours in all and the wait is the 24 a time of 100 leaves
+  const friday = simulateCases(office(100), at(100), 1);
+  assert.deepEqual(steps(friday), row(64, 24));
+  // the parts are the case's time, with no hour in two of them
+  for (const [r, hours] of [
+    [monday, 48],
+    [friday, 100],
+  ] as const) {
+    const [t] = steps(r);
+    assert.equal((t?.line ?? 0) + (t?.work ?? 0) + (t?.paused ?? 0) + (t?.rest ?? 0), hours);
+    assert.equal(r.cases[0]?.hours, hours);
+  }
+  // a time the work fills has no wait: all the step takes after its work is the nights in it
+  assert.deepEqual(steps(simulateCases(office(28), at(4), 1)), row(16, 0));
 });
 
 await c.check('a step that doesn’t say how much is work is left whole, and its person’s line still counts', () => {
@@ -59,7 +93,7 @@ await c.check('a step that doesn’t say how much is work is left whole, and its
   // the clerk begins one a day, so the second waits a day
   assert.deepEqual(
     steps(r).find(t => t.step === 'file'),
-    { end: 'done', step: 'file', line: 24, closed: 0, work: 0, rest: 0, untold: 10 },
+    { end: 'done', step: 'file', line: 24, closed: 0, work: 0, paused: 0, rest: 0, untold: 10 },
   );
   assert.deepEqual(
     r.cases.map(k => k.worked),
@@ -113,21 +147,23 @@ await c.check('the repairs boiler, alone: 13 of its 97 hours are work, by hand',
   // triage 4 (1 work) from Monday 09:00, visit 6 (all its working hours, a guess) from 13:00 to 17:00 and Tuesday 09:00 to
   // 11:00, parts 48 (a wait) to Thursday 11:00, the visit again from 11:00 to 17:00, and sign 1 (not said), which waits for
   // the manager's Friday 09:00 (16 hours)
-  const row = (step: string, line: number, closed: number, work: number, rest: number, untold: number) => ({
+  const row = (step: string, line: number, closed: number, [work, paused, rest]: number[], untold: number) => ({
     end: 'done',
     step,
     line,
     closed,
-    work,
-    rest,
+    work: work ?? 0,
+    paused: paused ?? 0,
+    rest: rest ?? 0,
     untold,
   });
+  // the first visit's night, Monday 17:00 to Tuesday 09:00, is a pause in its work and no wait
   assert.deepEqual(steps(r), [
-    row('report', 0, 0, 0, 0, 0),
-    row('triage', 0, 0, 1, 3, 0),
-    row('visit', 0, 0, 12, 16, 0),
-    row('parts', 0, 0, 0, 48, 0),
-    row('sign', 16, 16, 0, 0, 1),
+    row('report', 0, 0, [0, 0, 0], 0),
+    row('triage', 0, 0, [1, 0, 3], 0),
+    row('visit', 0, 0, [12, 16, 0], 0),
+    row('parts', 0, 0, [0, 0, 48], 0),
+    row('sign', 16, 16, [0, 0, 0], 1),
   ]);
   assert.deepEqual([r.cases[0]?.hours, r.cases[0]?.worked], [97, 13]);
   const share = overRuns([r])?.finished.working;
@@ -146,7 +182,9 @@ await c.check(
       [done('do')],
     );
     const r = simulateCases(desk, at(8, 8), 1);
-    assert.deepEqual(steps(r), [{ end: 'done', step: 'do', line: 34, closed: 32, work: 4, rest: 0, untold: 0 }]);
+    assert.deepEqual(steps(r), [
+      { end: 'done', step: 'do', line: 34, closed: 32, work: 4, paused: 0, rest: 0, untold: 0 },
+    ]);
     assert.deepEqual(
       r.cases.map(k => [k.waited.desk, k.closed?.desk]),
       [
@@ -162,7 +200,9 @@ await c.check(
       [done('do')],
     );
     const met = simulateCases(board, at(8), 1, undefined, 0, true);
-    assert.deepEqual(steps(met), [{ end: 'done', step: 'do', line: 160, closed: 0, work: 0, rest: 0, untold: 1 }]);
+    assert.deepEqual(steps(met), [
+      { end: 'done', step: 'do', line: 160, closed: 0, work: 0, paused: 0, rest: 0, untold: 1 },
+    ]);
   },
 );
 
@@ -256,7 +296,7 @@ await c.check(
       );
       // one step at a time, so no two pieces of work overlap
       assert.equal(sum(rows.map(t => t.work)), sum(fixed.map(k => k.worked ?? 0)), `run ${run}: the work`);
-      const spans = sum(rows.map(t => t.work + t.rest + t.untold + t.line));
+      const spans = sum(rows.map(t => t.work + t.paused + t.rest + t.untold + t.line));
       assert.equal(spans, sum(fixed.map(k => k.hours ?? 0)), `run ${run}: and with the rest, each case’s whole time`);
     }
   },

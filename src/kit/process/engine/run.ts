@@ -3,8 +3,7 @@ import { fill, filled, holds, told } from './cond.ts';
 import type { Case, Flow, Hours, Message, Reminder, Rule, Step, Value } from './flow.ts';
 import { isOptionalChoice } from './optionalMoves.ts';
 import { heldFor } from './reach.ts';
-import { visited } from './timeRange.ts';
-import { withWork } from './work.ts';
+import { type Left, visitOf } from './work.ts';
 
 // Runs one case of a flow over time, as pure functions: each takes a State and returns a new one, never changing the one
 // it was given, so a view can keep every state it has shown. How a case runs is written at the top of flow.ts.
@@ -21,7 +20,7 @@ import { withWork } from './work.ts';
 export const MAX_VISITS = 50;
 
 export type Event =
-  | { kind: 'start'; at: Hours; step: string }
+  | { kind: 'start'; at: Hours; step: string; day?: Hours }
   | { kind: 'finish'; at: Hours; step: string; choice?: string }
   | { kind: 'move'; at: Hours; move: string }
   | { kind: 'stopped'; at: Hours; step: string } // no move applied: that branch ends quietly
@@ -42,6 +41,8 @@ type Active = {
   // the hour a step of a limited person began to wait for it, and null for any other step
   queued: Hours | null;
   started: boolean;
+  // the hours its person's day had yet to begin when it could have started, for one with no limit
+  day?: Hours;
   // how many of its step's reminders have been sent, in the order they fire
   reminded: number;
 };
@@ -64,6 +65,8 @@ export type State = {
   // the people whose steps queue, and the luck each visit's time is drawn by (timeRange.ts), which a case alone has neither of
   limited?: ReadonlySet<string>;
   luck?: { run: number; n: number };
+  // what is left of the visit a case in progress is partway through as a simulation begins
+  left?: Left;
 };
 
 export type Outcome = {
@@ -87,7 +90,7 @@ const tick = (h: Hours): Hours => Math.round(h * 1e6) / 1e6;
 export function start(
   flow: Flow,
   kase: Case,
-  { at = 0, from, ...o }: Partial<Pick<State, 'at' | 'limited' | 'luck'>> & { from?: string } = {},
+  { at = 0, from, ...o }: Partial<Pick<State, 'at' | 'limited' | 'luck' | 'left'>> & { from?: string } = {},
 ) {
   const w: State = {
     flow,
@@ -287,7 +290,7 @@ function reach(w: State, step: Step) {
   if (!a.held) schedule(w, a, step);
 }
 
-// a step that is not held queues when its person has a limit, and otherwise starts at once or when its days allow
+// a step that is not held queues when its person has a limit, and otherwise starts when its days and its person's hours allow
 function schedule(w: State, a: Active, step: Step) {
   if (w.limited?.has(step.by)) a.queued = w.at;
   else launch(w, a, step);
@@ -297,9 +300,14 @@ function schedule(w: State, a: Active, step: Step) {
 // visit) and its work is done in its person's working hours (clock.ts)
 function launch(w: State, a: Active, step: Step) {
   const clock = clockOf(w.flow, step.by);
-  const now = visited(withWork(w.flow, step, w.kase.takes[step.id]), w.kase, a.visit, w.luck);
-  a.starts = startsAt(step, clock, w.at);
-  a.due = stepEnd(clock, a.starts, w.kase.takes[step.id] ?? now.takes, now.work);
+  const now = visitOf(w.flow, step, w.kase, a.visit, w.luck, w.left);
+  // a visit the case is already partway through began before the run did, so there is no start of its person's day to wait
+  // for, and a queue lets a visit go only in its person's hours, which it has waited for already
+  const placed = w.left?.step === step.id && a.visit === 1;
+  const own = !placed && !w.limited?.has(step.by) && now.takes > 0 && now.work !== 0;
+  a.starts = startsAt(step, clock, w.at, own);
+  a.due = stepEnd(clock, a.starts, now.takes, now.work);
+  if (a.starts > w.at) a.day = a.starts - w.at;
   if (a.starts === w.at) begin(w, a);
 }
 
@@ -317,7 +325,7 @@ function release(w: State) {
 
 function begin(w: State, a: Active) {
   a.started = true;
-  w.events.push({ kind: 'start', at: w.at, step: a.step });
+  w.events.push({ kind: 'start', at: w.at, step: a.step, ...(a.day === undefined ? {} : { day: a.day }) });
   for (const m of w.flow.messages) if (m.on.kind === 'enter' && m.on.step === a.step) send(w, m);
   const by = stepOf(w, a.step)?.by ?? '';
   learn(w, by, filled(w.flow.people.find(p => p.id === by)?.sees ?? [], w));

@@ -2,11 +2,12 @@
 // the flow says nothing and its role has people (a guess that holds one of them for all the hours their role works in it): on
 // the contracts flow, Legal's review of 2 days, at 1100 px and at a phone's 375, in place of the figures and with no runs
 // made. All of it says the guess is right, so it gives exactly the figures Run with the guess does, which are those of the 16
-// hours Legal works in its 2 days said, and is no guess any more; About an hour and hours typed, which stay under all of it,
-// set the step's work. Each is a control that changes the run and takes the step out of the list; Keep these values keeps
-// one, and one not kept is asked again once the prototype is left. Run with the guess runs it for the page only, so a build
-// asks again. With two steps the keyboard moves from an answer to the next one, every control is reached in order, and once
-// the last is answered the figures' heading has the keyboard. Screenshots go in the folder SIM_SHOTS names.
+// hours Legal works in its 2 days said, and is no guess any more; a quarter, half or three quarters of those hours and hours
+// typed, which stay under all of it, set the step's work. Each is a control that changes the run and takes the step out of the
+// list; Keep these values keeps one, and one not kept is asked again once the prototype is left. Run with the guess runs it
+// for the page only, so a build asks again. With two steps the keyboard moves from an answer to the next one, every control is
+// reached in order, and once the last is answered the figures' heading has the keyboard. Screenshots go in the folder
+// SIM_SHOTS names.
 import assert from 'node:assert';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
@@ -22,18 +23,20 @@ const { page, frame, text, texts, tab, click, until, panel, headline, assumes, s
 const c = checks();
 
 const REVIEW = 'Legal review';
-const ABOUT = 'About an hour';
+const QUARTER = 'About a quarter';
+const HALF = 'About half';
+const THREE = 'About three quarters';
 const ALL = 'All of it';
 const ONE = 'How much of “Legal review” is work?';
 const TITLE = 'How much of each step is work?';
 const GUESS_WHY = 'No card says how much of it is work, so someone is busy for the 16 hours Legal works in its 2 days';
 const raw = (...more: Record<string, unknown>[]) => contractsRaw(2, {}, more);
-const SIGN = { id: 'sign', name: 'Sign', takes: 24 };
+const SIGN = { id: 'sign', name: 'Sign', takes: 2 };
 // what the engine gives for the contracts with the controls the person set
 const given = (controls: Record<string, unknown>, ...more: Record<string, unknown>[]) =>
   need(doneAll(withTweaks(readFlow(raw(...more)), controls).flow));
 const asks = (name: string) =>
-  panel.getByRole('group', { name: `“${name}” takes ${name === 'Sign' ? '24 hours' : '2 days'}, done by Legal.` });
+  panel.getByRole('group', { name: `“${name}” takes ${name === 'Sign' ? '2 hours' : '2 days'}, done by Legal.` });
 const guess = frame.getByRole('button', { name: 'Run with the guess' });
 const figures = frame.locator('ul[aria-label="Figures"]');
 // the question's box for hours, and the panel beside's box and unit for the same step, which are named apart
@@ -85,7 +88,7 @@ try {
     assert.deepStrictEqual(await texts(headline), [ONE], 'no figures, and the step is named when it is the only one');
     assert.strictEqual(await text(panel.locator('h2 + p')), workIntro);
     assert.strictEqual(await asks(REVIEW).count(), 1);
-    assert.deepStrictEqual(await texts(asks(REVIEW).locator('button')), [ALL, ABOUT]);
+    assert.deepStrictEqual(await texts(asks(REVIEW).locator('button')), [QUARTER, HALF, THREE, ALL]);
     assert.strictEqual(await text(asks(REVIEW).locator('legend')), '“Legal review” takes 2 days, done by Legal.');
     assert.strictEqual(await hours(REVIEW).inputValue(), '', 'the box says nothing until it is answered');
     assert.strictEqual(await asks(REVIEW).locator('select').count(), 0, 'it takes hours, and no other unit');
@@ -111,17 +114,17 @@ try {
   });
 
   await c.check(
-    'About an hour sets the step’s work, the headline changes and the step is not asked again',
+    'About a quarter sets the step’s work, the headline changes and the step is not asked again',
     async () => {
-      const [guessedRun, hour] = [given({}), given({ 'flow.steps.review.work': 1 })];
+      const [guessedRun, quarter] = [given({}), given({ 'flow.steps.review.work': 4 })];
       assert.strictEqual(
         sayOf(guessedRun).headline,
         'Contracts pile up in front of Legal',
         'as it blamed Legal before',
       );
-      assert.strictEqual(sayOf(hour).headline, 'Nothing piles up');
-      await click(asks(REVIEW).getByRole('button', { name: ABOUT }));
-      await w.expectPage(hour, 'about an hour');
+      assert.strictEqual(sayOf(quarter).headline, 'Nothing piles up');
+      await click(asks(REVIEW).getByRole('button', { name: QUARTER }));
+      await w.expectPage(quarter, 'about a quarter');
       assert.strictEqual(await panel.getByRole('group').count(), 0, 'nothing is asked any more');
       assert.match(await text(assumes), /You set this/);
       assert.match(await text(assumes), /Was all of it\. No card says how much of it is work/);
@@ -132,12 +135,30 @@ try {
   await c.check('Keep these values keeps the answer, and it is there after the preview is built again', async () => {
     await page.locator('.kb-keep').click();
     await until(async () => 'flow.steps.review.work' in tweaksOf(board.tweaks), 'Keep these values writes it');
-    assert.strictEqual(tweaksFile(board.tweaks)['flow.steps.review.work'], 1);
+    assert.strictEqual(tweaksFile(board.tweaks)['flow.steps.review.work'], 4);
     await w.rebuild('Contracts');
     await click(tab('Simulate'));
-    await w.expectPage(given({ 'flow.steps.review.work': 1 }), 'kept');
+    await w.expectPage(given({ 'flow.steps.review.work': 4 }), 'kept');
     assert.strictEqual(await panel.getByRole('group').count(), 0, 'a kept answer is not asked again');
   });
+
+  await c.check(
+    'About half and About three quarters set 8 and 12 of the 16 hours Legal works in its 2 days',
+    async () => {
+      for (const [name, hoursOfWork] of [
+        [HALF, 8],
+        [THREE, 12],
+      ] as const) {
+        await w.open(raw(), 'Contracts');
+        await click(tab('Simulate'));
+        await frame.getByRole('heading', { level: 2, name: ONE }).waitFor();
+        await click(asks(REVIEW).getByRole('button', { name }));
+        await w.expectPage(given({ 'flow.steps.review.work': hoursOfWork }), name);
+        assert.strictEqual(await panel.getByRole('group').count(), 0, `${name} answers the step`);
+        assert.strictEqual(await sideBox(REVIEW).inputValue(), String(hoursOfWork), `${name} is ${hoursOfWork} hours`);
+      }
+    },
+  );
 
   await c.check('Run with the guess runs the flow as it is for the page, and a build asks again', async () => {
     await w.open(raw(), 'Contracts');
@@ -174,7 +195,11 @@ try {
     await click(asks(REVIEW).getByRole('button', { name: ALL }));
     await w.expectPage(all, 'all of it');
     assert.deepStrictEqual(await middle(), guessed, 'the middle and the range are the guess’s');
-    assert.deepStrictEqual((await words()).slice(0, 2), guessedWords.slice(0, 2), 'and the words under the headline');
+    // the guess's line ends by saying all of the step counts as Legal's work, which is a guess; said, the rest is the same
+    const isGuess = / All of “[^”]+” counts as [^.]+ work, which is a guess\./;
+    assert.match(guessedWords.slice(0, 2).join(' '), isGuess, 'the guess says the whole step is a guess');
+    const unsaid = guessedWords.slice(0, 2).map(line => line.replace(isGuess, ''));
+    assert.deepStrictEqual((await words()).slice(0, 2), unsaid, 'and the words under the headline, but for that');
     assert.match(await text(headline), /pile up in front of Legal/);
     assert.strictEqual(await guesses(), before - 1, 'one guess fewer');
     assert.strictEqual(await panel.getByRole('group').count(), 0, 'it is not asked again');
@@ -238,15 +263,22 @@ try {
     assert.strictEqual(await panel.getByRole('group').count(), 2, 'a question for each step');
     assert.deepStrictEqual(await texts(panel.locator('legend')), [
       '“Legal review” takes 2 days, done by Legal.',
-      '“Sign” takes 24 hours, done by Legal.',
+      '“Sign” takes 2 hours, done by Legal.',
     ]);
-    await asks(REVIEW).getByRole('button', { name: ALL }).focus();
-    assert.deepStrictEqual(await tabbed(7), [
+    for (const step of [REVIEW, 'Sign']) {
+      assert.deepStrictEqual(await texts(asks(step).locator('button')), [QUARTER, HALF, THREE, ALL], step);
+    }
+    await asks(REVIEW).getByRole('button', { name: QUARTER }).focus();
+    assert.deepStrictEqual(await tabbed(11), [
+      QUARTER,
+      HALF,
+      THREE,
       ALL,
-      ABOUT,
       'Hours of work in Legal review',
+      QUARTER,
+      HALF,
+      THREE,
       ALL,
-      ABOUT,
       'Hours of work in Sign',
       'Run with the guess',
     ]);
@@ -257,17 +289,17 @@ try {
     await w.shot('work-ask-two-375');
     await w.widthTo(WIDE);
     // Enter answers, and the keyboard goes to the step now where that one was
-    await asks(REVIEW).getByRole('button', { name: ABOUT }).focus();
+    await asks(REVIEW).getByRole('button', { name: QUARTER }).focus();
     await page.keyboard.press('Enter');
     await until(async () => (await panel.getByRole('group').count()) === 1, 'the answered step goes');
     await until(
-      async () => (await focusedStep()) === '“Sign” takes 24 hours, done by Legal.',
+      async () => (await focusedStep()) === '“Sign” takes 2 hours, done by Legal.',
       'it goes to the step after',
     );
     await hours('Sign').focus();
-    await page.keyboard.type('3');
+    await page.keyboard.type('1');
     await page.keyboard.press('Enter');
-    await w.expectPage(given({ 'flow.steps.review.work': 1, 'flow.steps.sign.work': 3 }, SIGN), 'both answered');
+    await w.expectPage(given({ 'flow.steps.review.work': 4, 'flow.steps.sign.work': 1 }, SIGN), 'both answered');
     assert.strictEqual(
       await frame.locator('h2:focus').count(),
       1,
