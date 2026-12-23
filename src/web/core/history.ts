@@ -2,7 +2,7 @@ import { type Edit, editBoard } from '../../shared/boardEdits.ts';
 import { check } from '../../shared/boardInvariants.ts';
 import { syncBoardTags } from '../../shared/boardTags.ts';
 import { shareStrings } from '../../shared/changes.ts';
-import type { Board, Card } from '../../shared/model.ts';
+import type { Board, CardOf } from '../../shared/model.ts';
 import { keepOrder } from '../../shared/orderOnBoard.ts';
 import { messageOf } from './base.ts';
 import { $ } from './dom.ts';
@@ -48,19 +48,44 @@ const step = (st: string): Step => ({ st, mark: landed.length });
 const IN_STEP = new Set(['cards', 'wires', 'tray', 'trayWires', 'palette']);
 let restoring = false;
 let visitStep: string | undefined;
-// Words being typed into something just added to a card, which undo as one step with the adding. `was` is the card before
-// it, `mine` the step they have on top, `typed` says the next save is theirs, and `others` that a save since the last step
-// was not.
-type Adding = { was: Card; empty: () => boolean; mine: string | undefined; typed: boolean; others: boolean };
+// The item + add put on a checklist, whose words undo as one step with it. The item is found by its id, since another
+// computer's edits put new objects on the board. `h` and `userH` are the card's before it grew for the item, `mine` is the
+// step the item has on top, `typed` says the next save is of its words, and `others` that a save since the last step was not.
+type Adding = {
+  card: string;
+  item: string;
+  h: number;
+  userH: number | undefined;
+  mine: string | undefined;
+  typed: boolean;
+  others: boolean;
+};
 let adding: Adding | null = null;
 let revision = 0;
 export let snapT: ReturnType<typeof setTimeout> | undefined;
 
-// a step taken for another change while what is being added has no words holds the card as it was before it
-const cardsNow = () => {
-  const was = adding?.empty() ? adding.was : null;
-  return was ? session.board.cards.map(c => (c.id === was.id ? was : c)) : session.board.cards;
-};
+type Checklist = CardOf<'checklist'>;
+const cardAdding = () =>
+  session.board.cards.find((c): c is Checklist => c.id === adding?.card && c.type === 'checklist');
+const noWords = () =>
+  !cardAdding()
+    ?.items?.find(i => i.id === adding?.item)
+    ?.t.trim();
+
+// the card as it is without the item, at the height it had
+const withoutItem = (c: Checklist, { item, h, userH }: Adding): Checklist => ({
+  ...c,
+  h,
+  userH,
+  items: c.items?.filter(i => i.id !== item),
+});
+
+// a step taken for another change while the item has no words is of the board without it
+function cardsNow() {
+  const now = adding,
+    c = now && noWords() ? cardAdding() : undefined;
+  return now && c ? session.board.cards.map(k => (k === c ? withoutItem(c, now) : k)) : session.board.cards;
+}
 
 const stateOf = () =>
   JSON.stringify({
@@ -76,7 +101,7 @@ export function remember() {
   if (adding && !adding.others) {
     if (adding.mine !== undefined && top() === adding.mine) past.pop();
     adding.mine = undefined;
-    if (adding.empty()) return;
+    if (noWords()) return;
   }
   const st = stateOf(),
     fresh = top() !== st;
@@ -91,29 +116,29 @@ export function remember() {
   }
 }
 
-/** Something is about to be added to `card` and typed into, and `empty` says whether it has words yet. Adding it and all
- *  its words, however far apart, undo as one step, and with no words there is none. A change from elsewhere meanwhile
- *  keeps a step of its own, and the words typed after it are the next. */
-export function startAdding(card: Card, empty: () => boolean) {
+/** An item with the id `item` is about to be added to a checklist and typed into. Adding it and all its words, however far
+ *  apart, undo as one step, and with no words there is none. A change from elsewhere meanwhile keeps a step of its own, and
+ *  the words typed after it are the next. */
+export function startAdding(c: Checklist, item: string) {
   adding = null;
   remember();
-  adding = { was: structuredClone(card), empty, mine: undefined, typed: true, others: false };
+  adding = { card: c.id, item, h: c.h, userH: c.userH, mine: undefined, typed: true, others: false };
 }
 
-/** Says that the next save is of words typed into what is being added. */
+/** Says that the next save is of words typed into the item. */
 export function typedAdding() {
   if (adding) adding.typed = true;
 }
 
-/** The typing is over: its step is taken, and the next change is one of its own. Without words, `card` gets back the
- *  height it had, and the answer is true: it is not to be fitted again, which could leave a change of its own. */
-export function endAdding(card: Card) {
-  if (adding?.was.id !== card.id) return false;
+/** The typing is over: its step is taken, and the next change is one of its own. True when the item had no words and is
+ *  gone, and `c` has the height it had before: fitting it again could leave a change of its own. */
+export function endAdding(c: Checklist) {
+  if (adding?.card !== c.id) return false;
   remember();
-  const gone = adding.empty();
+  const gone = noWords();
   if (gone) {
-    card.h = adding.was.h;
-    if (adding.was.userH === undefined) delete card.userH;
+    c.h = adding.h;
+    if (adding.userH === undefined) delete c.userH;
   }
   adding = null;
   return gone;
@@ -166,7 +191,10 @@ export function takeEdits(edits: readonly Edit[], redraw: () => void) {
   if (!session.board || !edits.length) return;
   clearTimeout(snapT);
   remember();
+  const grown = cardAdding()?.h;
   Object.assign(session.board, editBoard(session.board, edits));
+  const h = cardAdding()?.h;
+  if (adding && h !== undefined && h !== grown) adding.h = h;
   landed = [...landed, ...edits.filter(e => e.path[0] !== 'board' || IN_STEP.has(e.path[1] ?? ''))];
   const now = past.pop();
   if (now) past.push(step(stateOf()));

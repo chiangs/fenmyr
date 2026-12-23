@@ -1,8 +1,10 @@
 import { hasName, hasTitle, mainName, partName, setMainWords } from '../../shared/cardTypes.ts';
+import { mintId } from '../../shared/mintId.ts';
 import type { CardOf } from '../../shared/model.ts';
 import { showCard } from '../canvas/offView.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
+import { renderWires } from '../canvas/wires.ts';
 import { openCanvas, renameChild } from '../cards/canvas.ts';
 import { renameKanbanCol } from '../cards/kanban.ts';
 import { wireLinkInput } from '../cards/links.ts';
@@ -101,7 +103,8 @@ export function startEdit(id: string, target?: Element | null) {
       items.splice(i, 1);
       const back = endAdding(c);
       renderCard(c);
-      if (!back) fitText(c);
+      if (back) renderWires();
+      else fitText(c);
       save();
     };
     editField(
@@ -133,14 +136,15 @@ export function startEdit(id: string, target?: Element | null) {
           renderCard(c);
           fitText(c);
           save();
-          editItem(c.id, i + 1);
+          editItem(c.id, items[i + 1]?.id);
         } else if (ev.key === 'Backspace' && !sp.textContent) {
           ev.preventDefault();
           ev.stopImmediatePropagation();
           sp.onblur = null;
           endEdit();
+          const before = items[i - 1];
           drop();
-          if (i > 0) editItem(c.id, i - 1, true);
+          if (before) editItem(c.id, before.id, true);
           else selectOnly([c.id]);
         }
       },
@@ -215,10 +219,13 @@ export function startEdit(id: string, target?: Element | null) {
   }
 }
 
-// Starts editing a checklist's item, once a redraw has put it on the card. `end` puts the caret after its words.
-const editItem = (id: string, i: number, end?: boolean) =>
+// Starts editing a checklist's item, once a redraw has put it on the card. `end` puts the caret after its words. By the
+// item's id, as another computer's edits may land first and move it.
+const editItem = (id: string, item: string | undefined, end?: boolean) =>
   setTimeout(() => {
-    const words = cardsEl.querySelector(`[data-id="${id}"] li[data-i="${i}"] span`);
+    const c = byId(id),
+      i = c?.type === 'checklist' ? (c.items ?? []).findIndex(it => it.id === item) : -1,
+      words = cardsEl.querySelector(`[data-id="${id}"] li[data-i="${i}"] span`);
     if (!words) return;
     startEdit(id, words);
     if (end) {
@@ -234,14 +241,13 @@ const editItem = (id: string, i: number, end?: boolean) =>
 /** Adds an empty item at the end of a checklist and starts editing it. The words being typed elsewhere are kept first. */
 export function addItem(c: CardOf<'checklist'>) {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  const item = { t: '', done: false };
-  startAdding(c, () => !item.t.trim());
-  const items = (c.items ??= []);
-  items.push(item);
+  const id = mintId();
+  startAdding(c, id);
+  c.items = [...(c.items ?? []), { t: '', done: false, id }];
   renderCard(c);
   fitText(c);
   save();
-  editItem(c.id, items.length - 1);
+  editItem(c.id, id);
 }
 
 const editEnded: ((id: string) => void)[] = [];
