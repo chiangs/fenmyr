@@ -1041,6 +1041,7 @@
     "tests/support/laneChart.ts": "What the tests of Myra’s swim lanes share: the reply that drafts a leave request in four lanes, who does each step, and the lanes and steps as they landed.",
     "tests/support/laneProcesses.ts": "What the tests of where swim-lane wires run share: hand-made and seeded processes, and which wires go through a card, or back through their own cards after a drag.",
     "tests/support/eventually.ts": "eventually(read, expected) and eventuallyFind(read, find) poll a read of the whole state until it is the one the test expects, and fail with the last state read set against the expected one.",
+    "tests/support/arriveFlows.ts": "A volume, a person, a step and a small line of steps as the builder writes them, for the tests of when cases come in.",
     "tests/support/guessWorld.ts": "What the test of Simulate's guesses reads off the page: the board and its checklist, the chat, the frame's messages, Ctrl+Z, the window's size and a watch on the time spent trying guesses.",
     "tests/support/said.ts": "Reads the log of Myra's lines: a mark, the lines after it, and heardLine, which waits for a whole line and fails by listing every line she said instead.",
     "tests/support/saves.ts": "savedAfter, saveWatch and savesQuiet wait on the page's save counts for a write that began after the test's own change, instead of the top bar's word saved.",

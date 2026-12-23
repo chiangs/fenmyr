@@ -20,6 +20,7 @@ import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { guessItem, readGuesses } from '../src/shared/guessAsk.ts';
+import { HOURS, person, portalThenClerk, small, step, volume } from './support/arriveFlows.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { contractsRaw, work } from './support/simContracts.ts';
@@ -31,14 +32,6 @@ const must = <T>(x: T | undefined | null): T => x ?? assert.fail('nothing worked
 
 const ALL_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const WEEKDAYS = [0, 1, 2, 3, 4];
-const volume = (perWeek: number, more: Raw = {}): Raw => ({
-  perWeek,
-  weeks: 26,
-  one: 'case',
-  many: 'cases',
-  cards: ['vol'],
-  ...more,
-});
 
 // a desk of `count` people that works every hour of every day, with `hours` of work a case, and `perWeek` coming in
 const desk = (count: number, hours: number, perWeek: number, more: Raw = {}): Raw => ({
@@ -68,37 +61,6 @@ const busyAt = (share: number, count: number, hours: number): number =>
   Math.round(((share * 168 * count) / hours) * 10) / 10;
 const ANY_HOUR: Raw = { arrive: { at: 'always', cards: ['vol'] } };
 const typical = (raw: Raw): number => Math.round(must(doneAll(readFlow(raw))?.over.finished.typical?.middle) * 10) / 10;
-
-// a line of steps, each by the person who does it, with people who work as `person` says and no more than that
-const person = (id: string, more: Raw = {}): Raw => ({ id, name: id.charAt(0).toUpperCase() + id.slice(1), ...more });
-const step = (id: string, by: string, more: Raw = {}): Raw => ({
-  id,
-  name: id,
-  by,
-  takes: 1,
-  takesSaid: { cards: ['t'] },
-  days: [],
-  ...more,
-});
-const small = (people: Raw[], steps: Raw[], more: Raw = {}): Raw => ({
-  v: 1,
-  name: 'Small',
-  volume: volume(5, more),
-  people,
-  fields: [],
-  steps,
-  moves: steps.map((s, i) => ({ id: `m${i}`, from: s.id, to: steps[i + 1]?.id ?? 'done' })),
-  ends: [{ id: 'done', name: 'Done' }],
-  cases: [{ id: 'k', name: 'K' }],
-});
-const HOURS = { from: 7, to: 19, cards: ['h'] };
-// a portal that takes the claim and a clerk who works 07:00 to 19:00
-const portalThenClerk = (more: Raw = {}): Raw =>
-  small(
-    [person('portal', { system: true }), person('clerk', { hours: HOURS })],
-    [step('submit', 'portal', { takes: 0 }), step('check', 'clerk')],
-    more,
-  );
 
 // the days the first three runs' cases come in on, Monday 0, and the hours of the day they come in at (the clock starts at
 // Monday 09:00)
