@@ -127,6 +127,7 @@ const UNREAD: [what: string, now: Sources, why: RegExp][] = [
   ['a box in the bar', edited('preview', slot('waits'), '<div></div>$&'), /Preview bar: can't read <div>/],
   ['the views', edited('views', 'const TABS', 'const VIEWS'), /^Error: Process views: nothing found/],
   ['a view with no label', edited('views', "label: 'Time'", "words: 'Time'"), /Process views: can't read/],
+  ['a device size from elsewhere', edited('preview', "'phone', ", '$&...MORE, '), /Preview bar: can't read \.\.\.MORE/],
   ['the bar', edited('preview', 'class="pv-bar"', 'class="bar"'), /Preview bar: found no name or markup/],
   [
     'a button of the bar with no data-pv',

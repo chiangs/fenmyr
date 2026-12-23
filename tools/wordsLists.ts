@@ -77,6 +77,7 @@ function previewBar({ preview }: Sources) {
     button = /<button([^>]*)>.*?<\/button>/g,
     variable = /\$\{([\w.]+)\}/g,
     outside = bar.replace(button, '');
+  nothingLeft(sizes.replace(/'\w+',?/g, ''), where);
   nothingLeft(outside.replace(variable, '').replace('<span class="pv-w"></span>', ''), where);
   return [
     ...new Set([
