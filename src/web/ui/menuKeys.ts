@@ -7,6 +7,8 @@ const MOVES: Record<string, (at: number) => number> = {
   End: () => -1,
 };
 
+const MENU_POPUPS = new Set(['menu', 'true']);
+
 // whether the person's last move was a key or the pointer: a click focuses its button too, and a button tabbed to and
 // then clicked still matches :focus-visible
 let keyed = false;
@@ -23,7 +25,8 @@ export function menuKeys(m: HTMLElement) {
         ? active
         : null,
     byKeys = keyed && !!opener,
-    popup = opener?.hasAttribute('aria-haspopup') ? opener : null,
+    // a button whose popup is a menu: `true` is the same as `menu`, and a dialog's button says so itself (src/web/ui/pickers.ts)
+    popup = opener && MENU_POPUPS.has(opener.getAttribute('aria-haspopup') ?? '') ? opener : null,
     items = [...m.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)')];
   m.setAttribute('role', 'menu');
   popup?.setAttribute('aria-expanded', 'true');

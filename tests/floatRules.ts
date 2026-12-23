@@ -20,6 +20,7 @@ const IN_WELL: Record<string, string> = {
   'the heading over a prototype': '.top.covered',
   'the toolbar': '.tools',
   "a prototype board's widget rail": '.rail',
+  'the panel a side folds as': '.fold-panel',
   Unsorted: '.tray',
   'the draw bar': '.drawbar',
   'the find bar': '.find-bar',

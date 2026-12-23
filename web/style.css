@@ -221,7 +221,7 @@ body:not(.phone) .vitre.vitre-fade { opacity: 1 !important; }
 body:not(.phone) .vitre.vitre-fade::before, body:not(.phone) .vitre.vitre-fade::after, body:not(.phone) .vitre.vitre-fade > * { opacity: var(--vitre-shown); transition: opacity var(--vitre-fade); }
 /* soft and faint ink are too faint over a dark board: what sits on glass reads --vitre-ink (the ink, or the light ink of a dark panel colour, as the host's own colour does below). The selection bar's controls read --sb-ink, and its popovers are solid, so they keep the soft one */
 body:not(.phone) .vitre { --vitre-ink: var(--ink); }
-body.tint-panels.panel-dark:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble),
+body.tint-panels.panel-dark:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble, .coach-card),
 body.following-caelestia.panel-dark:not(.phone) .top.vitre { --vitre-ink: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); --vitre-dim: .42; }   /* and a dark panel darkens the board behind it as the dark themes' glass does (themes.ts), or light ink sits on a grey wash */
 body:not(.phone) .vitre :is(.ic, .label, .mini, .tray-hint, .ly-ic, .ly-b, .ly-count, .ly-tw, .ly-empty, .pal small, .palette-empty, .folder-empty, .node-head .chev, .node-head small, .repo-mark:not(:hover), .f-btn) { color: var(--vitre-ink); }
 body:not(.phone) .vitre .board-row.proto > span::after { color: var(--vitre-ink); }
@@ -243,6 +243,8 @@ body:not(.phone) .m-chat.vitre :is(.mc-head b, .mc-ic, .mc-status, .mc-btn, .mcs
 /* the doc viewer's words and icons that sit on its glass: the path in its bar, the word count, and the buttons of the formatting bar and the bubble. A button that is hovered, lit or open sits on its own pill and keeps its ink; the paper and the menus are solid and keep theirs */
 body:not(.phone) .docview.vitre :is(.dv-where, .dv-foot),
 body:not(.phone) :is(.dv-tools, .dv-bubble) .dt-b:not(:hover, .on, .open) { color: var(--vitre-ink); }
+/* the tour's counter, a chapter's × and the note on a chapter of /learn's list are faint or soft on the card, and take the glass's ink only when it is glass */
+body.glass-panels:not(.phone) .coach-card.vitre :is(.coach-top span, .coach-x:not(:hover), .coach-list button:not(:hover) small) { color: var(--vitre-ink); }
 :is(.tools, .rail).vitre { --vitre-fill: var(--raised-fill, var(--raised)); }
 .box.vitre { --vitre-fill: var(--raised-fill, var(--m-box-bg)); position: relative; }   /* .box alone is the wireframe card's class too; its ::before and ::after need a positioned host */
 .tray.vitre { --vitre-fill: var(--raised-fill, var(--m-tray-bg)); }
@@ -258,8 +260,9 @@ body:not(.phone) .drawbar.vitre { --vitre-fill: var(--raised-fill, var(--raised)
 .top.vitre { --vitre-fill: var(--raised-fill, var(--m-top-covered-bg)); }
 .docview.vitre { --vitre-fill: var(--float-fill, var(--dv-desk)); }   /* the doc's desk; the paper and the menus stay solid, and the formatting bar is a clear pill on the desk */
 .dv-bubble.vitre { --vitre-fill: var(--float-fill, var(--raised)); }
-/* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass. Nor is the board heading, which only Follow Caelestia ever gave the panel colour, nor the doc viewer and its bubble, which never took it */
-body.tint-panels:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble),
+.coach-card.vitre { --vitre-fill: var(--float-fill, var(--raised)); }   /* .coach around it never gets a filter, a mask, will-change or an opacity below 1, or this has no board to blur */
+/* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass. Nor is the board heading, which only Follow Caelestia ever gave the panel colour, nor the doc viewer, its bubble and the tour's card, which never took it */
+body.tint-panels:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble, .coach-card),
 body.following-caelestia:not(.phone) .top.vitre { --vitre-fill: var(--panel); background: none !important; }
 /* a card dragged over the tray fills it with --blush and rings it (.drop, further down), which the glass would wash out: the tray is solid, with the ring on its top layer, while the card is over it */
 body:not(.phone) .tray.vitre.drop { --vitre-fill: var(--blush); --vitre-tint: 100%; --vitre-sheen-1: 0%; --vitre-sheen-2: 0%; --vitre-sheen-3: 0%; --vitre-see-1: none; --vitre-see-2: none; background: none !important; }
@@ -567,12 +570,14 @@ body.dark .home-back:hover { background: var(--pn-light-ink); color: var(--pn-da
 .tools, .rail, .shapepick { --tip-bg: var(--m-tools-button-after-bg); --tip-ink: var(--m-tools-button-after-ink); --tip-delay: 0s; }   /* the toolbar's names show at once */
 .tools .tb-start { grid-column: 1; margin-top: 11px; }
 .tools .tb-start::before { content: ''; position: absolute; left: 0; top: -7px; width: calc(var(--tools-w) - 12px); height: 1px; background: rgb(from var(--ink) r g b / .1); pointer-events: none; }
-/* ··· lights too (syncMore) while a tool tucked in it is in hand, so drawing with Draw tucked still shows */
-:is(.tools, .rail) button.on { background: var(--lit-bg); }
-:is(.tools, .rail) button.on .ic { color: var(--ink); }
+/* A button with a popup open (aria-expanded) is drawn as a tool in hand (on) is, here and in the rules that follow, so it is plain
+   which button the popup belongs to. ··· says both (syncMore): lit while a tool tucked in it is in hand, open for its menu or the
+   picker of a tucked tool */
+:is(.tools, .rail) button.on, :is(.tools, .rail) button[aria-expanded="true"] { background: var(--lit-bg); }
+:is(.tools, .rail) button.on .ic, :is(.tools, .rail) button[aria-expanded="true"] .ic { color: var(--ink); }
 /* the icon fills in the accent under the pointer or the keyboard's focus, deeper while pressed; the tool in hand keeps it */
 :is(.tools, .rail) .ico-h { transition: opacity 140ms ease-out; }
-:is(.tools, .rail) button:is(:hover, :focus-visible, .on) .ico-h { opacity: .55; }
+:is(.tools, .rail) button:is(:hover, :focus-visible, .on, [aria-expanded="true"]) .ico-h { opacity: .55; }
 :is(.tools, .rail) button:is(:hover, :focus-visible) .ico-h { transition: opacity 180ms ease-out; }
 :is(.tools, .rail) button:active .ico-h { opacity: .85; }
 body.calm :is(.tools, .rail) button:is(*, :hover, :focus-visible) .ico-h { transition: none; }
@@ -808,7 +813,7 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 @keyframes mv-squish { 0%, 100% { transform: scale(1, 1); } 40% { transform: scale(1.15, .85); } 60% { transform: scale(.92, 1.1); } }
 @keyframes mv-spin { 0% { transform: rotate(0); } 60%, 100% { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .card.stamp .st img { animation: none !important; } }
-:is(.tools, .rail) button.on { --tip-off: 1; }   /* the tool in hand needs no name */
+:is(.tools, .rail) button.on, :is(.tools, .rail) button[aria-expanded="true"] { --tip-off: 1; }   /* the tool in hand, or a button with its popup open, needs no name */
 .crumbs:empty { display: none; }
 .crumbs button:first-child { margin-left: -6px; }
 
@@ -1506,9 +1511,18 @@ body.away .coach-ring { animation-iteration-count: 0; animation-fill-mode: forwa
 .coach-top canvas { width: 30px; height: 27px; image-rendering: pixelated; margin-top: -4px; }
 .coach-top b { font: 800 14px/1 var(--font); color: var(--ink); }
 .coach-top span { margin-left: auto; font: 600 10px/1 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
+.coach-x { flex: none; width: 28px; height: 28px; margin: -6px -8px -6px 0; border: 0; border-radius: 10px; corner-shape: var(--corner, squircle); background: none; font: 400 20px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
+.coach-x:hover { background: var(--blush); color: var(--ink); }
+.coach-x:focus-visible { outline: 2px solid var(--select); outline-offset: -2px; }
 .coach-card p { margin: 0; font: 500 14px/1.5 var(--font); color: var(--ink); }
 .coach-try { margin-top: 10px; padding: 9px 12px; border-radius: 16px; corner-shape: var(--corner, squircle); background: var(--m-coach-try-bg); font: 600 13px/1.35 var(--font); color: color-mix(in oklab, var(--accent-soft) 80%, var(--on-accent)); }
 .coach-try.yay { background: var(--m-coach-try-yay-bg); color: var(--coach-ink); }
+.coach-list { display: flex; flex-direction: column; gap: 2px; margin: 10px -8px 0; }
+.coach-list button { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border: 0; border-radius: var(--row-r, 12px); corner-shape: var(--corner, squircle); background: none; color: var(--ink); font: 600 14px/1.2 var(--font); text-align: left; cursor: pointer; }
+.coach-list button:hover { background: var(--blush); }
+.coach-list button:focus-visible { outline: 2px solid var(--select); outline-offset: -2px; }
+.coach-list small { flex: none; font: 500 12px/1.2 var(--font); color: var(--ink-soft); }
+.coach-card [hidden] { display: none; }
 .coach-acts { display: flex; justify-content: space-between; margin-top: 12px; }
 .coach-acts button { padding: 9px 16px; font-size: 13px; }
 /* the connect step points at the newest card's dot, so it shows without a hover */
@@ -2922,6 +2936,7 @@ body.myra-calm :is(#goo, .m-pill, #mPill).hopping, body.myra-calm #goo.hopping, 
 /* a chosen control under the pointer: the soft lit fill one step deeper, the strong one mixed toward its label, so hovering it still shows */
 .board-row.on:hover,
 :is(.tools, .rail) button.on:hover,
+:is(.tools, .rail) button[aria-expanded="true"]:hover,
 .selbar button.on:hover,
 .shapepick button.on:hover,
 .sc-dev.on:hover,
@@ -3780,8 +3795,9 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   .selbar .seg button.on, .selbar .seg button.on:hover { color: var(--accent-text); font-weight: 700; }
 
   /* The tool in hand sinks into the toolbar instead, its icon in the accent's text colour, and the others stay flat */
-  :is(.tools, .rail) button.on { box-shadow: var(--inset-shadow); }
-  :is(.tools, .rail) button.on .ic, body:not(.phone) :is(.tools, .rail).vitre button.on .ic { color: var(--accent-text); }
+  :is(.tools, .rail) button.on, :is(.tools, .rail) button[aria-expanded="true"] { box-shadow: var(--inset-shadow); }
+  :is(.tools, .rail) button.on .ic, :is(.tools, .rail) button[aria-expanded="true"] .ic,
+  body:not(.phone) :is(.tools, .rail).vitre button.on .ic, body:not(.phone) :is(.tools, .rail).vitre button[aria-expanded="true"] .ic { color: var(--accent-text); }
 
   /* Main action: the accent's gradient (--action-paint) with a lift cast in the accent's own colour. A button that only takes the
      fill when it is pointed at has no edge to draw over it either */
@@ -4212,7 +4228,6 @@ body.rail-l:not(.phone) #side > .rail, body.rail-r:not(.proto, .phone) #sideR > 
 .rail .rl-sep { flex: none; width: calc(var(--tb-w) - 12px); height: 1px; margin: 5px 0; background: rgb(from var(--ink) r g b / .1); }
 .rail .rl-zoom { color: var(--accent-text); font: 700 11.5px/1 var(--font); font-variant-numeric: tabular-nums; }
 .rail .rl-zoom:is(:hover, :focus-visible) { color: color-mix(in oklab, var(--accent-text) 70%, var(--ink)); }   /* as #zoom: the plain accent text is under 4.5:1 on the hover fill */
-.rail .rl-zoom[aria-expanded="true"] { background: var(--lit-bg); box-shadow: var(--inset-shadow); }   /* chosen while its menu is open */
 .rail .rl-count { position: absolute; top: 1px; right: 0; display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--r-full, 9px); background: var(--action-paint); color: var(--action-ink); font: 800 10px/1 var(--font); pointer-events: none; }
 .rail .rl-count[hidden] { display: none; }
 /* The title sits right of the rail, its pill (drawn when it is over a card, and reaching 14 px left of the words and 8 px
@@ -4238,6 +4253,52 @@ body.rail-r:not(.proto, .phone) #sideR > .box:not(.rail-pop), body.rail-r:not(.p
 :is(#side, #sideR) > .rail-pop > :where(header):is(header, .tray-head), :is(#side, #sideR) > .rail-pop > .tray-head { flex: none; cursor: auto; }
 :is(#side, #sideR) > .rail-pop :where(header > .mini:not(.gear)):is(header > .mini:not(.gear), #trayMin),
 :is(#side, #sideR) > .rail-pop #trayMin { display: none; }
+
+/* A side folding into a rail, or opening again, moves as one panel (src/web/ui/sideFold.ts marks what moves, reads where it was
+   and where it ends, and writes the difference as --fold-*). The layout is final from the first frame. The panel is the rail, or
+   the toolbar, whose two glass layers alone go from the old outline to the new one, so nothing inside it is laid out again and
+   its glass keeps its blur. Its shadow goes with them. What moves sideways is on the switch's spring, its overshoot capped at
+   4 px as the segmented control's is (--fold-ease), and height is on --seg-ease-size, so no button is cut off. */
+.fold-panel { box-shadow: none !important; }
+body:not(.phone) .fold-panel.vitre::before, body:not(.phone) .fold-panel.vitre::after {
+  animation: fold-panel-x var(--seg-dur) var(--fold-ease) var(--fold-wait, 0s) both, fold-panel-y var(--seg-dur) var(--seg-ease-size) var(--fold-wait, 0s) both;
+}
+body:not(.phone) .fold-panel.vitre::after { box-shadow: var(--rest-shadow, 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k)))); }
+@keyframes fold-panel-x { from { left: var(--fold-l0); right: var(--fold-r0); } to { left: var(--fold-l1); right: var(--fold-r1); } }
+@keyframes fold-panel-y {
+  from { top: var(--fold-t0); bottom: var(--fold-b0); border-radius: var(--fold-c0); }
+  to { top: var(--fold-t1); bottom: var(--fold-b1); border-radius: var(--fold-c1); }
+}
+/* what the change has hidden stays drawn where it was until it has faded */
+.fold-keep { position: fixed !important; left: var(--fold-x) !important; top: var(--fold-y) !important; width: var(--fold-w) !important; height: var(--fold-h) !important; max-height: none !important; margin: 0 !important; }
+.box.fold-keep { display: block !important; }
+.tray.fold-keep, .rail.fold-keep { display: flex !important; flex-direction: column; }
+.rail.fold-keep { align-items: center; gap: 2px; }
+/* the widgets have no surface of their own while the panel is under them */
+:is(.box, .tray):is(.fold-in, .fold-out) { box-shadow: none !important; }
+body:not(.phone) :is(.box, .tray).vitre:is(.fold-in, .fold-out)::before, body:not(.phone) :is(.box, .tray).vitre:is(.fold-in, .fold-out)::after { display: none; }
+.fold-move { animation: fold-move var(--seg-dur) var(--fold-ease) var(--fold-wait, 0s) both; }
+.fold-in { animation: fold-in .14s ease-out calc(var(--fold-wait, 0s) + var(--fold-pause, 70ms)) both; }
+.fold-out { animation: fold-out .09s ease-out var(--fold-wait, 0s) both; }
+.fold-move.fold-in { animation: fold-move var(--seg-dur) var(--fold-ease) var(--fold-wait, 0s) both, fold-in .14s ease-out var(--fold-wait, 0s) both; }
+.fold-move.fold-in.tb-more { animation-delay: var(--fold-wait, 0s), calc(var(--fold-wait, 0s) + 70ms); }
+/* a group's line is as wide as the panel ends, so it shows once the panel has got there */
+.tools.fold-panel .tb-start::before { animation: fold-line .1s ease-out calc(var(--fold-wait, 0s) + .16s) both; }
+.fold-in.fold-clip-in { animation: fold-in .14s ease-out calc(var(--fold-wait, 0s) + var(--fold-pause, 70ms)) both, fold-clip var(--seg-dur) var(--fold-ease) var(--fold-wait, 0s) both; }
+.fold-out.fold-clip { animation: fold-out .09s ease-out var(--fold-wait, 0s) both, fold-clip var(--seg-dur) var(--fold-ease) var(--fold-wait, 0s) both; }
+/* a tool that tucks flies into ···. It leaves the grid only while it is tucked, as fitPanel() measures with every tool back in */
+.tools .tb-over.fold-tuck { display: flex !important; position: absolute; grid-column: auto; left: var(--fold-l); top: var(--fold-t); margin: 0; }
+.fold-tuck { animation: fold-move var(--seg-dur) var(--fold-ease) var(--fold-wait, 0s) both, fold-out .1s ease-out var(--fold-wait, 0s) both; }
+@keyframes fold-move { from { translate: var(--fold-x) var(--fold-y); } to { translate: 0 0; } }
+@keyframes fold-in { from { opacity: var(--fold-o); } to { opacity: 1; } }
+@keyframes fold-line { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fold-out { from { opacity: var(--fold-o); } to { opacity: 0; } }
+@keyframes fold-clip { from { clip-path: var(--fold-clip0); } to { clip-path: var(--fold-clip1); } }
+/* the bars that keep clear of the sides are given their new place once (selbar/float.ts), and glide to it */
+.selbar.fold-glide { transition: opacity .2s ease-out, translate var(--seg-dur) var(--seg-ease); }
+.mode-card.fold-glide { transition: translate var(--seg-dur) var(--seg-ease); }
+body.calm :is(.fold-panel, .fold-move, .fold-in, .fold-out, .fold-tuck, .fold-glide), body.calm .fold-panel.vitre::before, body.calm .fold-panel.vitre::after, body.calm .tools.fold-panel .tb-start::before { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :is(.fold-panel, .fold-move, .fold-in, .fold-out, .fold-tuck, .fold-glide), .fold-panel.vitre::before, .fold-panel.vitre::after, .tools.fold-panel .tb-start::before { animation: none !important; transition: none !important; } }
 /* the panel scrolls inside: the board list, the layers and Unsorted's ideas */
 :is(#side, #sideR) > .rail-pop > .box-body { display: flex; flex-direction: column; min-height: 0; }
 :is(#side, #sideR) > .rail-pop > .box-body > * { flex: none; }

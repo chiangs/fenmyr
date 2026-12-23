@@ -3,6 +3,7 @@
 import { initAssistive } from './app/assistive.ts';
 import { initBetaBoard } from './app/betaBoardMaker.ts';
 import { initErrorLog } from './app/errorLog.ts';
+import { initLearn } from './app/learn.ts';
 import { initNews } from './app/news.ts';
 import { initOnboarding } from './app/onboarding.ts';
 import { initStart } from './app/start.ts';
@@ -82,6 +83,7 @@ import { initCardStyleKey } from './settings/cardStyleKey.ts';
 import { initColours } from './settings/colors.ts';
 import { initCursor } from './settings/cursor.ts';
 import { initLicences } from './settings/licenses.ts';
+import { initFitAtFold } from './settings/panelHeights.ts';
 import { initPanelsChoice } from './settings/panelsChoice.ts';
 import { initSettings } from './settings/settings.ts';
 import { initSettingsField } from './settings/settingsField.ts';
@@ -178,6 +180,8 @@ const STEPS: Step[] = [
   ['settings search', initSettingsField],
   ['settings search results', initSettingsResults],
   ['chat window', initChatWindow],
+  // after the chat window, which shortens the column it is over
+  ['Unsorted fitted as a side folds', initFitAtFold],
   ['chat', initChat],
   ['git bar', initGitBar],
   ['project repos', initSync],
@@ -224,6 +228,7 @@ const STEPS: Step[] = [
   ['updates', initUpdates],
   ['onboarding', initOnboarding],
   ['tour', initTour],
+  ['learn', initLearn],
   ['beta board', initBetaBoard],
   ['news', initNews],
   ['phone', initPhone],

@@ -8,7 +8,8 @@ import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { activeGrants, vaults } from '../vault/vaults.ts';
 import { closestTo, esc, htmlIn } from './dom.ts';
-import { openLeftOfPanel } from './popover.ts';
+import { closeMenuOf, openLeftOfPanel } from './popover.ts';
+import { onFold } from './sideFold.ts';
 import { PANEL, TOOLBAR } from './toolbarTable.ts';
 
 // the HTML elements matching a selector, under root
@@ -67,6 +68,10 @@ export function renderTools() {
     b.dataset.tip = tip;
     if (t.lit) b.className = 'on';
     if (t.toggle) b.ariaPressed = 'false';
+    if (t.opens) {
+      b.setAttribute('aria-haspopup', t.opens);
+      b.ariaExpanded = 'false';
+    }
     icon.setAttribute('class', 'ic');
     icon.dataset.ico = t.icon;
     icon.dataset.icoFill = '';
@@ -82,17 +87,25 @@ export function applyToolbar() {
   const box = $('tools'),
     hidden = new Set(settings.toolbar?.hidden ?? []);
   const order = TOOLBAR.order(settings.toolbar?.order ?? [], settings.toolbar?.chosen === true);
-  const end = $('tbMore');
+  const end = $('tbMore'),
+    want = order.map(toolButton).filter(b => b !== null),
+    now = htmlIn(box, ':scope > [data-add]');
+  // This runs after every settings change, so after a side folds too (ui/sideFold.ts). A tool put back where it is, or ··· hidden
+  // for a new fit, would start its motion over, so each is done only for a change.
+  const moved = want.some((b, i) => b !== now[i]),
+    size = settings.tbSize || 'm',
+    changed =
+      moved || document.body.dataset.tb !== size || want.some(b => b.hidden !== hidden.has(b.dataset.add ?? ''));
+  if (moved) for (const b of want) box.insertBefore(b, end);
   order.forEach(k => {
     const b = toolButton(k);
     if (b) {
-      box.insertBefore(b, end);
       b.hidden = hidden.has(k);
       if (TOOLBAR.tool(k)?.needs === 'vault') paintInactive(b, k);
     }
   });
-  document.body.dataset.tb = settings.tbSize || 'm';
-  fitPanel();
+  document.body.dataset.tb = size;
+  if (changed) fitPanel();
   try {
     renderSees();
     paintStatus();
@@ -200,13 +213,18 @@ export function fitPanel() {
 }
 
 /** Runs every frame, so it writes only on a change: ··· lights, and reads as pressed, while a tool tucked in it is in
- *  hand. A class set from here, not a :has() rule, which made every style recalc dearer. */
+ *  hand, and says it is expanded while its own menu shows or a picker opened from a tucked tool does, as that tool
+ *  stands in for it. A class and an attribute set from here, not a :has() rule, which made every style recalc dearer. */
 export function syncMore() {
   const more = $('tbMore'),
-    held = !!$('tools').querySelector(':scope > .tb-over.on');
+    tucked = $('tools'),
+    held = !!tucked.querySelector(':scope > .tb-over.on'),
+    open =
+      !!tucked.querySelector(':scope > .tb-over[aria-expanded="true"]') || !!document.querySelector('#rowMenu.tb-menu');
   // putting a tool down clears every lit button in the bar, ··· too, so each is checked on its own
   if (more.classList.contains('on') !== held) more.classList.toggle('on', held);
   if ((more.ariaPressed === 'true') !== held) more.ariaPressed = held ? 'true' : null;
+  if ((more.ariaExpanded === 'true') !== open) more.ariaExpanded = String(open);
 }
 
 export function initToolbarSettings() {
@@ -274,34 +292,55 @@ export function initToolbarSettings() {
   // pickers that open from a tool open from ··· when the tool is tucked away
   $('tbMore').onclick = e => {
     e.stopPropagation();
+    // a second press on ··· shuts its menu
+    if (closeMenuOf($('tbMore'))) return;
     const over = htmlIn($('tools'), ':scope > .tb-over');
-    boardMenu({ clientX: 0, clientY: 0 }, [
-      ...over.map(b => {
-        const icon = iconOf(b),
-          name = esc(nameOf(b)),
-          inactive = b.getAttribute('aria-disabled') === 'true',
-          why = esc(inactiveWhy(b.dataset.add ?? '') ?? ''),
-          reason = inactive ? `<small>${why}</small>` : '';
-        return {
-          label: `<span class="tbm-row">${icon}<span>${name}${reason}</span></span>`,
-          run: () => b.click(),
-          checked: b.classList.contains('on'),
-          disabled: inactive,
-        };
-      }),
-      '-',
-      { label: 'Customise toolbar…', run: openToolbarSettings },
-    ]);
+    boardMenu(
+      { clientX: 0, clientY: 0 },
+      [
+        ...over.map(b => {
+          const icon = iconOf(b),
+            name = esc(nameOf(b)),
+            inactive = b.getAttribute('aria-disabled') === 'true',
+            why = esc(inactiveWhy(b.dataset.add ?? '') ?? ''),
+            reason = inactive ? `<small>${why}</small>` : '';
+          return {
+            label: `<span class="tbm-row">${icon}<span>${name}${reason}</span></span>`,
+            run: () => b.click(),
+            // a tool whose picker is open from here stays ticked
+            checked: b.classList.contains('on') || b.getAttribute('aria-expanded') === 'true',
+            disabled: inactive,
+          };
+        }),
+        '-',
+        { label: 'Customise toolbar…', run: openToolbarSettings },
+      ],
+      $('tbMore'),
+    );
     $('rowMenu').classList.add('tb-menu');
     openLeftOfPanel($('rowMenu'), $('tbMore'));
   };
 
   const fitSoon = () => requestAnimationFrame(fitPanel);
   addEventListener('resize', fitSoon);
-  // the right widgets start under the panel, however many rows it has; it fits again once it shows after Home
+  // The right widgets start under the panel, however many rows it has; it fits again once it shows after Home. The height is
+  // written on their column, the one thing that reads it: on <body> it restyles every card on the board.
+  const tellSide = (h: number) => {
+    if (h) $('sideR').style.setProperty('--tools-h', `${h}px`);
+  };
+  // the height a fold has just fitted the panel to, which the observer then reports
+  let foldedTo = 0;
   new ResizeObserver(([e]) => {
-    const h = e?.borderBoxSize[0]?.blockSize;
-    if (h) document.body.style.setProperty('--tools-h', `${h}px`);
-    fitSoon();
+    const h = e?.borderBoxSize[0]?.blockSize ?? 0,
+      fitted = foldedTo > 0 && Math.abs(h - foldedTo) < 0.5;
+    foldedTo = 0;
+    tellSide(h);
+    if (!fitted) fitSoon();
   }).observe($('tools'));
+  // a fold measures where things end, so the panel is fitted before it does
+  onFold(() => {
+    fitPanel();
+    foldedTo = $('tools').getBoundingClientRect().height;
+    tellSide(foldedTo);
+  });
 }

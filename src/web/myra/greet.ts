@@ -104,6 +104,13 @@ export function glideTo(cs: readonly Bounds[]) {
   applyView();
   glideView(to);
 }
+// /learn is app/learn.ts's, which imports the tour and so can't be imported here without joining its import cycle
+type Learn = { words: () => string[]; open: (asked: string) => void };
+let learn: Learn | null = null;
+/** Sets what /learn does: the words of the open board's chapters, and opening one or their list. */
+export const whenLearn = (l: Learn) => {
+  learn = l;
+};
 const onPrototype = () => session.board?.kind === 'prototype';
 const slashClear = () =>
   onPrototype()
@@ -270,6 +277,27 @@ export function initGreeting() {
       desc: 'Take the tour: I show you around in about a minute',
       quiet: true,
       run: startTourHere,
+    },
+    {
+      cmd: 'learn',
+      group: 'chat',
+      // no arg, though it takes a chapter's word: a row with one waits for words, and /learn alone opens the list
+      get desc() {
+        return onPrototype()
+          ? 'Learn to get the best from this prototype, in short chapters'
+          : 'Short chapters on prototypes, for a prototype board';
+      },
+      get ex() {
+        return `/learn ${learn?.words().at(-1) ?? 'preview'}`;
+      },
+      get opts() {
+        return learn?.words() ?? [];
+      },
+      // the chapters leave nothing in the chat; elsewhere she answers it, under the /learn it answers
+      get quiet() {
+        return onPrototype();
+      },
+      run: asked => learn?.open(asked),
     },
     { cmd: 'help', group: 'chat', desc: 'What I can do without thinking', run: () => reply(helpText()) },
   ];

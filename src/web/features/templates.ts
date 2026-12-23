@@ -5,7 +5,6 @@ import { placeSegs, segHtml, setSeg } from '../ui/seg.ts';
 type TemplateForm = { name: string; desc: string; mode: string };
 const closeTplPick = () => {
   $('tplPick').classList.remove('on');
-  $('tools').querySelector('[data-add="tpl"]')?.classList.remove('on');
 };
 
 import { typesWith } from '../../shared/cardTypes.ts';

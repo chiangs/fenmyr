@@ -91,7 +91,8 @@ function anchorFor(ctx: BarContext): Anchor {
 
 const rectsIn = (id: string) =>
   [...(document.getElementById(id)?.children ?? [])]
-    .filter(el => el.checkVisibility())
+    // a widget fading out as its side folds (ui/sideFold.ts) covers nothing any more
+    .filter(el => el.checkVisibility() && !el.classList.contains('fold-out'))
     .map(el => el.getBoundingClientRect())
     .filter(r => r.width && r.height);
 

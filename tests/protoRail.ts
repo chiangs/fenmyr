@@ -130,7 +130,11 @@ for (const [look, settings] of [
         await page.click(`#rail [data-rail="${k}"]`);
         await still(page);
         assert.deepStrictEqual(await state(page), { shown: [k], chosen: [k] });
-        assert.ok(await page.$eval(`#rail [data-rail="${k}"]`, b => b.classList.contains('on')), 'it looks chosen');
+        assert.strictEqual(
+          await page.$eval(`#rail [data-rail="${k}"]`, b => b.getAttribute('aria-expanded')),
+          'true',
+          'it says it is expanded, which is what draws it chosen',
+        );
         const rail = await box(page, '#rail'),
           pop = await box(page, sel),
           tools = await page.$eval('#tools', el => getComputedStyle(el).zIndex),
@@ -219,6 +223,7 @@ for (const [look, settings] of [
     await c.check(`${look}: Zoom's button shows the percentage and opens the zoom menu`, async () => {
       await page.click('#railZoom');
       await page.waitForSelector('#rowMenu.zoom-menu');
+      await still(page);
       const menu = await box(page, '#rowMenu'),
         rail = await box(page, '#rail');
       assert.ok(menu && rail && menu.l >= rail.r, 'it opens beside the rail');
