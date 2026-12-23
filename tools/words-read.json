@@ -1,7 +1,8 @@
 {
   "Tool groups": ["write", "structure", "media", "draw"],
   "Settings tabs": ["General", "Appearance", "Layout", "Board", "Myra", "Connections", "About"],
-  "Widgets": [
+  "Layout tab": [
+    "Widgets",
     "Layers",
     "Board colours",
     "Unsorted",
@@ -9,7 +10,10 @@
     "Left side as a rail",
     "Right side as a rail",
     "Shortcut hints",
-    "Arrange them"
+    "Arrange them",
+    "Toolbar",
+    "Icon size",
+    "Your tools"
   ],
   "Setup": [
     "Hi, I'm Myra!",
@@ -18,9 +22,9 @@
     "Make it yours",
     "My colour",
     "Theme",
-    "Light",
-    "Dark",
-    "Match my system",
+    "Theme: Light",
+    "Theme: Dark",
+    "Theme: Match my system",
     "Light theme",
     "Dark theme",
     "Follow Caelestia",
@@ -28,19 +32,32 @@
     "Myra's thinking (AI)",
     "How I talk",
     "How chatty",
-    "Quiet",
-    "Normal",
-    "Chatty",
+    "How chatty: Quiet",
+    "How chatty: Normal",
+    "How chatty: Chatty",
     "Emojis",
     "Remember our chats",
-    "Off",
-    "Until I quit",
-    "On each board",
+    "Remember our chats: Off",
+    "Remember our chats: Until I quit",
+    "Remember our chats: On each board",
     "You're all set!",
     "Your first board",
-    "The example",
-    "Empty"
+    "Your first board: The example",
+    "Your first board: Empty"
   ],
   "Process views": ["Walk through", "Cases", "Time", "Simulate", "Roles", "Spec"],
-  "Preview bar": ["devices", "compare", "capture", "point", "spec", "waits", "refresh", "open"]
+  "Preview bar": [
+    "devices",
+    "compare",
+    "point",
+    "spec",
+    "waits",
+    "capture",
+    "refresh",
+    "open",
+    "latest",
+    "phone",
+    "tablet",
+    "desktop"
+  ]
 }

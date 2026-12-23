@@ -1755,7 +1755,7 @@
     "tools/editor-stamp.ts": "Writes web/vendor/editor.stamp, the hashes of what tools/editor builds from, and fails in check:fast when the committed editor bundle is older.",
     "tools/kit-stamp.ts": "Writes the sum of the process kit’s code into src/kit/process/kit.json, raising the kit’s version once per branch when the code changed, and fails in check:fast when the sum is stale.",
     "tools/words-check.ts": "Fails when a name the tours, setup and /learn rest on is new or gone since their words were last read, printing the words to read, and keeps today’s names with --read.",
-    "tools/wordsLists.ts": "Reads what the words of the tours, setup and /learn rest on (tool groups, Settings tabs, widgets, setup’s rows, a process’s views, the preview’s bar) and says which steps rest on each.",
+    "tools/wordsLists.ts": "Reads what the words of the tours, setup and /learn rest on (tool groups, Settings tabs, the Layout tab’s rows, setup’s rows, a process’s views, the preview’s bar) and says which steps rest on each.",
     "tools/licence-check.ts": "Fails when Fenmyr's own licence is named differently in package.json, LICENSE, NOTICE, the docs, About and the two generated notice files.",
     "tools/make-icon.ts": "Draws the app icon and the browser tab icon.",
     "tools/metrics.ts": "Counts files and lines of code per area of the project.",
