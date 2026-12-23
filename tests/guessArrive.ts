@@ -232,15 +232,18 @@ await c.check('a volume put back keeps the number of when they come in that stay
   assert.deepEqual(kept.arrive, { at: 'always', cards: ['round'] }, 'and when they come in stays');
 });
 
+// every person says their own hours and a card says cases come in in the office day, so nobody follows it but the cases
+const officeOnly = (): Raw => everyoneSays(withArrive({ at: 'office', cards: ['intake'] }));
+
 await c.check('the office day is listed whenever cases come in in it, so a person can see and set the hours', () => {
-  const owned = readFlow(everyoneSays(withArrive(undefined)));
+  const owned = readFlow(officeOnly());
   const office = assumptions(owned).filter(a => a.kind === 'hours' && a.id === '');
   assert.deepEqual(
     office.map(a => [a.kind === 'hours' && a.people, a.guess]),
     [[[], true]],
     'though nobody follows it',
   );
-  const row = rowOf(everyoneSays(withArrive(undefined)), 'hours:');
+  const row = rowOf(officeOnly(), 'hours:');
   assert.deepStrictEqual(
     [row.label, row.value, row.where, row.guess, row.edit],
     [
@@ -257,6 +260,10 @@ await c.check('the office day is listed whenever cases come in in it, so a perso
     ),
     'but not when they come in at any hour',
   );
+  assert.ok(
+    !assumptions(readFlow(everyoneSays(withArrive(undefined)))).some(a => a.kind === 'hours' && a.id === ''),
+    'nor when they come in in the hours of the first person, who says them',
+  );
   const some = assumptions(readFlow(withArrive(undefined))).find(a => a.kind === 'hours' && a.id === '');
   assert.ok(
     some?.kind === 'hours' && some.people.length > 0,
@@ -267,7 +274,7 @@ await c.check('the office day is listed whenever cases come in in it, so a perso
 await c.check(
   'the office day only cases follow is sent as a question, never tried, and has no line in the spec',
   () => {
-    const flow = readFlow(everyoneSays(withArrive(undefined)));
+    const flow = readFlow(officeOnly());
     const tried = must(guessesOf(flow).find(t => t.key === 'hours:'));
     assert.deepStrictEqual([tried.lower, tried.higher], [undefined, undefined], 'nobody’s hours to try');
     const facts = must(guessFacts(flow, [{ key: tried.key, guess: tried.guess, tried: [], matters: false }]));

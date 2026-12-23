@@ -44,8 +44,10 @@ import { allWorkSaid } from './work.ts';
  *  with a step that says it is some work, done in them (clock.ts). Their own `hours` are listed with them, `people` being
  *  them alone, and an office day for all those nobody said hours of, a system aside, is one guess, listed last, whose
  *  `people` are those it is for, with an empty `id`: one question asked once, of the hours a place keeps. It is listed too
- *  when cases come in in the office day (`arrive` is not `always`), with no `people` when nobody's hours matter, since the
- *  hours cases come in are the office day's whoever works them. It is no guess once a control sets it (the flow's `office`). */
+ *  when cases come in in the office day, as a card says or because their first person keeps it, with no `people` when nobody's
+ *  hours matter, since the hours cases come in are the office day's whoever works them; it is left out when they come in at any
+ *  hour or in the hours of someone who keeps their own, which read nothing of it. It is no guess once a control sets it (the
+ *  flow's `office`). */
 export type Assumption = { cards: string[]; source?: Source; guess: boolean } & (
   | { kind: 'volume'; value: Volume }
   | { kind: 'busy'; value: Busy }
@@ -149,6 +151,9 @@ const going = (g: InProgress): Assumption => ({
 const sameClock = (a: Clock, b: Clock): boolean =>
   a.from === b.from && a.to === b.to && a.days.length === b.days.length && a.days.every((d, i) => d === b.days[i]);
 
+// the office day on Monday to Friday, which is when cases come in unless a card or the hours of someone say another
+const officeClock = (flow: Flow): Clock => ({ days: [0, 1, 2, 3, 4], ...officeOf(flow) });
+
 // when cases come in: what the volume says, or else the hours of the first person on the main path who is no system, which
 // nobody said and so is a guess; `who` names them unless they keep the office day, Monday to Friday
 function arriving(flow: Flow, a: Arrive | undefined): Assumption {
@@ -156,7 +161,7 @@ function arriving(flow: Flow, a: Arrive | undefined): Assumption {
   if (a) return { kind: 'arrive', value: a.at, ...said };
   const clock = arrivalClock(flow);
   const who = arrivesWith(flow);
-  const own = who !== undefined && !sameClock(clock, { days: [0, 1, 2, 3, 4], ...officeOf(flow) });
+  const own = who !== undefined && !sameClock(clock, officeClock(flow));
   return { kind: 'arrive', value: sameClock(clock, ALWAYS) ? 'always' : 'office', ...(own ? { who } : {}), ...said };
 }
 
@@ -271,8 +276,9 @@ export function assumptions(flow: Flow): Assumption[] {
     people.has(p.id) && !p.hours && !p.system && hoursMatter(flow, p) ? [p.id] : [],
   );
   const set = flow.office;
-  // the hours cases come in are the office day's too, so it is listed for them when nobody's hours matter
-  if (office.length > 0 || volume.arrive?.at !== 'always')
+  // cases coming in in the office day follow it too, so it is listed for them when nobody's hours matter, and not when they come
+  // in at any hour or in the hours of someone who keeps their own, which read nothing of it
+  if (office.length > 0 || sameClock(arrivalClock(flow), officeClock(flow)))
     out.push({
       kind: 'hours',
       id: '',

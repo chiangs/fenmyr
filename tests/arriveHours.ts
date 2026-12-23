@@ -12,6 +12,7 @@ import { officeOf } from '../src/kit/process/engine/clock.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
 import { madeCases } from '../src/kit/process/engine/madeCases.ts';
+import { guessFacts } from '../src/kit/process/views/guessFacts.ts';
 import { guessLine } from '../src/kit/process/views/guessLine.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { matterLine } from '../src/kit/process/views/guessWords.ts';
@@ -279,6 +280,58 @@ await c.check('the row says whose hours cases come in, and that it is a guess', 
     [said.value, said.guess],
     ['in the office day, Monday to Friday', false],
     'and a card still says',
+  );
+});
+
+await c.check('the office day is listed only when something reads it', () => {
+  const keys = (raw: Raw) => assumedOf(readFlow(raw)).rows.map(r => r.key);
+  // Clerk works 07:00 to 19:00, which cases follow, so nothing reads the office day: no row, no guess in the count, no question
+  const raw = small([person('clerk', { hours: HOURS })], [step('check', 'clerk')]);
+  const clerk = readFlow(raw);
+  assert.ok(!keys(raw).includes('hours:'));
+  assert.match(
+    must(guessLine(clerk)),
+    /^This rests on 3 guesses of 5 numbers, such as when cases come in \(when Clerk works\)\./,
+  );
+  const done = must(doneAll(clerk));
+  const asked = must(guessFacts(clerk, must(guessAll(done)).effects));
+  assert.ok(!asked.guesses.some(g => g.kind === 'hours'), 'and none is put on the board');
+  // round the clock reads nothing of it either, with a limit and hours of its own listed beside it
+  const round = small(
+    [person('desk', { people: { count: 1, cards: ['p'] }, hours: { from: 0, to: 24, cards: ['h'] } })],
+    [step('do', 'desk', { days: ALL_DAYS })],
+  );
+  assert.deepEqual(
+    keys(round).filter(k => k.startsWith('hours')),
+    ['hours:desk'],
+  );
+  // a system's cases come in in the office day, and so do those of a first person who keeps it or a card that says so
+  const listed = (flow: Raw) => keys(flow).includes('hours:');
+  const systems = small([person('portal', { system: true })], [step('submit', 'portal')]);
+  assert.ok(listed(systems), 'a flow of systems only');
+  assert.ok(
+    listed(small([person('clerk')], [step('check', 'clerk')])),
+    'a first person who works no hours of their own',
+  );
+  assert.ok(listed(small([person('clerk', { hours: { from: 9, to: 17, cards: ['h'] } })], [step('check', 'clerk')])));
+  assert.ok(listed(portalThenClerk({ arrive: { at: 'office', cards: ['vol'] } })), 'a card that says the office day');
+  // and it is for those who follow it: a first person with their own hours, and a second with none, who has a limit
+  const second = small(
+    [person('clerk', { hours: HOURS }), person('bob', { people: { count: 1, cards: ['p'] } })],
+    [step('check', 'clerk'), step('help', 'bob')],
+  );
+  assert.deepEqual(
+    assumedOf(readFlow(second)).rows.filter(r => r.key === 'hours:'),
+    [
+      {
+        key: 'hours:',
+        label: 'Bob',
+        value: 'work 09:00 to 17:00',
+        where: 'No card says when they work, so an office day',
+        guess: true,
+        edit: { kind: 'hours', person: '', name: 'Bob', from: 9, to: 17 },
+      },
+    ],
   );
 });
 
