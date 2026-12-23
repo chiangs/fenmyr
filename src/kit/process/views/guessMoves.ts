@@ -58,14 +58,14 @@ export type Joint = {
 /** The guesses of a flow as they were tried, in the order of how far they move the result, and the biggest together. A flow
  *  with many guesses has `cap`: only the `kept` that moved the result most in the first `firstRuns` runs were tried on all
  *  `allRuns`. A flow whose count in progress is said has `settles`, how many cases it holds in progress once it has run long
- *  from empty (settles.ts). */
+ *  from empty, or `never` when its line keeps growing (settles.ts). */
 export type Guessed = {
   end: string | null;
   headline: Queue;
   effects: Effect[];
   together: Joint[];
   cap?: { kept: number; firstRuns: number; allRuns: number };
-  settles?: number;
+  settles?: number | 'never';
 };
 
 /** Whether what a way did could change the result. */

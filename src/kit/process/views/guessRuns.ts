@@ -1,6 +1,6 @@
 import type { Flow } from '../engine/flow.ts';
 import { guessesOf, type Side, type Tryable, withGuess } from '../engine/guesses.ts';
-import { SETTLE_RUNS, settleRun } from '../engine/settles.ts';
+import { SETTLE_RUNS, type Settle, settledAt, settleRun } from '../engine/settles.ts';
 import { type SimResult, simulate } from '../engine/simulate.ts';
 import { isSaid } from '../engine/volume.ts';
 import { MOST_GUESSES } from './guessFacts.ts';
@@ -166,14 +166,15 @@ function* keptOf(plan: Plan, tries: readonly Trying[]): Generator<Pause, Set<num
   );
 }
 
-// how many the flow settles at in progress, on average of the SETTLE_RUNS runs made from empty, a run at a time
-function* settling(flow: Flow): Generator<Pause, number> {
-  let sum = 0;
+// how many the flow settles at in progress, on average of the SETTLE_RUNS runs made from empty, a run at a time, or that it
+// never does
+function* settling(flow: Flow): Generator<Pause, number | 'never'> {
+  const runs: Settle[] = [];
   for (let run = 0; run < SETTLE_RUNS; run++) {
-    sum += settleRun(flow, run);
+    runs.push(settleRun(flow, run));
     yield 'run';
   }
-  return sum / SETTLE_RUNS;
+  return settledAt(runs);
 }
 
 /** All the work of trying the guesses of `plan`, a piece at a time, pausing after each: how many a flow with a count said in
