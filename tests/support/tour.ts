@@ -3,15 +3,15 @@
 import assert from 'node:assert';
 import type { ElectronApplication, Page } from 'playwright';
 import { TOUR } from '../../src/web/app/tourSteps.ts';
-import { PROTO_TOUR } from '../../src/web/proto/tourSteps.ts';
+import { PROCESS_TOUR, PROTO_TOUR } from '../../src/web/proto/tourSteps.ts';
 import type { Launched } from './launch.ts';
 import { still } from './settled.ts';
 
 export const ALL = TOUR.map(s => s.id);
-// each step's target and fallback, and whether it may show as a centred card: no target, or a null fallback. The two
-// tours' ids differ, so one map serves both.
+// each step's target and fallback, and whether it may show as a centred card: no target, or a null fallback. No
+// two tours share an id (tests/tourSteps.ts), so one map serves them all.
 const SELS = Object.fromEntries(
-  [...TOUR, ...PROTO_TOUR].map(s => [
+  [...TOUR, ...PROTO_TOUR, ...PROCESS_TOUR].map(s => [
     s.id,
     { el: s.el, also: s.also ?? null, fallback: s.fallback ?? null, centre: s.el === null || s.fallback === null },
   ]),

@@ -82,7 +82,7 @@ type Options = {
   // finished build would otherwise see as a line in the chat and a write of the board; without it, '*' marks every board
   // as offered already
   guidesOffer?: boolean;
-  // Myra's offer of the tour on the first prototype board opened (src/web/proto/tourOffer.ts), which every other test that
+  // Myra's offer of the tour on the first prototype board of each kind opened (src/web/proto/tourOffer.ts), which every other test that
   // opens a prototype would otherwise see as a line in its chat; without it, the tour counts as offered already
   tourOffer?: boolean;
   // Myra's line about /vibe once a board holds three mood pieces (src/web/myra/vibeNudge.ts), which every other test that
@@ -163,7 +163,7 @@ export async function launch({
     'fenmyr:settings': JSON.stringify({ ...QUIET, ...settings }),
     ...(open ? { 'fenmyr:last': open } : {}),
     ...(guidesOffer ? {} : { 'fenmyr:guidesOffered': JSON.stringify(['*']) }),
-    ...(tourOffer ? {} : { 'fenmyr:toursOffered': JSON.stringify(['prototype']) }),
+    ...(tourOffer ? {} : { 'fenmyr:toursOffered': JSON.stringify(['prototype', 'process']) }),
     ...(vibeNudge ? {} : { 'fenmyr:vibeNudged': JSON.stringify(['*']) }),
     ...(lookOffer ? {} : { 'fenmyr:lookOffered': JSON.stringify(['*']) }),
   };

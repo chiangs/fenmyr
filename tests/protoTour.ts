@@ -1,4 +1,4 @@
-// The prototype board's own tour. The first prototype made offers it once, under Myra's line in the docked chat, and not
+// The prototype board's own tour. The first of each kind, screens and a process, offers it once, under Myra's line in the docked chat, and not
 // again after a reload. Show me, /tour and Settings → About → Take the tour ✦ start it on a prototype board, and the core
 // tour elsewhere. Its five steps each ring a seen element clear of the card, at 1440×900 and in windows where the board
 // and code columns fold: a folded column opens for its step and folds back after, and one with no room even then has its
@@ -6,7 +6,7 @@
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { launch } from './support/launch.ts';
-import { freshRepo, openPrototype, showBoards } from './support/prototype.ts';
+import { freshRepo, openPrototype, showBoards, waitForBlank } from './support/prototype.ts';
 import { still } from './support/settled.ts';
 import { endTour, ids, type Look, look, next, size, sound, startTour, using } from './support/tour.ts';
 
@@ -22,9 +22,10 @@ const check = async (name: string, f: () => Promise<void>) => {
 };
 
 const STEPS = ['board', 'chat', 'preview', 'code', 'git'];
+const PROCESS_STEPS = ['process-board', 'process-chat', 'process-preview', 'process-try', 'process-bar', 'process-git'];
 const OFFER = 'Want a quick look around? It takes half a minute ✦';
 const ASKED =
-  "Ask for one thing at a time, like 'build the sign-in screen from my wireframe'. The strip above shows what I'll read. My note on the board says what I see and what I don't.";
+  'Ask for one thing at a time, like “build the sign-in screen from my wireframe”. The strip above shows what I’ll read. My note on the board says what I see and what I don’t.';
 // Claude Code nowhere the app looks: not on PATH, and no login shell to find it
 const PATH = (process.env.PATH ?? '')
   .split(':')
@@ -57,10 +58,10 @@ type Columns = Awaited<ReturnType<typeof columns>>;
 type Seen = Look & { cols: Columns };
 
 /** Walks the prototype tour from /tour with Continue, checking each step, with the columns as each step showed them. */
-async function walkProto(page: Page): Promise<Seen[]> {
+async function walkProto(page: Page, steps = STEPS): Promise<Seen[]> {
   await slashTour(page);
   const seen: Seen[] = [];
-  for (let i = 0; i < STEPS.length + 2; i++) {
+  for (let i = 0; i < steps.length + 2; i++) {
     const m = await look(page);
     if (!m.on) break;
     seen.push({ ...m, cols: await columns(page) });
@@ -70,7 +71,7 @@ async function walkProto(page: Page): Promise<Seen[]> {
   seen.forEach((m, k) => {
     sound(m, k, seen.length);
   });
-  assert.deepStrictEqual(ids(seen), STEPS);
+  assert.deepStrictEqual(ids(seen), steps);
   return seen;
 }
 const at = (seen: Seen[], id: string) => {
@@ -227,6 +228,52 @@ for (const [w, h] of [
     });
   });
 
+for (const [w, h] of [
+  [1440, 900],
+  [1280, 800],
+  [1100, 720],
+] as const)
+  await check(`a process at ${w}×${h}: its own six steps, with the code column left folded`, async () => {
+    await using(await launch({ claude: true, settings: { ai: true } }), async (page, app) => {
+      await size(app, page, w, h);
+      await openPrototype(page, freshRepo('fenmyr-ptour-').repo, { kind: 'process' });
+      await waitForBlank(page);
+      await still(page);
+      const before = cols(await columns(page));
+      const seen = await walkProto(page, PROCESS_STEPS);
+      for (const m of seen) assert.ok(m.cols.code?.folded, `the code column is folded at ${m.id}`);
+      assert.deepStrictEqual(cols(at(seen, 'process-board').cols).canvas, open, 'the board step has its column open');
+      assert.deepStrictEqual(cols(await columns(page)), before, 'the columns are as they were once the tour ends');
+    });
+  });
+
+await check('each kind offers its own tour once: screens first, then a process, and neither again', async () => {
+  await using(await launch({ claude: true, tourOffer: true, settings: { ai: true } }), async page => {
+    const { repo } = freshRepo('fenmyr-ptour-');
+    const offer = page.locator('#mcList > .mc-offer');
+    const opened = async (id: string, kind?: 'process') => {
+      await openPrototype(page, repo, { id, name: id, ...(kind ? { kind } : {}) });
+      await page.waitForFunction(id => window.__fenmyr.curBoard()?.id === id, id);
+      await page.waitForSelector('#mcList > .mc-empty');
+      await still(page);
+    };
+    for (const [id, kind, first] of [
+      ['screens1', undefined, 'board'],
+      ['process1', 'process', 'process-board'],
+    ] as const) {
+      await opened(id, kind);
+      await offer.locator('button', { hasText: 'Show me' }).click();
+      await begun(page);
+      assert.strictEqual((await look(page)).id, first, `Show me on ${id}`);
+      await endTour(page);
+    }
+    await opened('screens2');
+    assert.strictEqual(await offer.count(), 0, 'not on a second screens board');
+    await opened('process2', 'process');
+    assert.strictEqual(await offer.count(), 0, 'nor on a second process board');
+  });
+});
+
 await check('a column folded by hand opens for its step and folds back after it, and when the tour ends', async () => {
   await using(await launch({ claude: true, settings: { ai: true } }), async (page, app) => {
     await size(app, page, 1440, 900);
@@ -312,7 +359,7 @@ for (const [lacks, settings, env, line] of [
     'Claude Code missing',
     { ai: true },
     { PATH, SHELL: '/bin/sh' },
-    `${ASKED} I can't find Claude Code yet, so connect it in Settings → Connections before you ask.`,
+    `${ASKED} I can’t find Claude Code yet, so connect it in Settings → Connections before you ask.`,
   ],
 ] as const)
   await check(`${lacks}: the chat step says what's missing, and the rest of the tour shows`, async () => {

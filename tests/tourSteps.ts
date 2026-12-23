@@ -1,12 +1,12 @@
 // The tour's step tables and the rules worked out without the page: which steps show for each context and layout, what
 // the counter says, where Back and Continue go, the try-its' gates, and the words: no retired phrase, every key a real
-// one, and under 220 words in all, about a minute of reading. The prototype board's tour: its five steps, the columns
-// they open, Myra's line for what she lacks, and under 170 words, about half a minute.
+// one, and under 220 words in all, about a minute of reading. The prototype boards' tours, for screens and
+// for a process: their steps, the columns they open, Myra's line for what she lacks, and under 170 words, about half a minute.
 import assert from 'node:assert';
 import { counterOf, nextShown, placeCard, shownSteps, type TourContext, textOf } from '../src/web/app/tourPlan.ts';
 import { TOUR } from '../src/web/app/tourSteps.ts';
 import { SHORTCUTS } from '../src/web/input/keymap.ts';
-import { PROTO_TOUR } from '../src/web/proto/tourSteps.ts';
+import { PROCESS_TOUR, PROTO_TOUR, protoTourFor } from '../src/web/proto/tourSteps.ts';
 import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
 import { RULES } from './support/retiredRules.ts';
 
@@ -131,7 +131,7 @@ for (const c of [OFF, NO_CLAUDE])
 }
 
 // the words: every text and try-it, in each context it reads differently in
-const lines = [...TOUR, ...PROTO_TOUR].flatMap(st =>
+const lines = [...TOUR, ...PROTO_TOUR, ...PROCESS_TOUR].flatMap(st =>
   [...new Set(CONTEXTS.map(c => textOf(st, c)))].concat(st.try ? [st.try.text] : []),
 );
 
@@ -201,7 +201,7 @@ const PROTO: TourContext = { lacks: null, proto: true },
   chatStep = PROTO_TOUR.find(s => s.id === 'chat');
 if (!chatStep) throw new Error('no chat step');
 const ASKED =
-  "Ask for one thing at a time, like 'build the sign-in screen from my wireframe'. The strip above shows what I'll read. My note on the board says what I see and what I don't.";
+  'Ask for one thing at a time, like “build the sign-in screen from my wireframe”. The strip above shows what I’ll read. My note on the board says what I see and what I don’t.';
 assert.strictEqual(textOf(chatStep, PROTO), ASKED);
 assert.strictEqual(
   textOf(chatStep, { ...PROTO, lacks: 'thinkingOff' }),
@@ -209,7 +209,7 @@ assert.strictEqual(
 );
 assert.strictEqual(
   textOf(chatStep, { ...PROTO, lacks: 'noClaude' }),
-  `${ASKED} I can't find Claude Code yet, so connect it in Settings → Connections before you ask.`,
+  `${ASKED} I can’t find Claude Code yet, so connect it in Settings → Connections before you ask.`,
 );
 // every step shows in every context: none depends on her thinking
 for (const c of CONTEXTS)
@@ -218,7 +218,47 @@ for (const c of CONTEXTS)
     [0, 1, 2, 3, 4],
     `all five show for ${JSON.stringify(c)}`,
   );
-const protoTotal = PROTO_TOUR.reduce((n, st) => n + Math.max(...CONTEXTS.map(c => words(textOf(st, c)))), 0);
-assert.ok(protoTotal < 170, `the prototype tour has ${protoTotal} words; keep it under 170`);
+// what she lacks is left out of the count: it is said only until it is put right
+const totalOf = (tour: typeof PROTO_TOUR) => tour.reduce((n, st) => n + words(textOf(st, PROTO)), 0);
+const protoTotal = totalOf(PROTO_TOUR),
+  processTotal = totalOf(PROCESS_TOUR);
+assert.ok(protoTotal < 170, `the screens tour has ${protoTotal} words; keep it under 170`);
+assert.ok(processTotal < 170, `the process tour has ${processTotal} words; keep it under 170`);
 
-console.log(`TOUR STEPS OK: ${total} words, the prototype tour ${protoTotal}`);
+// a process board's tour: six steps, none of them on the code or on Point, which a process board has no use for or lacks
+assert.strictEqual(protoTourFor('process'), PROCESS_TOUR);
+assert.strictEqual(protoTourFor(undefined), PROTO_TOUR);
+assert.deepStrictEqual(
+  PROCESS_TOUR.map(s => [s.id, s.column ?? null]),
+  [
+    ['process-board', 'canvas'],
+    ['process-chat', null],
+    ['process-preview', null],
+    ['process-try', null],
+    ['process-bar', null],
+    ['process-git', null],
+  ],
+);
+for (const c of CONTEXTS) {
+  assert.strictEqual(shownSteps(PROCESS_TOUR, c, everything).length, 6, `all six show for ${JSON.stringify(c)}`);
+  for (const st of PROCESS_TOUR) assert.doesNotMatch(textOf(st, c), /\bPoint\b|\bfiles?\b/, `${st.id}`);
+}
+const processChat = PROCESS_TOUR.find(s => s.id === 'process-chat');
+if (!processChat) throw new Error('no process-chat step');
+const START =
+  'Start with the main path and one decision, then ask me to build it. The strip above shows what I’ll read.';
+assert.strictEqual(textOf(processChat, PROTO), START);
+assert.ok(textOf(processChat, { ...PROTO, lacks: 'thinkingOff' }).startsWith(`${START} My thinking is off`));
+assert.ok(textOf(processChat, { ...PROTO, lacks: 'noClaude' }).startsWith(`${START} I can’t find Claude Code yet`));
+
+// only the newest build has Undo this build, so neither git card promises it for each
+for (const st of [PROTO_TOUR.at(-1), PROCESS_TOUR.at(-1)]) {
+  const said = st ? textOf(st, PROTO) : '';
+  assert.ok(said.includes('Undo this build') && !said.includes('each build'), said);
+}
+
+// tests/support/tour.ts looks a step up by its id alone
+const everyId = [...TOUR, ...PROTO_TOUR, ...PROCESS_TOUR].map(s => s.id);
+assert.strictEqual(new Set(everyId).size, everyId.length, 'no two steps share an id');
+
+console.log(`TOUR STEPS OK: ${total} words, the screens tour ${protoTotal}, the process tour ${processTotal}`);
