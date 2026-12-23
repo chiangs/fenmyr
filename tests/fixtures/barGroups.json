@@ -303,6 +303,16 @@
     "shape/tilt 5: button sb=tiltpop \"Tilt\" '0°'",
     "end/moreAndDelete -: button pop=more \"More\" [hidden] {  } button sb=del \"Delete\""
   ],
+  "onscreen": [
+    "name: label 'Box'",
+    "arrange/pieceAlign 7: button pop=align \"Align on its screen\" 'Align' { button arr=left \"To the left edge\" ; button arr=hcenter \"To the centre\" ; button arr=right \"To the right edge\" ; button arr=top \"To the top\" ; button arr=vcenter \"To the middle\" ; button arr=bottom \"To the bottom\" }",
+    "colours/fill 1: button pop=fill \"Fill\" { button bfill=none \"No fill\" ; button bfill=#ffffff \"#ffffff\" ; button bfill=#f4f4f5 \"#f4f4f5\" ; button bfill=#e4e4e7 \"#e4e4e7\" [on] ; button bfill=#a1a1aa \"#a1a1aa\" ; button bfill=#27272a \"#27272a\" ; button bfill=#ffdcd8 \"#ffdcd8\" ; button bfill=#ffe3bd \"#ffe3bd\" ; button bfill=#e0edd3 \"#e0edd3\" ; button bfill=#d9e7f3 \"#d9e7f3\" ; button bfill=#ebe1f2 \"#ebe1f2\" ; button bfill=#f1ebe2 \"#f1ebe2\" ; button bfill=#f6b45e \"#f6b45e\" ; button bfwheel=1 \"Any colour\" ; input unit=% bop name=\"Opacity\" ; input bopn name=\"Opacity in per cent\" }",
+    "colours/stroke 1: button pop=stroke \"Stroke\" { input unit=px skw name=\"Stroke width\" ; input skn name=\"Stroke width\" ; button skc=none \"No stroke\" [on] ; button skc=#000000 \"#000000\" ; button skc=#ffffff \"#ffffff\" ; button skc=#71717a \"#71717a\" ; button skc=#a1a1aa \"#a1a1aa\" ; button skc=#ff5a6e \"#ff5a6e\" ; button skc=#f6b45e \"#f6b45e\" ; button skc=#f7b955 \"#f7b955\" ; button skc=#5fc795 \"#5fc795\" ; button skc=#4f9dff \"#4f9dff\" ; button skc=#9b7bff \"#9b7bff\" ; button skc=#e88a24 \"#e88a24\" ; button skwheel=1 \"Any colour\" ; button skd=solid 'Solid' ; button skd=dash 'Dashed' ; button skd=dot 'Dotted' ; input unit=px skr=dl name=\"Dash\" ; input skrn=dl name=\"Dash\" ; input unit=px skr=dg name=\"Gap\" ; input skrn=dg name=\"Gap\" }",
+    "shape/size 7: button pop=place \"Size and place\" name=\"Size and place, 120 × 60\" '120 × 60' { input size=x name=\"X position\" ; input size=y name=\"Y position\" ; input size=w name=\"Width\" ; input size=h name=\"Height\" ; input size=rot name=\"Rotation in degrees\" }",
+    "shape/corners 5: button pop=corners \"Corners\" '0' { input unit=px cornersRange name=\"Corners\" ; input cornersNum ; button cornersReset \"Back to its own corners\" 'Reset' ; button corners=0 '0' [on] ; button corners=4 '4' ; button corners=8 '8' ; button corners=12 '12' ; button corners=16 '16' ; button corners=24 '24' ; button corners=32 '32' ; button corners=999 'Pill' }",
+    "does/pieces -: button pieces=frame \"Add pieces to this screen\" 'Pieces'",
+    "end/moreAndDelete -: button pop=more \"More\" [hidden] {  } button sb=del \"Delete\""
+  ],
   "stroked": [
     "name: label 'Big title'",
     "colours/textColour 1: button pop=tfill \"Text colour\" { button tf=none \"No fill\" ; button tf=default \"Default\" [on] ; button tf=#27272a \"#27272a\" ; button tf=#ffffff \"#ffffff\" ; button tf=#ff5a6e \"#ff5a6e\" ; button tf=#f6b45e \"#f6b45e\" ; button tf=#f7b955 \"#f7b955\" ; button tf=#5fc795 \"#5fc795\" ; button tf=#4f9dff \"#4f9dff\" ; button tf=#9b7bff \"#9b7bff\" ; button tfwheel=1 \"Any colour\" }",
@@ -540,7 +550,7 @@
     "end/moreAndDelete -: button pop=more \"More\" [hidden] {  } button sb=del \"Delete\""
   ],
   "everything": [
-    "name: label '35 selected'",
+    "name: label '36 selected'",
     "arrange/arrange 0: button arr=left \"Align left edges\" button arr=hcenter \"Align centres\" button arr=right \"Align right edges\" button arr=top \"Align tops\" button arr=vcenter \"Align middles\" button arr=bottom \"Align bottoms\" button arr=dh \"Space evenly across\" button arr=dv \"Space evenly down\"",
     "colours/colour 1: button pop=color \"Colour\" { button c=white \"Snow\" ; button c=pink \"Lingonberry\" ; button c=butter \"Cloudberry\" ; button c=mint \"Moss\" ; button c=lilac \"Heather\" ; button c=sky \"Fjord\" ; button c=peach \"Birch\" }",
     "text/font 2: button sbfont=1 \"Font\" name=\"Font, Mixed fonts\" 'Mixed fonts'",
@@ -563,6 +573,20 @@
     "shape/wireDash 2: button wb=dash \"Dashed wire: an optional or maybe path\" 'Dashed'",
     "shape/wireArrows 2: button pop=warr \"Arrowheads\" { button wb=arrow:none 'No arrow' ; button wb=arrow:end 'Arrow at the end' [on] ; button wb=arrow:both 'Arrows at both ends' }",
     "does/wireFlip 3: button wb=flip \"Swap which end has the arrow\" 'Flip'",
+    "end/wireMoreAndDelete -: button pop=more \"More\" [hidden] {  } button wb=del \"Delete\""
+  ],
+  "pinned connector": [
+    "name: label 'Wire'",
+    "colours/wireColour 0: button pop=wcol \"Wire colour\" { button wb=col: \"Default (follows the theme)\" ; button wb=col:#3b342d \"Ink\" ; button wb=col:#ffffff \"Snow\" ; button wb=col:#dc4b3e \"Lingonberry\" ; button wb=col:#f0b04a \"Cloudberry\" ; button wb=col:#6fae5a \"Moss\" ; button wb=col:#4f8fc9 \"Fjord\" [on] ; button wb=col:#a98ad6 \"Heather\" ; button wb=col:#c9b49a \"Birch\" ; button wb=colcustom \"Pick another colour…\" }",
+    "colours/wireWeight 0: button pop=wwt \"Wire weight\" { button wb=w:2 'Regular' ; button wb=w:4 'Medium' [on] ; button wb=w:6 'Bold' }",
+    "about/wireLabel 6: button wb=label \"Label the wire (or double-click it)\" 'Label'",
+    "shape/wireKind 1: button pop=wkind \"Kind of wire\" 'Plain' { button wb=kind:flow 'Flowgoes next' ; button wb=kind:hierarchy 'Hierarchyis part of' ; button wb=kind:plain 'Plainrelates to' [on] }",
+    "shape/wireShape 1: button v=curve \"Curved wire (drag the middle dot to bend it)\" 'Curved' [on] button v=straight \"Straight wire\" 'Straight' button v=angled \"Angled wire: square corners, for charts and trees (drag the middle dot to move the turn)\" 'Angled'",
+    "shape/wireDash 2: button wb=dash \"Dashed wire: an optional or maybe path\" 'Dashed'",
+    "shape/wireArrows 2: button pop=warr \"Arrowheads\" { button wb=arrow:none 'No arrow' ; button wb=arrow:end 'Arrow at the end' [on] ; button wb=arrow:both 'Arrows at both ends' }",
+    "does/wireFlip 3: button wb=flip \"Swap which end has the arrow\" 'Flip'",
+    "does/wireAuto 3: button wb=auto \"Let the wire choose where it meets each card again\" 'Auto ends'",
+    "does/wireReset 3: button wb=reset \"Back to the default weight and colour\" 'Reset'",
     "end/wireMoreAndDelete -: button pop=more \"More\" [hidden] {  } button wb=del \"Delete\""
   ],
   "cropping": [

@@ -3,6 +3,7 @@ import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { $ } from '../core/dom.ts';
 import { remember, save, visitChange } from '../core/history.ts';
+import { keyedButton } from '../input/keyed.ts';
 import { openColor } from '../ui/colorPicker.ts';
 import { closestTo, htmlIn, oneIn } from '../ui/dom.ts';
 import { CARET } from '../ui/dropdown.ts';
@@ -257,4 +258,14 @@ export function initPops() {
     },
     true,
   );
+
+  // A button pressed inside ··· closes it, as the bar isn't drawn again while it is open: a switch there would keep
+  // saying what it said before the press. It runs after the groups' own handlers. Tilt's box opens beside its button.
+  $('selbar').addEventListener('click', e => {
+    const b = closestTo(e.target, '[data-sb]:not([data-sb="tiltpop"]), [data-fill]', HTMLElement);
+    if (!b?.closest('.sb-morebody')) return;
+    const keyed = document.activeElement === b && keyedButton(b);
+    closeSbPops();
+    if (keyed) focusBar('[data-pop="more"]');
+  });
 }

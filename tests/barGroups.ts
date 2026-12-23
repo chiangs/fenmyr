@@ -51,7 +51,6 @@ const record = () =>
     };
     const CONTROLS = 'button, input, .sb-tilt, label.sf-any';
     const part = (e: Element): string => {
-      if (e.matches('.sb-sep')) return e.hasAttribute('hidden') ? '| hidden' : '|';
       if (e.matches('.sb-popw')) {
         const trig = e.querySelector(':scope > [data-pop]'),
           inside = [...e.querySelectorAll(`:scope > .sb-pop :is(${CONTROLS})`)].map(control);
@@ -100,6 +99,9 @@ await page.evaluate(() => window.__fenmyr.selectOnly([]));
 await page.evaluate(() => window.__fenmyr.selectWire('l1'));
 await frames();
 seen.connector = await record();
+await page.evaluate(() => window.__fenmyr.selectWire('l2'));
+await frames();
+seen['pinned connector'] = await record();
 
 await select(['image']);
 await page.click('#selbar [data-sb="crop"]');
