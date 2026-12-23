@@ -91,8 +91,8 @@
 //   (the cases made from them are, by madeCases.ts). A number with no `cards` is a guess: nobody said it. `volume` is how
 //   many cases start in a week (`perWeek`, above 0 and may be a fraction) for `weeks` (whole, 1 to 104, 26 when left out),
 //   and what `one` and `many` are called ("case" and "cases" when left out), at most 2000 cases in all on average. Cases come
-//   in as a Poisson process at that rate (arrivals.ts), in the office day, Monday to Friday, unless `arrive` says any hour,
-//   so the count in a week varies and a run makes more or fewer than `perWeek` × `weeks`. A volume's `busy` lists the weeks
+//   in as a Poisson process at that rate (arrivals.ts), in the hours of the first person on the main path who is not a
+//   system and on every weekday, or in the office day when there is none, unless `arrive` says (arriveHours.ts), so the count in a week varies and a run makes more or fewer than `perWeek` × `weeks`. A volume's `busy` lists the weeks
 //   when another number comes in, each `fromWeek` to `toWeek` (whole, counted from 1, in order, never overlapping, each starting by week `weeks`) at its
 //   own `perWeek` (0 or above), with its own `cards` or `source`: "busy weeks 10 to 14 at 6 a week" is
 //   {"fromWeek": 10, "toWeek": 14, "perWeek": 6}, and "twice as many in March" counts week 1 as the first of January, so
@@ -107,7 +107,8 @@
 //   card says how many are in progress. A volume's
 //   `arrive` says when in the week its cases come in, `at` being `office` for the office day, Monday to Friday, or `always`
 //   for any hour of any day ("round the clock", "24/7"), with its own `cards` or `source`. With none they come in in the
-//   office day, as `office` says. Leave it out when no card says when they come in. A field's `mix` is how its value varies:
+//   hours of the first person on the main path who is not a system, on every weekday too, or in the office day when there is
+//   no such person. Leave it out when no card says when they come in. A field's `mix` is how its value varies:
 //   `shares` of the values of a choice or a yes or no (`true` and `false`) that add up to 1, or `from` and `to` for money and a number. A move's `share` is how often its `choice` is made at its step, 0 to 1; it
 //   belongs to the choice, so the moves of a step that have one choice carry the one number, whichever of them says it.
 //   A person's `handles` are how many cases the whole role begins at most in a day or a week, and `meets` is that cases
@@ -250,8 +251,8 @@ export type Volume = Said & {
   inProgress?: InProgress;
   arrive?: Arrive;
 };
-/** When in the week cases come in, as a card says: in the office day, Monday to Friday (`office`, which is also what a volume
- *  with no `arrive` gets), or at any hour of any day (`always`: "round the clock", "24/7", "any time"). */
+/** When in the week cases come in, as a card says: in the office day, Monday to Friday (`office`), or at
+ *  any hour of any day (`always`: "round the clock", "24/7", "any time"). */
 export type Arrive = Said & { at: 'office' | 'always' };
 // the values of a choice or a yes or no ("true", "false") with how often each comes, or the range of money or a number
 export type Mix = Said & ({ shares: Record<string, number> } | { from: number; to: number });
