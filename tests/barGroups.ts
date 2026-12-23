@@ -1,6 +1,9 @@
 // Which groups and buttons the selection bar shows for every kind of card, the common mixed selections, a connector
 // and the crop bar, held against tests/fixtures/barGroups.json. `node tests/barGroups.ts --write` records them anew;
-// the diff of that file is then the change to review.
+// the diff of that file is then the change to review. A line is a group as `set/key rank:` and its controls (the rank is
+// `-` for a group that never tucks into ···), the name as `name: label '…'`, and a control outside every group as
+// `set: …`, or `bar: …` when it is on the bar itself, as the crop bar's three are. tests/barOrder.ts holds the lines to
+// the table in src/web/selbar/order.ts.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,8 +18,8 @@ await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.se
 await settle(page);
 const frames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
-// Each top child of the bar as one line: the label, a group with its fold order, or a loose control. A control is its
-// data attributes, its tooltip, its words and its state; a dropdown also lists what it holds.
+// Each group of the bar as one line, with the set it sits in. A control is its data attributes, its tooltip, its words
+// and its state; a dropdown also lists what it holds.
 const record = () =>
   page.evaluate(() => {
     const bar = document.getElementById('selbar');
@@ -58,15 +61,19 @@ const record = () =>
       const inner = [...e.children].map(part).filter(Boolean);
       return inner.length ? inner.join(' ') : e.textContent?.trim() ? `'${e.textContent.trim()}'` : '';
     };
-    const lines = [...bar.children].map(e => {
-      if (e.matches('.sb-label')) return `label '${e.textContent?.trim()}'`;
-      if (e.matches('.sb-g')) {
-        const fold = e instanceof HTMLElement ? e.dataset.fold : '?',
-          kind = e.classList.contains('sb-typing') ? ' typing' : '';
-        return `G${fold}${kind}: ${[...e.children].map(part).join(' ')}`;
-      }
-      return part(e);
-    });
+    const inSet = (set: string, e: Element) => {
+      if (e.matches('.sb-label')) return `${set}: label '${e.textContent?.trim()}'`;
+      if (!e.matches('.sb-g')) return `${set}: ${part(e)}`;
+      const at = e instanceof HTMLElement ? e.dataset : null,
+        rank = at?.fold ?? '-',
+        kind = e.classList.contains('sb-typing') ? ' typing' : '';
+      return `${set}/${at?.bar} ${rank}${kind}: ${[...e.children].map(part).join(' ')}`;
+    };
+    const lines = [...bar.children].flatMap(top =>
+      top.matches('.sb-set')
+        ? [...top.children].map(e => inSet(top instanceof HTMLElement ? (top.dataset.set ?? '?') : '?', e))
+        : [`bar: ${part(top)}`],
+    );
     const folded = bar.querySelectorAll('.sb-morebody > *').length;
     return folded ? [...lines, `(${folded} folded into ···)`] : lines;
   });

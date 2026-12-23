@@ -25,10 +25,14 @@ const cardsOf = (): Promise<Card[]> => page.evaluate(() => window.__fenmyr.curBo
 // A file is read only once a write that began after the change has finished. The top bar's word can't say so: it is
 // "saved" before the change is made, and a write that was going when the change came can bring it.
 const saved = saveWatch(page, 'the board file');
-// the selection bar's Open, so the card needn't be in view
+// the selection bar's Open, so the card needn't be in view. In a prototype's narrow board column the bar tucks Open into
+// ···, so the press goes through it there
 const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.selectOnly([id]), id);
-  await page.locator('#selbar [data-sb="open"]').click();
+  await still(page);
+  const button = page.locator('#selbar [data-sb="open"]');
+  if (!(await button.isVisible())) await page.click('#selbar [data-pop="more"]');
+  await button.click();
   await page.waitForSelector('#docview.on');
   await still(page);
 };

@@ -60,7 +60,10 @@ function pictureHtml(cs: readonly Card[]) {
     read = readOf(boxes),
     row = opacityHtml(cs),
     CARET = caret();
-  return G(2, pop('opacity', `<b>${trig}</b>${CARET}`, `<div class="sb-corners">${row}</div>`, 'Opacity', read));
+  return G(
+    'opacity',
+    pop('opacity', `<b>${trig}</b>${CARET}`, `<div class="sb-corners">${row}</div>`, 'Opacity', read),
+  );
 }
 
 // the boxes the row was drawn for, which may no longer be the ones selected

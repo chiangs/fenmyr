@@ -16,7 +16,7 @@ const bar = (p: Page) =>
       name = (el: Element | null) => el?.getAttribute('data-tip') || el?.getAttribute('aria-label') || '';
     return {
       // a group on the bar has no box of its own, so it is there or in ···
-      shown: [...(b?.querySelectorAll(':scope > .sb-g') ?? [])].map(g => name(g.querySelector('button'))),
+      shown: [...(b?.querySelectorAll(':scope > .sb-set > .sb-g') ?? [])].map(g => name(g.querySelector('button'))),
       tucked: [...(b?.querySelector('.sb-morebody')?.children ?? [])].map(g => name(g.querySelector('button'))),
       dock: document.getElementById('piecePick')?.dataset.dock,
     };

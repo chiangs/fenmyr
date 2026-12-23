@@ -6,6 +6,8 @@ import { parentOf } from '../cards/collection.ts';
 import { save } from '../core/history.ts';
 import { fitText } from '../edit/text.ts';
 import { cardEl, htmlIn, oneIn } from '../ui/dom.ts';
+import type { SelBarContext } from './context.ts';
+import { cards, some } from './group.ts';
 import { selCards } from './selected.ts';
 
 export const FS: Record<string, number> = { s: 0.8, m: 1, l: 1.4, xl: 2 };
@@ -23,6 +25,14 @@ export const FS_BASE: Partial<Record<CardType, number>> = {
 export const fsMul = (c: Card) => (typeof c.fs === 'number' ? c.fs : FS[c.fs ?? 'm'] || 1);
 export const fsPx = (c: Card) => Math.round((FS_BASE[c.type] || 15) * fsMul(c));
 export const sizedCards = () => selCards().filter(c => SIZED.includes(c.type));
+
+const someSized = some(c => SIZED.includes(c.type));
+/** What the text controls act on: the selected cards with text of their own (`sized`), and every selected card (`all`),
+ *  which the Font button reaches. Null when none has text of its own. */
+export const textSel = (ctx: SelBarContext) => {
+  const sized = someSized(ctx);
+  return sized && { sized, all: cards(ctx) ?? sized };
+};
 
 // a note outside a collection grows or shrinks to fit its words at the new size
 export function fitNote(c: Card) {

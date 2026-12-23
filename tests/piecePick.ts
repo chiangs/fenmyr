@@ -40,7 +40,7 @@ const select = async (ids: string[]) => {
 const piecesShown = () =>
   page.evaluate(() => {
     const b = document.querySelector('#selbar.on [data-pieces]');
-    return b instanceof HTMLElement && b.checkVisibility() ? b.previousElementSibling?.className : null;
+    return b instanceof HTMLElement && b.checkVisibility() ? b.closest<HTMLElement>('.sb-set')?.dataset.set : null;
   });
 const picker = () =>
   page.evaluate(() => {
@@ -95,7 +95,7 @@ try {
     await select([...ids]);
     const label = await piecesShown();
     assert.strictEqual(label !== null, shows, `Pieces shows for ${why}: ${shows}`);
-    if (shows) assert.strictEqual(label, 'sb-label', `for ${why} Pieces comes straight after the label`);
+    if (shows) assert.strictEqual(label, 'does', `for ${why} Pieces sits with what the card does`);
   }
 
   await select(['signin']);

@@ -1,7 +1,7 @@
 // At 1280 × 800 the bar for a screen, a box, a text, an image spot, an icon and a whole piece, each on a screen, folds
 // nothing into ···. With the Pieces picker open the bar has less room, as at this zoom the picker runs past the
-// screen's foot into the bar's row: it tucks away the same controls as before the size and align dropdowns came, and
-// those two as well when they don't fit. tests/pieceBarRow.ts has a screen taller than the picker, where none fold.
+// screen's foot into the bar's row: it tucks away the same controls as before the size and align dropdowns came (the
+// image spot's own button now among them, by its rank in selbar/order.ts), and those two as well when they don't fit. tests/pieceBarRow.ts has a screen taller than the picker, where none fold.
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
@@ -45,7 +45,9 @@ const BEFORE: Record<string, string[]> = {
   screen: ['Make a clickable prototype from these screens', 'Corners', 'Fill', 'Stroke'],
   box: ['Corners'],
   text: [],
-  spot: ['Corners', 'Fill', 'Stroke'],
+  // the image spot's own Fill button had no place in the fold order, and now tucks with the rank selbar/order.ts gives
+  // it, ahead of the Fill and Stroke that stay
+  spot: ['Corners', 'Fill this image spot'],
   icon: [],
 };
 const SELECTIONS: Record<string, string[]> = {
@@ -66,7 +68,7 @@ const folded = () =>
       };
     return {
       tucked: [...(bar?.querySelector('.sb-morebody')?.children ?? [])].map(name),
-      label: !!bar?.querySelector(':scope > .sb-label')?.checkVisibility(),
+      label: !!bar?.querySelector('.sb-set > .sb-label')?.checkVisibility(),
     };
   });
 

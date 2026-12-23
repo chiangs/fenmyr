@@ -59,7 +59,7 @@ function cornersHtml(rnd: [Card, ...Card[]]) {
     icon = Icon('corners'),
     CARET = caret();
   return G(
-    3,
+    'corners',
     pop(
       'corners',
       `${icon}<b>${label}</b>${CARET}`,

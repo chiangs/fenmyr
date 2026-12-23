@@ -9,29 +9,66 @@ import { syncMore } from '../ui/toolbarConfig.ts';
 import { autoPieces } from '../wireframe/pieceAuto.ts';
 import { initPiecePick, syncPicker } from '../wireframe/piecePick.ts';
 import { initScreenHints } from '../wireframe/screenHint.ts';
-import { arrange } from './arrange.ts';
+import { arrange, pieceAlign } from './arrange.ts';
 import { initBarKeys, keepFocus } from './barKeys.ts';
 import { closeSbPops, endVisit, foldSelbar, initIcons, initPops, snapSoon } from './barKit.ts';
-import { collectionColours, noteColours } from './colours.ts';
+import { collectionHeader, colour } from './colours.ts';
 import { type BarContext, barContext, barPaused, type SelBarContext } from './context.ts';
 import { corners } from './corners.ts';
-import { grouping, moreAndDelete, newSection, newSketch, prototype, section, sectionColour, tilt } from './end.ts';
-import { fill, iconFill, shapeFill, textColour } from './fill.ts';
+import {
+  grouping,
+  moreAndDelete,
+  newSection,
+  newSketch,
+  prototype,
+  removeSection,
+  renameSection,
+  tilt,
+} from './end.ts';
+import { fill, iconColour, textColour } from './fill.ts';
 import { barRoom, floatBar, floatModeBar, floatModeCard } from './float.ts';
 import { initFontPop } from './fontPop.ts';
-import { group } from './group.ts';
+import { type BarGroup, group } from './group.ts';
 import { lineStyle } from './lineStyle.ts';
 import { opacity } from './opacity.ts';
+import { type BarKey, ORDER, SETS } from './order.ts';
 import { drawOverlays } from './overlays.ts';
-import { canvas, colour, crop, doc, due, image, imageSpot, label, link, spotify, tags, vaultNote } from './own.ts';
+import {
+  canvas,
+  colourCard,
+  crop,
+  cropBar,
+  doc,
+  due,
+  imageSpot,
+  label,
+  link,
+  spotify,
+  tags,
+  vaultNote,
+} from './own.ts';
 import { changeIcon } from './pieceIcon.ts';
 import { size, syncSize } from './pieceSize.ts';
 import { pieces } from './pieces.ts';
-import { font, syncType, type } from './pieceType.ts';
+import { pieceFont, pieceType, syncType } from './pieceType.ts';
+import { spacing } from './spacing.ts';
 import { stroke } from './stroke.ts';
-import { syncAlign, syncTypingFormats, text } from './textBar.ts';
+import { align, font, lists, styles, syncAlign, syncTypingFormats, textSize } from './textBar.ts';
 import { initTypingFocus } from './typingFocus.ts';
-import { wire, wireKey } from './wireBar.ts';
+import {
+  wireArrows,
+  wireAuto,
+  wireColour,
+  wireDash,
+  wireFlip,
+  wireKey,
+  wireKind,
+  wireLabel,
+  wireMoreAndDelete,
+  wireReset,
+  wireShape,
+  wireWeight,
+} from './wireBar.ts';
 
 // the bar is rebuilt only when one of these changes on a selected card: moving and resizing don't count (the size
 // fields follow them without a rebuild), nor does alignment (its pill slides in the bar it keeps), but dropping into a
@@ -89,50 +126,75 @@ const heading = group({
   html: words => `<span class="sb-label">${words}</span>`,
 });
 
-// Every group the bar can show, in the order it shows them. Each one says for itself whether it shows.
-const GROUPS = [
-  heading,
-  sectionColour,
-  pieces,
+// Every group the bar can show, one for each row of order.ts, so a row with no group fails tsc. Each one says for
+// itself whether it shows.
+const GROUPS: Record<BarKey, BarGroup> = {
+  name: heading,
   arrange,
-  size,
-  font,
-  type,
-  changeIcon,
-  collectionColours,
-  noteColours,
+  pieceAlign,
   colour,
-  imageSpot,
-  image,
-  label,
-  tags,
-  due,
-  doc,
-  vaultNote,
-  canvas,
-  link,
-  spotify,
-  lineStyle,
-  shapeFill,
-  text,
+  iconColour,
   fill,
-  opacity,
   textColour,
   stroke,
-  iconFill,
+  wireColour,
+  wireWeight,
+  lineStyle,
+  opacity,
+  label,
+  wireLabel,
+  tags,
+  due,
+  changeIcon,
+  colourCard,
+  collectionHeader,
+  renameSection,
+  font,
+  pieceFont,
+  styles,
+  lists,
+  align,
+  spacing,
+  textSize,
+  pieceType,
+  size,
   corners,
   tilt,
-  newSection,
-  newSketch,
-  prototype,
-  section,
-  grouping,
-  moreAndDelete,
-  wire,
+  wireKind,
+  wireShape,
+  wireDash,
+  wireArrows,
+  doc,
+  canvas,
+  vaultNote,
+  spotify,
+  link,
   crop,
-];
+  imageSpot,
+  pieces,
+  newSketch,
+  newSection,
+  prototype,
+  grouping,
+  removeSection,
+  wireFlip,
+  wireAuto,
+  wireReset,
+  moreAndDelete,
+  wireMoreAndDelete,
+};
 
-const barHtml = (ctx: SelBarContext) => GROUPS.map(g => g.html(ctx)).join('');
+// Each set is one element around its groups, in the table's order and left out when none of them shows. The crop bar
+// is no part of the table: its three buttons follow the name on the bar itself.
+const SET_GROUPS = SETS.map(set => ({ set, groups: ORDER.filter(r => r.set === set).map(r => GROUPS[r.key]) }));
+
+const barHtml = (ctx: SelBarContext) => {
+  const sets = SET_GROUPS.map(({ set, groups }) => {
+    const inside = groups.map(g => g.html(ctx)).join('');
+    return inside && `<span class="sb-set" data-set="${set}">${inside}</span>`;
+  });
+  return sets.join('') + cropBar.html(ctx);
+};
 
 function drawCards(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'selection' }>) {
   const cs = ctx.cards;
@@ -237,7 +299,8 @@ export function initSelbar() {
 
   $('selbar').addEventListener('pointerdown', e => e.stopPropagation());
   // each group's handlers answer only its own buttons, so the order they are wired in doesn't matter
-  for (const g of GROUPS) g.init(placeSelbar);
+  for (const g of Object.values(GROUPS)) g.init(placeSelbar);
+  cropBar.init(placeSelbar);
   initPops();
   initTypingFocus();
   initBarKeys();

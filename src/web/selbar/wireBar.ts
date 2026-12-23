@@ -11,6 +11,7 @@ import { keepSettings, type Settings, settings } from '../settings/settings.ts';
 import { closestTo, oneIn } from '../ui/dom.ts';
 import { segHtml, setSeg } from '../ui/seg.ts';
 import { caret, closeSbPops, colourTrig, G, ICON, moreHtml, openBarColor, pop } from './barKit.ts';
+import type { SelBarContext } from './context.ts';
 import { group } from './group.ts';
 
 const WCOL = [
@@ -80,68 +81,74 @@ export const wireKey = (lw: Wire) => {
   return `w${room}${lw.id}${lw.bend}${lw.angled}${lw.turn}${lw.dash}${kindOf(lw)}${arrowOf(lw)}${ends}${lw.w}${lw.color}${words}`;
 };
 
-// the bar for a selected connector: colour, weight, kind, curved, straight or angled, dashes, arrowheads, label, ends
-function wireBarHtml(lw: Wire) {
+const colourHtml = (lw: Wire) => {
   const cw = wireColor(lw),
-    ww = wireW(lw),
-    CARET = caret();
-  const colours = WCOL.map(([n, hex]) => {
+    colours = WCOL.map(([n, hex]) => {
       const cls = (cw === hex ? 'on' : '') + (hex ? '' : ' sb-wdef'),
         style = hex ? `background:${hex}` : '';
       return `<button data-wb="col:${hex}" data-tip="${n}" aria-label="${n}" class="${cls}" style="${style}"></button>`;
     }).join(''),
     dots = `${colours}<button data-wb="colcustom" data-tip="Pick another colour…" aria-label="Pick another colour…"
-      class="sb-wcustom"></button>`;
-  const curCls = cw ? '' : ' sb-wdef',
+      class="sb-wcustom"></button>`,
+    curCls = cw ? '' : ' sb-wdef',
     curStyle = cw ? `background:${cw}` : '',
     trig = colourTrig('pen', `<i class="sb-cur${curCls}" style="${curStyle}"></i>`);
-  const colorTrig = pop('wcol', trig, `<div class="sb-dots">${dots}</div>`, 'Wire colour');
-  const weights = WEIGHTS.map(([n, t]) => {
-    const cls = ww === n ? 'on' : '',
-      line = wline(n);
-    return `<button data-wb="w:${n}" class="${cls}">${line}<span>${t}</span></button>`;
-  }).join('');
-  const current = wline(ww);
-  const weightTrig = pop('wwt', `${current}${CARET}`, `<div class="sb-sizelist">${weights}</div>`, 'Wire weight');
-  const heads = arrowOf(lw),
+  return G('wireColour', pop('wcol', trig, `<div class="sb-dots">${dots}</div>`, 'Wire colour'));
+};
+
+const weightHtml = (lw: Wire) => {
+  const ww = wireW(lw),
+    CARET = caret(),
+    weights = WEIGHTS.map(([n, t]) => {
+      const cls = ww === n ? 'on' : '',
+        line = wline(n);
+      return `<button data-wb="w:${n}" class="${cls}">${line}<span>${t}</span></button>`;
+    }).join(''),
+    current = wline(ww);
+  return G('wireWeight', pop('wwt', `${current}${CARET}`, `<div class="sb-sizelist">${weights}</div>`, 'Wire weight'));
+};
+
+const kindHtml = (lw: Wire) => {
+  const CARET = caret(),
+    kind = kindOf(lw),
+    kinds = KIND_NAMES.map(([k, t, hint]) => {
+      const cls = kind === k ? 'on' : '';
+      return `<button data-wb="kind:${k}" class="${cls}"><span>${t}</span><em>${hint}</em></button>`;
+    }).join(''),
+    shownKind = KIND_NAMES.find(([k]) => k === kind)?.[1] ?? '';
+  return G(
+    'wireKind',
+    pop('wkind', `<b>${shownKind}</b>${CARET}`, `<div class="sb-sizelist">${kinds}</div>`, 'Kind of wire'),
+  );
+};
+
+const arrowsHtml = (lw: Wire) => {
+  const CARET = caret(),
+    heads = arrowOf(lw),
     arrows = ARROW_NAMES.map(([a, t]) => {
       const cls = heads === a ? 'on' : '',
         line = aline(a);
       return `<button data-wb="arrow:${a}" class="${cls}">${line}<span>${t}</span></button>`;
     }).join(''),
-    shown = aline(heads),
-    arrowTrig = pop('warr', `${shown}${CARET}`, `<div class="sb-sizelist">${arrows}</div>`, 'Arrowheads');
-  const kind = kindOf(lw),
-    kinds = KIND_NAMES.map(([k, t, hint]) => {
-      const cls = kind === k ? 'on' : '';
-      return `<button data-wb="kind:${k}" class="${cls}"><span>${t}</span><em>${hint}</em></button>`;
-    }).join(''),
-    shownKind = KIND_NAMES.find(([k]) => k === kind)?.[1] ?? '',
-    kindTrig = pop('wkind', `<b>${shownKind}</b>${CARET}`, `<div class="sb-sizelist">${kinds}</div>`, 'Kind of wire');
-  // Flip swaps which end has the arrow, so with none or both there is nothing it could change
-  const flips = heads === 'end',
+    shown = aline(heads);
+  return G('wireArrows', pop('warr', `${shown}${CARET}`, `<div class="sb-sizelist">${arrows}</div>`, 'Arrowheads'));
+};
+
+// Flip swaps which end has the arrow, so with none or both there is nothing it could change
+const flipHtml = (lw: Wire) => {
+  const flips = arrowOf(lw) === 'end',
     flipTip = flips ? 'Swap which end has the arrow' : 'Flip needs an arrow at one end only';
-  const sep = `<span class="sb-sep"></span>`,
-    del = ICON.del ?? '';
-  return (
-    G(0, colorTrig + weightTrig) +
-    G(1, sep + kindTrig + segHtml({ label: 'Wire shape', options: SHAPES, value: shapeOf(lw), attrs: 'data-wshape' })) +
-    G(
-      2,
-      sep +
-        tb('dash', 'Dashed', !!lw.dash, 'Dashed wire: an optional or maybe path') +
-        arrowTrig +
-        tb('flip', 'Flip', false, flipTip, !flips) +
-        tb('label', 'Label', !!cleanLabel(lw.label), 'Label the wire (or double-click it)'),
-    ) +
-    (lw.pa || lw.pb
-      ? G(3, sep + tb('auto', 'Auto ends', false, 'Let the wire choose where it meets each card again'))
-      : '') +
-    (lw.w || lw.color ? G(3, sep + tb('reset', 'Reset', false, 'Back to the default weight and colour')) : '') +
-    moreHtml() +
-    `${sep}<button class="sb-ic" data-wb="del" data-tip="Delete" aria-label="Delete">${del}</button>`
+  return G('wireFlip', tb('flip', 'Flip', false, flipTip, !flips));
+};
+
+const moreAndDeleteHtml = () => {
+  const del = ICON.del ?? '',
+    more = moreHtml();
+  return G(
+    'wireMoreAndDelete',
+    `${more}<button class="sb-ic" data-wb="del" data-tip="Delete" aria-label="Delete">${del}</button>`,
   );
-}
+};
 
 function initWireBar(place: () => void) {
   $('selbar').addEventListener(
@@ -279,8 +286,37 @@ function initWireBar(place: () => void) {
   );
 }
 
-export const wire = group({
-  on: ctx => (ctx.kind === 'wire' ? ctx.wire : null),
-  html: wireBarHtml,
-  init: initWireBar,
+// The wire's bar is made of groups like any other: colour, weight, label, kind, curved, straight or angled, dashes,
+// arrowheads, flip, auto ends and reset. Its handlers are wired once, on the first.
+const wireOf = (ctx: SelBarContext) => (ctx.kind === 'wire' ? ctx.wire : null);
+const onWire = (html: (lw: Wire) => string) => group({ on: wireOf, html });
+
+export const wireColour = group({ on: wireOf, html: colourHtml, init: initWireBar });
+export const wireWeight = onWire(weightHtml);
+export const wireLabel = onWire(lw =>
+  G('wireLabel', tb('label', 'Label', !!cleanLabel(lw.label), 'Label the wire (or double-click it)')),
+);
+export const wireKind = onWire(kindHtml);
+export const wireShape = onWire(lw =>
+  G('wireShape', segHtml({ label: 'Wire shape', options: SHAPES, value: shapeOf(lw), attrs: 'data-wshape' })),
+);
+export const wireDash = onWire(lw =>
+  G('wireDash', tb('dash', 'Dashed', !!lw.dash, 'Dashed wire: an optional or maybe path')),
+);
+export const wireArrows = onWire(arrowsHtml);
+export const wireFlip = onWire(flipHtml);
+export const wireAuto = group({
+  on: ctx => {
+    const lw = wireOf(ctx);
+    return lw?.pa || lw?.pb ? lw : null;
+  },
+  html: () => G('wireAuto', tb('auto', 'Auto ends', false, 'Let the wire choose where it meets each card again')),
 });
+export const wireReset = group({
+  on: ctx => {
+    const lw = wireOf(ctx);
+    return lw?.w || lw?.color ? lw : null;
+  },
+  html: () => G('wireReset', tb('reset', 'Reset', false, 'Back to the default weight and colour')),
+});
+export const wireMoreAndDelete = onWire(moreAndDeleteHtml);
