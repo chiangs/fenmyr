@@ -18,6 +18,8 @@ export function drawActs({ way, shown, at }: { way: Way; shown: readonly number[
     last = at === shown.at(-1),
     onward = way.kind === 'chapter' && way.next ? 'Next chapter' : 'Done ✦';
   $('coachSkip').textContent = { tour: 'End tour', chapter: 'Chapters', list: 'Close' }[way.kind];
+  // a chapter's left button goes to the list, so its way straight out is the ×
+  $('coachX').hidden = way.kind !== 'chapter';
   $('coachNext').textContent = last ? onward : 'Continue';
   $('coachNext').hidden = list;
   $('coachBack').hidden = list || at === shown[0];

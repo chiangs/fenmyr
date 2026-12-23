@@ -243,8 +243,8 @@ body:not(.phone) .m-chat.vitre :is(.mc-head b, .mc-ic, .mc-status, .mc-btn, .mcs
 /* the doc viewer's words and icons that sit on its glass: the path in its bar, the word count, and the buttons of the formatting bar and the bubble. A button that is hovered, lit or open sits on its own pill and keeps its ink; the paper and the menus are solid and keep theirs */
 body:not(.phone) .docview.vitre :is(.dv-where, .dv-foot),
 body:not(.phone) :is(.dv-tools, .dv-bubble) .dt-b:not(:hover, .on, .open) { color: var(--vitre-ink); }
-/* the tour's counter and the note on a chapter of /learn's list are faint or soft on the card, and take the glass's ink only when it is glass */
-body.glass-panels:not(.phone) .coach-card.vitre :is(.coach-top span, .coach-list button:not(:hover) small) { color: var(--vitre-ink); }
+/* the tour's counter, a chapter's × and the note on a chapter of /learn's list are faint or soft on the card, and take the glass's ink only when it is glass */
+body.glass-panels:not(.phone) .coach-card.vitre :is(.coach-top span, .coach-x:not(:hover), .coach-list button:not(:hover) small) { color: var(--vitre-ink); }
 :is(.tools, .rail).vitre { --vitre-fill: var(--raised-fill, var(--raised)); }
 .box.vitre { --vitre-fill: var(--raised-fill, var(--m-box-bg)); position: relative; }   /* .box alone is the wireframe card's class too; its ::before and ::after need a positioned host */
 .tray.vitre { --vitre-fill: var(--raised-fill, var(--m-tray-bg)); }
@@ -1509,6 +1509,9 @@ body.away .coach-ring { animation-iteration-count: 0; animation-fill-mode: forwa
 .coach-top canvas { width: 30px; height: 27px; image-rendering: pixelated; margin-top: -4px; }
 .coach-top b { font: 800 14px/1 var(--font); color: var(--ink); }
 .coach-top span { margin-left: auto; font: 600 10px/1 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
+.coach-x { flex: none; width: 28px; height: 28px; margin: -6px -8px -6px 0; border: 0; border-radius: 10px; corner-shape: var(--corner, squircle); background: none; font: 400 20px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
+.coach-x:hover { background: var(--blush); color: var(--ink); }
+.coach-x:focus-visible { outline: 2px solid var(--select); outline-offset: -2px; }
 .coach-card p { margin: 0; font: 500 14px/1.5 var(--font); color: var(--ink); }
 .coach-try { margin-top: 10px; padding: 9px 12px; border-radius: 16px; corner-shape: var(--corner, squircle); background: var(--m-coach-try-bg); font: 600 13px/1.35 var(--font); color: color-mix(in oklab, var(--accent-soft) 80%, var(--on-accent)); }
 .coach-try.yay { background: var(--m-coach-try-yay-bg); color: var(--coach-ink); }
