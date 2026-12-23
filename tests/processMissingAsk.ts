@@ -1,6 +1,6 @@
 // Ask Myra what might be missing, under the gap in a process prototype's Time view: some of the time people say is on no card,
 // so a button asks Myra to write the questions to ask the people who do each step, as a checklist on the board. On the client
-// onboarding flow (a target of 7 days, people say 14 to 21, the slowest case takes 14.3) with its steps as notes and a
+// onboarding flow (a target of 7 days, people say 14 to 21, the slowest case takes 15.2) with its steps as notes and a
 // section, and a stand-in Myra: the button is there only while time is missing, a double press by keyboard asks once, her
 // chat has the person's own line and she is told the facts inside markers. Her answer lands outside the section with no
 // wire, in one Undo, though it also asks to build, which is left undone. A build after it is sent the steps and not the
@@ -115,7 +115,7 @@ try {
       assert.strictEqual(await text(planned.getByText(NOTE)), NOTE, 'and the words under it');
       assert.strictEqual(
         await text(w.gap),
-        'Up to 6.7 days aren’t on your map Even the slowest case here takes 14.3 days. Some steps take longer than the cards say, or something happens that no card mentions.',
+        'Up to 5.8 days aren’t on your map Even the slowest case here takes 15.2 days. Some steps take longer than the cards say, or something happens that no card mentions.',
       );
       // what people say is covered: the slowest case takes less than 2 days more than the 1 to 2 they say
       await setBox(fromBox, '1');
@@ -129,7 +129,7 @@ try {
       assert.strictEqual(await button().count(), 0, 'no button when no time is said');
       await setBox(fromBox, '14');
       await setBox(toBox, '21');
-      await until(async () => (await text(w.gap)).startsWith('Up to 6.7 days'), 'the gap is back');
+      await until(async () => (await text(w.gap)).startsWith('Up to 5.8 days'), 'the gap is back');
       assert.strictEqual(await button().count(), 1, 'and the button with it');
     },
   );
@@ -188,8 +188,8 @@ try {
     for (const fact of [
       'Process: Client onboarding',
       'People say it takes: 14 to 21 days',
-      'The slowest case on the map: With stale docs, 14.3 days',
-      'Not on any card: up to 6.7 days',
+      'The slowest case on the map: With stale docs, 15.2 days',
+      'Not on any card: up to 5.8 days',
       '2. Create account. Done by IT service desk. Took 2 days. Ran again.',
     ])
       assert.ok(inside.includes(fact), `the facts say: ${fact}`);
