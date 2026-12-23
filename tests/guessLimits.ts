@@ -4,6 +4,7 @@
 // line, marked when that moves the result, said in words and sent with who to ask and the steps they do. Someone only off
 // the main path, a system, and someone whose only step there takes no time keep no limit and no guess.
 import assert from 'node:assert';
+import { arrivalClock } from '../src/kit/process/engine/arriveHours.ts';
 import { assumptions } from '../src/kit/process/engine/assumptions.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
@@ -175,6 +176,7 @@ await c.check('it is tried as one person, lower only, and nothing else changes',
   const [tried] = guessesOf(flow);
   assert.deepStrictEqual(must(tried?.lower).flow, {
     ...flow,
+    arriving: arrivalClock(flow),
     people: [{ ...must(flow.people[0]), people: { count: 1, cards: [] }, asTimed: true }],
   });
   assert.ok(

@@ -1,3 +1,4 @@
+import { arrivalClock } from '../engine/arriveHours.ts';
 import { type Assumption, assumptions, keyOf } from '../engine/assumptions.ts';
 import type { CardNames } from '../engine/cardNames.ts';
 import type { Flow } from '../engine/flow.ts';
@@ -64,6 +65,46 @@ export type Assumed = { top: string; rows: Row[]; nolimit: string | null; free: 
  *  flow as the controls set it with nothing being tried, to tell a number a change being tried sets. */
 export type Context = { names?: CardNames | null; written?: Flow; base?: Flow };
 
+type ArriveRow = Extract<Assumption, { kind: 'arrive' }>;
+
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+// days of the week, Monday 0, in order, as a person says them: "every day", else each run of three or more in a row as
+// "Monday to Friday", and the others by name, as a list
+function daysText(days: readonly number[]): string {
+  if (days.length === 7) return 'every day';
+  const said: string[] = [];
+  for (let i = 0; i < days.length; ) {
+    let end = i;
+    while (days[end + 1] === (days[end] ?? 0) + 1) end++;
+    const names = days.slice(i, end + 1).map(d => DAY_NAMES[d] ?? '');
+    said.push(...(names.length > 2 ? [`${names[0]} to ${names.at(-1)}`] : names));
+    i = end + 1;
+  }
+  return andList(said);
+}
+
+/** The hours and days cases of `flow` come in in, as a row says them after whose hours they are: "07:00 to 19:00, Monday to
+ *  Friday". */
+export function arriveHoursText(flow: Flow): string {
+  const { days, from, to } = arrivalClock(flow);
+  return `${spanOfDay({ from, to })}, ${daysText(days)}`;
+}
+
+// when cases come in, as a row says it: the office day or any hour as a card says it, or else whose hours, which, and on which
+// days when they are the first person's
+function arriveWords(flow: Flow, a: ArriveRow): string {
+  if (a.who === undefined || a.value === 'always') return arriveText(a.value);
+  return `in ${personName(flow, a.who)}’s hours, ${arriveHoursText(flow)}`;
+}
+
+// why when cases come in is a guess: whose hours they follow, or the office day, or any hour
+function arriveWhy(flow: Flow, a: ArriveRow): string {
+  const unsaid = 'No card says when they come in, so';
+  if (a.who !== undefined) return `${unsaid} when ${personName(flow, a.who)} works`;
+  return `${unsaid} ${a.value === 'always' ? 'at any hour' : 'in the office day'}`;
+}
+
 // what a number nobody said is called, and why it is a guess
 function guessWhy(flow: Flow, a: Assumption): string {
   switch (a.kind) {
@@ -74,7 +115,7 @@ function guessWhy(flow: Flow, a: Assumption): string {
     case 'inProgress':
       return 'No card says how many are in progress';
     case 'arrive':
-      return `No card says when they come in, so ${a.value === 'always' ? 'at any hour' : 'in the office day'}`;
+      return arriveWhy(flow, a);
     case 'takes':
       return 'No card says how long it takes';
     case 'spread':
@@ -131,7 +172,7 @@ function wasWords(flow: Flow, a: Assumption | undefined): string {
     case 'inProgress':
       return String(a.value.count);
     case 'arrive':
-      return arriveText(a.value);
+      return arriveWords(flow, a);
     case 'takes':
       return timeText(a.value);
     case 'work':
@@ -183,7 +224,7 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
     case 'inProgress':
       return flow.volume && row('Already in progress as it starts', inProgressText(flow.volume, a.value));
     case 'arrive':
-      return row('When they come in', arriveText(a.value));
+      return row('When they come in', arriveWords(flow, a));
     case 'takes': {
       const name = stepName(flow, a.id);
       return row(name, `takes ${timeText(a.value)}`, { kind: 'takes', step: a.id, name, hours: a.value });
@@ -237,7 +278,7 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       return a.guess ? row(name, 'No limit', { kind: 'nolimit', person: a.id, name }) : undefined;
     }
     case 'hours': {
-      // the office day that nobody works by is the one cases come in in
+      // the office day that nobody works by, listed for the cases that come in in it
       if (a.people.length === 0)
         return row('The office day', `from ${spanOfDay(a.value)}`, {
           kind: 'hours',

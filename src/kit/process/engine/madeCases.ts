@@ -1,4 +1,5 @@
-import { arrivalClock, arrivals, weekRates } from './arrivals.ts';
+import { arrivals, weekRates } from './arrivals.ts';
+import { arrivalClock } from './arriveHours.ts';
 import { clockOf, workingIn } from './clock.ts';
 import { caseOf, picksOf } from './drawnCases.ts';
 import type { Case, Flow, Hours } from './flow.ts';

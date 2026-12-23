@@ -47,18 +47,15 @@ await c.check('the builder is told where each number is found and how it is writ
     assert.ok(prompt.includes(says), `the builder is told: ${says}`);
 });
 
-await c.check(
-  'the builder is told when the cases come in, and that the app takes the office day when no card says',
-  () => {
-    for (const says of [
-      '"round the clock", "24/7", "at any hour", "any time", "overnight", "at weekends") is the volume\'s "arrive": {"at": "always", "cards": [the card\'s id]}',
-      '"in office hours" or "in the working day" is {"at": "office", "cards": [the card\'s id]}',
-      'leave it out when no card says, and the app takes the office day, Monday to Friday, and marks it a guess',
-      'A request that says it gives it "cards": [] and "source": "request", as it does for the other numbers',
-    ])
-      assert.ok(prompt.includes(says), `the builder is told: ${says}`);
-  },
-);
+await c.check('the builder is told when the cases come in, and whose hours the app takes when no card says', () => {
+  for (const says of [
+    '"round the clock", "24/7", "at any hour", "any time", "overnight", "at weekends") is the volume\'s "arrive": {"at": "always", "cards": [the card\'s id]}',
+    '"in office hours" or "in the working day" is {"at": "office", "cards": [the card\'s id]}',
+    'leave it out when no card says, and the app takes the hours of the first person on the main path who is not a system, or the office day when there is none, and marks it a guess',
+    'A request that says it gives it "cards": [] and "source": "request", as it does for the other numbers',
+  ])
+    assert.ok(prompt.includes(says), `the builder is told: ${says}`);
+});
 
 await c.check(
   'the builder is told every step has a time, and writes who gave it only when a card or the request did',
