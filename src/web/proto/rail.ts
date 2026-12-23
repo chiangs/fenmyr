@@ -1,5 +1,6 @@
 import { $ } from '../core/dom.ts';
 import { closestTo } from '../ui/dom.ts';
+import { PICKER_SEL, pickerOpen } from '../ui/pickers.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
 
 // Each column of widgets folds into a rail of buttons where it stands: either one when the person folds that side
@@ -7,6 +8,10 @@ import { closeOnOutsidePress } from '../ui/popover.ts';
 // popup, one at a time across both rails. style.css decides when a rail shows; this only says which widget is open. The widgets
 // stay in their column, so their minimised state is untouched and the column comes back as it was.
 let open: string | null = null;
+
+// a dialog over a widget is its own to answer, but the toolbar's pickers are dialogs too and stay drawn, closed, with their
+// opacity at 1, so they are left out by name: the Pieces panel wears the same class and is not one of them
+const DIALOGS = `[role="dialog"]:not(${PICKER_SEL})`;
 
 const rails = () => [$('rail'), $('railR')];
 const widget = (k: string) => (k === 'tray' ? $('tray') : document.querySelector(`.side > .box[data-box="${k}"]`));
@@ -16,9 +21,7 @@ export const railButton = (k: string) => document.querySelector<HTMLElement>(`.r
 
 const mark = (k: string, on: boolean) => {
   widget(k)?.classList.toggle('rail-pop', on);
-  const b = railButton(k);
-  b?.classList.toggle('on', on);
-  b?.setAttribute('aria-expanded', String(on));
+  railButton(k)?.setAttribute('aria-expanded', String(on));
 };
 
 /** Closes the widget open from the rail, if any, and with `refocus` puts the focus back on its button. */
@@ -62,7 +65,7 @@ export function initRail() {
   // the menus, the colour popover, Settings and the dialogs a widget opens are its own, so a press in them keeps it open.
   // A press in the other side's open column is outside, so the rails and the popup are named and not the columns
   closeOnOutsidePress(
-    '.rail, .rail-pop, .row-menu, .cpop, #settings, [role="dialog"]',
+    `.rail, .rail-pop, .row-menu, .cpop, #settings, ${DIALOGS}`,
     () => open !== null,
     () => closeRail(),
   );
@@ -72,10 +75,10 @@ export function initRail() {
     e => {
       if (e.key !== 'Escape' || open === null || closestTo(e.target, 'input, textarea, [contenteditable="true"]'))
         return;
-      // the colour popover, Settings or a dialog over it takes this Escape for itself
-      if ($('cpop').classList.contains('on') || $('settings').classList.contains('on')) return;
+      // the colour popover, Settings, a picker open from the toolbar or a dialog over it takes this Escape for itself
+      if ($('cpop').classList.contains('on') || $('settings').classList.contains('on') || pickerOpen()) return;
       if (
-        [...document.querySelectorAll('[role="dialog"]')].some(d =>
+        [...document.querySelectorAll(DIALOGS)].some(d =>
           d.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
         )
       )

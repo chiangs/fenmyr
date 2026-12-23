@@ -711,6 +711,7 @@
     "src/web/ui/palette.ts": "The colour wheel for a UI colour or a board’s background.",
     "src/web/ui/plainPaste.ts": "Tells a Ctrl/Cmd+Shift+V paste, which pastes words as they are, from an ordinary one.",
     "src/web/ui/popover.ts": "Popups: whether one is open, close on an outside press, tell a click from a drag, keep on screen, and dialogs.",
+    "src/web/ui/pickers.ts": "The five pickers that open from a tool in the toolbar, and the tool each belongs to: which is open, and closing them all.",
     "src/web/ui/dropdown.ts": "The one dropdown: the caret every button that opens a list draws, and the keys a select's list keeps from the page while it is open.",
     "src/web/ui/rails.ts": "Whether a board's left and right sides are folded into rails: the classes on the page, from the two switches in Settings or a prototype board, and the Alt+L, Alt+R and Alt+B keys that press them.",
     "src/web/ui/seg.ts": "The one segmented control: its markup, of words or icons, choosing an option, the pill that slides to it on the switch’s spring, and the arrow keys.",

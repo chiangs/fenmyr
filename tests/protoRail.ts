@@ -130,7 +130,11 @@ for (const [look, settings] of [
         await page.click(`#rail [data-rail="${k}"]`);
         await still(page);
         assert.deepStrictEqual(await state(page), { shown: [k], chosen: [k] });
-        assert.ok(await page.$eval(`#rail [data-rail="${k}"]`, b => b.classList.contains('on')), 'it looks chosen');
+        assert.strictEqual(
+          await page.$eval(`#rail [data-rail="${k}"]`, b => b.getAttribute('aria-expanded')),
+          'true',
+          'it says it is expanded, which is what draws it chosen',
+        );
         const rail = await box(page, '#rail'),
           pop = await box(page, sel),
           tools = await page.$eval('#tools', el => getComputedStyle(el).zIndex),

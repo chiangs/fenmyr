@@ -19,6 +19,7 @@ import { hammerFor } from '../myra/held.ts';
 import { tip } from '../myra/say.ts';
 import { newNoteColor, snapTo } from '../settings/licenses.ts';
 import { openColor } from '../ui/colorPicker.ts';
+import { closePickers } from '../ui/pickers.ts';
 import { toggleSwap } from '../wireframe/piecePick.ts';
 import { PIECES } from '../wireframe/pieces.ts';
 import { placePiece } from '../wireframe/placePiece.ts';
@@ -165,11 +166,7 @@ export function startPlacing(type: string, extra: PlaceExtra = {}, quiet = false
 
 export function stopPlacing() {
   if (placing?.type === 'audio') setTimeout(coolMic, 15000);
-  $('shapePick').classList.remove('on');
-  $('collPick').classList.remove('on');
-  $('tplPick').classList.remove('on');
-  $('stampWheel').classList.remove('on');
-  $('stampPick').classList.remove('on');
+  closePickers();
   placing = null;
   hammerFor(false);
   $('ghost').className = 'ghost';

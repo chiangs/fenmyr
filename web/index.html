@@ -204,20 +204,20 @@
   <!-- the hint that opens when a tool is picked: at body level, since inside the board it sat under the panes of a prototype board -->
   <div class="place-hint" id="placeHint" hidden></div>
   <!-- stamps: a wheel of favorites; the middle opens every stamp -->
-  <div class="wheel-stamps vitre vitre-fade" id="stampWheel"><div class="ws-ring" id="wsRing"></div><button class="ws-mid" id="wsMid" data-tip="All stamps" aria-label="All stamps">+</button></div>
-  <div class="stamp-pick vitre vitre-fade" id="stampPick">
+  <div class="wheel-stamps vitre vitre-fade" id="stampWheel" role="dialog" aria-label="Stamps"><div class="ws-ring" id="wsRing"></div><button class="ws-mid" id="wsMid" data-tip="All stamps" aria-label="All stamps">+</button></div>
+  <div class="stamp-pick vitre vitre-fade" id="stampPick" role="dialog" aria-label="Stamps">
     <div class="seg fill sp-tabs" id="spTabs" role="radiogroup" aria-label="Stamps"><button type="button" role="radio" aria-checked="true" tabindex="0" data-v="myra" data-tab="myra" class="on">Myra</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-v="moving" data-tab="moving">Moving Myra</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-v="emoji" data-tab="emoji">Emoji</button></div>
     <div class="sp-grid" id="spGrid"></div>
   </div>
   <!-- design thinking templates: affinity map, opportunity map… -->
-  <div class="tplpick vitre vitre-fade" id="tplPick"></div>
+  <div class="tplpick vitre vitre-fade" id="tplPick" role="dialog" aria-label="Templates"></div>
   <!-- the Collection tool: a collection or a section, then place it -->
-  <div class="shapepick vitre vitre-fade" id="collPick">
+  <div class="shapepick vitre vitre-fade" id="collPick" role="dialog" aria-label="Containers">
     <button data-place="coll" data-tip="Collection · G" aria-label="Collection"><svg data-ico="collection"></svg></button>
     <button data-place="section" data-tip="Section · ⌥⌘G" aria-label="Section"><svg data-ico="section"></svg></button>
   </div>
   <!-- shapes: pick one, then place it -->
-  <div class="shapepick vitre vitre-fade" id="shapePick">
+  <div class="shapepick vitre vitre-fade" id="shapePick" role="dialog" aria-label="Shapes">
     <button data-shape="line" data-tip="Line" aria-label="Line"><svg data-ico="line"></svg></button>
     <button data-shape="rect" data-tip="Rectangle" aria-label="Rectangle"><svg data-ico="rectangle"></svg></button>
     <button data-shape="circle" data-tip="Circle" aria-label="Circle"><svg data-ico="circle"></svg></button>

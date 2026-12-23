@@ -7,8 +7,9 @@ import { setTab } from '../settings/colors.ts';
 import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { activeGrants, vaults } from '../vault/vaults.ts';
+import { nudge } from './away.ts';
 import { closestTo, esc, htmlIn } from './dom.ts';
-import { openLeftOfPanel } from './popover.ts';
+import { closeMenuOf, openLeftOfPanel } from './popover.ts';
 import { PANEL, TOOLBAR } from './toolbarTable.ts';
 
 // the HTML elements matching a selector, under root
@@ -67,6 +68,10 @@ export function renderTools() {
     b.dataset.tip = tip;
     if (t.lit) b.className = 'on';
     if (t.toggle) b.ariaPressed = 'false';
+    if (t.opens) {
+      b.setAttribute('aria-haspopup', t.opens);
+      b.ariaExpanded = 'false';
+    }
     icon.setAttribute('class', 'ic');
     icon.dataset.ico = t.icon;
     icon.dataset.icoFill = '';
@@ -200,13 +205,18 @@ export function fitPanel() {
 }
 
 /** Runs every frame, so it writes only on a change: ··· lights, and reads as pressed, while a tool tucked in it is in
- *  hand. A class set from here, not a :has() rule, which made every style recalc dearer. */
+ *  hand, and says it is expanded while its own menu shows or a picker opened from a tucked tool does, as that tool
+ *  stands in for it. A class and an attribute set from here, not a :has() rule, which made every style recalc dearer. */
 export function syncMore() {
   const more = $('tbMore'),
-    held = !!$('tools').querySelector(':scope > .tb-over.on');
+    tucked = $('tools'),
+    held = !!tucked.querySelector(':scope > .tb-over.on'),
+    open =
+      !!tucked.querySelector(':scope > .tb-over[aria-expanded="true"]') || !!document.querySelector('#rowMenu.tb-menu');
   // putting a tool down clears every lit button in the bar, ··· too, so each is checked on its own
   if (more.classList.contains('on') !== held) more.classList.toggle('on', held);
   if ((more.ariaPressed === 'true') !== held) more.ariaPressed = held ? 'true' : null;
+  if ((more.ariaExpanded === 'true') !== open) more.ariaExpanded = String(open);
 }
 
 export function initToolbarSettings() {
@@ -274,24 +284,33 @@ export function initToolbarSettings() {
   // pickers that open from a tool open from ··· when the tool is tucked away
   $('tbMore').onclick = e => {
     e.stopPropagation();
+    // the frame loop draws ··· as pressed (syncMore), and a click that sent no pointer or key to wake it wakes it here
+    nudge();
+    // a second press on ··· shuts its menu
+    if (closeMenuOf($('tbMore'))) return;
     const over = htmlIn($('tools'), ':scope > .tb-over');
-    boardMenu({ clientX: 0, clientY: 0 }, [
-      ...over.map(b => {
-        const icon = iconOf(b),
-          name = esc(nameOf(b)),
-          inactive = b.getAttribute('aria-disabled') === 'true',
-          why = esc(inactiveWhy(b.dataset.add ?? '') ?? ''),
-          reason = inactive ? `<small>${why}</small>` : '';
-        return {
-          label: `<span class="tbm-row">${icon}<span>${name}${reason}</span></span>`,
-          run: () => b.click(),
-          checked: b.classList.contains('on'),
-          disabled: inactive,
-        };
-      }),
-      '-',
-      { label: 'Customise toolbar…', run: openToolbarSettings },
-    ]);
+    boardMenu(
+      { clientX: 0, clientY: 0 },
+      [
+        ...over.map(b => {
+          const icon = iconOf(b),
+            name = esc(nameOf(b)),
+            inactive = b.getAttribute('aria-disabled') === 'true',
+            why = esc(inactiveWhy(b.dataset.add ?? '') ?? ''),
+            reason = inactive ? `<small>${why}</small>` : '';
+          return {
+            label: `<span class="tbm-row">${icon}<span>${name}${reason}</span></span>`,
+            run: () => b.click(),
+            // a tool whose picker is open from here stays ticked
+            checked: b.classList.contains('on') || b.getAttribute('aria-expanded') === 'true',
+            disabled: inactive,
+          };
+        }),
+        '-',
+        { label: 'Customise toolbar…', run: openToolbarSettings },
+      ],
+      $('tbMore'),
+    );
     $('rowMenu').classList.add('tb-menu');
     openLeftOfPanel($('rowMenu'), $('tbMore'));
   };

@@ -29,6 +29,7 @@ import { placing, startPlacing, stopPlacing } from '../tools/place.ts';
 import { startScreen } from '../tools/screenTool.ts';
 import { closeColor } from '../ui/colorPicker.ts';
 import { clickIn, closestTo, copiesText, isTyping } from '../ui/dom.ts';
+import { pickerOpen } from '../ui/pickers.ts';
 import { toPointer } from '../ui/toolbar.ts';
 import { closePicker, pickerFor } from '../wireframe/piecePick.ts';
 import { wrapSelection } from '../wireframe/sections.ts';
@@ -185,14 +186,7 @@ export function initShortcuts() {
       closeDoc();
       return;
     }
-    if (
-      e.key === 'Escape' &&
-      (placing ||
-        $('shapePick').classList.contains('on') ||
-        $('tplPick').classList.contains('on') ||
-        $('stampWheel').classList.contains('on') ||
-        $('stampPick').classList.contains('on'))
-    ) {
+    if (e.key === 'Escape' && (placing || pickerOpen())) {
       stopPlacing();
       return;
     }

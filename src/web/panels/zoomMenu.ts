@@ -11,7 +11,7 @@ import { boardMenu } from '../features/export.ts';
 import { card } from '../model/boards.ts';
 import type { Box } from '../selbar/place.ts';
 import { addCard } from '../tools/penEdit.ts';
-import { openBelow, openBeside } from '../ui/popover.ts';
+import { closeMenuOf, openBelow, openBeside } from '../ui/popover.ts';
 
 // ---------- zoom from the menu (click the %) or the keyboard: it glides there, centered on the part of the board you're looking at ----------
 export function zoomTo(z: number) {
@@ -109,19 +109,25 @@ export function addAtCenter<T extends CardType>(type: T, extra: Partial<CardOf<T
 }
 // The zoom menu: under the zoom widget's percentage, or beside the rail that `from`, its button there, is in.
 function openZoomMenu(from: Element) {
+  // a second press on the button shuts the menu its first one opened
+  if (closeMenuOf(from)) return;
   const b = from.getBoundingClientRect(),
     rail = from.closest('.rail');
-  boardMenu({ clientX: b.left, clientY: b.bottom }, [
-    ...[0.5, 1, 2].map(z => ({
-      label: `${z * 100}%${Math.abs(session.view.z - z) < 0.01 ? '  ✓' : ''}`,
-      run: () => zoomTo(z),
-    })),
-    '-',
-    { label: 'Zoom in  ⌘+', run: () => zoomStep(1) },
-    { label: 'Zoom out  ⌘−', run: () => zoomStep(-1) },
-    { label: 'Zoom to 100%  ⌘0', run: () => zoomTo(1) },
-    { label: 'Zoom to fit  ⇧1', run: zoomFit },
-  ]);
+  boardMenu(
+    { clientX: b.left, clientY: b.bottom },
+    [
+      ...[0.5, 1, 2].map(z => ({
+        label: `${z * 100}%${Math.abs(session.view.z - z) < 0.01 ? '  ✓' : ''}`,
+        run: () => zoomTo(z),
+      })),
+      '-',
+      { label: 'Zoom in  ⌘+', run: () => zoomStep(1) },
+      { label: 'Zoom out  ⌘−', run: () => zoomStep(-1) },
+      { label: 'Zoom to 100%  ⌘0', run: () => zoomTo(1) },
+      { label: 'Zoom to fit  ⇧1', run: zoomFit },
+    ],
+    from,
+  );
   const m = $('rowMenu');
   if (!m) return;
   if (rail) openBeside(m, rail, from, rail.id === 'railR' ? 'left' : 'right');

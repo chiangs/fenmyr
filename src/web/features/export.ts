@@ -24,6 +24,7 @@ import { placing, stopPlacing } from '../tools/place.ts';
 import { cardEl, closestTo } from '../ui/dom.ts';
 import { menuKeys } from '../ui/menuKeys.ts';
 import { tintPicker } from '../ui/palette.ts';
+import { pickerOpen } from '../ui/pickers.ts';
 import { keepOnScreen, removeOnOutsidePress } from '../ui/popover.ts';
 import { openVaultPicker } from '../vault/ask.ts';
 import { editVaultAccess } from '../vault/vaults.ts';
@@ -97,7 +98,9 @@ export type MenuItem =
   | { label: string; run: () => unknown; danger?: boolean; disabled?: boolean; checked?: boolean };
 // menu items that only show sometimes
 export const when = (on: boolean, items: MenuItem[]) => (on ? items : []);
-export function boardMenu(e: { clientX: number; clientY: number }, items: MenuItem[]) {
+/** A menu at the pointer, or at `e`'s place. Given the `opener` that opened it, a second press on that button closes it
+ *  (popover.ts); a menu with none closes as it always did. */
+export function boardMenu(e: { clientX: number; clientY: number }, items: MenuItem[], opener?: Element) {
   $('rowMenu')?.remove();
   const m = document.createElement('div');
   m.id = 'rowMenu';
@@ -122,7 +125,7 @@ export function boardMenu(e: { clientX: number; clientY: number }, items: MenuIt
     const it = items[Number(b.dataset.i)];
     if (it && it !== '-' && !it.disabled) it.run();
   };
-  removeOnOutsidePress(m);
+  removeOnOutsidePress(m, opener);
   menuKeys(m);
 }
 
@@ -135,7 +138,7 @@ export const cardName = (cs: Card[]) => {
 export function initContextMenus() {
   const onMenu = (e: MouseEvent) => {
     // holding something (a sticker, a note to place, a shape) or a picker is open: a right-click just puts it down, like Esc
-    if (placing || ['stampWheel', 'stampPick', 'shapePick', 'tplPick'].some(id => $(id).classList.contains('on'))) {
+    if (placing || pickerOpen()) {
       e.preventDefault();
       stopPlacing();
       return;

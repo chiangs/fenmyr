@@ -16,7 +16,9 @@ import { placeAt, placing, startPlacing, stopPlacing } from '../tools/place.ts';
 import { focusScreenBar, startScreen, wfToolOn } from '../tools/screenTool.ts';
 import { renderWheel } from '../tools/stamps.ts';
 import { openVaultPicker } from '../vault/ask.ts';
-import { closestTo, elementById } from './dom.ts';
+import { nudge } from './away.ts';
+import { closestTo, elementById, htmlIn } from './dom.ts';
+import { closePickers, openTool, PICKER_SEL, pickerOpen } from './pickers.ts';
 import { countAsMenu, openLeftOfPanel } from './popover.ts';
 
 // links get a little paste box under the toolbar (the app can't show the browser's prompt)
@@ -27,18 +29,26 @@ export function toPointer() {
   if (penT) endPen(true);
   stopPlacing();
   if (drawOn) exitDraw();
-  PICKERS.forEach(id => {
-    $(id)?.classList.remove('on');
-  });
+  closePickers();
   syncPointer();
 }
-
-const PICKERS = ['shapePick', 'collPick', 'tplPick', 'stampWheel', 'stampPick'];
-const pickerOpen = () => PICKERS.some(id => $(id)?.classList.contains('on'));
 
 /** Any tool but the select arrow: placing, drawing, the pen or a lit tool button. */
 export const toolInHand = () =>
   drawOn || !!placing || !!penT || !!$('tools').querySelector('[data-add]:not([data-add="pointer"]).on');
+
+// A tool that opens a picker says whether it shows, worked out from the pickers here, so no route that closes one has to
+// remember its button
+function syncOpeners() {
+  const open = openTool();
+  for (const b of htmlIn($('tools'), '[data-add][aria-haspopup]')) {
+    const now = String(b.dataset.add === open);
+    if (b.getAttribute('aria-expanded') === now) continue;
+    b.setAttribute('aria-expanded', now);
+    // ··· says it is expanded for a tucked tool's picker (syncMore, in the frame loop), which this wakes
+    nudge();
+  }
+}
 
 function syncPointer() {
   const p = $('tools').querySelector('[data-add="pointer"]');
@@ -49,12 +59,14 @@ function syncPointer() {
 
 export function initToolbar() {
   {
-    const mo = new MutationObserver(() => syncPointer());
+    const mo = new MutationObserver(() => {
+      syncPointer();
+      syncOpeners();
+    });
     mo.observe($('tools'), { subtree: true, attributes: true, attributeFilter: ['class'] });
     mo.observe($('drawbar'), { attributes: true, attributeFilter: ['hidden'] });
-    PICKERS.forEach(id => {
-      $(id) && mo.observe($(id), { attributes: true, attributeFilter: ['class'] });
-    });
+    for (const picker of document.querySelectorAll(PICKER_SEL))
+      mo.observe(picker, { attributes: true, attributeFilter: ['class'] });
   }
   countAsMenu(pickerOpen);
 
@@ -80,7 +92,6 @@ export function initToolbar() {
       renderWheel();
       openLeftOfPanel($('stampWheel'), b);
       $('stampWheel').classList.toggle('on', on);
-      b.classList.toggle('on', on);
       $('mBubble').classList.remove('on');
       return;
     }
@@ -90,7 +101,6 @@ export function initToolbar() {
       stopPlacing();
       openLeftOfPanel(pick, b);
       pick.classList.toggle('on', on);
-      b.classList.toggle('on', on);
       $('mBubble').classList.remove('on');
       return;
     }
@@ -104,7 +114,6 @@ export function initToolbar() {
         setTimeout(() => $('tpSearch').focus(), 30);
       }
       $('tplPick').classList.toggle('on', on);
-      b.classList.toggle('on', on);
       $('mBubble').classList.remove('on');
       return;
     }

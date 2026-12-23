@@ -26,10 +26,10 @@ const TABLE: Table = [
 
   'structure',
   { id: 'title', label: 'Big title', key: 'T', icon: 'title' },
-  { id: 'coll', label: 'Containers', icon: 'collection' },
+  { id: 'coll', label: 'Containers', icon: 'collection', opens: 'dialog' },
   { id: 'canvas', label: 'Canvas', key: '⌥C', icon: 'canvas', aria: 'Canvas (a board inside this one)' },
   { id: 'frame', label: 'Wireframe', key: 'W', icon: 'screen', toggle: true },
-  { id: 'tpl', label: 'Templates', key: '⌥T', icon: 'templates' },
+  { id: 'tpl', label: 'Templates', key: '⌥T', icon: 'templates', opens: 'dialog' },
 
   'media',
   { id: 'link', label: 'Link', key: 'L', icon: 'link' },
@@ -39,8 +39,8 @@ const TABLE: Table = [
   { id: 'swatch', label: 'Colour', key: 'O', icon: 'palette' },
 
   'draw',
-  { id: 'shape', label: 'Shapes', key: 'S', icon: 'shapes' },
-  { id: 'stamp', label: 'Stamps', key: 'E', icon: 'stamp' },
+  { id: 'shape', label: 'Shapes', key: 'S', icon: 'shapes', opens: 'dialog' },
+  { id: 'stamp', label: 'Stamps', key: 'E', icon: 'stamp', opens: 'dialog' },
   { id: 'pen', label: 'Pen', key: '⇧P', icon: 'pen' },
   { id: 'draw', label: 'Draw', key: 'P', icon: 'draw' },
   { id: 'icon', label: 'Icon', key: '⌥I', icon: 'star' },
@@ -73,6 +73,8 @@ type ToolLine = {
   toggle?: true;
   /** Inactive, with its reason in the tooltip, until this board can read a vault. */
   needs?: 'vault';
+  /** What its popup is, as `aria-haspopup` says it. The button says whether it shows with `aria-expanded`. */
+  opens?: 'dialog';
 };
 type Row = string | ToolLine;
 type Table = readonly [string, ...Row[]];
