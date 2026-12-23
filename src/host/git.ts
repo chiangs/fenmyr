@@ -80,10 +80,20 @@ const readRemotes = (out: string) =>
     .filter(m => m !== null)
     .map(m => ({ name: m[1] ?? '', url: (m[2] ?? '').replace(/^([a-z+]+:\/\/)[^@/]+@/i, '$1') }));
 
-// The repo a folder belongs to, or null: one git call, for checks made on every file a prototype reads.
+// the lookups now running, by folder
+const looking = new Map<string, Promise<string | null>>();
+// The repo a folder belongs to, or null, for checks made on every file a prototype reads. Reads that arrive together share
+// one git call; nothing is kept once it has answered, so a repo moved or removed since is noticed by the next.
 export async function topLevel(asked: string) {
-  const r = await git(folder(asked), ['rev-parse', '--show-toplevel']);
-  return r.code === 0 ? r.out.trim() : null;
+  const dir = folder(asked);
+  let top = looking.get(dir);
+  if (!top) {
+    top = git(dir, ['rev-parse', '--show-toplevel'])
+      .then(r => (r.code === 0 ? r.out.trim() : null))
+      .finally(() => looking.delete(dir));
+    looking.set(dir, top);
+  }
+  return top;
 }
 
 export async function status(asked: string): Promise<GitStatus> {

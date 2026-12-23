@@ -144,6 +144,12 @@ function refreshPreview() {
   return drawn;
 }
 
+// a draw's reader, which stops once a newer draw has begun: a process has over 150 files, and that one reads them too
+const untilOvertaken = <T>(gen: number, read: (file: string) => Promise<T>) => {
+  return (file: string) =>
+    gen === renders ? read(file) : Promise.reject(new Error('A newer preview is being drawn.'));
+};
+
 // A render a newer one has overtaken stops at its next step, so it can't draw over the newer one's frame.
 async function draw(gen: number): Promise<Drawn | null> {
   if (!board || !root) return null;
@@ -161,8 +167,8 @@ async function draw(gen: number): Promise<Drawn | null> {
     await buildPreview(
       stack,
       files,
-      file => (then ? Promise.resolve(then[file] ?? '') : Fenmyr.protoRead({ root, dir, file })),
-      file => Fenmyr.protoModule({ root, file }),
+      untilOvertaken(gen, file => (then ? Promise.resolve(then[file] ?? '') : Fenmyr.protoRead({ root, dir, file }))),
+      untilOvertaken(gen, file => Fenmyr.protoModule({ root, file })),
     ),
   );
   if (gen !== renders) return null;
