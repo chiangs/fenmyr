@@ -6,6 +6,7 @@
 // says the hours such a step stood still, its rows still add up to a case's time, and the one-person try of someone with no
 // limit adds only the wait in that person's line.
 import assert from 'node:assert';
+import fs from 'node:fs';
 import { assumptions } from '../src/kit/process/engine/assumptions.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
@@ -142,6 +143,23 @@ await c.check(
     assert.equal(placedEnds({ takes: 4 }), 7, 'and a 4-hour step with 3 left waits for their 13:00, then does them');
   },
 );
+
+// the top comment of flow.ts is what the builder is told to read as how a case runs, so it has to say what the engine does
+await c.check("the builder's spec says such a step is done in their hours, by its usual time and not a draw", () => {
+  const top = fs
+    .readFileSync('src/kit/process/engine/flow.ts', 'utf8')
+    .split('\n')
+    .filter(line => line.startsWith('//'))
+    .map(line => line.slice(2).trim())
+    .join(' ');
+  for (const said of [
+    "A person's step that says no work and usually takes no longer than their working day is done in their hours",
+    'never the time a visit is drawn at',
+    "A wait, a system's step and a step that usually takes longer than their day run on the clock",
+    'for a step that says no work and usually takes no longer than their working day, the hours of that step in their hours',
+  ])
+    assert.ok(top.includes(said), `flow.ts says: ${said}`);
+});
 
 await c.check('a step that says its work ends as it did, in their hours', () => {
   assert.equal(endsAt(flowOf(MON_16, { work: 8 })), 31, 'reached at 16:00, 8 hours of work end on Tuesday at 16:00');

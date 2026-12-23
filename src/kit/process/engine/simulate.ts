@@ -175,7 +175,8 @@ export function simulateCases(
         const now = visitOf(flow, step, r.made.kase, q.visit, r.made.luck, r.made.left);
         const held = timedWork(flow, now, usualOf(step, r.made.kase));
         const work = held ?? 0;
-        // one person who has no limit, as a guess tries them, is held for a step that says no work for its own time
+        // one person who has no limit, as a guess tries them, is held for a step that says no work for its own time on the
+        // clock, unless it is done in their hours (`timedWork`), and then for the hours it takes in them
         const timed = held === undefined && flow.people.find(p => p.id === step.by)?.asTimed ? now.takes : undefined;
         // a case placed partway through a step is already in it, so a meeting or a count a week it would have waited for
         // does not hold it back again
