@@ -160,6 +160,20 @@ await c.check('a flow of systems only has its cases come in in the office day', 
   assert.ok(within(flow, 9, 17), 'from 09:00 to 17:00');
 });
 
+await c.check('a flow of systems only has its cases come in in the office day a control sets', () => {
+  const systems = small(
+    [person('portal', { system: true }), person('bank', { system: true })],
+    [step('submit', 'portal'), step('pay', 'bank')],
+  );
+  const flow: Flow = { ...readFlow(systems), office: { from: 10, to: 14, cards: [], source: 'control' } };
+  assert.equal(arrivesWith(flow), undefined);
+  assert.deepEqual(clockOf(flow), { days: WEEKDAYS, from: 10, to: 14 });
+  assert.deepEqual(daysOf(flow), WEEKDAYS);
+  assert.ok(within(flow, 10, 14), 'from 10:00 to 14:00');
+  const office = must(assumedOf(flow).rows.find(r => r.key === 'hours:'));
+  assert.deepStrictEqual([office.value, office.guess], ['from 10:00 to 14:00', false], 'which is listed, and no guess');
+});
+
 await c.check(
   'a first person whose only step may start on Mondays gets cases from Monday to Friday, in their hours',
   () => {
