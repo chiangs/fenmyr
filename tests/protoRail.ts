@@ -223,6 +223,7 @@ for (const [look, settings] of [
     await c.check(`${look}: Zoom's button shows the percentage and opens the zoom menu`, async () => {
       await page.click('#railZoom');
       await page.waitForSelector('#rowMenu.zoom-menu');
+      await still(page);
       const menu = await box(page, '#rowMenu'),
         rail = await box(page, '#rail');
       assert.ok(menu && rail && menu.l >= rail.r, 'it opens beside the rail');
