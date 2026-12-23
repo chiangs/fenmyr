@@ -22,6 +22,7 @@ import { accentOver, NON_TEXT } from './derive.ts';
 import { MYRA_VARS, myraPaint } from './myraPaint.ts';
 import { applyPanelH, fitSides, heightGrip, panelMin } from './panelHeights.ts';
 import { myraColors, settings } from './settings.ts';
+import { emptySettingsField } from './settingsField.ts';
 import { renderShortcutList } from './shortcutList.ts';
 import { CARD_VAR_NAMES, cardVars, type Mode } from './themes.ts';
 import { CSS_VARS } from './themeVars.ts';
@@ -217,15 +218,18 @@ export function setTab(t: string) {
   if (t === 'board') renderShortcutList();
 }
 
-/** Opens Settings at a tab, and draws the eye to one row there when it is given (.set-row.look-here in style.css). */
-export function openSettingsAt(t: string, row?: Element | null) {
+/** Opens Settings at a tab, and draws the eye to a row or a section there (.look-here in style.css). One that the tab draws as it opens is given as a function. */
+export function openSettingsAt(t: string, at?: Element | null | (() => Element | null | undefined)) {
   if (!$('settings').classList.contains('on')) $('gearBtn').click();
+  emptySettingsField();
   setTab(t);
-  if (!(row instanceof HTMLElement)) return;
+  const row = typeof at === 'function' ? at() : at;
+  if (!(row instanceof HTMLElement)) return null;
   row.classList.add('look-here');
   // the glow's own end, not one from a switch inside the row
   row.onanimationend = e => e.target === row && row.classList.remove('look-here');
-  row.scrollIntoView({ block: 'center' });
+  row.scrollIntoView({ block: row.localName === 'section' ? 'start' : 'center' });
+  return row;
 }
 
 // panel heights: drag the little bar at the bottom of your boards list, Layers or Unsorted (double-click it to go back to automatic). Layers always keeps at least one row showing

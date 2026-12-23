@@ -124,6 +124,16 @@ fs.copyFileSync(
   path.join(import.meta.dirname, '../tests/fixtures/caelestia/dark.json'),
   path.join(caelestiaState, 'caelestia', 'scheme.json'),
 );
+// Settings open with the search field focused and these words in it; the reference may have neither yet
+const searchFor =
+  (words: string): Step =>
+  async page => {
+    if (!(await page.locator('#settings.on').count())) await page.click('#gearBtn');
+    const field = page.locator('#setSearch');
+    if (!(await field.count())) return;
+    await field.focus();
+    await field.fill(words);
+  };
 export const GROUPS: Record<string, Group> = {
   light: { states: board },
   ...PROTO_GROUPS,
@@ -188,6 +198,19 @@ export const GROUPS: Record<string, Group> = {
         if (await tab.count()) await tab.click();
       },
     ]),
+  },
+  // the search field open in the title row, then its results and nothing found, in light, dark and Clear
+  'settings-search': {
+    states: [
+      ['open', searchFor('')],
+      ['results', searchFor('colour')],
+      ['none', searchFor('zzz')],
+    ],
+  },
+  'settings-search-dark': { settings: { theme: 'dark' }, states: [['results', searchFor('colour')]] },
+  'settings-search-clear': {
+    settings: { theme: 'light', lightTheme: 'clear' },
+    states: [['results', searchFor('myra')]],
   },
   ...MYRA_GROUPS,
   ...WIREFRAME_GROUPS,

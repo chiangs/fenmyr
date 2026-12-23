@@ -98,7 +98,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   },
 
   { id: 'capture', keys: '⌘K', does: 'Quick capture', group: 'app' },
-  { id: 'find', keys: '⌘F', does: 'Find on the board', group: 'app' },
+  { id: 'find', keys: '⌘F', does: 'Find on the board, or a setting in Settings', group: 'app' },
   { id: 'findNext', keys: 'Enter', does: 'Next match, in the find bar', group: 'app' },
   { id: 'findPrevious', keys: '⇧Enter', does: 'Previous match, in the find bar', group: 'app' },
   { id: 'settings', keys: '⌘,', does: 'Open Settings', group: 'app' },

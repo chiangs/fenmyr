@@ -14,7 +14,6 @@ import {
   LABEL_VAR,
   RING,
   RING_OFF,
-  STRAIGHT_OFF,
   THEMES,
   type Theme,
   themeClass,
@@ -182,9 +181,8 @@ const glassOf = (t: Theme) => {
 function blockOf(t: Theme) {
   const lines = Object.entries(CSS_VARS).map(([key, name]) => `  ${name}: ${Reflect.get(t.tokens, key)};`);
   lines.push(`  ${LABEL_VAR}: ${t.labels ? 'block' : 'none'};`);
-  // the card's edge, drawn in the border colour inside its frame, and how far a card's tilt is let through (0 sits straight)
+  // the card's edge, drawn in the border colour inside its frame
   lines.push(`  --card-edge: ${t.outline ? 'inset 0 0 0 1.5px var(--border)' : '0 0 0 0 transparent'};`);
-  lines.push('  --straight: 1;');
   // what kind of surface the theme draws, for the rules in style.css that only a raised look has (a style query on this)
   lines.push(`  --surface-kind: ${t.surface};`);
   // the glass, and how far the board behind is dimmed; a raised surface is opaque, so it takes the solid glass
@@ -239,12 +237,6 @@ const ringBlock = () => {
   return on.length
     ? `${each(':focus-visible')} {\n  outline: ${RING.width} solid var(--select) !important;\n  outline-offset: ${RING.offset} !important;\n}\n${each('.card.sel::after')} {\n  border-width: ${RING.width};\n}`
     : '';
-};
-
-// A theme that sits its cards straight sets the tilt's share to 0 unless Settings has turned that off.
-const straightBlock = () => {
-  const on = THEMES.filter(t => t.straight).map(t => `${selectorOf(t)}:not(.${STRAIGHT_OFF})`);
-  return on.length ? `${on.join(',\n')} {\n  --straight: 0;\n}` : '';
 };
 
 // A theme that shows its glass solid keeps the surface's whole fill and drops the highlight and the blurs, so the surface
@@ -356,7 +348,6 @@ const themesCss = () => {
     derivedBlock(),
     ...THEMES.map(rootBarPill),
     ringBlock(),
-    straightBlock(),
     solidBlock(),
     glassBlock(),
     floatBlock(),

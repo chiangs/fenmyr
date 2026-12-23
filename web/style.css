@@ -106,7 +106,7 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
 .card.c-lilac { --card-ink: var(--card-lilac-ink); --card-soft: var(--card-lilac-soft); --card-faint: var(--card-lilac-faint); --card-link: var(--card-lilac-link); --card-dot: var(--dot-lilac); }
 .card.c-sky { --card-ink: var(--card-sky-ink); --card-soft: var(--card-sky-soft); --card-faint: var(--card-sky-faint); --card-link: var(--card-sky-link); --card-dot: var(--dot-sky); }
 .card.c-peach { --card-ink: var(--card-peach-ink); --card-soft: var(--card-peach-soft); --card-faint: var(--card-peach-faint); --card-link: var(--card-peach-link); --card-dot: var(--dot-peach); }
-.card { position: absolute; border-radius: 24px; --corner: squircle; corner-shape: var(--corner); --tilt: 0deg; rotate: calc(var(--tilt) * var(--straight, 1)); transition: rotate .25s ease, box-shadow .2s ease, opacity .3s ease; }
+.card { position: absolute; border-radius: 24px; --corner: squircle; corner-shape: var(--corner); --tilt: 0deg; rotate: var(--tilt); transition: rotate .25s ease, box-shadow .2s ease, opacity .3s ease; }
 .card .card-paper { position: absolute; inset: 0; border-radius: 24px; corner-shape: var(--corner, squircle); background: var(--fill, var(--snow)); box-shadow: 0 10px 30px rgba(var(--sh), calc(.10 * var(--sh-k))), 0 1px 3px rgb(from var(--shade) r g b / .04); }
 .card .card-content { position: relative; height: 100%; padding: 16px 18px; overflow: hidden; border-radius: 24px; corner-shape: var(--corner, squircle); }
 .card { z-index: 2; }
@@ -850,7 +850,30 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 .set-body { overflow: auto; padding: 6px 32px 24px; flex: 1; }
 .set-panel { height: min(600px, calc(100vh - 60px)); }
 /* The tab strip sits in Settings' scrolling body, so it and the rows share one box and end at the same edge, and the reserved gutter keeps that edge from moving between tabs with a scrollbar and without. Licences shares .set-body and has no strip. */
-#settings .set-head { padding-bottom: 14px; }
+#settings .set-head { position: relative; padding-bottom: 14px; }
+/* Settings' search field (settings/settingsField.ts). It stands clear of the flow, so the heading and the close button never
+   move: 72 px in from the right is the head's 28 px padding, the 34 px close button and 10 px. Open, 50% less those 72 px
+   puts its left edge on the panel's centre line. Width is what moves, not a transform, since the right edge stays put and the
+   words must not stretch. It has no edge and no ring, as Myra's message box has none. The input fills the well, so the ring a
+   theme draws on every control goes round the well. */
+.set-search { position: absolute; right: 72px; width: 96px; height: 34px; border-radius: 99px; corner-shape: round; background: var(--surface-2); color: var(--ink-soft); transition: width .24s cubic-bezier(.2, .8, .2, 1); }
+.set-search:hover:not(:focus-within) { color: var(--ink); }
+body.phone .set-search { width: 38px; }
+body .set-search:is(:focus-within, :has(input:not(:placeholder-shown))) { width: calc(50% - 72px); }
+#setSearch { width: 100%; height: 100%; padding: 0 11px 0 34px; border: 0; border-radius: inherit; corner-shape: inherit; outline: none; background: none; font: 500 13.5px/1.2 var(--font); color: var(--ink); cursor: pointer; user-select: text; -webkit-user-select: text; }
+#setSearch:focus { cursor: text; }
+#setSearch:not(:placeholder-shown) { padding-right: 34px; }
+#setSearch::placeholder { color: var(--ink-soft); opacity: 0; transition: opacity .15s; }
+#setSearch:focus::placeholder { opacity: 1; }
+.set-search svg { position: absolute; left: 11px; top: 50%; translate: 0 -50%; pointer-events: none; }
+.set-search kbd { position: absolute; right: 8px; top: 50%; translate: 0 -50%; transition: opacity .12s; pointer-events: none; }
+.set-search:is(:focus-within, :has(input:not(:placeholder-shown))) kbd, body.phone .set-search kbd { opacity: 0; }
+.set-search button { position: absolute; right: 5px; top: 5px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; font: 500 15px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
+.set-search button:hover { background: color-mix(in oklab, var(--ink) 9%, transparent); color: var(--ink); }
+.set-search button:focus-visible { outline: 2px solid var(--select); outline-offset: 1px; }
+.set-search input:placeholder-shown ~ button { display: none; }
+body.calm .set-search, body.calm .set-search *, body.calm #setSearch::placeholder { transition: none; }
+@media (prefers-reduced-motion: reduce) { .set-search, .set-search *, #setSearch::placeholder { transition: none; } }
 #settings .set-body { scrollbar-gutter: stable; padding-top: 0; }
 /* sticky, with an opaque band around the pill, so rows scrolling under it don't show at its corners or between it and the rows.
    A window too narrow for the tabs scrolls this band, not the strip. The band reaches 8 px past the strip on each side, so the
@@ -864,6 +887,24 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 .set-body h3 { margin: 0 0 8px; font: 700 10.5px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; cursor: default; }
 .set-row[hidden] { display: none; }   /* the display above would otherwise show a hidden row */
+/* Settings' search results (settings/settingsResults.ts) take the place of the tab's content, whatever tab script opens
+   meanwhile. A result or a section that is scrolled to stops below the sticky tab band. */
+.set-body.searching > :not(.set-tabs-band, .set-results) { display: none !important; }
+.seg.set-tabs button.no-hit { opacity: .4; }
+.set-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.set-results h3 { margin: 16px 12px 6px; }
+.set-results [role="group"]:first-child h3 { margin-top: 8px; }
+.sr { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 12px; border-radius: 12px; corner-shape: var(--corner, squircle); cursor: pointer; scroll-margin-block: 52px 8px; }
+.sr[aria-selected="true"] { background: color-mix(in oklab, var(--ink) 7%, transparent); }
+.sr-name { min-width: 0; overflow-wrap: anywhere; font: 600 14px/1.3 var(--font); }
+.sr-name mark { padding: 0 1px; margin: 0 -1px; border-radius: 4px; background: color-mix(in oklab, var(--accent-text) 20%, transparent); color: inherit; }
+.sr-now { flex: none; max-width: 40%; text-align: right; font: 500 12.5px/1.3 var(--font); color: var(--ink-soft); }
+.sr .keycap { flex: none; max-width: 50%; text-align: right; }
+.sr-more { display: block; margin: 2px 12px 0; padding: 6px 0; font: 600 12.5px/1 var(--font); }
+.sr-more[hidden] { display: none; }
+.sr-more:focus-visible { outline: 2px solid var(--select); outline-offset: 1px; }
+.sr-none { margin: 0; padding: 56px 20px; text-align: center; font: 700 16px/1.3 var(--font); }
+.set-body section { scroll-margin-top: 52px; }
 label.set-row { cursor: pointer; }
 .set-row b { display: block; font: 600 14px/1.3 var(--font); }
 .set-row small { display: block; margin-top: 2px; font: 400 12.5px/1.4 var(--font); color: var(--ink-soft); }
@@ -911,7 +952,8 @@ body.calm .tgl, body.calm .tgl::before, body.calm .tgl::after { transition: none
 .set-about b { font: 800 14px/1.3 var(--font); } .set-about small { display: block; font: 400 12.5px/1.45 var(--font); color: var(--ink-soft); }
 /* what the settings switch */
 .grid.off { display: none; }
-body.neat .card { rotate: 0deg !important; }
+/* a stamp keeps the tilt it was given. :where keeps the rule as weak as it was, so a card dragged out of a list still leans */
+body.neat .card:where(:not(.stamp)) { rotate: 0deg !important; }
 body.calm .card.stamp .st img, body.calm .sp-grid img, body.calm .ws-ring img { animation: none !important; }
 /* away (src/web/ui/away.ts): each cycle has played out and holds its last frame, which is its first too; a stamp that arrives while away is drawn at its first and holds it (no iterations, filled forwards) */
 body.away :is(.card.stamp .st img, .sp-grid img, .ws-ring img, .card.note .nmyra) { animation-iteration-count: 0; animation-fill-mode: forwards; }
@@ -1472,10 +1514,11 @@ body.away .coach-ring { animation-iteration-count: 0; animation-fill-mode: forwa
 /* the connect step points at the newest card's dot, so it shows without a hover */
 body[data-tour="connect"] #cards .card:last-child .knob { opacity: 1; transition: none; }
 /* a Settings row the tour's end opened Settings for: a tint that fades; with motion off it holds, then goes at once */
-.set-row.look-here { border-radius: 12px; background: rgb(from var(--accent-tint) r g b / .35); box-shadow: 0 0 0 8px rgb(from var(--accent-tint) r g b / .35); animation: look-here 2.4s ease-in 0.6s both; }
+/* the doubled class outweighs the fills that rows and sections of Settings have of their own */
+#settings .set-body .look-here.look-here { border-radius: 12px; background: rgb(from var(--accent-tint) r g b / .35); box-shadow: 0 0 0 8px rgb(from var(--accent-tint) r g b / .35); animation: look-here 2.4s ease-in 0.6s both; }
 @keyframes look-here { to { background: transparent; box-shadow: 0 0 0 8px transparent; } }
-body.calm .set-row.look-here { animation: look-here 0s 3s; }
-@media (prefers-reduced-motion: reduce) { .set-row.look-here { animation: look-here 0s 3s; } }
+body.calm #settings .set-body .look-here.look-here { animation: look-here 0s 3s; }
+@media (prefers-reduced-motion: reduce) { #settings .set-body .look-here.look-here { animation: look-here 0s 3s; } }
 .coach-acts #coachBack { margin: 0 4px 0 auto; }   /* Back sits beside Continue, End tour stays on its own at the left */
 /* Myra's "what next" ideas */
 .m-acts button.next { background: var(--blush); border-color: color-mix(in oklch, var(--accent-wash) 16%, var(--blush)); color: var(--chat-ink-4); }
@@ -3013,6 +3056,7 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .wh-end { white-space: nowrap; }
 .wh-state { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .wh-repo { display: inline-flex; padding: 2px; border: 0; border-radius: 6px; background: none; color: var(--select); vertical-align: middle; cursor: pointer; }
+.wh-repo:hover { background: var(--blush); color: color-mix(in oklab, var(--select) 85%, var(--ink)); }   /* the plain blue is under 3:1 on Default's blush */
 
 /* Obsidian vaults in Settings, and the folder tick-lists */
 .set-note { margin: 0 0 12px; font: 400 12.5px/1.5 var(--font); color: var(--ink-soft); }
@@ -3160,7 +3204,7 @@ button.mcs-chip.guide:is(:hover, :focus-visible) { background: var(--blush); }
   body.following-caelestia .sm-sig { color: var(--ink-soft); }
   body.following-caelestia .set-update.ready { background: color-mix(in srgb, var(--panel) 70%, var(--mint-deep) 30%); }
   body.following-caelestia .su-icon { background: color-mix(in srgb, var(--panel) 65%, var(--dot)); }
-  body.following-caelestia .set-head .dv-btn { background: color-mix(in srgb, var(--panel) 78%, var(--dot)) !important; color: var(--ink); }
+  body.following-caelestia .set-head :is(.dv-btn, .set-search) { background: color-mix(in srgb, var(--panel) 78%, var(--dot)) !important; color: var(--ink); }
 }
 
 /* earlier chats in Myra's chat window */
@@ -3856,6 +3900,8 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   body :where(.capture input):is(.capture input, .kb input[type="text"]) {
     border-color: transparent; border-radius: var(--row-r); background: var(--raised-fill); box-shadow: var(--inset-shadow);
   }
+  /* Settings' search field is one too: opening and the caret show its focus */
+  .set-search { background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   /* Her messages lie in a well too, inset from the chat's sides as her message box is, and each bubble is lifted off it by a
      popup's shade with no light. A build's block stays flat in it. */
   .mc-list { margin: 2px 10px 0; padding: 14px; border-radius: var(--well-r); corner-shape: var(--corner); background: var(--float-well); }
@@ -3883,7 +3929,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 body:is(.calm, .myra-calm) .m-pill.vitre::before { transition: none; }
 @media (prefers-reduced-motion: reduce) { .m-pill.vitre::before { transition: none; } }
 
-/* ---------- Card style (#1041): Settings, Appearance, On the board ----------
+/* ---------- Card style (#1041): Settings, Appearance, Cards and grid ----------
    The cards the table marks `styled` (a note, a list, a section) are drawn by what <body> says: cards-raised lifts the card off the
    board in its own colour, cards-grey lifts it in the panel's colour with its own colour a 10 px dot at the top right, and Flat, which
    has no class, is how cards have always been drawn. Clear and Lantern never get the class. A picture of the board (body.exporting)

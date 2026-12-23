@@ -1,10 +1,13 @@
 // Clear and Lantern draw a 1.5 px outline in the border colour inside every card's frame, so a card's edge doesn't depend
-// on its fill or shadow, and sit their cards straight: a tilted note shows no tilt, and a stamp keeps the tilt it was
-// given. No other theme changes, and the outline doesn't change a card's size or where its words sit.
+// on its fill or shadow, and sit their cards straight: a tilted note shows no tilt until the tilt switch is turned on. A
+// stamp keeps the tilt it was given in every theme, whatever the switch says. The outline doesn't change a card's size or
+// where its words sit.
 import assert from 'node:assert';
+import type { Page } from 'playwright';
 import { THEMES, type Theme } from '../src/web/settings/themes.ts';
 import { rgbOf } from '../src/web/ui/color.ts';
 import { launch } from './support/launch.ts';
+import { still } from './support/settled.ts';
 
 const look = (t: Theme) => {
   const name = t.id.replace(/-(light|dark)$/, '');
@@ -68,16 +71,45 @@ for (const t of THEMES) {
   assert.deepStrictEqual(seen.size, plain.size, `${t.id}: the outline doesn't change the card's size`);
   assert.deepStrictEqual(seen.words, plain.words, `${t.id}: or where its words sit`);
 }
-// Straight cards is an option: off, Clear shows the tilt a note was given, and a stamp is as it was
+const turnOf = (page: Page, id: string) =>
+  page.evaluate(sel => {
+    const card = document.querySelector<HTMLElement>(sel);
+    return card ? getComputedStyle(card).rotate : '';
+  }, `#cards [data-id="${id}"]`);
+const straight = (rotate: string) => rotate === 'none' || rotate === '0deg';
+
+// the switch off, in Default and in Clear: a note sits straight and a stamp keeps its tilt
+for (const id of ['default-light', 'clear-light']) {
+  const t = THEMES.find(x => x.id === id);
+  assert(t, `${id} is a theme`);
+  const app = await launch({ boards: [board], open: 'b', settings: { ...look(t), tilt: false, tiltClear: false } });
+  try {
+    assert(straight(await turnOf(app.page, 'n')), `${id}, switch off: a tilted note sits straight`);
+    assert.strictEqual(await turnOf(app.page, 's'), '12deg', `${id}, switch off: a stamp keeps its tilt`);
+  } finally {
+    await app.close();
+  }
+}
+
+// turning the switch on in Clear tilts the note
 {
   const t = THEMES.find(x => x.id === 'clear-light');
   assert(t, 'Clear is a theme');
-  const app = await launch({ boards: [board], open: 'b', settings: { ...look(t), tilt: true, straightCards: false } });
-  const rotate = await app.page.evaluate(() => {
-    const card = document.querySelector<HTMLElement>('#cards [data-id="n"]');
-    return card ? getComputedStyle(card).rotate : '';
-  });
-  assert(rotate !== 'none' && rotate !== '0deg', `with Straight cards off a tilted note keeps its tilt (${rotate})`);
-  await app.close();
+  const app = await launch({ boards: [board], open: 'b', settings: look(t) });
+  try {
+    assert(straight(await turnOf(app.page, 'n')), 'Clear starts with a tilted note straight');
+    await app.page.click('#gearBtn');
+    await app.page.click('#setTabs [data-tab="board"]');
+    await app.page.click('#tiltSwitch');
+    await still(app.page);
+    assert.strictEqual(
+      await turnOf(app.page, 'n'),
+      '6deg',
+      'with the switch on, Clear shows the tilt a note was given',
+    );
+    assert.strictEqual(await turnOf(app.page, 's'), '12deg', 'and the stamp is as it was');
+  } finally {
+    await app.close();
+  }
 }
 console.log('CARD EXTRAS OK');
