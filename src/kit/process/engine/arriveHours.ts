@@ -5,7 +5,7 @@ import { mainOrder } from './mainPath.ts';
 
 // When the cases of a flow come in. A card can say: the office day, or any hour of any day. When none does they come in during
 // the hours of the first person on the main path who is not a system, on their days and on every weekday, since a case can
-// come in on a day they don't work and wait for it; with no such person, in the office day. Pure.
+// come in on a day they don't work and wait for them; with no such person, in the office day. Pure.
 
 const WEEKDAYS = [0, 1, 2, 3, 4];
 

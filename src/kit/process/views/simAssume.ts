@@ -278,7 +278,7 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       return a.guess ? row(name, 'No limit', { kind: 'nolimit', person: a.id, name }) : undefined;
     }
     case 'hours': {
-      // the office day that nobody works by is the one cases come in in
+      // the office day that nobody works by, listed for the cases that come in in it
       if (a.people.length === 0)
         return row('The office day', `from ${spanOfDay(a.value)}`, {
           kind: 'hours',

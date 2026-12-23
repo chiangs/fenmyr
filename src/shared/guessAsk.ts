@@ -8,7 +8,8 @@ import { lengthRange, lengthText } from './timeGap.ts';
 // line. The guesses come in the order the preview put them in, those that could change the result first.
 
 /** One guess. `who` is the person to ask where a step or a person names one, and none for the office day when only the cases
- *  coming in follow it. */
+ *  coming in follow it. When cases come in in a person's hours, `who` is that person and `hours` their hours and days as What
+ *  this assumes says them. */
 export type Guess =
   | { kind: 'volume'; perWeek: number; weeks: number }
   | { kind: 'busy'; fromWeek: number; toWeek: number; perWeek: number }
@@ -130,7 +131,7 @@ function readGuess(x: unknown): Guess | null {
       return who && named.length > 0 && named.length === steps.length ? { kind: 'nolimit', who, steps: named } : null;
     }
     case 'hours': {
-      // nobody is the office day that only the cases coming in follow
+      // nobody is the office day that only the cases that come in in it follow
       const names = Array.isArray(x.who) && x.who.length <= MOST_STEPS ? x.who.map(word) : null;
       const who = (names ?? []).flatMap(n => (n ? [n] : []));
       const { from, to } = x;

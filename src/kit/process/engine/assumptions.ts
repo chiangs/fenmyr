@@ -28,7 +28,7 @@ import { allWorkSaid } from './work.ts';
 
 /** What an assumption is of, by `kind` and `id`: the flow's volume, each of its busy periods, how many are in progress as
  *  a run begins and when its cases come in (the office day, Monday to Friday, or any hour of any day, which are a guess unless a
- *  card says them, or else the hours of the first person on the main path who is no system's, `who`, which is always a guess
+ *  card says them, or else the hours of the first person on the main path who is not a system, `who`, which is always a guess
  *  and is left out when they keep the office day), how long the step `id`
  *  takes, how far that varies (the times 8 in 10 visits take, from its own range, `given`, or else the spread every step with
  *  a single figure has, which is a guess; none for a step that takes no time) and how much of it someone is busy for, a field's mix (null when it has none, so its value comes from the flow's own cases), a choice at the step `id`
@@ -154,7 +154,7 @@ const sameClock = (a: Clock, b: Clock): boolean =>
 // the office day on Monday to Friday, which is when cases come in unless a card or the hours of someone say another
 const officeClock = (flow: Flow): Clock => ({ days: [0, 1, 2, 3, 4], ...officeOf(flow) });
 
-// when cases come in: what the volume says, or else the hours of the first person on the main path who is no system, which
+// when cases come in: what the volume says, or else the hours of the first person on the main path who is not a system, which
 // nobody said and so is a guess; `who` names them unless they keep the office day, Monday to Friday
 function arriving(flow: Flow, a: Arrive | undefined): Assumption {
   const said = { cards: a?.cards ?? [], ...(a ? sourceOf(a) : {}), guess: !a || !isSaid(a) };
