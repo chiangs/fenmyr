@@ -23,6 +23,9 @@ const real = execFileSync('sh', ['-c', 'command -v git']).toString().trim(),
   noted = path.join(work, 'runs');
 fs.mkdirSync(bin);
 fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\necho run >> "${noted}"\nexec "${real}" "$@"\n`, { mode: 0o755 });
+// the host runs git from its own folder, which is made under XDG_DATA_HOME
+process.env.HOME = work;
+process.env.XDG_DATA_HOME = work;
 process.env.PATH = `${bin}:${process.env.PATH ?? ''}`;
 const { topLevel } = await import('../src/host/git.ts');
 
