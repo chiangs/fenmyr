@@ -3,7 +3,7 @@
 // presses every button that shows in .tools and .rail, and wherever the app counts a popup as open (menuOpen in
 // src/web/ui/popover.ts) that button is an opener. Each opener must say aria-expanded="true" while its popup shows and be
 // painted as the Select arrow is, and say "false" and be flat again after a second press, Escape and a press outside, so a
-// button added later can't fall through as ··· did. The routes only some openers have are
+// button added later can't fall through as ··· did. The routes only some openers have are in
 // tests/openButtonRoutes.ts. A dialog over the whole window, as Vault note's, is no popup, so it is not looked for.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
