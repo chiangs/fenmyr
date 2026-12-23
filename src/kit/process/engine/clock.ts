@@ -184,3 +184,16 @@ export function firstAllowed(clock: Clock, step: Step, at: Hours): Hours {
   }
   return Number.POSITIVE_INFINITY;
 }
+
+/** The two parts of a wait from `since` to `start` for `step` to begin: `until`, the part after the first hour its person works
+ *  at or after `since`, which is a wait for the step's own days, and `day`, the rest, which is a wait for their hours. A person's
+ *  hours are counted on Monday to Friday and the days their clock works, so a step that may start only on Mondays waits for
+ *  Monday even when its person works on no other day. A step that names no days has no day of its own to wait for. */
+export function dayWait(clock: Clock, step: Step, since: Hours, start: Hours): { day: Hours; until: Hours } {
+  const wait = tick(start - since);
+  if (step.days.length === 0 || wait <= 0) return { day: wait, until: 0 };
+  const days = [...new Set([0, 1, 2, 3, 4, ...clock.days])].toSorted((a, b) => a - b);
+  const first = openAt({ ...clock, days }, since);
+  const until = first < start ? tick(start - first) : 0;
+  return { day: tick(wait - until), until };
+}

@@ -1,5 +1,5 @@
 import { warmWeeks } from './arrivals.ts';
-import { clockOf, firstAllowed, stepEnd } from './clock.ts';
+import { clockOf, dayWait, firstAllowed, stepEnd } from './clock.ts';
 import type { Flow, Hours, Step } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases, type Place, placesFrom } from './madeCases.ts';
@@ -70,8 +70,9 @@ export type Queue = {
 
 /** Where the time of the cases that reached `end` went at `step`, added up over every visit of theirs: the hours they waited in
  *  its person's line before it began (`line`), of those the hours before its person could first have begun it, in their hours
- *  on a day the step may start, which more people wouldn't shorten (`closed`; none for a person who meets), its work (`work`,
- *  said or guessed, work.ts), the nights and weekends that work pauses over, outside its person's hours (`paused`), the rest
+ *  on a day the step may start, which more people wouldn't shorten (`closed`; none for a person who meets), of those the hours
+ *  for the step's own days, past their next working hour (`until`, clock.ts `dayWait`), its work (`work`, said or guessed,
+ *  work.ts), the nights and weekends that work pauses over, outside its person's hours (`paused`), the rest
  *  of its time, which keeps nobody busy (`rest`), and the time of a step that doesn't say how much of it is work (`untold`).
  *  A case cut off is in none. */
 export type StepTime = {
@@ -79,6 +80,7 @@ export type StepTime = {
   step: string;
   line: Hours;
   closed: Hours;
+  until: Hours;
   work: Hours;
   paused: Hours;
   rest: Hours;
@@ -340,7 +342,7 @@ function stepTimes(
   const row = (end: string, step: string): StepTime => {
     const at = rows.get(end) ?? new Map<string, StepTime>();
     rows.set(end, at);
-    const got = at.get(step) ?? { end, step, line: 0, closed: 0, work: 0, paused: 0, rest: 0, untold: 0 };
+    const got = at.get(step) ?? { end, step, line: 0, closed: 0, until: 0, work: 0, paused: 0, rest: 0, untold: 0 };
     at.set(step, got);
     return got;
   };
@@ -352,6 +354,7 @@ function stepTimes(
       // a step with no limit that waited for its person's day to begin waited for nobody else
       t.line += v.day;
       t.closed += v.day;
+      t.until += dayWait(clockOf(flow, v.step.by), v.step, v.at - v.day, v.at).until;
       if (v.work) {
         // the work's own span runs to its last piece, its nights included, and what the step takes after that is the wait
         const span = Math.max(v.work.hours, (v.spans.at(-1)?.[1] ?? v.at) - v.at);
@@ -367,7 +370,10 @@ function stepTimes(
     for (const x of r.items) {
       const t = row(end, x.step.id);
       t.line += (x.began ?? x.since) - x.since;
-      if (!meets.has(x.step.by)) t.closed += openOf(flow, x) - x.since;
+      if (meets.has(x.step.by)) continue;
+      const open = openOf(flow, x);
+      t.closed += open - x.since;
+      t.until += dayWait(clockOf(flow, x.step.by), x.step, x.since, open).until;
     }
   });
   return [...rows.values()].flatMap(at =>
@@ -375,6 +381,7 @@ function stepTimes(
       ...t,
       line: micro(t.line),
       closed: micro(t.closed),
+      until: micro(t.until),
       work: micro(t.work),
       paused: micro(t.paused),
       rest: micro(t.rest),

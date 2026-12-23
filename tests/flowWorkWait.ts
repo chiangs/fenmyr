@@ -34,7 +34,7 @@ await c.check('a step’s time is split into the wait in line, the work and the 
   // one person, three cases at once, 2 hours of work in 2 days: they begin at 0, 2 and 4
   const r = simulateCases(oneStep(1, 48, 2), at(0, 0, 0), 1);
   assert.deepEqual(steps(r), [
-    { end: 'done', step: 'do', line: 6, closed: 0, work: 6, paused: 0, rest: 138, untold: 0 },
+    { end: 'done', step: 'do', line: 6, closed: 0, until: 0, work: 6, paused: 0, rest: 138, untold: 0 },
   ]);
   assert.deepEqual(
     r.cases.map(k => [k.hours, k.worked]),
@@ -56,7 +56,7 @@ await c.check('the nights and weekends inside a step’s work are paused, once, 
       [done('do')],
     );
   const row = (paused: number, rest: number) => [
-    { end: 'done', step: 'do', line: 0, closed: 0, work: 12, paused, rest, untold: 0 },
+    { end: 'done', step: 'do', line: 0, closed: 0, until: 0, work: 12, paused, rest, untold: 0 },
   ];
   // begun on the Monday at 13:00, hour 4: 4 hours that day, the night, then 8 on the Tuesday to 17:00, 28 hours in all, so 16
   // are paused and the 20 after them are the wait
@@ -93,7 +93,7 @@ await c.check('a step that doesn’t say how much is work is left whole, and its
   // the clerk begins one a day, so the second waits a day
   assert.deepEqual(
     steps(r).find(t => t.step === 'file'),
-    { end: 'done', step: 'file', line: 24, closed: 0, work: 0, paused: 0, rest: 0, untold: 10 },
+    { end: 'done', step: 'file', line: 24, closed: 0, until: 0, work: 0, paused: 0, rest: 0, untold: 10 },
   );
   assert.deepEqual(
     r.cases.map(k => k.worked),
@@ -152,6 +152,7 @@ await c.check('the repairs boiler, alone: 13 of its 97 hours are work, by hand',
     step,
     line,
     closed,
+    until: 0,
     work: work ?? 0,
     paused: paused ?? 0,
     rest: rest ?? 0,
@@ -183,7 +184,7 @@ await c.check(
     );
     const r = simulateCases(desk, at(8, 8), 1);
     assert.deepEqual(steps(r), [
-      { end: 'done', step: 'do', line: 34, closed: 32, work: 4, paused: 0, rest: 0, untold: 0 },
+      { end: 'done', step: 'do', line: 34, closed: 32, until: 0, work: 4, paused: 0, rest: 0, untold: 0 },
     ]);
     assert.deepEqual(
       r.cases.map(k => [k.waited.desk, k.closed?.desk]),
@@ -201,7 +202,7 @@ await c.check(
     );
     const met = simulateCases(board, at(8), 1, undefined, 0, true);
     assert.deepEqual(steps(met), [
-      { end: 'done', step: 'do', line: 160, closed: 0, work: 0, paused: 0, rest: 0, untold: 1 },
+      { end: 'done', step: 'do', line: 160, closed: 0, until: 0, work: 0, paused: 0, rest: 0, untold: 1 },
     ]);
   },
 );
