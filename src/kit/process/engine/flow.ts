@@ -92,7 +92,8 @@
 //   many cases start in a week (`perWeek`, above 0 and may be a fraction) for `weeks` (whole, 1 to 104, 26 when left out),
 //   and what `one` and `many` are called ("case" and "cases" when left out), at most 2000 cases in all on average. Cases come
 //   in as a Poisson process at that rate (arrivals.ts), in the hours of the first person on the main path who is not a
-//   system and on every weekday, or in the office day when there is none, unless `arrive` says (arriveHours.ts), so the count in a week varies and a run makes more or fewer than `perWeek` × `weeks`. A volume's `busy` lists the weeks
+//   system and on every weekday, or in the office day when there is none, unless `arrive` says (arriveHours.ts), so the
+//   count in a week varies and a run makes more or fewer than `perWeek` × `weeks`. A volume's `busy` lists the weeks
 //   when another number comes in, each `fromWeek` to `toWeek` (whole, counted from 1, in order, never overlapping, each starting by week `weeks`) at its
 //   own `perWeek` (0 or above), with its own `cards` or `source`: "busy weeks 10 to 14 at 6 a week" is
 //   {"fromWeek": 10, "toWeek": 14, "perWeek": 6}, and "twice as many in March" counts week 1 as the first of January, so
