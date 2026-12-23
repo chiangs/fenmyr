@@ -14,6 +14,8 @@ let layer: HTMLElement | null = null;
 // the control whose tooltip is waiting or shown
 let held: HTMLElement | SVGElement | null = null;
 let timer = 0;
+// hears the held control's words change, as Send's do when it becomes Stop
+let rewording: MutationObserver | null = null;
 
 // A duration as the page writes it: 0s, .25s or 250ms.
 function ms(text: string): number {
@@ -25,6 +27,7 @@ function ms(text: string): number {
 function hide() {
   clearTimeout(timer);
   held = null;
+  rewording?.disconnect();
   layer?.classList.remove('on');
 }
 
@@ -71,6 +74,7 @@ function wait(el: HTMLElement | SVGElement) {
   hide();
   if (!wants(el)) return;
   held = el;
+  rewording?.observe(el, { attributeFilter: ['data-tip'] });
   timer = window.setTimeout(show, ms(getComputedStyle(el).getPropertyValue('--tip-delay')), el);
 }
 
@@ -80,6 +84,9 @@ export function initTipLayer() {
   layer.id = 'tipLayer';
   layer.setAttribute('role', 'tooltip');
   document.body.append(layer);
+  rewording = new MutationObserver(() => {
+    if (held && layer?.classList.contains('on')) show(held);
+  });
 
   document.addEventListener('pointerover', e => {
     if (held && !held.isConnected) hide();

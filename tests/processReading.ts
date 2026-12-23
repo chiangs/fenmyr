@@ -215,6 +215,14 @@ for (const says of [
 ])
   assert.ok(reading.includes(says), `she is told: ${says}`);
 
+// a request that says the numbers stay as they are makes the builder pass over a card whose number was edited
+assert.ok(
+  reading.includes(
+    "The builder keeps every part that the request doesn't name and no card has changed, so never tell it to keep or leave the times, the numbers or anything else as they are unless they asked for that",
+  ),
+  'she leaves it to the builder to keep what nobody changed',
+);
+
 // no other prototype, and no other board, is told any of it
 const screens = ask({ ...base, boardJSON: '{"prototype":{"stack":"react"}}', prototype: true });
 assert.ok(!screens.includes('PROCESS BOARD:'), 'a screens prototype is not told to read a process');

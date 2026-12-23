@@ -128,6 +128,23 @@ await c.check('a key pressed after a click shows the clicked button’s tooltip,
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
 });
 
+// Send becomes Stop, and Stop becomes Send again, under a pointer that hasn't moved
+await c.check('a tooltip that shows follows its control’s words', async () => {
+  const words = () => page.$eval('#tipLayer', t => t.textContent);
+  await page.hover('#tools [data-add="note"]');
+  await quiet(page);
+  assert.strictEqual(await layerOn(), true, 'the button’s tooltip shows');
+  const before = await page.$eval('#tools [data-add="note"]', b => b.getAttribute('data-tip'));
+  assert.strictEqual(await words(), before);
+  await page.$eval('#tools [data-add="note"]', b => b.setAttribute('data-tip', 'Something longer than it said before'));
+  await quiet(page);
+  assert.strictEqual(await words(), 'Something longer than it said before');
+  await page.mouse.move(700, 500);
+  await page.$eval('#tools [data-add="note"]', (b, tip) => b.setAttribute('data-tip', tip ?? ''), before);
+  await quiet(page);
+  assert.strictEqual(await layerOn(), false, 'and new words don’t bring back one that has gone');
+});
+
 assert.deepStrictEqual(l.errors, [], 'no page errors');
 await l.close();
 c.done();
