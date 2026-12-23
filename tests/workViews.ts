@@ -166,7 +166,7 @@ await c.check('Simulate: where a repair’s time goes, step by step, on average 
         0,
         '6 hours of work, a guess, paused 8 hours outside Fixer’s hours, 10.5 hours waiting for Fixer',
       ],
-      ['sign', 0, 0, 0, 8, 0, 1, '8 hours for Manager’s day to begin, 1 hour, work not said'],
+      ['sign', 0, 0, 0, 8, 0, 1, '1 hour, work not said, 8 hours for Manager’s day to begin'],
     ],
   );
   assert.equal(split.most, 24.5);

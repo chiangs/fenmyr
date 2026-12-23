@@ -217,11 +217,11 @@ await c.check('when it moves the result it is marked, said, and sent with who to
   );
   assert.strictEqual(
     matterLine(flow, got),
-    'If Ana were 1 person and not free for every request at once, a typical request would take 6.3 hours longer.',
+    'If Ana were 1 person and not free for every request at once, a typical request would take 7.3 hours longer.',
   );
   assert.strictEqual(
     effectLine(flow, must(got.effects[0])),
-    'At 1 person, a typical request would take 6.3 hours longer.',
+    'At 1 person, a typical request would take 7.3 hours longer.',
   );
   const facts = must(guessFacts(flow, got.effects));
   assert.deepStrictEqual(facts.guesses, [
@@ -256,8 +256,9 @@ await c.check('one person is held for a step’s work, or for the time of a step
 });
 
 // what the one person adds to each case, on average over the first 20 runs paired by case, and how long those cases waited in
-// their line once they could have begun: a case of no limit begins in its person's hours and takes its time on the clock, so
-// the one person, held for that, makes it wait only for the person before it
+// their line once they could have begun: a case of no limit begins in its person's hours and, when its step takes no longer
+// than their day, does its time in them too, so the one person, held for that, makes it wait only for the person before it,
+// give or take a fraction of an hour
 const addsOf = (flow: Flow, who: string) => {
   const one = must(must(guessesOf(flow).find(t => t.guess.kind === 'nolimit')).lower).flow;
   let [adds, line, n] = [0, 0, 0];
@@ -277,7 +278,7 @@ const addsOf = (flow: Flow, who: string) => {
 await c.check('the one person adds only the wait in their line', () => {
   // Ana works 09:00 to 17:00, so a night follows every request, and Legal a review of 2 days, which a weekend falls in
   const ana = requests({ people: [{ ...ANA, hours: { from: 9, to: 17, cards: ['h'] } }] });
-  assert.deepStrictEqual(addsOf(ana, 'ana'), ['19.1', '19.1'], 'not the nights between 17:00 and 09:00 as well');
+  assert.deepStrictEqual(addsOf(ana, 'ana'), ['20.9', '21.2'], 'not the nights between 17:00 and 09:00 as well');
   assert.deepStrictEqual(addsOf(contracts({}, 1), 'legal'), ['17.7', '17.7'], 'nor the weekends');
   assert.deepStrictEqual(
     addsOf(contracts({ work: 2, workSaid: { cards: ['w'] } }, 16), 'legal'),

@@ -127,11 +127,11 @@ await c.check(
 );
 
 await c.check('a way on the edge of changing the result still uses all the runs', () => {
-  // on the repairs flow at 9.5 a week with everyone at work round the clock, a visit to triage that varies more makes no
+  // on the repairs flow at 10 a week with everyone at work round the clock, a visit to triage that varies more makes no
   // clear difference, and until the last run the runs to come could still tip it either way
   const raw = JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8'));
   for (const p of raw.people) p.hours = { from: 0, to: 24, cards: ['h'] };
-  raw.volume.perWeek = 9.5;
+  raw.volume.perWeek = 10;
   const { ways } = waysOf(need(doneAll(readFlow(raw))), 100);
   const edge = need(ways.find(w => w.key === 'spread:triage' && w.dir === 'higher'));
   assert.deepEqual([changes(edge.all), edge.all.sure, edge.stops], [false, 'same', 100]);

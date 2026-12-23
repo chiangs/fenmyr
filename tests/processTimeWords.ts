@@ -29,8 +29,8 @@ const timeOf = (flow: Flow, name: string, was?: { flow: Flow; name: string }): C
 };
 const runs = (flow: Flow) => flow.cases.map(k => runCase(flow, k));
 const stale = timeOf(onboarding, 'With stale docs');
-// the onboarding flow with the order for the hardware started with the request, so the weekend no longer takes what the
-// stale case's send-backs would save
+// the onboarding flow with the order for the hardware started with the request, so that the stale case's send-backs save the
+// most
 const hardwareSooner = applyTries(onboarding, [{ kind: 'sooner', step: 'hardware', after: 'request' }]).flow;
 // the same process with everyone working every hour, where six steps could start sooner or were sent back
 const allDay: Flow = { ...onboarding, people: onboarding.people.map(p => ({ ...p, system: true })) };
@@ -40,12 +40,12 @@ const words = ({ what, happened, saves }: Saving) => ({ what, happened, saves })
 const c = checks();
 
 await c.check('a case sent back is headed by what being sent back cost of the whole', () => {
-  // the order waits for the hardware team's Monday, so the weekend takes what the send-backs would save: it is no hold-up
+  // the order started with the request saves a day, more than any send-back, which saves 20 hours
   assert.equal(stale.headline, 'Order hardware waits for steps it may not need');
-  assert.equal(stale.took, 'Took 14.3 days');
+  assert.equal(stale.took, 'Took 15.2 days');
   assert.equal(
     timeOf(hardwareSooner, 'With stale docs').headline,
-    'Being sent back to Create account cost 2 of the 11.3 days',
+    'Being sent back to Create account cost 4 of the 14.2 days',
   );
   assert.equal(
     timeOf(allDay, 'With stale docs').headline,
@@ -59,7 +59,7 @@ await c.check('a case sent back is headed by what being sent back cost of the wh
 });
 
 await c.check('a step that could start sooner is headed as a question the app cannot answer', () => {
-  // four steps could start with the request, and each would save the weekend the order now waits through: the first is told
+  // four steps could start with the request, and each would save 3 days: the first is told
   assert.equal(timeOf(onboarding, 'As documented').headline, 'Send training list waits for steps it may not need');
   assert.equal(stale.headline, 'Order hardware waits for steps it may not need');
 });
@@ -82,8 +82,30 @@ await c.check('the hold-ups are a table of at most five: what, what happened and
     {
       what: 'Order hardware waits for steps it may not need',
       happened:
-        'Order hardware starts after 11 days. If it doesn’t need what comes before it, it could start right after Request onboarding.',
-      saves: '−3 days',
+        'Order hardware starts after 11.2 days. If it doesn’t need what comes before it, it could start right after Request onboarding.',
+      saves: '−1 day',
+    },
+    {
+      what: 'Being sent back to Create account',
+      happened: 'At Create account, “Details missing” sent the case to Answer missing details.',
+      saves: '−0.8 days',
+    },
+    {
+      what: 'Send training list waits for steps it may not need',
+      happened:
+        'Send training list starts after 3.2 days. If it doesn’t need what comes before it, it could start right after Request onboarding.',
+      saves: '−0.8 days',
+    },
+    {
+      what: 'Being sent back to Training on portal A',
+      happened: 'At Training on portal A, “Link is stale” sent the case to Find the right training link.',
+      saves: '−0.8 days',
+    },
+    {
+      what: 'Create account for portal B waits for steps it may not need',
+      happened:
+        'Create account for portal B starts after 9.2 days. If it doesn’t need what comes before it, it could start right after Request onboarding.',
+      saves: '−0.8 days',
     },
   ]);
   const round = timeOf(allDay, 'With stale docs');
@@ -127,7 +149,7 @@ await c.check(
     assert.deepEqual(rows[1], ['Create account', 'IT service desk', ['4-28', '52-76 again']]);
     assert.deepEqual(rows[2], ['Answer missing details', 'Host manager', ['28-52 again']]);
     assert.equal(rows.length, 10);
-    assert.equal(stale.hours, 344);
+    assert.equal(stale.hours, 364);
   },
 );
 
@@ -197,15 +219,15 @@ await c.check('with changes tried the total says what it was, and what did not c
   ]);
   assert.equal(
     timeOf(flow, 'With stale docs', { flow: onboarding, name: 'With stale docs' }).took,
-    'Took 9.3 days, was 14.3 days',
+    'Took 10.2 days, was 15.2 days',
   );
   assert.equal(
     timeOf(flow, 'As documented', { flow: onboarding, name: 'As documented' }).took,
-    'Took 7.3 days, was 10.3 days',
+    'Took 8.2 days, was 11.2 days',
   );
   assert.equal(
     timeOf(onboarding, 'As documented', { flow: onboarding, name: 'As documented' }).took,
-    'Took 10.3 days, as before',
+    'Took 11.2 days, as before',
   );
 });
 
@@ -215,9 +237,9 @@ await c.check('a case a change leaves short of an end says when it stopped, not 
   assert.equal(timeOf(cut, name).took, 'Stopped after 4 h');
   assert.equal(
     timeOf(cut, name, { flow: onboarding, name }).took,
-    'Stopped after 4 h, reached an end in 14.3 days before',
+    'Stopped after 4 h, reached an end in 15.2 days before',
   );
-  assert.equal(timeOf(onboarding, name, { flow: cut, name }).took, 'Took 14.3 days, stopped short before');
+  assert.equal(timeOf(onboarding, name, { flow: cut, name }).took, 'Took 15.2 days, stopped short before');
   assert.equal(timeOf(cut, name, { flow: cut, name }).took, 'Stopped after 4 h, as before');
 });
 
