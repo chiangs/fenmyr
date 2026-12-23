@@ -1,18 +1,15 @@
-import { type Clock, hourOf, officeOf, worked } from './clock.ts';
-import type { Flow, Hours, Volume } from './flow.ts';
+import { type Clock, hourOf, worked } from './clock.ts';
+import type { Hours, Volume } from './flow.ts';
 import { draw } from './luck.ts';
 
 // When the cases of a run come in: a Poisson process at the volume's rate, so the count varies from week to week and cases
-// sometimes come close together, as real arrivals do. Cases come in only in the flow's office day, Monday to Friday, or in
-// every hour of every day when its volume says so, at the week's rate spread over those hours, and the rate of a week is the
-// volume's or that of a busy period it is in. Pure.
+// sometimes come close together, as real arrivals do. Cases come in only in the hours of the clock they are given (which
+// arriveHours.ts says), at the week's rate spread over those hours, and the rate of a week is the volume's or that of a busy
+// period it is in. Pure.
 
-/** Every hour of every day: when cases come in for a flow whose volume says they come in at any hour. */
+/** Every hour of every day: when cases come in for a flow whose volume says they come in at any hour, or whose first person
+ *  works every hour of every day. */
 export const ALWAYS: Clock = { days: [0, 1, 2, 3, 4, 5, 6], from: 0, to: 24 };
-
-/** The hours cases of `flow` come in: its office day, Monday to Friday, unless its volume says any hour. */
-export const arrivalClock = (flow: Flow): Clock =>
-  flow.volume?.arrive?.at === 'always' ? ALWAYS : { days: [0, 1, 2, 3, 4], ...officeOf(flow) };
 
 /** How many cases come in on average in each week of `volume`, from the first: its `perWeek`, or a busy period's. */
 export function weekRates(volume: Pick<Volume, 'perWeek' | 'weeks' | 'busy'>): number[] {

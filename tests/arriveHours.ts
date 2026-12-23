@@ -1,0 +1,315 @@
+// When cases come in when no card says, with no app: during the days and hours of the first person on the main path who is not a
+// system, plus every weekday, and in the office day when there is no such person, the same hours as before for any board whose
+// first person keeps the office day. A desk of one that works round the clock at 70% of its hours has the typical case that any
+// hour gives it, and a desk of ten at that share has no line that keeps growing. The row of What this assumes says whose hours,
+// and the panel tries any hour only against hours that are not every hour already. What a run does with the hours is
+// tests/flowArrivals.ts.
+import assert from 'node:assert';
+import fs from 'node:fs';
+import { arrivals, weekRates } from '../src/kit/process/engine/arrivals.ts';
+import { arrivalClock, arrivesWith } from '../src/kit/process/engine/arriveHours.ts';
+import { officeOf } from '../src/kit/process/engine/clock.ts';
+import type { Flow } from '../src/kit/process/engine/flow.ts';
+import { guessesOf } from '../src/kit/process/engine/guesses.ts';
+import { madeCases } from '../src/kit/process/engine/madeCases.ts';
+import { guessLine } from '../src/kit/process/views/guessLine.ts';
+import { guessAll } from '../src/kit/process/views/guessRuns.ts';
+import { matterLine } from '../src/kit/process/views/guessWords.ts';
+import { assumedOf } from '../src/kit/process/views/simAssume.ts';
+import { doneAll } from '../src/kit/process/views/simDone.ts';
+import { sayOf } from '../src/kit/process/views/simWords.ts';
+import { checks } from './support/checks.ts';
+import { readFlow } from './support/readFlow.ts';
+import { contractsRaw, work } from './support/simContracts.ts';
+import { type Raw, sim } from './support/simFlow.ts';
+import { part } from './support/simPilots.ts';
+
+const c = checks();
+const must = <T>(x: T | undefined | null): T => x ?? assert.fail('nothing worked out');
+
+const ALL_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const WEEKDAYS = [0, 1, 2, 3, 4];
+const volume = (perWeek: number, more: Raw = {}): Raw => ({
+  perWeek,
+  weeks: 26,
+  one: 'case',
+  many: 'cases',
+  cards: ['vol'],
+  ...more,
+});
+
+// a desk of `count` people that works every hour of every day, with `hours` of work a case, and `perWeek` coming in
+const desk = (count: number, hours: number, perWeek: number, more: Raw = {}): Raw => ({
+  v: 1,
+  name: 'Desk',
+  volume: volume(perWeek, more),
+  people: [{ id: 'desk', name: 'Desk', people: { count, cards: ['p'] }, hours: { from: 0, to: 24, cards: ['h'] } }],
+  fields: [],
+  steps: [
+    {
+      id: 'do',
+      name: 'Do',
+      by: 'desk',
+      takes: hours,
+      takesSaid: { cards: ['t'] },
+      work: hours,
+      workSaid: { cards: ['w'] },
+      days: ALL_DAYS,
+    },
+  ],
+  moves: [{ id: 'm', from: 'do', to: 'done' }],
+  ends: [{ id: 'done', name: 'Done' }],
+  cases: [{ id: 'k', name: 'K' }],
+});
+// the cases a desk gets in a week for it to be busy `share` of its hours: its hours in a week over the hours of work a case takes
+const busyAt = (share: number, count: number, hours: number): number =>
+  Math.round(((share * 168 * count) / hours) * 10) / 10;
+const ANY_HOUR: Raw = { arrive: { at: 'always', cards: ['vol'] } };
+const typical = (raw: Raw): number => Math.round(must(doneAll(readFlow(raw))?.over.finished.typical?.middle) * 10) / 10;
+
+// a line of steps, each by the person who does it, with people who work as `person` says and no more than that
+const person = (id: string, more: Raw = {}): Raw => ({ id, name: id.charAt(0).toUpperCase() + id.slice(1), ...more });
+const step = (id: string, by: string, more: Raw = {}): Raw => ({
+  id,
+  name: id,
+  by,
+  takes: 1,
+  takesSaid: { cards: ['t'] },
+  days: [],
+  ...more,
+});
+const small = (people: Raw[], steps: Raw[], more: Raw = {}): Raw => ({
+  v: 1,
+  name: 'Small',
+  volume: volume(5, more),
+  people,
+  fields: [],
+  steps,
+  moves: steps.map((s, i) => ({ id: `m${i}`, from: s.id, to: steps[i + 1]?.id ?? 'done' })),
+  ends: [{ id: 'done', name: 'Done' }],
+  cases: [{ id: 'k', name: 'K' }],
+});
+const HOURS = { from: 7, to: 19, cards: ['h'] };
+// a portal that takes the claim and a clerk who works 07:00 to 19:00
+const portalThenClerk = (more: Raw = {}): Raw =>
+  small(
+    [person('portal', { system: true }), person('clerk', { hours: HOURS })],
+    [step('submit', 'portal', { takes: 0 }), step('check', 'clerk')],
+    more,
+  );
+
+// the days the first three runs' cases come in on, Monday 0, and the hours of the day they come in at (the clock starts at
+// Monday 09:00)
+const comingIn = (flow: Flow) => [0, 1, 2].flatMap(run => madeCases(flow, run).flatMap(m => (m.going ? [] : [m.at])));
+const weekday = (at: number) => Math.floor((at + 9) / 24) % 7;
+const hourOfDay = (at: number) => (at + 9) % 24;
+const daysOf = (flow: Flow) => [...new Set(comingIn(flow).map(weekday))].toSorted((a, b) => a - b);
+const within = (flow: Flow, from: number, to: number) =>
+  comingIn(flow).every(at => hourOfDay(at) >= from && hourOfDay(at) < to);
+// the hours and days cases come in, which is all of the clock that counts
+const clockOf = (flow: Flow) => {
+  const { days, from, to } = arrivalClock(flow);
+  return { days, from, to };
+};
+const rowOf = (flow: Flow) => must(assumedOf(flow).rows.find(r => r.key === 'arrive'));
+
+await c.check('a desk of one that works every hour of every day has the typical case that any hour gives it', () => {
+  // at 50%, 70% and 85% of its hours: the office day made up a queue for it, 11.5, 21.8 and 49.1 hours for a typical case
+  const at = (more: Raw = {}) => [0.5, 0.7, 0.85].map(share => typical(desk(1, 4, busyAt(share, 1, 4), more)));
+  assert.deepEqual(at(), [6.2, 10.6, 32.1]);
+  assert.deepEqual(at(ANY_HOUR), [6.2, 10.6, 32.1], 'as when the volume says any hour');
+});
+
+await c.check('a desk of ten at 70% of its hours has no line that keeps growing', () => {
+  const flow = readFlow(desk(10, 40, busyAt(0.7, 10, 40)));
+  assert.equal(sayOf(must(doneAll(flow))).headline, 'Nothing piles up');
+});
+
+await c.check('boards whose first person keeps the office day have every case at the hour they always came in', () => {
+  const fixture = (name: string): Raw => JSON.parse(fs.readFileSync(`tests/fixtures/flow/${name}.flow.json`, 'utf8'));
+  // a fixture with a volume of its own, or one given, and with what it says of when its cases come in taken out
+  const given = (name: string): Raw => {
+    const { volume: own, ...rest } = fixture(name);
+    const said: Raw =
+      typeof own === 'object' && own !== null && !Array.isArray(own)
+        ? Object.fromEntries(Object.entries(own))
+        : volume(20);
+    delete said.arrive;
+    return { ...rest, volume: said };
+  };
+  const boards: [string, Flow][] = [
+    ...['expense', 'clearance', 'leave', 'onboarding', 'pilots', 'repairs'].map((n): [string, Flow] => [
+      n,
+      readFlow(given(n)),
+    ]),
+    ['requests', readFlow(sim({ volume: volume(10) }))],
+    ['contracts', readFlow(contractsRaw(2, work(2), [], { arrive: undefined }))],
+    [
+      'office hours said',
+      readFlow(small([person('clerk', { hours: { from: 9, to: 17, cards: ['h'] } })], [step('check', 'clerk')])),
+    ],
+    ['a panel on Mondays', readFlow(small([person('panel')], [step('triage', 'panel', { days: ['mon'] })]))],
+  ];
+  const shorter = readFlow(small([person('clerk')], [step('check', 'clerk')]));
+  boards.push(['a shorter office day', { ...shorter, office: { from: 10, to: 14, cards: ['o'] } }]);
+  for (const [name, flow] of boards) {
+    const { volume: said } = flow;
+    assert.ok(said, `${name} has a volume`);
+    assert.equal(said.arrive, undefined, `${name} says nothing of when its cases come in`);
+    const office = { days: WEEKDAYS, ...officeOf(flow) };
+    for (const run of [0, 1, 2])
+      assert.deepEqual(
+        madeCases(flow, run).flatMap(m => (m.going ? [] : [m.at])),
+        arrivals(weekRates(said), run, office),
+        `${name}, run ${run}`,
+      );
+    assert.deepEqual(
+      clockOf(flow),
+      { days: WEEKDAYS, from: office.from, to: office.to },
+      `${name} follows the office day`,
+    );
+  }
+});
+
+await c.check('a system that takes the first step is passed over for the person after it', () => {
+  const flow = readFlow(portalThenClerk());
+  assert.equal(arrivesWith(flow), 'clerk');
+  assert.deepEqual(clockOf(flow), { days: WEEKDAYS, from: 7, to: 19 });
+  assert.deepEqual(daysOf(flow), WEEKDAYS, 'every weekday and no other');
+  assert.ok(within(flow, 7, 19), 'from 07:00 to 19:00');
+  assert.ok(
+    comingIn(flow).some(at => hourOfDay(at) < 9) && comingIn(flow).some(at => hourOfDay(at) >= 17),
+    'at both ends',
+  );
+});
+
+await c.check('a flow of systems only has its cases come in in the office day', () => {
+  const flow = readFlow(
+    small(
+      [person('portal', { system: true }), person('bank', { system: true })],
+      [step('submit', 'portal'), step('pay', 'bank')],
+    ),
+  );
+  assert.equal(arrivesWith(flow), undefined);
+  assert.deepEqual(clockOf(flow), { days: WEEKDAYS, from: 9, to: 17 });
+  assert.deepEqual(daysOf(flow), WEEKDAYS);
+  assert.ok(within(flow, 9, 17), 'from 09:00 to 17:00');
+});
+
+await c.check(
+  'a first person whose only step may start on Mondays gets cases from Monday to Friday, in their hours',
+  () => {
+    const flow = readFlow(
+      small(
+        [person('panel', { hours: HOURS }), person('clerk')],
+        [step('triage', 'panel', { days: ['mon'] }), step('check', 'clerk')],
+      ),
+    );
+    assert.equal(arrivesWith(flow), 'panel');
+    assert.deepEqual(daysOf(flow), WEEKDAYS, 'not Mondays alone');
+    assert.ok(within(flow, 7, 19), 'from 07:00 to 19:00');
+  },
+);
+
+await c.check('a first person who works 10:00 to 16:00 at weekends gets cases every day, in those hours', () => {
+  const shop = person('shop', { hours: { from: 10, to: 16, cards: ['h'] } });
+  const flow = readFlow(
+    small([shop, person('clerk')], [step('sell', 'shop', { days: ['sat', 'sun'] }), step('check', 'clerk')]),
+  );
+  assert.deepEqual(clockOf(flow), { days: [0, 1, 2, 3, 4, 5, 6], from: 10, to: 16 });
+  assert.deepEqual(daysOf(flow), [0, 1, 2, 3, 4, 5, 6], 'every day');
+  assert.ok(within(flow, 10, 16), 'from 10:00 to 16:00');
+});
+
+await c.check('a volume that says the office day has the office day, though the first person works longer', () => {
+  const flow = readFlow(portalThenClerk({ arrive: { at: 'office', cards: ['vol'] } }));
+  assert.equal(arrivesWith(flow), undefined);
+  assert.deepEqual(clockOf(flow), { days: WEEKDAYS, from: 9, to: 17 });
+  assert.ok(within(flow, 9, 17), 'from 09:00 to 17:00');
+  const any = readFlow(portalThenClerk({ arrive: { at: 'always', cards: ['vol'] } }));
+  assert.equal(arrivesWith(any), undefined);
+  assert.equal(daysOf(any).length, 7, 'and any hour is every hour');
+});
+
+await c.check('the row says whose hours cases come in, and that it is a guess', () => {
+  const why = 'No card says when they come in, so';
+  assert.deepStrictEqual(rowOf(readFlow(desk(1, 4, 20))), {
+    key: 'arrive',
+    label: 'When they come in',
+    value: 'at any hour of any day',
+    where: `${why} when Desk works`,
+    guess: true,
+  });
+  assert.deepStrictEqual(rowOf(readFlow(portalThenClerk())), {
+    key: 'arrive',
+    label: 'When they come in',
+    value: 'in Clerk’s hours, 07:00 to 19:00, Monday to Friday',
+    where: `${why} when Clerk works`,
+    guess: true,
+  });
+  const days = (...names: string[]) => {
+    const shop = person('shop', { hours: { from: 10, to: 16, cards: ['h'] } });
+    return rowOf(readFlow(small([shop], [step('sell', 'shop', { days: names })]))).value;
+  };
+  assert.equal(days('sat', 'sun'), 'in Shop’s hours, 10:00 to 16:00, every day');
+  assert.equal(days('sat'), 'in Shop’s hours, 10:00 to 16:00, Monday to Saturday');
+  assert.equal(days('sun'), 'in Shop’s hours, 10:00 to 16:00, Monday to Friday and Sunday');
+  assert.equal(days('mon', 'wed'), 'in Shop’s hours, 10:00 to 16:00, Monday to Friday');
+  const office = rowOf(readFlow(small([person('clerk')], [step('check', 'clerk')])));
+  assert.deepStrictEqual(
+    [office.value, office.where],
+    ['in the office day, Monday to Friday', `${why} in the office day`],
+    'a first person who keeps the office day gets the row it had',
+  );
+  // set by a person, it says what it was
+  const written = readFlow(portalThenClerk());
+  const { volume: own } = written;
+  const set: Flow = { ...written, volume: own && { ...own, arrive: { at: 'always', cards: [], source: 'control' } } };
+  const was = must(assumedOf(set, { written }).rows.find(r => r.key === 'arrive'));
+  assert.deepStrictEqual(
+    [was.value, was.where, was.was],
+    [
+      'at any hour of any day',
+      'You set this',
+      `Was in Clerk’s hours, 07:00 to 19:00, Monday to Friday. ${why} when Clerk works`,
+    ],
+  );
+  const said = rowOf(readFlow(portalThenClerk({ arrive: { at: 'office', cards: ['vol'] } })));
+  assert.deepStrictEqual(
+    [said.value, said.guess],
+    ['in the office day, Monday to Friday', false],
+    'and a card still says',
+  );
+});
+
+await c.check(
+  'the guess line names the row, and the panel tries any hour only against hours that are not every hour',
+  () => {
+    const round = readFlow(desk(1, 4, 20));
+    assert.match(
+      must(guessLine(round)),
+      /such as when cases come in \(when Desk works\)\. A different number could change it\.$/,
+    );
+    const tried = must(guessesOf(round).find(t => t.key === 'arrive'));
+    assert.deepStrictEqual(
+      [tried.lower, tried.higher],
+      [undefined, undefined],
+      'a guess that is every hour has no try',
+    );
+    // contracts whose Owner, who submits them, works 07:00 to 19:00 and whom Legal's 09:00 to 17:00 follows
+    const raw = contractsRaw(2, work(2));
+    delete part(raw, 'volume').arrive;
+    Object.assign(must(Array.isArray(raw.people) ? raw.people[0] : undefined), { hours: HOURS });
+    const flow = readFlow(raw);
+    assert.equal(arrivesWith(flow), 'owner');
+    assert.match(must(guessLine(flow)), /such as when contracts come in \(when Owner works\)\./);
+    const done = must(doneAll(flow));
+    assert.equal(
+      matterLine(flow, must(guessAll(done))),
+      'If contracts came in at any hour and not in Owner’s hours, a typical contract would take 11.4 hours longer.',
+    );
+  },
+);
+
+c.done();
+console.log('ARRIVE HOURS OK');

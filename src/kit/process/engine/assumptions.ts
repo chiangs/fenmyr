@@ -1,4 +1,6 @@
-import { officeOf } from './clock.ts';
+import { ALWAYS } from './arrivals.ts';
+import { arrivalClock, arrivesWith } from './arriveHours.ts';
+import { type Clock, officeOf } from './clock.ts';
 import type {
   Arrive,
   Busy,
@@ -25,8 +27,9 @@ import { allWorkSaid } from './work.ts';
 // were guessed. Data only: a view words it. Pure.
 
 /** What an assumption is of, by `kind` and `id`: the flow's volume, each of its busy periods, how many are in progress as
- *  a run begins and when its cases come in (the office day, Monday to Friday, which is a guess unless a card says it, or any
- *  hour of any day), how long the step `id`
+ *  a run begins and when its cases come in (the office day, Monday to Friday, or any hour of any day, which are a guess unless a
+ *  card says them, or else the hours of the first person on the main path who is no system's, `who`, which is always a guess
+ *  and is left out when they keep the office day), how long the step `id`
  *  takes, how far that varies (the times 8 in 10 visits take, from its own range, `given`, or else the spread every step with
  *  a single figure has, which is a guess; none for a step that takes no time) and how much of it someone is busy for, a field's mix (null when it has none, so its value comes from the flow's own cases), a choice at the step `id`
  *  and how often it is made, and for the person `id` what they handle, when they meet, how many people they are or that they
@@ -47,7 +50,7 @@ export type Assumption = { cards: string[]; source?: Source; guess: boolean } & 
   | { kind: 'volume'; value: Volume }
   | { kind: 'busy'; value: Busy }
   | { kind: 'inProgress'; value: InProgress }
-  | { kind: 'arrive'; value: Arrive['at'] }
+  | { kind: 'arrive'; value: Arrive['at']; who?: string }
   | { kind: 'takes'; id: string; value: Hours }
   | { kind: 'spread'; id: string; value: { from: Hours; to: Hours }; given: boolean }
   | { kind: 'work'; id: string; value: Hours; whole: boolean }
@@ -143,14 +146,19 @@ const going = (g: InProgress): Assumption => ({
   guess: !isSaid(g),
 });
 
-// when cases come in: what the volume says, or else the office day, which nobody said and so is a guess
-const arriving = (a: Arrive | undefined): Assumption => ({
-  kind: 'arrive',
-  value: a?.at ?? 'office',
-  cards: a?.cards ?? [],
-  ...(a ? sourceOf(a) : {}),
-  guess: !a || !isSaid(a),
-});
+const sameClock = (a: Clock, b: Clock): boolean =>
+  a.from === b.from && a.to === b.to && a.days.length === b.days.length && a.days.every((d, i) => d === b.days[i]);
+
+// when cases come in: what the volume says, or else the hours of the first person on the main path who is no system, which
+// nobody said and so is a guess; `who` names them unless they keep the office day, Monday to Friday
+function arriving(flow: Flow, a: Arrive | undefined): Assumption {
+  const said = { cards: a?.cards ?? [], ...(a ? sourceOf(a) : {}), guess: !a || !isSaid(a) };
+  if (a) return { kind: 'arrive', value: a.at, ...said };
+  const clock = arrivalClock(flow);
+  const who = arrivesWith(flow);
+  const own = who !== undefined && !sameClock(clock, { days: [0, 1, 2, 3, 4], ...officeOf(flow) });
+  return { kind: 'arrive', value: sameClock(clock, ALWAYS) ? 'always' : 'office', ...(own ? { who } : {}), ...said };
+}
 
 /** The numbers a simulation of `flow` uses, each once: its volume and its busy periods, then step by step as a case meets
  *  them how long the step takes, how far that varies and its work, the mix of each field the conditions of the step's moves read, how often each of its choices is
@@ -165,7 +173,7 @@ export function assumptions(flow: Flow): Assumption[] {
       (b): Assumption => ({ kind: 'busy', value: b, cards: b.cards, ...sourceOf(b), guess: !isSaid(b) }),
     ),
     ...(volume.inProgress ? [going(volume.inProgress)] : []),
-    arriving(volume.arrive),
+    arriving(flow, volume.arrive),
   ];
   const fields = new Set<string>();
   const people = new Set<string>();

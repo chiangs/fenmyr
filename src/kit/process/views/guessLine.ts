@@ -11,6 +11,12 @@ import { workedIn } from './workedWords.ts';
 
 // The line beside Simulate's headline, which says how much of what it shows rests on a guess and names one. Pure.
 
+// when cases come in, as a guess names it: when their first person works, or the office day, or any hour
+function arriveGuess(flow: Flow, a: Extract<Assumption, { kind: 'arrive' }>): string {
+  if (a.who !== undefined) return `when ${personName(flow, a.who)} works`;
+  return a.value === 'always' ? 'at any hour' : 'in the office day';
+}
+
 // what the first guess is of, as a part of a sentence
 function guessOf(flow: Flow, a: Assumption): string {
   const { many } = namesOf(flow);
@@ -22,7 +28,7 @@ function guessOf(flow: Flow, a: Assumption): string {
     case 'inProgress':
       return `how many ${many} are in progress at once (${a.value.count})`;
     case 'arrive':
-      return `when ${many} come in (${a.value === 'always' ? 'at any hour' : 'in the office day'})`;
+      return `when ${many} come in (${arriveGuess(flow, a)})`;
     case 'takes':
       return `how long ${stepName(flow, a.id)} takes (${timeText(a.value)})`;
     case 'spread':
