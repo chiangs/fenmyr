@@ -7,7 +7,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { runCase } from '../src/kit/process/engine/run.ts';
-import { holdups } from '../src/kit/process/engine/time.ts';
+import { sentBack } from '../src/kit/process/engine/time.ts';
 import { applyTries } from '../src/kit/process/engine/tries.ts';
 import { againstOf } from '../src/kit/process/views/againstWords.ts';
 import { whyBack } from '../src/kit/process/views/backWords.ts';
@@ -293,28 +293,20 @@ await c.check(
     // with the order for the hardware started with the request, so that its send-backs save the most
     const sooner = (f: Flow) => applyTries(f, [{ kind: 'sooner', step: 'hardware', after: 'request' }]).flow;
     const started = sooner(onboarding);
-    const found = holdups(started, k);
-    assert.ok(found.some(h => h.kind === 'back'));
+    const sent = (f: Flow) => sentBack(f, runCase(f, k));
+    assert.deepEqual(sent(started), ['account-details', 'portal-a-link']);
     assert.equal(
-      whyBack(started, found),
+      whyBack(started, sent(started)),
       'IT service desk can’t see Sponsor, which Create account uses. Roles lists this too.',
     );
-    assert.equal(
-      whyBack(
-        started,
-        found.filter(h => h.kind !== 'back'),
-      ),
-      undefined,
-      'no way back, no reason',
-    );
-    assert.equal(whyBack(started, []), undefined);
+    assert.equal(whyBack(started, []), undefined, 'no way back, no reason');
     const sees = sooner(
       readFlow({
         ...base,
         people: base.people.map((p: { id: string }) => (p.id === 'it' ? { ...p, sees: ['sponsor'] } : p)),
       }),
     );
-    assert.equal(whyBack(sees, holdups(sees, k)), undefined, 'when they can see it, no reason is guessed');
+    assert.equal(whyBack(sees, sent(sees)), undefined, 'when they can see it, no reason is guessed');
     const two = sooner(
       readFlow({
         ...base,
@@ -322,7 +314,7 @@ await c.check(
       }),
     );
     assert.equal(
-      whyBack(two, holdups(two, k)),
+      whyBack(two, sent(two)),
       'IT service desk can’t see Sponsor and Project, which Create account uses. Roles lists this too.',
     );
   },
