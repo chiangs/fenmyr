@@ -13,7 +13,7 @@ export type Guess =
   | { kind: 'volume'; perWeek: number; weeks: number }
   | { kind: 'busy'; fromWeek: number; toWeek: number; perWeek: number }
   | { kind: 'inProgress'; count: number }
-  | { kind: 'arrive'; at: 'office' | 'always' }
+  | { kind: 'arrive'; at: 'office' | 'always'; who?: string; hours?: string }
   | { kind: 'takes'; step: string; who?: string; hours: number }
   | { kind: 'spread'; step: string; who?: string; from: number; to: number }
   | { kind: 'work'; step: string; who?: string; hours: number; takes: number }
@@ -64,8 +64,16 @@ function readGuess(x: unknown): Guess | null {
     }
     case 'inProgress':
       return count(x.count, 1, MOST_NUMBER) ? { kind: 'inProgress', count: x.count } : null;
-    case 'arrive':
-      return x.at === 'office' || x.at === 'always' ? { kind: 'arrive', at: x.at } : null;
+    case 'arrive': {
+      // whose hours and which go together: both, when cases follow a person's, or neither
+      const who = x.who === undefined ? undefined : word(x.who);
+      const hours = x.hours === undefined ? undefined : word(x.hours);
+      const own = who !== undefined && hours !== undefined && who !== null && hours !== null;
+      const none = who === undefined && hours === undefined;
+      return (x.at === 'office' || x.at === 'always') && (own || none)
+        ? { kind: 'arrive', at: x.at, ...(own ? { who, hours } : {}) }
+        : null;
+    }
     case 'takes': {
       const step = word(x.step);
       const who = x.who === undefined ? undefined : word(x.who);
@@ -208,11 +216,17 @@ export function guessItem(set: GuessSet, g: Guess): string {
         undefined,
         `how many ${set.many} are in progress at any one time? Simulate guesses ${g.count} ${g.count === 1 ? set.one : set.many}.`,
       );
-    case 'arrive':
+    case 'arrive': {
+      if (g.who !== undefined && g.hours !== undefined)
+        return ask(
+          undefined,
+          `when do ${set.many} come in: only in ${g.who}’s hours, or at any hour? Simulate guesses in ${g.who}’s hours, ${g.hours}.`,
+        );
       return ask(
         undefined,
         `when do ${set.many} come in: only in the working day, or at any hour? Simulate guesses ${g.at === 'always' ? 'at any hour of any day' : 'in the working day, Monday to Friday'}.`,
       );
+    }
     case 'takes':
       return ask(g.who, `how long does “${g.step}” take? Simulate guesses ${lengthText(g.hours)}.`);
     case 'spread': {

@@ -19,6 +19,7 @@ import { matterLine } from '../src/kit/process/views/guessWords.ts';
 import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
+import { guessItem, readGuesses } from '../src/shared/guessAsk.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { contractsRaw, work } from './support/simContracts.ts';
@@ -333,6 +334,32 @@ await c.check('the office day is listed only when something reads it', () => {
       },
     ],
   );
+});
+
+await c.check('the board is asked of the hours cases follow, which the row names', () => {
+  const asked = (raw: Raw) => {
+    const flow = readFlow(raw);
+    const facts = must(guessFacts(flow, must(guessAll(must(doneAll(flow)))).effects));
+    const read = readGuesses(facts);
+    assert.ok(read.kind === 'ok', 'which Fenmyr reads');
+    const at = facts.guesses.findIndex(g => g.kind === 'arrive');
+    return [facts.guesses[at], guessItem(read.set, must(read.set.guesses[at]))];
+  };
+  assert.deepStrictEqual(asked(portalThenClerk()), [
+    { kind: 'arrive', at: 'office', who: 'Clerk', hours: '07:00 to 19:00, Monday to Friday' },
+    'When do cases come in: only in Clerk’s hours, or at any hour? Simulate guesses in Clerk’s hours, 07:00 to 19:00, Monday to Friday.',
+  ]);
+  const shop = person('shop', { hours: { from: 10, to: 16, cards: ['h'] } });
+  const [weekend] = asked(
+    small([shop, person('clerk')], [step('sell', 'shop', { days: ['sat', 'sun'] }), step('check', 'clerk')]),
+  );
+  assert.deepStrictEqual(weekend, { kind: 'arrive', at: 'office', who: 'Shop', hours: '10:00 to 16:00, every day' });
+  // a first person who keeps the office day, and one who works every hour, are asked as before
+  assert.deepStrictEqual(asked(small([person('clerk')], [step('check', 'clerk')]))[0], {
+    kind: 'arrive',
+    at: 'office',
+  });
+  assert.deepStrictEqual(asked(desk(1, 4, 20))[0], { kind: 'arrive', at: 'always' });
 });
 
 await c.check(

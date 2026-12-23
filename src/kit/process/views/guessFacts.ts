@@ -3,6 +3,7 @@ import type { Flow } from '../engine/flow.ts';
 import { fieldLabel, personName, stepName } from '../engine/words.ts';
 import { inFenmyr } from './gapFacts.ts';
 import type { Effect } from './guessMoves.ts';
+import { arriveHoursText } from './simAssume.ts';
 import { namesOf } from './simDone.ts';
 
 // What Simulate's Put the guesses on the board sends Fenmyr: each guess the runs rest on as facts, not words (what it is of, who
@@ -16,7 +17,7 @@ type Guess =
   | { kind: 'volume'; perWeek: number; weeks: number }
   | { kind: 'busy'; fromWeek: number; toWeek: number; perWeek: number }
   | { kind: 'inProgress'; count: number }
-  | { kind: 'arrive'; at: 'office' | 'always' }
+  | { kind: 'arrive'; at: 'office' | 'always'; who?: string; hours?: string }
   | { kind: 'takes'; step: string; who?: string; hours: number }
   | { kind: 'spread'; step: string; who?: string; from: number; to: number }
   | { kind: 'work'; step: string; who?: string; hours: number; takes: number }
@@ -46,8 +47,11 @@ function factOf(flow: Flow, a: Assumption): Guess {
     }
     case 'inProgress':
       return { kind: 'inProgress', count: a.value.count };
-    case 'arrive':
-      return { kind: 'arrive', at: a.value };
+    case 'arrive': {
+      // cases that follow a person's hours say whose and which, in the words What this assumes uses, so the question names them
+      if (a.who === undefined || a.value === 'always') return { kind: 'arrive', at: a.value };
+      return { kind: 'arrive', at: a.value, who: personName(flow, a.who), hours: arriveHoursText(flow) };
+    }
     case 'takes': {
       const who = whoDoes(flow, a.id);
       return { kind: 'takes', step: stepName(flow, a.id), ...(who ? { who } : {}), hours: a.value };

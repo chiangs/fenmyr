@@ -84,12 +84,18 @@ function daysText(days: readonly number[]): string {
   return andList(said);
 }
 
+/** The hours and days cases of `flow` come in in, as a row says them after whose hours they are: "07:00 to 19:00, Monday to
+ *  Friday". */
+export function arriveHoursText(flow: Flow): string {
+  const { days, from, to } = arrivalClock(flow);
+  return `${spanOfDay({ from, to })}, ${daysText(days)}`;
+}
+
 // when cases come in, as a row says it: the office day or any hour as a card says it, or else whose hours, which, and on which
 // days when they are the first person's
 function arriveWords(flow: Flow, a: ArriveRow): string {
   if (a.who === undefined || a.value === 'always') return arriveText(a.value);
-  const { days, from, to } = arrivalClock(flow);
-  return `in ${personName(flow, a.who)}’s hours, ${spanOfDay({ from, to })}, ${daysText(days)}`;
+  return `in ${personName(flow, a.who)}’s hours, ${arriveHoursText(flow)}`;
 }
 
 // why when cases come in is a guess: whose hours they follow, or the office day, or any hour

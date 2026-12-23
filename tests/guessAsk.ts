@@ -192,6 +192,37 @@ await c.check('each question says who to ask where one is named, what to ask and
   );
 });
 
+await c.check('when cases come in is asked of the hours they follow, or of the working day', () => {
+  const set = { process: 'Claims', one: 'claim', many: 'claims', guesses: [], more: 0 };
+  const said = (g: Guess) => guessItem(set, g);
+  assert.strictEqual(
+    said({ kind: 'arrive', at: 'office', who: 'Clerk', hours: '07:00 to 19:00, Monday to Friday' }),
+    'When do claims come in: only in Clerk’s hours, or at any hour? Simulate guesses in Clerk’s hours, 07:00 to 19:00, Monday to Friday.',
+  );
+  assert.strictEqual(
+    said({ kind: 'arrive', at: 'office' }),
+    'When do claims come in: only in the working day, or at any hour? Simulate guesses in the working day, Monday to Friday.',
+  );
+  assert.strictEqual(
+    said({ kind: 'arrive', at: 'always' }),
+    'When do claims come in: only in the working day, or at any hour? Simulate guesses at any hour of any day.',
+  );
+  // read where it enters, whose hours and which together or neither, and as a line of plain words
+  const own = { kind: 'arrive', at: 'office', who: ' Clerk\n', hours: '07:00 to 19:00, Monday to Friday' };
+  const got = readGuesses(facts([own]));
+  assert.deepStrictEqual(got.kind === 'ok' ? got.set.guesses : got, [
+    { kind: 'arrive', at: 'office', who: 'Clerk', hours: '07:00 to 19:00, Monday to Friday' },
+  ]);
+  for (const bad of [
+    { kind: 'arrive', at: 'office', who: 'Clerk' },
+    { kind: 'arrive', at: 'office', hours: '07:00 to 19:00' },
+    { kind: 'arrive', at: 'office', who: 'Clerk', hours: '' },
+    { kind: 'arrive', at: 'office', who: 4, hours: '07:00 to 19:00' },
+    { kind: 'arrive', at: 'office', who: 'Clerk', hours: 7 },
+  ])
+    assert.strictEqual(readGuesses(facts([bad])).kind, 'refused', JSON.stringify(bad));
+});
+
 await c.check(
   'the checklist has an item for each guess in the order they came, and says when more were left off',
   () => {
