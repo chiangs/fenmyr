@@ -46,15 +46,19 @@ export function visitOf(flow: Flow, step: Step, kase: Case, visit: number, luck:
   return { ...now, takes, work: now.work === undefined ? undefined : Math.min(now.work, takes) };
 }
 
-/** The hours of a visit to `step` (one `visitOf` gives) done in its person's working hours, as `stepEnd` takes them: its own
- *  work, or for a step of a person, not a system, that says none and takes no longer than their working day, all of its time,
- *  so it pauses outside their hours as work does; none for any other, which runs on the clock. A step of a day or more says
- *  how long it runs, as "takes 2 days" is 48 hours. */
-export function timedWork(flow: Flow, step: Step): Hours | undefined {
-  if (step.work !== undefined) return step.work;
-  if (flow.people.find(p => p.id === step.by)?.system !== false) return undefined;
-  const { from, to } = clockOf(flow, step.by);
-  return step.takes > 0 && step.takes <= to - from ? step.takes : undefined;
+/** How long `kase` usually takes in `step`, before any draw: its own time for the step, or the step's as written. */
+export const usualOf = (step: Step, kase: Case): Hours => kase.takes[step.id] ?? step.takes;
+
+/** The hours of a visit `now` (one `visitOf` gives) done in its person's working hours, as `stepEnd` takes them: its own work,
+ *  or for a step of a person, not a system, that says none and usually takes no longer than their working day (`usual`, not
+ *  the visit's drawn time, so a step is short or not whatever one visit takes), all of the visit's time, so it pauses outside
+ *  their hours as work does; none for any other, which runs on the clock. A step of a day or more says how long it runs, as
+ *  "takes 2 days" is 48 hours. */
+export function timedWork(flow: Flow, now: Step, usual: Hours): Hours | undefined {
+  if (now.work !== undefined) return now.work;
+  if (flow.people.find(p => p.id === now.by)?.system !== false) return undefined;
+  const { from, to } = clockOf(flow, now.by);
+  return usual > 0 && usual <= to - from ? now.takes : undefined;
 }
 
 /** Whether a card, the request or a control said that all of the step is work, which is then the guess and no guess. */

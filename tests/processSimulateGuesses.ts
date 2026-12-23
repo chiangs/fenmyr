@@ -79,7 +79,7 @@ try {
       assert.deepStrictEqual(await texts(GROUP.locator('> li')), [
         'Decline, after Triage the idea: 20% At 30%, ideas would no longer pile up in front of Legal or Governance board.',
         'Decline, after Assess the pilot: 15% At 22.5%, ideas would no longer pile up in front of Legal.',
-        'The three biggest guesses together, at their slower ends If “Triage the idea” led to “Decline” 10% of the time, “Assess the pilot” led to “Decline” 7.5% of the time and people worked 6 hours a day, a typical idea would take 7.3 weeks longer.',
+        'The three biggest guesses together, at their slower ends If “Triage the idea” led to “Decline” 10% of the time, “Assess the pilot” led to “Decline” 7.5% of the time and people worked 6 hours a day, a typical idea would take 7.2 weeks longer.',
         'The three biggest guesses together, at their quicker ends If “Triage the idea” led to “Decline” 30% of the time, “Assess the pilot” led to “Decline” 22.5% of the time and people worked 10 hours a day, ideas would no longer pile up in front of Legal or Governance board.',
       ]);
       assert.deepStrictEqual(

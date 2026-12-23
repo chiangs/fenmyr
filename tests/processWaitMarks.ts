@@ -83,7 +83,7 @@ try {
       assert.match(got.get('triage-step')?.shown ?? '', /^Waits \S+ to \S+ hours$/);
       assert.deepStrictEqual(
         [got.get('legal-team')?.shown, got.get('legal-team')?.more, got.get('legal-step')?.shown],
-        ['Piles up', '', 'Piles up: waits 1.3 to 4.7 weeks'],
+        ['Piles up', '', 'Piles up: waits 1.3 to 4.6 weeks'],
         'a lane whose line grows still says so',
       );
       assert.strictEqual(got.get('governance-board')?.shown, 'Piles up');
