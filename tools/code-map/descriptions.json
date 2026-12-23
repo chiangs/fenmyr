@@ -1555,6 +1555,7 @@
     "tests/support/retiredRules.ts": "The retired phrases for card parts and types, with the name each goes by, for tests/retiredPhrases.ts and tests/tourSteps.ts.",
     "tests/support/tour.ts": "Walks the tour and measures what its card and ring show, with the checks every step that shows must pass, for tests/tour.ts.",
     "tests/support/learn.ts": "Opens /learn and walks a chapter from its list and back, for the tests of /learn.",
+    "tests/support/openers.ts": "What the tests of the buttons with a popup share: their board, how a button is painted, and presses that leave the pointer off the bar.",
     "tests/support/named.ts": "The shape of a line in the tables of what /learn’s cards name.",
     "tests/support/namesScreens.ts": "What /learn’s cards on a screens prototype name, with the code that makes each.",
     "tests/support/namesProcess.ts": "What /learn’s cards on a process prototype name, with the code that makes each.",
@@ -2011,6 +2012,7 @@
     "tests/macButtons.ts": "Checks that a raised look asks for a Mac's own window buttons inside the rim, and Glass panels, Clear and a prototype board ask for them where they start.",
     "tests/softFrame.ts": "Checks that a raised look draws a rim round the window, with the panels, the toolbar, the title and Myra's pill clear of it, and that Clear and glass panels have none.",
     "tests/softTray.ts": "Checks that Unsorted's ideas keep the height of their words and the list scrolls, in a raised look as with glass panels.",
+    "tests/openButtonRoutes.ts": "The routes only some buttons with a popup have: ··· for a tucked tool, a second press on ··· and Zoom, Escape over a rail widget, the phone's sheet.",
     "tests/openButtons.ts": "Presses every button on the toolbar and the rails, and holds each one that opens a popup to saying it is expanded and being drawn as a tool in hand is while it shows, in five looks."
   }
 }
