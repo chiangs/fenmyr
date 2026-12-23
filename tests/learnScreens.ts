@@ -44,7 +44,6 @@ const rang = async (page: Page, seen: Look[], sel: string) => {
   );
   for (const m of rings) assert.deepStrictEqual(m.target, want, `${m.id} rings ${sel}`);
 };
-// walkChapter picks a row by its text, so "Best after a build" under another row would match After a build too
 const built = (page: Page) =>
   page.evaluate(() => {
     const b = window.__fenmyr.curBoard();
@@ -92,7 +91,6 @@ await using(await launch({ claude: true, settings: { ai: true } }), async (page,
   await openPrototype(page, freshRepo('fenmyr-learn-html-').repo, { id: 'plain', name: 'Plain', stack: 'html' });
   await page.waitForFunction(() => window.__fenmyr.curBoard()?.id === 'plain');
   await drawn(page);
-  await built(page);
   for (const chapter of SCREENS_CHAPTERS)
     await c.check(`${chapter.name} on an HTML prototype`, async () => {
       // an HTML prototype's preview can have no controls, so their two steps are left out

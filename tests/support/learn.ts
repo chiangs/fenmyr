@@ -23,7 +23,8 @@ export async function walkChapter(page: Page, chapter: Chapter, steps = chapter.
   const first = steps[0];
   assert.ok(first, `${chapter.word} has steps`);
   await learn(page, '', LIST);
-  await page.locator('#coachList button', { hasText: chapter.name }).click();
+  // from the start of the row, since "Best after a build" under another would match After a build too
+  await page.locator('#coachList button', { hasText: new RegExp(`^${chapter.name}`) }).click();
   await onStep(page, first);
   const seen = [await look(page)];
   while (seen.length < steps.length) {

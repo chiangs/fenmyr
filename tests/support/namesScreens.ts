@@ -9,6 +9,7 @@ export const SCREENS_NAMES: readonly Named[] = [
   { name: 'Commit', file: 'src/web/repo/gitbar.ts', code: 'Commit</button>' },
   { name: 'Push', file: 'src/web/repo/gitbar.ts', code: "'Push to GitHub'" },
   { name: 'Pull', file: 'src/web/repo/gitbar.ts', code: '`Pull $' },
+  { name: '···', file: 'src/web/repo/gitbar.ts', code: 'data-git="more"' },
   { name: 'Undo this build', file: 'src/web/proto/buildButtons.ts', code: "label: 'Undo this build'" },
   { name: 'Open in browser', file: 'src/web/proto/preview.ts', code: '>Open in browser</button>' },
   { name: 'Keep these values', file: 'src/web/proto/knobs.ts', code: '>Keep these values</button>' },

@@ -81,7 +81,7 @@ const ASKING: readonly TourStep[] = [
 const PREVIEW: readonly TourStep[] = [
   onBar([
     'prev-size',
-    'Phone, Tablet and Desktop set the width, or drag the edge to any width. Open in browser shows it in a window of its own.',
+    'Phone, Tablet and Desktop set the width, or drag the edge to any width. Open in browser opens it in your own web browser.',
   ]),
   onBar([
     'prev-point',
