@@ -1,7 +1,7 @@
 import { assumptions } from '../engine/assumptions.ts';
 import type { Flow } from '../engine/flow.ts';
+import { guessLine } from './guessLine.ts';
 import { muted } from './look.ts';
-import { guessLine } from './simAssume.ts';
 import { useGuessed } from './useGuesses.ts';
 
 // The line that says how much of what Simulate shows rests on a guess, naming one that could change the result once trying
