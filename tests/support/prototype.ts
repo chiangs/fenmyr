@@ -26,21 +26,26 @@ export async function fromGitMenu(page: Page, label: string | RegExp) {
 export async function openPrototype(
   page: Page,
   repo: string,
-  { id = 'pb', name = 'Checkout flow', kind }: { id?: string; name?: string; kind?: 'process' } = {},
+  {
+    id = 'pb',
+    name = 'Checkout flow',
+    kind,
+    stack = 'react',
+  }: { id?: string; name?: string; kind?: 'process'; stack?: 'react' | 'html' } = {},
 ) {
   await page.evaluate(
-    async ({ repo, id, name, kind }) => {
+    async ({ repo, id, name, kind, stack }) => {
       await window.Fenmyr.saveFolders({
         projects: [{ id: 'p1', name: 'Acme', open: true, repo: { path: repo } }],
         folders: [{ id: 'pf', name: 'Prototypes', project: 'p1', kind: 'prototyping', open: true }],
         order: {},
       });
-      const proto = await window.Fenmyr.protoCreate({ root: repo, name, stack: 'react', ...(kind ? { kind } : {}) });
+      const proto = await window.Fenmyr.protoCreate({ root: repo, name, stack, ...(kind ? { kind } : {}) });
       await window.Fenmyr.save({ id, name, folder: 'pf', kind: 'prototype', proto, cards: [], wires: [], tray: [] });
       await window.__fenmyr.refreshBoards();
       await window.__fenmyr.openBoard(id);
     },
-    { repo, id, name, kind },
+    { repo, id, name, kind, stack },
   );
 }
 
