@@ -59,8 +59,10 @@ export const nextShown = (shown: readonly number[], at: number, dir: 1 | -1) =>
 
 /** The chapter that /learn's words ask for: by its word first, then by its name. */
 export function chapterNamed(chapters: readonly Chapter[], words: string) {
-  const asked = words.trim().toLowerCase();
-  return chapters.find(c => c.word === asked) ?? chapters.find(c => c.name.toLowerCase() === asked);
+  // a keyboard types a straight apostrophe where a name has a curly one
+  const plain = (s: string) => s.trim().toLowerCase().replaceAll('’', "'"),
+    asked = plain(words);
+  return chapters.find(c => c.word === asked) ?? chapters.find(c => plain(c.name) === asked);
 }
 
 export const chapterAfter = (chapters: readonly Chapter[], c: Chapter): Chapter | undefined =>

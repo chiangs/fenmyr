@@ -37,7 +37,7 @@ const BOARD: readonly TourStep[] = (
     ],
     [
       'board-near',
-      'Where a card sits on the board doesn’t reach me, nor does its colour. Put what belongs together in a section, or join it with a wire.',
+      'Where a card sits doesn’t reach a build, nor does its colour. Put what belongs together in a section, or join it with a wire.',
     ],
     [
       'board-options',
@@ -124,7 +124,9 @@ const BUILD: readonly TourStep[] = [
     el: '[data-p="code"]',
     column: 'code',
     prefer: 'left',
-    text: 'A dot marks each file my last build changed, and above a file are the cards it came from. Check there that I read the right ones. Values lists the controls.',
+    // Values is React's: a plain HTML prototype has no controls to list
+    text: c =>
+      `A dot marks each file my last build changed, and above a file are the cards it came from. Check there that I read the right ones.${c.controls ? ' Values lists the controls.' : ''}`,
   },
   {
     id: 'after-git',

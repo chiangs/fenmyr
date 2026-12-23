@@ -210,7 +210,7 @@ export const PROCESS_CHAPTERS: readonly Chapter[] = [
         id: 'sim-compare',
         el: '#pr-preview .pv-bar',
         prefer: 'bottom',
-        text: 'Compare with runs an earlier version on the same cases: the one before the last build, the last commit or a capture. Commit before a big change, so there’s a version to set the new one against.',
+        text: 'Compare with sets an earlier version against this one, case by case: the one before the last build, the last commit or a capture. Commit before a big change, so there’s a version to set the new one against.',
       },
     ],
   },

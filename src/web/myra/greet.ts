@@ -287,7 +287,9 @@ export function initGreeting() {
           ? 'Learn to get the best from this prototype, in short chapters'
           : 'Short chapters on prototypes, for a prototype board';
       },
-      ex: '/learn preview',
+      get ex() {
+        return `/learn ${learn?.words().at(-1) ?? 'preview'}`;
+      },
       get opts() {
         return learn?.words() ?? [];
       },

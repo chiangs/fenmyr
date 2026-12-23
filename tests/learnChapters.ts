@@ -57,7 +57,10 @@ const first = made('look', 'Look around'),
   // named by another's word, which the word wins
   second = made('board', 'Asking'),
   third = made('asking', 'After a build'),
-  three = [first, second, third];
+  // typed with a straight apostrophe
+  fourth = made('views', 'Myra’s views'),
+  three = [first, second, third],
+  four = [...three, fourth];
 
 await c.check('/learn’s words find a chapter by its word first, then its name, in any case', () => {
   for (const [asked, want] of [
@@ -67,8 +70,15 @@ await c.check('/learn’s words find a chapter by its word first, then its name,
     ['after A build', third],
     ['zzz', undefined],
     ['', undefined],
+    ["myra's views", fourth],
   ] as const)
-    assert.strictEqual(chapterNamed(three, asked), want, `/learn ${asked}`);
+    assert.strictEqual(chapterNamed(four, asked), want, `/learn ${asked}`);
+});
+
+await c.check('a prototype that can have no controls is not told where they are listed', () => {
+  const values = (controls: boolean) =>
+    SCREENS_CHAPTERS.flatMap(ch => ch.steps).filter(st => textOf(st, { ...READY, controls }).includes('Values')).length;
+  assert.deepStrictEqual([values(true), values(false)], [2, 0]);
 });
 
 await c.check('a chapter goes on to the one after it, and the last to none', () => {

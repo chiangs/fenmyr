@@ -14,7 +14,7 @@ import { LIST, learn, onStep } from './support/learn.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 import { quiet, still } from './support/settled.ts';
 import { storedFile } from './support/storedBoard.ts';
-import { look, size, using } from './support/tour.ts';
+import { look, next, size, using } from './support/tour.ts';
 
 const c = checks();
 const focused = (page: Page) =>
@@ -29,6 +29,26 @@ const shown = (page: Page) =>
 const over = (page: Page) => page.waitForFunction(() => !document.getElementById('coach')?.classList.contains('on'));
 const names = (page: Page) =>
   page.evaluate(() => [...document.querySelectorAll('#coachList button')].map(b => b.firstChild?.textContent ?? ''));
+// what Myra is told of /learn with a message sent on the open board, which is what the slash menu reads too
+const told = (page: Page) =>
+  page.evaluate(async () => {
+    const real = window.Fenmyr.ask;
+    let sent: unknown;
+    window.Fenmyr.ask = async (_prompt, board) => {
+      sent = board;
+      return JSON.stringify({ say: 'ok' });
+    };
+    await window.__fenmyr.ask('hello');
+    window.Fenmyr.ask = real;
+    const { commands }: { commands: Record<string, unknown>[] } = JSON.parse(JSON.stringify(sent));
+    const { desc, ex, opts } = commands.find(x => x.cmd === 'learn') ?? {};
+    return { desc, ex, opts };
+  });
+const HERE = 'Learn to get the best from this prototype, in short chapters';
+const columns = (page: Page) =>
+  page.evaluate(() =>
+    ['canvas', 'code'].filter(p => document.querySelector(`[data-p="${p}"]`)?.classList.contains('folded')),
+  );
 
 const l = await launch({ claude: true, settings: { ai: true } });
 await using(l, async (page, app) => {
@@ -42,6 +62,11 @@ await using(l, async (page, app) => {
     await page.press('#mcInput', 'Enter');
     await page.waitForFunction(() => document.getElementById('mcList')?.textContent?.includes('type /learn there'));
     assert.ok(!(await look(page)).on);
+    assert.deepStrictEqual(await told(page), {
+      desc: 'Short chapters on prototypes, for a prototype board',
+      ex: '/learn preview',
+      opts: [],
+    });
     await page.click('#mcClose');
   });
 
@@ -59,9 +84,19 @@ await using(l, async (page, app) => {
     await over(page);
   });
 
+  await c.check('a process names its own chapters to her, with an example that opens one', async () => {
+    const words = PROCESS_CHAPTERS.map(ch => ch.word);
+    assert.deepStrictEqual(await told(page), { desc: HERE, ex: `/learn ${words.at(-1)}`, opts: words });
+  });
+
   await openPrototype(page, repo);
   await page.waitForFunction(() => window.__fenmyr.curBoard()?.id === 'pb');
   await page.frameLocator('#pr-preview iframe').locator('h1').waitFor({ timeout: 30000 });
+  await quiet(page);
+  await c.check('and a screens prototype its own', async () => {
+    const words = SCREENS_CHAPTERS.map(ch => ch.word);
+    assert.deepStrictEqual(await told(page), { desc: HERE, ex: `/learn ${words.at(-1)}`, opts: words });
+  });
   await quiet(page);
   const file = storedFile(l.data, 'pb');
   const kept = async () => ({
@@ -180,6 +215,22 @@ await using(l, async (page, app) => {
     await over(page);
   });
 
+  await c.check('Look around goes on to the chapter after it, and the last chapter ends the walk', async () => {
+    const [look1, second] = SCREENS_CHAPTERS,
+      last = SCREENS_CHAPTERS.at(-1);
+    assert.ok(look1 && second?.steps[0] && last?.steps[0]);
+    await learn(page, look1.word, 'board');
+    for (const _ of look1.steps) await next(page);
+    await onStep(page, second.steps[0].id);
+    await page.keyboard.press('Escape');
+    await over(page);
+    await learn(page, last.word, last.steps[0].id);
+    for (const _ of last.steps.slice(1)) await next(page);
+    assert.strictEqual(await page.locator('#coachNext').textContent(), 'Done ✦');
+    await page.click('#coachNext');
+    await over(page);
+  });
+
   await c.check('Continue pressed while a column is still opening leaves it open for the next step', async () => {
     await size(app, page, 1100, 720);
     const folded = () =>
@@ -199,6 +250,29 @@ await using(l, async (page, app) => {
     assert.ok(await folded(), 'and as it was once the walk ends');
     await size(app, page, 1440, 900);
   });
+
+  await c.check(
+    'a board left part-way through a chapter has its columns as they were when it is opened again',
+    async () => {
+      assert.deepStrictEqual(await columns(page), [], 'both columns are open at 1440');
+      await size(app, page, 1100, 720);
+      await still(page);
+      await learn(page, 'board', 'board-what');
+      await quiet(page);
+      assert.deepStrictEqual(await columns(page), ['code'], 'the code column makes room for the board');
+      await page.evaluate(() => window.__fenmyr.openBoard('process'));
+      await over(page);
+      await quiet(page);
+      // what a restart would read
+      const saved = await page.evaluate(() => localStorage.getItem('fenmyr:protoLayout') ?? '');
+      assert.deepStrictEqual(JSON.parse(saved).pb.closed, [], 'saved as it was too');
+      await page.evaluate(() => window.__fenmyr.openBoard('pb'));
+      await page.waitForFunction(() => window.__fenmyr.curBoard()?.id === 'pb');
+      await size(app, page, 1440, 900);
+      await quiet(page);
+      assert.deepStrictEqual(await columns(page), [], 'both are open again');
+    },
+  );
 
   await c.check('nothing of it is in her chat or in the board’s file', async () => {
     await quiet(page);
