@@ -12,7 +12,11 @@ import { RULES } from './support/retiredRules.ts';
 
 const ids = (shown: number[]) => shown.map(i => TOUR[i]?.id);
 const CONTEXTS: TourContext[] = [null, 'thinkingOff', 'noClaude'].flatMap(lacks =>
-  [false, true].map(proto => ({ lacks: lacks === 'thinkingOff' || lacks === 'noClaude' ? lacks : null, proto })),
+  [false, true].map(proto => ({
+    lacks: lacks === 'thinkingOff' || lacks === 'noClaude' ? lacks : null,
+    proto,
+    controls: proto,
+  })),
 );
 const ALL = ['tools', 'connect', 'capture', 'boards', 'myra', 'settings'];
 const everything = () => true;
@@ -31,9 +35,9 @@ const counts = (o: Partial<{ cards: number; wires: number; tray: number; chat: b
   chat: false,
   ...o,
 });
-const ON: TourContext = { lacks: null, proto: false },
-  OFF: TourContext = { lacks: 'thinkingOff', proto: false },
-  NO_CLAUDE: TourContext = { lacks: 'noClaude', proto: false };
+const ON: TourContext = { lacks: null, proto: false, controls: false },
+  OFF: TourContext = { lacks: 'thinkingOff', proto: false, controls: false },
+  NO_CLAUDE: TourContext = { lacks: 'noClaude', proto: false, controls: false };
 
 assert.deepStrictEqual(
   TOUR.map(s => s.id),
@@ -197,7 +201,7 @@ assert.deepStrictEqual(
     ['git', null],
   ],
 );
-const PROTO: TourContext = { lacks: null, proto: true },
+const PROTO: TourContext = { lacks: null, proto: true, controls: true },
   chatStep = PROTO_TOUR.find(s => s.id === 'chat');
 if (!chatStep) throw new Error('no chat step');
 const ASKED =

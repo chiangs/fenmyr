@@ -3,6 +3,7 @@
 import { initAssistive } from './app/assistive.ts';
 import { initBetaBoard } from './app/betaBoardMaker.ts';
 import { initErrorLog } from './app/errorLog.ts';
+import { initLearn } from './app/learn.ts';
 import { initNews } from './app/news.ts';
 import { initOnboarding } from './app/onboarding.ts';
 import { initStart } from './app/start.ts';
@@ -224,6 +225,7 @@ const STEPS: Step[] = [
   ['updates', initUpdates],
   ['onboarding', initOnboarding],
   ['tour', initTour],
+  ['learn', initLearn],
   ['beta board', initBetaBoard],
   ['news', initNews],
   ['phone', initPhone],

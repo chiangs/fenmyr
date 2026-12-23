@@ -3,7 +3,8 @@ import type { Foldable } from '../proto/fit.ts';
 // What the tour works out without the page, so a plain Node test can check it: which steps show and what the counter says.
 
 export type Counts = { cards: number; wires: number; tray: number; chat: boolean };
-export type TourContext = { lacks: Lack | null; proto: boolean };
+// controls: a React prototype, the only kind whose preview can have them
+export type TourContext = { lacks: Lack | null; proto: boolean; controls: boolean };
 type Side = 'top' | 'bottom' | 'left' | 'right';
 export type TourStep = {
   id: string;
@@ -27,6 +28,9 @@ export type TourStep = {
     done: (from: Counts, now: Counts) => boolean;
   };
 };
+/** One of /learn's short walks. `word` is what /learn takes to open it, and `built` marks one that reads best once there is a
+ *  build to look at. */
+export type Chapter = { word: string; name: string; built?: true; steps: readonly TourStep[] };
 export type Aim = { kind: 'skip' } | { kind: 'centre' } | { kind: 'ring'; sel: string };
 
 export const textOf = (st: TourStep, c: TourContext) => (typeof st.text === 'string' ? st.text : st.text(c));
@@ -52,6 +56,17 @@ export const counterOf = (shown: readonly number[], at: number) => `${shown.inde
 /** The next step that shows after `at` (dir 1) or before it (dir -1), or undefined when there is none. */
 export const nextShown = (shown: readonly number[], at: number, dir: 1 | -1) =>
   dir === 1 ? shown.find(i => i > at) : shown.findLast(i => i < at);
+
+/** The chapter that /learn's words ask for: by its word first, then by its name. */
+export function chapterNamed(chapters: readonly Chapter[], words: string) {
+  // a keyboard types a straight apostrophe where a name has a curly one
+  const plain = (s: string) => s.trim().toLowerCase().replaceAll('’', "'"),
+    asked = plain(words);
+  return chapters.find(c => c.word === asked) ?? chapters.find(c => plain(c.name) === asked);
+}
+
+export const chapterAfter = (chapters: readonly Chapter[], c: Chapter): Chapter | undefined =>
+  chapters[chapters.indexOf(c) + 1];
 
 export type Box = { left: number; top: number; width: number; height: number };
 type Size = { w: number; h: number };

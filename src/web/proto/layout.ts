@@ -281,7 +281,12 @@ export async function openForAWhile(p: Foldable): Promise<() => void> {
   if (makeRoom) foldColumn(other);
   await openColumn(p);
   return () => {
-    if (boardId !== board) return;
+    if (boardId !== board) {
+      // another board shows by now, so only the first one's saved columns go back
+      const open = l.closed.filter(x => !(chosen && x === p) && !(makeRoom && x === other));
+      l.closed = chosen ? [...open, p] : open;
+      return remember();
+    }
     if (chosen) foldColumn(p);
     if (makeRoom) void openColumn(other);
   };

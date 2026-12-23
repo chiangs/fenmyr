@@ -22,7 +22,7 @@ function askHere(ask: string, lacks: Lack | null): string {
 }
 
 const GIT =
-  'Nothing is committed until you press Commit. When the repo is on GitHub, ··· holds Push and Pull. Undo this build, in the chat, takes back the newest build ✦';
+  'Nothing is committed until you press Commit. When the repo is on GitHub, ··· holds Push and Pull. Undo this build, in the chat, takes back the newest build ✦ Type /learn to go deeper.';
 
 // A screens prototype's own tour: each pane and the git bar, named once in the app's words, in about half a minute.
 export const PROTO_TOUR: readonly TourStep[] = [
@@ -50,7 +50,8 @@ export const PROTO_TOUR: readonly TourStep[] = [
     el: '[data-p="code"]',
     column: 'code',
     prefer: 'left',
-    text: 'Every file I write is here, with a dot on the ones my last build changed. Values lists the controls I made for you.',
+    text: c =>
+      `Every file I write is here, with a dot on the ones my last build changed.${c.controls ? ' Values lists the controls I made for you.' : ''}`,
   },
   { id: 'git', el: '#prGit', prefer: 'left', text: GIT },
 ];
@@ -88,7 +89,7 @@ export const PROCESS_TOUR: readonly TourStep[] = [
     id: 'process-bar',
     el: '#pr-preview .pv-bar',
     prefer: 'bottom',
-    text: 'Compare with runs an earlier version on the same cases. Put spec on board writes the whole process out as a Doc.',
+    text: 'Compare with sets an earlier version against this one, case by case. Put spec on board writes the whole process out as a Doc.',
   },
   { id: 'process-git', el: '#prGit', prefer: 'left', text: GIT },
 ];

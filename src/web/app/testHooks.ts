@@ -88,10 +88,12 @@ import { restack } from '../wireframe/stack.ts';
 import { afterOnboarding } from './afterOnboarding.ts';
 import { assistiveOn, onAssistive } from './assistive.ts';
 import { betaBoardIdle } from './betaBoardMaker.ts';
+import type { Way } from './coachCard.ts';
 import { maybeNews } from './news.ts';
 import { openSetup } from './onboarding.ts';
 import { fittedBoard } from './start.ts';
 import { startTour } from './tour.ts';
+import type { TourStep } from './tourPlan.ts';
 import { TOUR } from './tourSteps.ts';
 
 // a reply driven from a test goes with what the strip would send now
@@ -244,8 +246,8 @@ const makeHooks = () => ({
   selectOnly,
   restack,
   openSetup,
-  // the core tour, whatever the board; /tour and Take the tour ✦ start the one that fits it
-  startTour: () => startTour(TOUR),
+  // the core tour, whatever the board, or a table a test makes up; /tour and Take the tour ✦ start the one that fits it
+  startTour: (table: readonly TourStep[] = TOUR, way?: Way) => startTour(table, way),
   afterOnboarding,
   betaBoardIdle,
   maybeNews,

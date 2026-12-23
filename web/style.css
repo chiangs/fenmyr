@@ -221,7 +221,7 @@ body:not(.phone) .vitre.vitre-fade { opacity: 1 !important; }
 body:not(.phone) .vitre.vitre-fade::before, body:not(.phone) .vitre.vitre-fade::after, body:not(.phone) .vitre.vitre-fade > * { opacity: var(--vitre-shown); transition: opacity var(--vitre-fade); }
 /* soft and faint ink are too faint over a dark board: what sits on glass reads --vitre-ink (the ink, or the light ink of a dark panel colour, as the host's own colour does below). The selection bar's controls read --sb-ink, and its popovers are solid, so they keep the soft one */
 body:not(.phone) .vitre { --vitre-ink: var(--ink); }
-body.tint-panels.panel-dark:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble),
+body.tint-panels.panel-dark:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble, .coach-card),
 body.following-caelestia.panel-dark:not(.phone) .top.vitre { --vitre-ink: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); --vitre-dim: .42; }   /* and a dark panel darkens the board behind it as the dark themes' glass does (themes.ts), or light ink sits on a grey wash */
 body:not(.phone) .vitre :is(.ic, .label, .mini, .tray-hint, .ly-ic, .ly-b, .ly-count, .ly-tw, .ly-empty, .pal small, .palette-empty, .folder-empty, .node-head .chev, .node-head small, .repo-mark:not(:hover), .f-btn) { color: var(--vitre-ink); }
 body:not(.phone) .vitre .board-row.proto > span::after { color: var(--vitre-ink); }
@@ -243,6 +243,8 @@ body:not(.phone) .m-chat.vitre :is(.mc-head b, .mc-ic, .mc-status, .mc-btn, .mcs
 /* the doc viewer's words and icons that sit on its glass: the path in its bar, the word count, and the buttons of the formatting bar and the bubble. A button that is hovered, lit or open sits on its own pill and keeps its ink; the paper and the menus are solid and keep theirs */
 body:not(.phone) .docview.vitre :is(.dv-where, .dv-foot),
 body:not(.phone) :is(.dv-tools, .dv-bubble) .dt-b:not(:hover, .on, .open) { color: var(--vitre-ink); }
+/* the tour's counter and the note on a chapter of /learn's list are faint or soft on the card, and take the glass's ink only when it is glass */
+body.glass-panels:not(.phone) .coach-card.vitre :is(.coach-top span, .coach-list button:not(:hover) small) { color: var(--vitre-ink); }
 :is(.tools, .rail).vitre { --vitre-fill: var(--raised-fill, var(--raised)); }
 .box.vitre { --vitre-fill: var(--raised-fill, var(--m-box-bg)); position: relative; }   /* .box alone is the wireframe card's class too; its ::before and ::after need a positioned host */
 .tray.vitre { --vitre-fill: var(--raised-fill, var(--m-tray-bg)); }
@@ -258,8 +260,9 @@ body:not(.phone) .drawbar.vitre { --vitre-fill: var(--raised-fill, var(--raised)
 .top.vitre { --vitre-fill: var(--raised-fill, var(--m-top-covered-bg)); }
 .docview.vitre { --vitre-fill: var(--float-fill, var(--dv-desk)); }   /* the doc's desk; the paper and the menus stay solid, and the formatting bar is a clear pill on the desk */
 .dv-bubble.vitre { --vitre-fill: var(--float-fill, var(--raised)); }
-/* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass. Nor is the board heading, which only Follow Caelestia ever gave the panel colour, nor the doc viewer and its bubble, which never took it */
-body.tint-panels:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble),
+.coach-card.vitre { --vitre-fill: var(--float-fill, var(--raised)); }   /* .coach around it never gets a filter, a mask, will-change or an opacity below 1, or this has no board to blur */
+/* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass. Nor is the board heading, which only Follow Caelestia ever gave the panel colour, nor the doc viewer, its bubble and the tour's card, which never took it */
+body.tint-panels:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble, .coach-card),
 body.following-caelestia:not(.phone) .top.vitre { --vitre-fill: var(--panel); background: none !important; }
 /* a card dragged over the tray fills it with --blush and rings it (.drop, further down), which the glass would wash out: the tray is solid, with the ring on its top layer, while the card is over it */
 body:not(.phone) .tray.vitre.drop { --vitre-fill: var(--blush); --vitre-tint: 100%; --vitre-sheen-1: 0%; --vitre-sheen-2: 0%; --vitre-sheen-3: 0%; --vitre-see-1: none; --vitre-see-2: none; background: none !important; }
@@ -1509,6 +1512,12 @@ body.away .coach-ring { animation-iteration-count: 0; animation-fill-mode: forwa
 .coach-card p { margin: 0; font: 500 14px/1.5 var(--font); color: var(--ink); }
 .coach-try { margin-top: 10px; padding: 9px 12px; border-radius: 16px; corner-shape: var(--corner, squircle); background: var(--m-coach-try-bg); font: 600 13px/1.35 var(--font); color: color-mix(in oklab, var(--accent-soft) 80%, var(--on-accent)); }
 .coach-try.yay { background: var(--m-coach-try-yay-bg); color: var(--coach-ink); }
+.coach-list { display: flex; flex-direction: column; gap: 2px; margin: 10px -8px 0; }
+.coach-list button { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border: 0; border-radius: var(--row-r, 12px); corner-shape: var(--corner, squircle); background: none; color: var(--ink); font: 600 14px/1.2 var(--font); text-align: left; cursor: pointer; }
+.coach-list button:hover { background: var(--blush); }
+.coach-list button:focus-visible { outline: 2px solid var(--select); outline-offset: -2px; }
+.coach-list small { flex: none; font: 500 12px/1.2 var(--font); color: var(--ink-soft); }
+.coach-card [hidden] { display: none; }
 .coach-acts { display: flex; justify-content: space-between; margin-top: 12px; }
 .coach-acts button { padding: 9px 16px; font-size: 13px; }
 /* the connect step points at the newest card's dot, so it shows without a hover */
