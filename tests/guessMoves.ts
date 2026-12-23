@@ -7,6 +7,7 @@
 // beside the headline and in the list (each kind's words are in tests/guessWords.ts), and sent to Fenmyr as facts (the most
 // 12) only from inside its preview.
 import assert from 'node:assert';
+import { arrivalClock } from '../src/kit/process/engine/arriveHours.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
 import { madeCases } from '../src/kit/process/engine/madeCases.ts';
@@ -95,7 +96,11 @@ await c.check('the number is all that changes, so the cases are the same ones', 
     b.map(m => [m.at, m.kase.name]),
     a.map(m => [m.at, m.kase.name]),
   );
-  assert.deepStrictEqual({ ...lower, moves: flow.moves }, flow, 'nothing else of the flow changed');
+  assert.deepStrictEqual(
+    { ...lower, moves: flow.moves },
+    { ...flow, arriving: arrivalClock(flow) },
+    'nothing else of the flow changed, and the cases still come in at its hours',
+  );
 });
 
 await c.check('a share is kept within 0 and 1, and a way that changes nothing is left out', () => {

@@ -149,6 +149,8 @@
 //     someone with no limit as (`asTimed`) is held instead for the step's `takes` on the clock, as it ran with no limit. One with
 //     `work: 0` needs none of them, so it waits neither for one nor for their day to begin: it starts when it is reached.
 
+import type { Clock } from './clock.ts';
+
 export type Hours = number;
 export type Value = string | number | boolean;
 export type Day = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
@@ -292,6 +294,10 @@ export type Flow = {
   volume?: Volume;
   // the hours of the day those with no `hours` of their own work, a system aside, when a control sets them (clock.ts)
   office?: WorkingHours;
+  // when cases come in, set only in the flow a guess is tried in, which is made from the flow it is tried from so that the cases
+  // keep coming in at its hours whatever the guess moves (guesses.ts, arriveHours.ts). flow.json never has it: parseFlow never
+  // sets it and nothing writes it, and a person's control, which changes the flow itself, doesn't set it either
+  arriving?: Clock;
 };
 
 export const DAYS: readonly Day[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];

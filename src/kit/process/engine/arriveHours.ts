@@ -21,9 +21,10 @@ export function arrivesWith(flow: Flow): string | undefined {
   return undefined;
 }
 
-/** The hours cases of `flow` come in. */
+/** The hours cases of `flow` come in: any hour when the volume says, else those a guess's try holds them to (`arriving`). */
 export function arrivalClock(flow: Flow): Clock {
   if (flow.volume?.arrive?.at === 'always') return ALWAYS;
+  if (flow.arriving) return flow.arriving;
   const who = arrivesWith(flow);
   if (who === undefined) return { days: WEEKDAYS, ...officeOf(flow) };
   const { days, from, to } = clockOf(flow, who);

@@ -773,6 +773,7 @@
     "tests/flowBegin.ts": "Tests with no app that a step taking time begins in its person's hours even with no limit, that a wait, a system and a step of no time begin at once, and that Where the time goes counts the wait.",
     "tests/flowArrivals.ts": "Tests with no app Poisson arrivals: a week's count near the rate, exponential gaps, the office day and any hour with the same cases in either, a busy period's rate, and paired runs.",
     "tests/arriveHours.ts": "Tests with no app that cases come in during the first person's hours when no card says: a desk of one round the clock, boards that keep the office day unchanged, a system first, and the row's words.",
+    "tests/arriveTried.ts": "Tests with no app that every way the guess panel tries a guess keeps cases coming in at the hours of the flow it tries from, in a share, the hours of someone with none and tries together.",
     "tests/flowArrive.ts": "Tests with no app a volume's arrive (when in the week cases come in): office or always read back with its card or the request, none when left out, anything else refused.",
     "tests/flowBusy.ts": "Tests with no app a volume's busy periods: a row of Assumptions each, a guess when unsaid, tried at half and double, asked on the board, in the spec, and taken off when made up.",
     "tests/flowQueues.ts": "Tests with no app the queues of a simulation worked out by hand: 2 a week, two steps, a weekend, meetings, a case coming back, a join, a step on another day, two cases at one hour, and a step waiting.",
