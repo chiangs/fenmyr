@@ -4,7 +4,7 @@ import { IGNORE_TAG } from '../../shared/ignoreTag.ts';
 // her. No DOM, so tests/myraSees.ts reads them in Node. Each note's height fits its words at the column's width in
 // welcome.ts, and the column is as tall as a 1440 x 900 window can open at a zoom that can be read.
 
-const LABELS = 'Labels like “reference: spacing” say what a card is for.';
+export const LABELS = 'Labels like “reference: spacing” say what a card is for.';
 export const FLOW_WIRES =
   'A Flow wire goes to the next step. It needs words only where the way splits, like “over £1,000”.';
 
