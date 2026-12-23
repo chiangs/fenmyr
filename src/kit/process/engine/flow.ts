@@ -88,8 +88,7 @@
 //   visit to it drawn at 9 hours ends Tuesday 17:00, while a step of 48 hours is on the clock even for a visit drawn at 3.
 //   A wait, a system's step and a step that usually takes longer than their day run on the clock.
 //   A step with no `work` whose person has `people` has the hours they work in its `takes` as its work. Hours nobody said
-//   are one guess, for all the people whose hours change the result: those with a limit, and those with a step that says it
-//   is some work.
+//   are one guess, for everyone who is not a system and does a step, since their steps run in their hours.
 //   The flow's `office` is that office day when a person sets another in What this assumes (tweaks.ts): flow.json never
 //   writes it, and with none it is 09:00 to 17:00.
 // - `volume` and the numbers on parts, `mix`, `share`, `handles`, `meets` and `people`, are what a simulation makes many cases from.

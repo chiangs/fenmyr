@@ -3,7 +3,7 @@
 // first person keeps the office day. A desk of one that works round the clock at 70% of its hours has the typical case that any
 // hour gives it, and a desk of ten at that share has no line that keeps growing. The row of What this assumes says whose hours,
 // and the panel tries any hour only against hours that are not every hour already. What a run does with the hours is
-// tests/flowArrivals.ts.
+// tests/flowArrivals.ts, and when the office day is a row of its own is tests/arriveOffice.ts.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { arrivals, weekRates } from '../src/kit/process/engine/arrivals.ts';
@@ -253,8 +253,8 @@ await c.check('the row says whose hours cases come in, and that it is a guess', 
   const office = rowOf(readFlow(small([person('clerk')], [step('check', 'clerk')])));
   assert.deepStrictEqual(
     [office.value, office.where],
-    ['in the office day, 09:00 to 17:00, Monday to Friday', `${why} in the office day`],
-    'a first person who keeps the office day gets the row it had, with the hours of that day',
+    ['in the office day, Monday to Friday', `${why} in the office day`],
+    'a first person who keeps the office day gets the office day, whose hours are the row of their own',
   );
   // set by a person, it says what it was
   const written = readFlow(portalThenClerk());
@@ -279,17 +279,18 @@ await c.check('the row says whose hours cases come in, and that it is a guess', 
 
 await c.check('the office day is listed only when something reads it', () => {
   const keys = (raw: Raw) => assumedOf(readFlow(raw)).rows.map(r => r.key);
-  // Clerk works 07:00 to 19:00, which cases follow, so nothing reads the office day: no row, no guess in the count, no question
+  // Clerk works 07:00 to 19:00, which cases follow, so nothing reads the office day: no row, no guess in the count, no question.
+  // The hours Clerk works are a number, said by a card, and so no guess
   const raw = small([person('clerk', { hours: HOURS })], [step('check', 'clerk')]);
   const clerk = readFlow(raw);
   assert.ok(!keys(raw).includes('hours:'));
   assert.match(
     must(guessLine(clerk)),
-    /^This rests on 3 guesses of 5 numbers, such as how much check varies \(0\.5 to 1\.8 hours\)\./,
+    /^This rests on 3 guesses of 6 numbers, such as how much check varies \(0\.5 to 1\.8 hours\)\./,
   );
   assert.match(
     must(guessLine(clerk, arriveMatters(clerk))),
-    /^This rests on 3 guesses of 5 numbers, such as when cases come in \(when Clerk works\)\./,
+    /^This rests on 3 guesses of 6 numbers, such as when cases come in \(when Clerk works\)\./,
   );
   const done = must(doneAll(clerk));
   const asked = must(guessFacts(clerk, must(guessAll(done)).effects));

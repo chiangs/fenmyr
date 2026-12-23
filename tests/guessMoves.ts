@@ -310,7 +310,7 @@ await c.check('the facts are each guess in that order with who to ask, and no mo
       { kind: 'share', step: 'Assess the pilot', who: 'Assessment team', choice: 'Decline', share: 0.15 },
       {
         kind: 'hours',
-        who: ['Triage team', 'Assessment team', 'Security', 'Legal', 'Governance board'],
+        who: ['Idea owner', 'Triage team', 'Assessment team', 'Security', 'Legal', 'Governance board'],
         from: 9,
         to: 17,
       },

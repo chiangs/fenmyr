@@ -298,6 +298,7 @@ await c.check(
       ['choice', 'sign', 'Sign', 'even', true],
       ['choice', 'sign', 'Hold', 'even', true],
       ['nolimit', 'boss', '', '', false],
+      ['hours', '', '', '', true],
     ]);
     assert.deepEqual(
       list[2],
@@ -316,11 +317,16 @@ await c.check(
     );
     assert.deepEqual(
       list[1],
-      { kind: 'arrive', value: 'office', cards: [], guess: true, office: true },
-      'in an office day nobody said either, which nobody’s hours matter to and so is said with them, not a number of its own',
+      { kind: 'arrive', value: 'office', cards: [], guess: true },
+      'in an office day nobody said either, which the clerk, the lead and the boss work in, so it is a number of its own',
     );
     assert.deepEqual(
       list.at(-1),
+      { kind: 'hours', id: '', value: { from: 9, to: 17 }, people: ['clerk', 'lead', 'boss'], cards: [], guess: true },
+      'the office day they keep, asked once of them all, last',
+    );
+    assert.deepEqual(
+      list.find(a => a.kind === 'nolimit' && a.id === 'boss'),
       { kind: 'nolimit', id: 'boss', value: null, steps: [], cards: [], guess: false },
       'most cases are never signed, so the boss is off it',
     );
