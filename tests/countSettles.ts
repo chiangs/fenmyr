@@ -1,12 +1,12 @@
 // What Simulate sets a count people say is in progress beside, with no app: how many cases the flow holds in progress once it
 // has run long from empty, which the guess panel's work makes from 20 runs of its own. A backlog the process is working off
-// is said, a right count on a busy board is not, and twice the right count is. A flow whose line keeps growing, which holds
-// more every week it runs, never settles, and says so. The panel makes these runs only when a card says the count, a run at a
+// is said, a right count on a busy board is not, and twice the right count is. A flow whose line keeps growing, as more reach
+// someone than they can take in at least 9 of 10 of the runs, never settles, and says so. The panel makes these runs only when a card says the count, a run at a
 // time, with or without a guess to try, and the line says nothing of them until they are made.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
-import { pilesUp, SETTLE_RUNS, settledAt } from '../src/kit/process/engine/settles.ts';
+import { SETTLE_RUNS, settledAt } from '../src/kit/process/engine/settles.ts';
 import { guessAll, planOf, tryAll } from '../src/kit/process/views/guessRuns.ts';
 import { type Done, doneAll } from '../src/kit/process/views/simDone.ts';
 import { countSaid } from '../src/kit/process/views/simSaid.ts';
@@ -223,17 +223,39 @@ await c.check('a flow a role keeps 91% busy is still filling, and settles', () =
   );
 });
 
-await c.check('a flow never settles when the last quarter holds more than 1.2 times the third and 10 more', () => {
-  assert.equal(pilesUp(40, 52), true, '1.3 times and 12 more');
-  assert.equal(pilesUp(10, 13), false, '1.3 times and 3 more');
-  assert.equal(pilesUp(300, 330), false, '1.1 times and 30 more');
-  assert.equal(pilesUp(20, 30), true, 'and 10 more is enough');
-  assert.equal(pilesUp(20, 29.9), false, 'but 9.9 is not');
-  assert.equal(pilesUp(100, 119), false, 'nor 1.19 times');
-  // the quarters are the mean of the runs, so runs that each pile up or fall away at random settle together
-  const run = (third: number, last: number) => ({ count: third, third, last });
-  assert.equal(settledAt([run(40, 52), run(40, 52)]), 'never');
-  assert.equal(settledAt([run(10, 40), run(40, 10)]), 25, 'the mean of their counts');
+// one person at a desk, 09:00 to 17:00, whose every step takes `hours`, so that they can take one in `hours / 40` weeks
+const slowDesk = (perWeek: number, hours: number): Raw => {
+  const raw = deskRaw(perWeek);
+  Object.assign(stepOf(raw, 'do'), { takes: hours, work: hours });
+  return raw;
+};
+
+await c.check(
+  'a slow desk whose line keeps growing never settles, however slowly, and one that keeps up settles',
+  () => {
+    const boards: [string, Raw, boolean][] = [
+      ['40 hours a step at 1.2 a week', slowDesk(1.2, 40), false],
+      ['40 hours a step at 1.3 a week', slowDesk(1.3, 40), false],
+      ['80 hours a step at 0.6 a week', slowDesk(0.6, 80), false],
+      ['40 hours a step at 0.9 a week', slowDesk(0.9, 40), true],
+    ];
+    for (const [name, raw, settles] of boards) {
+      const at = settlesOf(need(doneAll(readFlow(going(raw, 5)))));
+      assert.equal(at !== 'never', settles, `${name}: ${at}`);
+    }
+  },
+);
+
+await c.check('the share of runs in which more reach someone than they can take decides, at 9 in 10', () => {
+  const runs = (grew: number): { count: number; grows: boolean }[] =>
+    Array.from({ length: SETTLE_RUNS }, (_, i) => ({ count: 10, grows: i < grew }));
+  assert.equal(settledAt(runs(SETTLE_RUNS)), 'never', 'all 20');
+  assert.equal(settledAt(runs(18)), 'never', '18 of 20 is 9 in 10');
+  assert.equal(settledAt(runs(17)), 10, '17 of 20 is fewer, so the flow settles at the mean of its counts');
+  assert.equal(settledAt(runs(1)), 10, 'one run of 20 says nothing');
+  assert.equal(settledAt(runs(0)), 10, 'none');
+  const count = (n: number, grows: boolean) => ({ count: n, grows });
+  assert.equal(settledAt([count(8, false), count(12, false)]), 10, 'the mean of their counts');
 });
 
 c.done();
