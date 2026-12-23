@@ -37,10 +37,11 @@ const VIEWS = `const TABS: { id: Tab; label: string }[] = [
   { id: 'time', label: 'Time' },
 ];
 const OTHER = [{ id: 'x', label: 'Not a view' }];`;
-const PREVIEW =
-  "const DEVICES: Device[] = ['phone', 'desktop'];\n" +
-  'const spec = `<button data-pv="spec">Put spec on board</button>`;\n' +
-  'el.innerHTML = `<div class="pv-bar">${devices}<span class="pv-w"></span><button class="pv-btn" data-pv="capture">${camera}</button>${waits}<button data-pv="open">Open</button></div><div class="pv-then"><button data-pv="latest">Back</button></div>`;';
+// a variable put into the preview's template, as preview.ts writes it
+const slot = (name: string) => `\${${name}}`;
+const PREVIEW = `const DEVICES: Device[] = ['phone', 'desktop'];
+const spec = '<button data-pv="spec">Put spec on board</button>';
+el.innerHTML = '<div class="pv-bar">${slot('devices')}<span class="pv-w"></span><button class="pv-btn" data-pv="capture">${slot('camera')}</button>${slot('waits')}<button data-pv="open">Open</button></div><div class="pv-then"><button data-pv="latest">Back</button></div>';`;
 const WAS: Sources = { tools: [{ group: 'write' }, { group: 'draw' }], page: PAGE, views: VIEWS, preview: PREVIEW };
 const read = readLists(WAS);
 
@@ -77,13 +78,9 @@ const ADDS: [list: string, name: string, now: Sources][] = [
   ['Layout tab', 'Clock', edited('page', '<label class="set-row"><div><b>Zoom', '<label><b>Clock</b></label>$&')],
   ['Process views', 'Cost', edited('views', "  { id: 'time'", "  { id: 'cost', label: 'Cost' },\n$&")],
   ['Preview bar', 'share', edited('preview', '<button data-pv="open">', '<button data-pv="share">Share</button>$&')],
-  ['Preview bar', 'zoom', edited('preview', '${waits}', '${zoom}$&')],
-  ['Preview bar', 'extra.zoom', edited('preview', '${waits}', '${extra.zoom}$&')],
-  [
-    'Preview bar',
-    'export',
-    edited('preview', '`<button data-pv="spec">', '`<button data-pv="export">Export</button>$&'),
-  ],
+  ['Preview bar', 'zoom', edited('preview', slot('waits'), `${slot('zoom')}$&`)],
+  ['Preview bar', 'extra.zoom', edited('preview', slot('waits'), `${slot('extra.zoom')}$&`)],
+  ['Preview bar', 'export', edited('preview', '<button data-pv="spec">', '<button data-pv="export">Export</button>$&')],
   ['Preview bar', 'watch', edited('preview', "'phone', ", "$&'watch', ")],
 ];
 for (const [list, name, now] of ADDS)
@@ -126,8 +123,8 @@ const UNREAD: [what: string, now: Sources, why: RegExp][] = [
     edited('views', "  { id: 'time'", '  ...MORE,\n$&'),
     /Process views: can't read \.\.\.MORE/,
   ],
-  ['a menu in the bar', edited('preview', '${waits}', '<select></select>$&'), /Preview bar: can't read <select>/],
-  ['a box in the bar', edited('preview', '${waits}', '<div></div>$&'), /Preview bar: can't read <div>/],
+  ['a menu in the bar', edited('preview', slot('waits'), '<select></select>$&'), /Preview bar: can't read <select>/],
+  ['a box in the bar', edited('preview', slot('waits'), '<div></div>$&'), /Preview bar: can't read <div>/],
   ['the views', edited('views', 'const TABS', 'const VIEWS'), /^Error: Process views: nothing found/],
   ['a view with no label', edited('views', "label: 'Time'", "words: 'Time'"), /Process views: can't read/],
   ['the bar', edited('preview', 'class="pv-bar"', 'class="bar"'), /Preview bar: found no name or markup/],
