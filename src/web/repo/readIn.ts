@@ -93,15 +93,20 @@ const boardText = (el: EventTarget | null) =>
 // Edits land on the open board between a person's gestures, never during one: drawing the board again would take a
 // held card or the caret away. They wait for the drag to end and for the text to lose focus, and go on waiting when what
 // ended the typing started more, as + add on a checklist does. An item left empty goes from the page as it loses focus,
-// so it gets a blur and no focusout, and what the blur sets off is over by the next task.
+// so it gets a blur and no focusout, and what the blur sets off is over by the next task. A window that lost its focus
+// keeps an open doc's text active, and nobody is typing in it. True when there was typing to wait for.
 async function handsOff() {
   await dragsDone();
+  let typed = false;
   while (boardText(document.activeElement)) {
+    typed = true;
     await new Promise<void>(done => {
       addEventListener('blur', () => setTimeout(done, 0), { capture: true, once: true });
     });
     await dragsDone();
+    if (!document.hasFocus()) break;
   }
+  return typed;
 }
 
 // A board read in: what the other computer changed is taken, and where both changed the same thing this computer's
@@ -152,7 +157,7 @@ function outsideEdits(data: unknown) {
   outside = outside.then(() => takeOutside(id)).catch((e: unknown) => console.error(e));
 }
 
-async function takeOutside(id: string) {
+async function takeOutside(id: string): Promise<void> {
   if (session.board?.id === id) await handsOff();
   const open = session.board;
   if (open?.id !== id) return;
@@ -161,8 +166,9 @@ async function takeOutside(id: string) {
   await saveNow();
   if (saveCounts().failing || session.board !== open) return;
   const theirs = await Fenmyr.load(id).catch(() => null);
-  // typing may have begun since; what is typed is merged below, and the host keeps the file's change in each save until then
-  await handsOff();
+  // typing may have begun since, and the file may have changed again under it, so it is read again once that ends; the
+  // host keeps the file's change in each save until then
+  if (await handsOff()) return takeOutside(id);
   if (!theirs || session.board !== open) return;
   const m = mergeBoards(sent, open, theirs),
     kept = withClashes(open.clashes, readClashes(theirs.clashes) ?? []),
@@ -199,7 +205,6 @@ async function readOnce({ root, project }: RepoPlace): Promise<ReadIn | null> {
     if (into) moves.set(b.id, into);
   }
   for (const [id, folder] of moves) {
-    if (session.board?.id === id) await handsOff();
     if (session.board?.id === id)
       takeEdits([{ path: ['board', 'folder'], was: session.board.folder, now: folder }], redraw);
     else {

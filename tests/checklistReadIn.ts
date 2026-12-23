@@ -31,7 +31,7 @@ const board = (id: string, change: Theirs = {}) => ({
   wires: [],
   tray: [],
 });
-const BOARDS = ['ticked', 'added', 'resized', 'typed', 'terminal'];
+const BOARDS = ['ticked', 'added', 'resized', 'typed', 'terminal', 'twice', 'window'];
 
 const l = await computer('Here');
 const { page } = l;
@@ -80,6 +80,28 @@ const waiting = async (id: string, change: Theirs) => {
   assert.deepStrictEqual(await state(), { items: ['Tent'], h: 106, clashes: 0 }, 'it waits for the typing');
 };
 
+// the next read of a board's file is held until `release`, so an item is always being typed when it is answered
+const holdLoad = () =>
+  page.evaluate(() => {
+    const load = window.Fenmyr.load.bind(window.Fenmyr);
+    window.Fenmyr.load = async id => {
+      window.Fenmyr.load = load;
+      await new Promise<void>(go => Reflect.set(window, '__go', go));
+      return load(id);
+    };
+  });
+const held = () => page.waitForFunction(() => Reflect.has(window, '__go'));
+const release = () =>
+  page.evaluate(() => {
+    Reflect.get(window, '__go')();
+    Reflect.deleteProperty(window, '__go');
+  });
+// another program writes the board's file, with other words for its first item
+const write = (id: string, words: string) => {
+  const file = path.join(repo, `fenmyr/boards/${id}.json`);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/"t": ?"[^"]*tent"/i, `"t": "${words}"`));
+};
+
 const c = checks();
 try {
   fs.mkdirSync(repo);
@@ -119,6 +141,7 @@ try {
   await c.check('an item left empty beside one they added leaves theirs, with its room', async () => {
     await waiting('added', { items: [tent, gas], h: 133, userH: 106 });
     await add();
+    await calm();
     await away();
     await shows('added', ['Tent', 'Gas']);
     assert.deepStrictEqual(await state(), { items: ['Tent', 'Gas'], h: 133, clashes: 0 });
@@ -127,6 +150,7 @@ try {
   await c.check('an item left empty on a card they made taller leaves their height', async () => {
     await waiting('resized', { h: 240, userH: 240 });
     await add();
+    await calm();
     await away();
     await until(page, async () => (await state())?.h === 240, 'the card has their height');
     assert.deepStrictEqual(await state(), { items: ['Tent'], h: 240, clashes: 0 });
@@ -147,22 +171,14 @@ try {
     await calm();
     await inNote();
     theyPush('terminal', { items: [{ ...tent, done: true }] });
-    // the read of the board's file is held, so the item is always being typed when it is answered
-    await page.evaluate(() => {
-      const load = window.Fenmyr.load.bind(window.Fenmyr);
-      window.Fenmyr.load = async id => {
-        window.Fenmyr.load = load;
-        await new Promise<void>(go => Reflect.set(window, '__go', go));
-        return load(id);
-      };
-    });
+    await holdLoad();
     git(repo, 'checkout', '-q', '--', '.');
     git(repo, 'pull', '-q', '--ff-only');
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => Reflect.has(window, '__go'));
+    await held();
     await add();
     await page.keyboard.type('Sto');
-    await page.evaluate(() => Reflect.get(window, '__go')());
+    await release();
     await calm();
     assert.ok(await inItem(), 'the caret stays in the item');
     await page.keyboard.type('ve');
@@ -170,6 +186,32 @@ try {
     await shows('terminal', ['Tent, ticked', 'Stove']);
     await undo();
     assert.deepStrictEqual(await state(), { items: ['Tent, ticked'], h: 106, clashes: 0 });
+  });
+
+  await c.check('a file changed again while the item is typed gives its newest words', async () => {
+    await page.evaluate(() => window.__fenmyr.openBoard('twice'));
+    await calm();
+    await holdLoad();
+    write('twice', 'Big tent');
+    await held();
+    await add();
+    await page.keyboard.type('Stove');
+    await release();
+    await calm();
+    write('twice', 'Bigger tent');
+    await calm();
+    await away();
+    await shows('twice', ['Bigger tent', 'Stove']);
+    assert.strictEqual((await state())?.clashes, 0);
+  });
+
+  await c.check('a change lands while the window is away, with the caret still in the text', async () => {
+    await waiting('window', { items: [{ ...tent, done: true }] });
+    await page.evaluate(() => {
+      document.hasFocus = () => false;
+      window.dispatchEvent(new Event('blur'));
+    });
+    await shows('window', ['Tent, ticked']);
   });
 } finally {
   await l.close();
