@@ -29,7 +29,8 @@ import { allWorkSaid } from './work.ts';
 /** What an assumption is of, by `kind` and `id`: the flow's volume, each of its busy periods, how many are in progress as
  *  a run begins and when its cases come in (the office day, Monday to Friday, or any hour of any day, which are a guess unless a
  *  card says them, or else the hours of the first person on the main path who is not a system, `who`, which is always a guess
- *  and is left out when they keep the office day), how long the step `id`
+ *  and is left out when they keep the office day, and `office` when it is a guess that they come in in the office day and
+ *  nobody's hours matter, which says the office day's hours too), how long the step `id`
  *  takes, how far that varies (the times 8 in 10 visits take, from its own range, `given`, or else the spread every step with
  *  a single figure has, which is a guess; none for a step that takes no time) and how much of it someone is busy for, a field's mix (null when it has none, so its value comes from the flow's own cases), a choice at the step `id`
  *  and how often it is made, and for the person `id` what they handle, when they meet, how many people they are or that they
@@ -44,15 +45,17 @@ import { allWorkSaid } from './work.ts';
  *  with a step that says it is some work, done in them (clock.ts). Their own `hours` are listed with them, `people` being
  *  them alone, and an office day for all those nobody said hours of, a system aside, is one guess, listed last, whose
  *  `people` are those it is for, with an empty `id`: one question asked once, of the hours a place keeps. It is listed too
- *  when cases come in in the office day, as a card says or because their first person keeps it, with no `people` when nobody's
- *  hours matter, since the hours cases come in are the office day's whoever works them; it is left out when they come in at any
- *  hour or in the hours of someone who keeps their own, which read nothing of it. It is no guess once a control sets it (the
- *  flow's `office`). */
+ *  when a card says cases come in in the office day, with no `people` when nobody's hours matter, since the hours cases come in
+ *  are the office day's whoever works them; it is left out when they come in at any hour or in the hours of someone who keeps
+ *  their own, which read nothing of it. When no card says, cases come in in the office day because their first person keeps
+ *  it or every step on the main path is a system's, and nobody's hours matter, it is no row of its own: the row of when they
+ *  come in says it (`office`), and its control sets it. It is no guess once a control sets it (the flow's `office`), when it
+ *  has a row. */
 export type Assumption = { cards: string[]; source?: Source; guess: boolean } & (
   | { kind: 'volume'; value: Volume }
   | { kind: 'busy'; value: Busy }
   | { kind: 'inProgress'; value: InProgress }
-  | { kind: 'arrive'; value: Arrive['at']; who?: string }
+  | { kind: 'arrive'; value: Arrive['at']; who?: string; office?: true }
   | { kind: 'takes'; id: string; value: Hours }
   | { kind: 'spread'; id: string; value: { from: Hours; to: Hours }; given: boolean }
   | { kind: 'work'; id: string; value: Hours; whole: boolean }
@@ -276,9 +279,17 @@ export function assumptions(flow: Flow): Assumption[] {
     people.has(p.id) && !p.hours && !p.system && hoursMatter(flow, p) ? [p.id] : [],
   );
   const set = flow.office;
-  // cases coming in in the office day follow it too, so it is listed for them when nobody's hours matter, and not when they come
-  // in at any hour or in the hours of someone who keeps their own, which read nothing of it
-  if (office.length > 0 || sameClock(arrivalClock(flow), officeClock(flow)))
+  const follows = sameClock(arrivalClock(flow), officeClock(flow));
+  // cases coming in in the office day follow it too, so when nobody's hours matter it is for them alone: said on the row of when
+  // they come in, with its control, if no card says, and a row of its own when one does, since the card gave no hours. It is
+  // not listed at all when they come in at any hour or in the hours of someone who keeps their own, which read nothing of it
+  const at = out.findIndex(a => a.kind === 'arrive');
+  const arrive = out[at];
+  if (arrive?.kind === 'arrive' && arrive.guess && arrive.value === 'office' && follows && office.length === 0) {
+    out[at] = { ...arrive, office: true };
+    return out;
+  }
+  if (office.length > 0 || follows)
     out.push({
       kind: 'hours',
       id: '',

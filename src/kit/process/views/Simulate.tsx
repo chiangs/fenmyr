@@ -154,7 +154,7 @@ function Result(props: { done: Done; working: boolean; onTry: (t: Try) => void; 
         <p className={`m-0 text-[13px] ${muted}`}>{say.line}</p>
         <p className={`m-0 text-[13px] ${muted}`}>{say.count}</p>
         {going && <Gap said={going} />}
-        <SimGuess flow={done.flow} />
+        <SimGuess flow={done.flow} done={done} />
         <GuessLine done={done} working={working} />
         {working && <p className={`m-0 text-[13px] font-semibold ${muted}`}>Working it out again…</p>}
         <p role="status" className="sr-only">

@@ -215,11 +215,11 @@ const saidHours = (raw: Raw) => {
 };
 
 await c.check(
-  'the line about guesses counts them of all the numbers, names the first a case meets, and says when none is',
+  'the line about guesses counts them of all the numbers, names one on the busiest step, and says when none is',
   () => {
     assert.equal(
       guessLine(pilots()),
-      'This rests on 10 guesses of 25 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
+      'This rests on 10 guesses of 25 numbers, such as how much Review it for legal varies (13.1 to 44 hours). A different number could change it.',
     );
     assert.equal(
       assumedOf(pilots()).top,
@@ -235,7 +235,11 @@ await c.check(
       if (m.id === 'triage-decline' || m.id === 'assess-decline') m.share = { of: m.share.of, cards: ['said'] };
     assert.equal(
       guessLine(readFlow(raw)),
-      'This rests on 2 guesses of 25 numbers, such as how long Add the missing detail takes (2 days). A different number could change it.',
+      'This rests on 2 guesses of 25 numbers, such as when people work (09:00 to 17:00). A different number could change it.',
+      'of those that are on the longest step, whose people’s hours are a guess',
+    );
+    assert.ok(
+      assumptions(readFlow(raw)).some(a => a.kind === 'takes' && a.id === 'detail' && a.guess),
       'a step time nobody gave is one',
     );
     stepOf(raw, 'detail').takesSaid = { cards: ['said'] };

@@ -159,7 +159,7 @@ await c.check('the count of guesses names one that could change the result, once
   const { done } = need(found.get('pilots'));
   assert.equal(
     guessLine(done.flow),
-    'This rests on 10 guesses of 25 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
+    'This rests on 10 guesses of 25 numbers, such as how much Review it for legal varies (13.1 to 44 hours). A different number could change it.',
   );
   assert.equal(
     guessLine(done.flow, guessedOf('pilots')),

@@ -8,12 +8,14 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { arrivals, weekRates } from '../src/kit/process/engine/arrivals.ts';
 import { arrivalClock, arrivesWith } from '../src/kit/process/engine/arriveHours.ts';
+import { assumptions } from '../src/kit/process/engine/assumptions.ts';
 import { officeOf } from '../src/kit/process/engine/clock.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
 import { madeCases } from '../src/kit/process/engine/madeCases.ts';
 import { guessFacts } from '../src/kit/process/views/guessFacts.ts';
 import { guessLine } from '../src/kit/process/views/guessLine.ts';
+import type { Guessed } from '../src/kit/process/views/guessMoves.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { matterLine } from '../src/kit/process/views/guessWords.ts';
 import { assumedOf } from '../src/kit/process/views/simAssume.ts';
@@ -76,6 +78,13 @@ const clockOf = (flow: Flow) => {
   return { days, from, to };
 };
 const rowOf = (flow: Flow) => must(assumedOf(flow).rows.find(r => r.key === 'arrive'));
+// what trying the guesses of `flow` says when when cases come in is the one that moves the result most
+const arriveMatters = (flow: Flow): Guessed => ({
+  end: null,
+  headline: { kind: 'none', people: [] },
+  effects: [{ key: 'arrive', guess: must(assumptions(flow).find(a => a.kind === 'arrive')), tried: [], matters: true }],
+  together: [],
+});
 
 await c.check('a desk of one that works every hour of every day has the typical case that any hour gives it', () => {
   // at 50%, 70% and 85% of its hours: the office day made up a queue for it, 11.5, 21.8 and 49.1 hours for a typical case
@@ -170,8 +179,16 @@ await c.check('a flow of systems only has its cases come in in the office day a 
   assert.deepEqual(clockOf(flow), { days: WEEKDAYS, from: 10, to: 14 });
   assert.deepEqual(daysOf(flow), WEEKDAYS);
   assert.ok(within(flow, 10, 14), 'from 10:00 to 14:00');
-  const office = must(assumedOf(flow).rows.find(r => r.key === 'hours:'));
-  assert.deepStrictEqual([office.value, office.guess], ['from 10:00 to 14:00', false], 'which is listed, and no guess');
+  const { rows } = assumedOf(flow);
+  assert.ok(!rows.some(r => r.key === 'hours:'), 'which is no row of its own');
+  assert.deepStrictEqual(
+    [rowOf(flow).value, rowOf(flow).edit],
+    [
+      'in the office day, 10:00 to 14:00, Monday to Friday',
+      { kind: 'hours', person: '', name: 'The office day', from: 10, to: 14, office: true },
+    ],
+    'but is said on the row of when they come in, with the control that sets it',
+  );
 });
 
 await c.check(
@@ -236,8 +253,8 @@ await c.check('the row says whose hours cases come in, and that it is a guess', 
   const office = rowOf(readFlow(small([person('clerk')], [step('check', 'clerk')])));
   assert.deepStrictEqual(
     [office.value, office.where],
-    ['in the office day, Monday to Friday', `${why} in the office day`],
-    'a first person who keeps the office day gets the row it had',
+    ['in the office day, 09:00 to 17:00, Monday to Friday', `${why} in the office day`],
+    'a first person who keeps the office day gets the row it had, with the hours of that day',
   );
   // set by a person, it says what it was
   const written = readFlow(portalThenClerk());
@@ -268,6 +285,10 @@ await c.check('the office day is listed only when something reads it', () => {
   assert.ok(!keys(raw).includes('hours:'));
   assert.match(
     must(guessLine(clerk)),
+    /^This rests on 3 guesses of 5 numbers, such as how much check varies \(0\.5 to 1\.8 hours\)\./,
+  );
+  assert.match(
+    must(guessLine(clerk, arriveMatters(clerk))),
     /^This rests on 3 guesses of 5 numbers, such as when cases come in \(when Clerk works\)\./,
   );
   const done = must(doneAll(clerk));
@@ -282,8 +303,10 @@ await c.check('the office day is listed only when something reads it', () => {
     keys(round).filter(k => k.startsWith('hours')),
     ['hours:desk'],
   );
-  // a system's cases come in in the office day, and so do those of a first person who keeps it or a card that says so
-  const listed = (flow: Raw) => keys(flow).includes('hours:');
+  // a system's cases come in in the office day, and so do those of a first person who keeps it or a card that says so, and
+  // it is said on a row of its own when a card does, and else on the row of when they come in
+  const listed = (flow: Raw) =>
+    assumedOf(readFlow(flow)).rows.some(r => r.key === 'hours:' || (r.key === 'arrive' && r.edit?.kind === 'hours'));
   const systems = small([person('portal', { system: true })], [step('submit', 'portal')]);
   assert.ok(listed(systems), 'a flow of systems only');
   assert.ok(
@@ -343,8 +366,8 @@ await c.check(
   () => {
     const round = readFlow(desk(1, 4, 20));
     assert.match(
-      must(guessLine(round)),
-      /such as when cases come in \(when Desk works\)\. A different number could change it\.$/,
+      must(guessLine(round, arriveMatters(round))),
+      /such as when cases come in \(when Desk works\)\. A different answer could change it\.$/,
     );
     const tried = must(guessesOf(round).find(t => t.key === 'arrive'));
     assert.deepStrictEqual(
@@ -358,7 +381,7 @@ await c.check(
     Object.assign(must(Array.isArray(raw.people) ? raw.people[0] : undefined), { hours: HOURS });
     const flow = readFlow(raw);
     assert.equal(arrivesWith(flow), 'owner');
-    assert.match(must(guessLine(flow)), /such as when contracts come in \(when Owner works\)\./);
+    assert.match(must(guessLine(flow, arriveMatters(flow))), /such as when contracts come in \(when Owner works\)\./);
     const done = must(doneAll(flow));
     assert.equal(
       matterLine(flow, must(guessAll(done))),
