@@ -7,7 +7,6 @@ import { setTab } from '../settings/colors.ts';
 import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { activeGrants, vaults } from '../vault/vaults.ts';
-import { nudge } from './away.ts';
 import { closestTo, esc, htmlIn } from './dom.ts';
 import { closeMenuOf, openLeftOfPanel } from './popover.ts';
 import { PANEL, TOOLBAR } from './toolbarTable.ts';
@@ -284,8 +283,6 @@ export function initToolbarSettings() {
   // pickers that open from a tool open from ··· when the tool is tucked away
   $('tbMore').onclick = e => {
     e.stopPropagation();
-    // the frame loop draws ··· as pressed (syncMore), and a click that sent no pointer or key to wake it wakes it here
-    nudge();
     // a second press on ··· shuts its menu
     if (closeMenuOf($('tbMore'))) return;
     const over = htmlIn($('tools'), ':scope > .tb-over');

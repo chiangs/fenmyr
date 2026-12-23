@@ -16,7 +16,6 @@ import { placeAt, placing, startPlacing, stopPlacing } from '../tools/place.ts';
 import { focusScreenBar, startScreen, wfToolOn } from '../tools/screenTool.ts';
 import { renderWheel } from '../tools/stamps.ts';
 import { openVaultPicker } from '../vault/ask.ts';
-import { nudge } from './away.ts';
 import { closestTo, elementById, htmlIn } from './dom.ts';
 import { closePickers, openTool, PICKER_SEL, pickerOpen } from './pickers.ts';
 import { countAsMenu, openLeftOfPanel } from './popover.ts';
@@ -43,10 +42,7 @@ function syncOpeners() {
   const open = openTool();
   for (const b of htmlIn($('tools'), '[data-add][aria-haspopup]')) {
     const now = String(b.dataset.add === open);
-    if (b.getAttribute('aria-expanded') === now) continue;
-    b.setAttribute('aria-expanded', now);
-    // ··· says it is expanded for a tucked tool's picker (syncMore, in the frame loop), which this wakes
-    nudge();
+    if (b.getAttribute('aria-expanded') !== now) b.setAttribute('aria-expanded', now);
   }
 }
 

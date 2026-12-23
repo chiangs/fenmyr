@@ -110,7 +110,9 @@ const findOpeners = async (page: Page) => {
   return found;
 };
 
-const c = checks();
+// what a check leaves open, put down before the next, so one that fails does not fail the ones after it
+let current: Page | null = null;
+const c = checks({ after: () => (current ? putDown(current) : undefined) });
 // the openers each layout of the toolbar has, found by pressing its buttons in the first look: what opens a popup does not
 // change with the look
 const known: Record<string, string[]> = {};
@@ -122,6 +124,7 @@ const on = async (look: string, settings: object, layout: string, more: object, 
     settings: { keys: false, ...settings, ...more },
   });
   const { page } = l;
+  current = page;
   const at = `${look}, toolbar ${layout}`;
   try {
     await still(page);
@@ -170,6 +173,7 @@ const on = async (look: string, settings: object, layout: string, more: object, 
       });
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {
+    current = null;
     await l.close();
   }
 };
@@ -196,12 +200,14 @@ const own = async (name: string, run: (l: Launched) => Promise<void>, settings: 
       open: 'b',
       settings: { keys: false, theme: 'light', lightTheme: 'fog', ...settings },
     });
+    current = l.page;
     try {
       await still(l.page);
       await stubDevices(l.page);
       await run(l);
       assert.deepStrictEqual(l.errors, [], 'no page errors');
     } finally {
+      current = null;
       await l.close();
     }
   });
@@ -256,6 +262,8 @@ await own(
     await page.evaluate(() => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       document.getElementById('tbMore')?.click();
+      // a script's click sends the frame loop that draws ··· (syncMore) no pointer or key to wake it, so this does
+      window.dispatchEvent(new Event('resize'));
     });
     await still(page);
     assert.ok(await menuOpen(page), 'its menu shows');
