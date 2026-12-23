@@ -223,57 +223,6 @@ await c.check('a wire on the card follows it back when an item is left empty', a
   assert.strictEqual(await ends(), was);
 });
 
-// Another computer's edits wait for typing on the board to end, and the press on + add ends it, so they land between the
-// click and the edit. They put new objects on the board.
-const addAsTheyTick = async (h?: number) => {
-  await page.evaluate(h => {
-    const c = window.__fenmyr.curBoard()?.cards.find(k => k.id === 'c'),
-      id = c?.type === 'checklist' ? c.items?.[0]?.id : undefined;
-    if (!id) throw new Error('the first item has no id');
-    document.querySelector<HTMLElement>('#cards [data-id="c"] .add-item')?.click();
-    const edits: { path: string[]; was: unknown; now: unknown }[] = [
-      { path: ['item', 'c', id, 'done'], was: false, now: true },
-    ];
-    if (h) edits.push({ path: ['card', 'c', 'h'], was: 106, now: h });
-    window.__fenmyr.takeEdits(edits);
-  }, h);
-  await page.waitForFunction(() => document.activeElement?.matches('#cards li span'), null, { timeout: 3000 });
-};
-const ticked = () =>
-  page.evaluate(() => {
-    const c = window.__fenmyr.curBoard()?.cards.find(k => k.id === 'c');
-    return c?.type === 'checklist' && !!c.items?.[0]?.done;
-  });
-const height = () => page.evaluate(() => window.__fenmyr.curBoard()?.cards.find(k => k.id === 'c')?.h);
-
-await c.check('undo keeps an edit from another computer that landed with the item', async () => {
-  const was = await height();
-  await addAsTheyTick();
-  await page.keyboard.type('Stove');
-  await calm();
-  const grown = await height();
-  await away();
-  assert.deepStrictEqual([await items(), await ticked()], [['Tent', 'Stove'], true]);
-  assert.strictEqual(await height(), grown, 'the card keeps its room for the item');
-  assert.notStrictEqual(grown, was, 'and had grown for it');
-  await undo();
-  assert.deepStrictEqual([await items(), await ticked(), await height()], [['Tent'], true, was]);
-  await redo();
-  assert.deepStrictEqual([await items(), await ticked()], [['Tent', 'Stove'], true]);
-});
-
-await c.check('an item left empty leaves no step beside an edit from another computer', async () => {
-  await page.evaluate(() => window.__fenmyr.selectOnly(['n']));
-  await page.keyboard.press('Delete');
-  await calm();
-  await addAsTheyTick(240);
-  await away();
-  assert.deepStrictEqual([await items(), await ticked(), await height()], [['Tent'], true, 240], 'theirs, height too');
-  await undo();
-  assert.ok((await cards()).includes('"id":"n"'), 'one undo takes back the change before it');
-  assert.ok(await ticked(), 'and not theirs');
-});
-
 // two changes that land while an item is typed, with no press on the board: a tick, which only saves, as a picture that
 // finishes loading does, and a reply from Myra, which takes steps of its own
 const tick = async () => {

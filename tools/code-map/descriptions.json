@@ -1888,6 +1888,7 @@
     "tests/processMissingAsk.ts": "Checks in the app that Ask Myra what might be missing shows only when time is missing, asks once for a double press, lands her checklist clear of the process in one Undo, and that a build skips it.",
     "tests/checklistAdd.ts": "+ add on a checklist opens an empty item for typing: it undoes with its words as one step, leaves none when empty, and a change from elsewhere meanwhile keeps its own.",
     "tests/checklistFit.ts": "Tests with no app that the height worked out for a to-do list card is no shorter than one drawn in the app, not far taller, and moves with the width and the words.",
+    "tests/checklistReadIn.ts": "On real git, another computer’s changes to a checklist wait while an item is added with + add, then land with none lost, no clash over its height, and Undo takes back only the item.",
     "src/web/myra/questionRoom.ts": "Where the card of Myra's questions about a process's missing time goes and how big it is: as tall as its questions need, in the empty space nearest, clear of every card and section.",
     "tests/questionRoom.ts": "Tests with no app that the card of questions about a process's missing time is as tall as its questions need and lands clear of every step and lane, whether or not Myra said where.",
     "src/kit/process/views/Simulate.tsx": "The Simulate view: the headline, the line under it and the guesses it rests on, the end its figures are for, four figure cards, then the waiting chart, the how-long bars and the rules.",

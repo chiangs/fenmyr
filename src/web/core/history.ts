@@ -98,6 +98,7 @@ const stateOf = () =>
 
 export function remember() {
   if (restoring || !session.board) return;
+  if (!cardAdding()) adding = null;
   if (adding && !adding.others) {
     if (adding.mine !== undefined && top() === adding.mine) past.pop();
     adding.mine = undefined;
@@ -191,10 +192,7 @@ export function takeEdits(edits: readonly Edit[], redraw: () => void) {
   if (!session.board || !edits.length) return;
   clearTimeout(snapT);
   remember();
-  const grown = cardAdding()?.h;
   Object.assign(session.board, editBoard(session.board, edits));
-  const h = cardAdding()?.h;
-  if (adding && h !== undefined && h !== grown) adding.h = h;
   landed = [...landed, ...edits.filter(e => e.path[0] !== 'board' || IN_STEP.has(e.path[1] ?? ''))];
   const now = past.pop();
   if (now) past.push(step(stateOf()));

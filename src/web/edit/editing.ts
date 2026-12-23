@@ -136,7 +136,7 @@ export function startEdit(id: string, target?: Element | null) {
           renderCard(c);
           fitText(c);
           save();
-          editItem(c.id, items[i + 1]?.id);
+          setTimeout(() => editItem(c.id, items[i + 1]?.id), 0);
         } else if (ev.key === 'Backspace' && !sp.textContent) {
           ev.preventDefault();
           ev.stopImmediatePropagation();
@@ -144,7 +144,7 @@ export function startEdit(id: string, target?: Element | null) {
           endEdit();
           const before = items[i - 1];
           drop();
-          if (before) editItem(c.id, before.id, true);
+          if (before) setTimeout(() => editItem(c.id, before.id, true), 0);
           else selectOnly([c.id]);
         }
       },
@@ -219,26 +219,25 @@ export function startEdit(id: string, target?: Element | null) {
   }
 }
 
-// Starts editing a checklist's item, once a redraw has put it on the card. `end` puts the caret after its words. By the
-// item's id, as another computer's edits may land first and move it.
-const editItem = (id: string, item: string | undefined, end?: boolean) =>
-  setTimeout(() => {
-    const c = byId(id),
-      i = c?.type === 'checklist' ? (c.items ?? []).findIndex(it => it.id === item) : -1,
-      words = cardsEl.querySelector(`[data-id="${id}"] li[data-i="${i}"] span`);
-    if (!words) return;
-    startEdit(id, words);
-    if (end) {
-      const r = document.createRange();
-      r.selectNodeContents(words);
-      r.collapse(false);
-      const s = getSelection();
-      s?.removeAllRanges();
-      s?.addRange(r);
-    }
-  }, 0);
+// Starts editing a checklist's item. `end` puts the caret after its words. By the item's id, as another computer's edits
+// may land first and move it.
+function editItem(id: string, item: string | undefined, end?: boolean) {
+  const c = byId(id),
+    i = c?.type === 'checklist' ? (c.items ?? []).findIndex(it => it.id === item) : -1,
+    words = cardsEl.querySelector(`[data-id="${id}"] li[data-i="${i}"] span`);
+  if (!words) return;
+  startEdit(id, words);
+  if (!end) return;
+  const r = document.createRange();
+  r.selectNodeContents(words);
+  r.collapse(false);
+  const s = getSelection();
+  s?.removeAllRanges();
+  s?.addRange(r);
+}
 
-/** Adds an empty item at the end of a checklist and starts editing it. The words being typed elsewhere are kept first. */
+/** Adds an empty item at the end of a checklist and starts editing it. The words being typed elsewhere are kept first. The
+ *  edit starts within the click, so what waits for typing on the board to end goes on waiting. */
 export function addItem(c: CardOf<'checklist'>) {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   const id = mintId();

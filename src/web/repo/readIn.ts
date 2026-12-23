@@ -91,19 +91,17 @@ const boardText = (el: EventTarget | null) =>
   isTyping(el) && el instanceof Element && el.closest('#cards, #docview') !== null;
 
 // Edits land on the open board between a person's gestures, never during one: drawing the board again would take a
-// held card or the caret away. They wait for the drag to end and for the text to lose focus.
+// held card or the caret away. They wait for the drag to end and for the text to lose focus, and go on waiting when what
+// ended the typing started more, as + add on a checklist does. An item left empty goes from the page as it loses focus,
+// so it gets a blur and no focusout, and what the blur sets off is over by the next task.
 async function handsOff() {
   await dragsDone();
-  if (!boardText(document.activeElement)) return;
-  await new Promise<void>(done => {
-    const left = (e: FocusEvent) => {
-      if (boardText(e.relatedTarget)) return;
-      removeEventListener('focusout', left, true);
-      done();
-    };
-    addEventListener('focusout', left, true);
-  });
-  await dragsDone();
+  while (boardText(document.activeElement)) {
+    await new Promise<void>(done => {
+      addEventListener('blur', () => setTimeout(done, 0), { capture: true, once: true });
+    });
+    await dragsDone();
+  }
 }
 
 // A board read in: what the other computer changed is taken, and where both changed the same thing this computer's
@@ -163,6 +161,8 @@ async function takeOutside(id: string) {
   await saveNow();
   if (saveCounts().failing || session.board !== open) return;
   const theirs = await Fenmyr.load(id).catch(() => null);
+  // typing may have begun since; what is typed is merged below, and the host keeps the file's change in each save until then
+  await handsOff();
   if (!theirs || session.board !== open) return;
   const m = mergeBoards(sent, open, theirs),
     kept = withClashes(open.clashes, readClashes(theirs.clashes) ?? []),
@@ -199,6 +199,7 @@ async function readOnce({ root, project }: RepoPlace): Promise<ReadIn | null> {
     if (into) moves.set(b.id, into);
   }
   for (const [id, folder] of moves) {
+    if (session.board?.id === id) await handsOff();
     if (session.board?.id === id)
       takeEdits([{ path: ['board', 'folder'], was: session.board.folder, now: folder }], redraw);
     else {
