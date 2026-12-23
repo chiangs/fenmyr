@@ -28,6 +28,8 @@ const saved = saveWatch(page, 'the board file');
 // the selection bar's Open, so the card needn't be in view. In a prototype's narrow board column the bar tucks Open into
 // ···, so the press goes through it there
 const open = async (id: string) => {
+  // the bar is fitted to the board's room as the card is selected, so the columns have their widths first
+  await still(page);
   await page.evaluate(id => window.__fenmyr.selectOnly([id]), id);
   await still(page);
   const button = page.locator('#selbar [data-sb="open"]');
@@ -190,12 +192,10 @@ try {
     'Rules shows what it is for, the switch off, and a button that names the repo’s file',
   );
   assert.strictEqual(await pillTag(rules), null, 'its pill has no tag while the repo’s rules are kept');
-  // a run with every transition started late (--lag) sets the tooltip's delay itself
-  const lag = Number(process.env.FENMYR_MOTION_DELAY ?? 0);
   await seen('Show in folder’s tooltip', '#dvReveal', {
     at: 'below',
     surface: 'chat',
-    delay: lag ? `${lag / 1000}s` : '0.25s',
+    delay: '0.25s',
   });
 
   // the button reveals the repo's file
