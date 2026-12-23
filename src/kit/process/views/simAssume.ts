@@ -17,9 +17,7 @@ import {
 } from '../engine/numberWords.ts';
 import { sharesAt } from '../engine/shares.ts';
 import { personName, stepName } from '../engine/words.ts';
-import type { Guessed } from './guessMoves.ts';
 import { andList } from './roleWords.ts';
-import { namesOf } from './simDone.ts';
 import { fromWords } from './simFrom.ts';
 import { spanText, timeText, workScale } from './simTime.ts';
 import { workedIn } from './workedWords.ts';
@@ -27,7 +25,7 @@ import { workedIn } from './workedWords.ts';
 // What Simulate assumes, in words: each number the runs are made from, its value, where it came from (the card by the name the
 // board gives it when Fenmyr has said, or else that a card said it, never a made-up name) and, for a number nobody said, why
 // it is a guess. A number the person set says so and what it was, and the boxes that change it are named here for the panel to
-// draw. The line beside the headline that says how much rests on guesses is made here too. Pure.
+// draw. Pure.
 
 /** What a row can be changed with, by the boxes the panel draws for it. A share is changed through the control of one of
  *  the moves that make its choice (`key`), and the others at its step follow (engine/shareMoves.ts). Someone with no limit
@@ -308,65 +306,8 @@ export function assumedOf(flow: Flow, context: Context = {}): Assumed {
   return { top, rows, nolimit: free.length === 0 ? null : `No limit: ${free.map(f => f.name).join(', ')}`, free };
 }
 
-// what the first guess is of, as a part of a sentence
-function guessOf(flow: Flow, a: Assumption): string {
-  const { many } = namesOf(flow);
-  switch (a.kind) {
-    case 'volume':
-      return `how many ${many} come in (${a.value.perWeek} a week)`;
-    case 'busy':
-      return `how many ${many} come in during ${busyWeeks(a.value)} (${a.value.perWeek} a week)`;
-    case 'inProgress':
-      return `how many ${many} are in progress at once (${a.value.count})`;
-    case 'arrive':
-      return `when ${many} come in (${a.value === 'always' ? 'at any hour' : 'in the office day'})`;
-    case 'takes':
-      return `how long ${stepName(flow, a.id)} takes (${timeText(a.value)})`;
-    case 'spread':
-      return `how much ${stepName(flow, a.id)} varies (${spanText(a.value.from, a.value.to)})`;
-    case 'work': {
-      const value = a.whole
-        ? workedIn(flow, a.id, a.value).busyFor
-        : timeText(a.value, undefined, workScale(flow, a.id));
-      return `how much of ${stepName(flow, a.id)} is work (${value})`;
-    }
-    case 'field':
-      return `how ${flow.fields.find(f => f.id === a.id)?.label ?? a.id} varies`;
-    case 'choice':
-      return `how often ${stepName(flow, a.id)} leads to ${a.choice} (${percent(a.value)})`;
-    case 'handles':
-      return `what ${personName(flow, a.id)} can handle (${a.value.cases} a ${a.value.per})`;
-    case 'meets':
-      return `when ${personName(flow, a.id)} meets (every ${a.value.everyWeeks} weeks, up to ${a.value.upTo})`;
-    case 'people':
-      return `how many people ${personName(flow, a.id)} are (${a.value.count})`;
-    case 'nolimit':
-      return `what ${personName(flow, a.id)} can take on (no limit)`;
-    case 'hours':
-      return a.people.length === 0
-        ? `what hours the office day is (${spanOfDay(a.value)})`
-        : `when people work (${spanOfDay(a.value)})`;
-    default: {
-      const unhandled: never = a;
-      return unhandled;
-    }
-  }
-}
-
 /** How many of the numbers are guesses, of how many: what Assumptions counts at its top, and every result says beside it. */
-const countOf = (rows: readonly Row[]): { guesses: number; numbers: number } => ({
+export const countOf = (rows: readonly Row[]): { guesses: number; numbers: number } => ({
   guesses: rows.filter(r => r.guess).length,
   numbers: rows.length,
 });
-
-/** The line beside the headline: how many of the numbers are guesses, of how many, and one of them: the one that moves the
- *  result most of those that could change it, once trying them (`guessed`) says, else the first guess a case meets; or that
- *  none is. This is how sure the numbers are, which the ranges, being luck between runs, don't say. None with no numbers. */
-export function guessLine(flow: Flow, guessed?: Guessed): string | undefined {
-  const { guesses, numbers } = countOf(assumedOf(flow).rows);
-  if (numbers === 0) return undefined;
-  const first = guessed?.effects.find(e => e.matters)?.guess ?? assumptions(flow).find(a => a.guess);
-  if (guesses === 0 || !first) return `None of the ${numbers} numbers this rests on is a guess.`;
-  const rests = guesses === 1 ? `1 guess of ${numbers} numbers:` : `${guesses} guesses of ${numbers} numbers, such as`;
-  return `This rests on ${rests} ${guessOf(flow, first)}. A different number could change it.`;
-}

@@ -8,9 +8,10 @@
 import assert from 'node:assert';
 import type { Locator } from 'playwright';
 import { leftOutLine, leftOutOf } from '../src/kit/process/engine/leftOut.ts';
+import { guessLine } from '../src/kit/process/views/guessLine.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { capLine } from '../src/kit/process/views/guessWords.ts';
-import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
+import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { barsOf } from '../src/kit/process/views/simBars.ts';
 import { busyOf } from '../src/kit/process/views/simBusy.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';

@@ -195,6 +195,7 @@
     "src/kit/process/views/caseEdits.ts": "What the Cases view does to a case as the person changes it: a new case with a free id and name, a value typed for a field, a choice at a visit to a step, and the choices a step's moves offer.",
     "src/kit/process/views/WalkPerson.tsx": "One person in the Walk through view: what they are doing, know and were last told, what reached them and what they did in order, and while a step of theirs runs, its choices as buttons.",
     "src/kit/process/views/guessFacts.ts": "What Put the guesses on the board sends Fenmyr: each guess as facts, not words, the ones that could change the result first, at most 12 with how many were left out, only from inside Fenmyr's preview.",
+    "src/kit/process/views/guessLine.ts": "The line beside Simulate's headline: how many of the numbers are guesses, and one that could change the result.",
     "src/kit/process/views/guessMoves.ts": "What a guess does to the result: the runs with it lower and higher set against the flow as it is on the same luck, whether the queue or the typical time moved, and the guesses ranked by how far.",
     "src/kit/process/views/guessRuns.ts": "What to run to see which guesses a result depends on: each way of a guess on the result's own runs, stopped once the rest can't change it, and only the biggest 12 of more.",
     "src/kit/process/views/guessStop.ts": "When a way of trying a guess can stop before all the result's runs: once no runs still to come, whatever they did, could make it change the result, so it says what all the runs would.",

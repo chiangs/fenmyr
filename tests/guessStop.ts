@@ -9,6 +9,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { type SimResult, simulate } from '../src/kit/process/engine/simulate.ts';
+import { guessLine } from '../src/kit/process/views/guessLine.ts';
 import {
   changes,
   type Dir,
@@ -23,7 +24,6 @@ import {
 import { guessAll, planOf } from '../src/kit/process/views/guessRuns.ts';
 import { couldChange, marksOf } from '../src/kit/process/views/guessStop.ts';
 import { capLine, effectLine } from '../src/kit/process/views/guessWords.ts';
-import { guessLine } from '../src/kit/process/views/simAssume.ts';
 import { type Done, doneAll, doneOf } from '../src/kit/process/views/simDone.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
