@@ -1,3 +1,4 @@
+import { DAY_NAMES } from '../engine/clock.ts';
 import { hoursText } from '../engine/cond.ts';
 import type { Case, Flow, Hours } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
@@ -185,7 +186,6 @@ function savingOf(flow: Flow, h: Holdup, found: Holdup[], spans: Span[], unit: U
   }
 }
 
-const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 // the day of an hour of the clock, which begins on Monday at 09:00, with Monday 0
 const dayOf = (h: Hours): number => Math.floor((h + 9) / 24);
 

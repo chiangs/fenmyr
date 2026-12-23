@@ -9,6 +9,17 @@ import { DAYS, type Flow, type Hours, type Person, type Step } from './flow.ts';
 /** The weekdays a role works (Monday 0, in order) and the hours of the day it works on each, `from` to `to`. */
 export type Clock = { days: readonly number[]; from: Hours; to: Hours };
 
+/** The names of the weekdays, Monday 0, in the order of `DAYS`, as a person says them. */
+export const DAY_NAMES: readonly string[] = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
 /** The hours a person works when nobody said: an office day. */
 export const OFFICE_HOURS = { from: 9, to: 17 } as const;
 const ROUND_THE_CLOCK = { from: 0, to: 24 } as const;
