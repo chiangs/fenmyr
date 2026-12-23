@@ -161,7 +161,11 @@ async function draw(gen: number): Promise<Drawn | null> {
     await buildPreview(
       stack,
       files,
-      file => (then ? Promise.resolve(then[file] ?? '') : Fenmyr.protoRead({ root, dir, file })),
+      async file => {
+        // an overtaken draw reads no further: a process has over 150 files, and the newer draw is reading them too
+        if (gen !== renders) throw new Error('A newer preview is being drawn.');
+        return then ? (then[file] ?? '') : Fenmyr.protoRead({ root, dir, file });
+      },
       file => Fenmyr.protoModule({ root, file }),
     ),
   );
