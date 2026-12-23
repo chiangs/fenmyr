@@ -76,6 +76,10 @@ function springEase(peak: number): string {
 const OVERSHOOT_PX = 4;
 const OVERSHOOT_MAX = 0.08;
 
+/** The switch's spring as a CSS curve for a move of `distance` pixels, its overshoot capped at 4 px. */
+export const springFor = (distance: number) =>
+  springEase(1 + Math.min(OVERSHOOT_MAX, OVERSHOOT_PX / Math.max(distance, 1)));
+
 const optionsOf = (group: HTMLElement) => [...group.children].flatMap(c => (c instanceof HTMLButtonElement ? [c] : []));
 
 const stateAttr = (b: HTMLElement) => (b.getAttribute('role') === 'tab' ? 'aria-selected' : 'aria-checked');
@@ -109,8 +113,7 @@ function place(group: HTMLElement, button: HTMLElement, still: boolean) {
     gone = group.hasAttribute('data-none');
   if (still || gone) holdStill(group);
   const distance = Math.abs(x - from);
-  if (!still && !gone && distance > 0)
-    group.style.setProperty('--_ease', springEase(1 + Math.min(OVERSHOOT_MAX, OVERSHOOT_PX / distance)));
+  if (!still && !gone && distance > 0) group.style.setProperty('--_ease', springFor(distance));
   group.style.setProperty('--_x', `${x}px`);
   group.style.setProperty('--_w', `${w}px`);
   group.removeAttribute('data-none');

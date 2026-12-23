@@ -715,6 +715,7 @@
     "src/web/ui/dropdown.ts": "The one dropdown: the caret every button that opens a list draws, and the keys a select's list keeps from the page while it is open.",
     "src/web/ui/rails.ts": "Whether a board's left and right sides are folded into rails: the classes on the page, from the two switches in Settings or a prototype board, and the Alt+L, Alt+R and Alt+B keys that press them.",
     "src/web/ui/seg.ts": "The one segmented control: its markup, of words or icons, choosing an option, the pill that slides to it on the switch’s spring, and the arrow keys.",
+    "src/web/ui/sideFold.ts": "Moves a side folding into a rail, or opening again, as one panel: measures where things were and where they end, and hands CSS the difference.",
     "src/web/ui/slider.ts": "The one slider: its markup, setting its value and mixed state, and the spring that thins its handle while it is held.",
     "src/web/ui/tipLayer.ts": "The one shared tooltip: a single element in the body that shows a control’s data-tip beside it after its delay, on hover or keyboard focus, above everything and at normal size.",
     "src/web/ui/tipPlace.ts": "Where a shared tooltip goes: beside its control on the side it asks for, clear of the zone it must not cover, and flipped to the other side only when that one leaves the window.",

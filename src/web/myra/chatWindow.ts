@@ -4,6 +4,7 @@ import { heightGrip } from '../settings/panelHeights.ts';
 import { settings } from '../settings/settings.ts';
 import { textField } from '../ui/dom.ts';
 import { menuOpen, watchPresses } from '../ui/popover.ts';
+import { onFold } from '../ui/sideFold.ts';
 import { toolInHand } from '../ui/toolbar.ts';
 import { expanded, setExpanded } from './chatExpand.ts';
 import { renderChat } from './chatLog.ts';
@@ -285,6 +286,8 @@ export function initChatWindow() {
   watch.observe($('dock'));
   watch.observe($('tools'));
   watch.observe($('modeCard'));
+  // the right column's end under the open chat is set before a fold measures where the column goes
+  onFold(relayout);
 
   initSees();
   ['pointerup', 'pointercancel', 'keyup'].forEach(ev => {
