@@ -11,9 +11,10 @@ import { madeCases } from '../src/kit/process/engine/madeCases.ts';
 import { numberLines } from '../src/kit/process/engine/numberWords.ts';
 import { unasked } from '../src/kit/process/engine/unasked.ts';
 import { guessFacts } from '../src/kit/process/views/guessFacts.ts';
+import { guessLine } from '../src/kit/process/views/guessLine.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { effectLine, matterLine } from '../src/kit/process/views/guessWords.ts';
-import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
+import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { guessItem, readGuesses } from '../src/shared/guessAsk.ts';
 import { checks } from './support/checks.ts';
@@ -66,10 +67,16 @@ await c.check(
       where: 'No card says when they come in, so in the office day',
       guess: true,
     });
+    const effect = {
+      key: 'arrive',
+      guess: must(assumptions(flow).find(a => a.kind === 'arrive')),
+      tried: [],
+      matters: true,
+    };
     assert.match(
-      must(guessLine(flow)),
-      /^This rests on \d+ guesses of \d+ numbers, such as when ideas come in \(in the office day\)\./,
-      'the first guess a case meets, with nothing tried',
+      must(guessLine(flow, { end: null, headline: { kind: 'none', people: [] }, effects: [effect], together: [] })),
+      /^This rests on \d+ guesses of \d+ numbers, such as when ideas come in \(in the office day\)\. A different answer could change it\.$/,
+      'the one that moves the result most, when trying them says it is this',
     );
   },
 );
@@ -231,15 +238,18 @@ await c.check('a volume put back keeps the number of when they come in that stay
   assert.deepEqual(kept.arrive, { at: 'always', cards: ['round'] }, 'and when they come in stays');
 });
 
+// every person says their own hours and a card says cases come in in the office day, so nobody follows it but the cases
+const officeOnly = (): Raw => everyoneSays(withArrive({ at: 'office', cards: ['intake'] }));
+
 await c.check('the office day is listed whenever cases come in in it, so a person can see and set the hours', () => {
-  const owned = readFlow(everyoneSays(withArrive(undefined)));
+  const owned = readFlow(officeOnly());
   const office = assumptions(owned).filter(a => a.kind === 'hours' && a.id === '');
   assert.deepEqual(
     office.map(a => [a.kind === 'hours' && a.people, a.guess]),
     [[[], true]],
     'though nobody follows it',
   );
-  const row = rowOf(everyoneSays(withArrive(undefined)), 'hours:');
+  const row = rowOf(officeOnly(), 'hours:');
   assert.deepStrictEqual(
     [row.label, row.value, row.where, row.guess, row.edit],
     [
@@ -256,6 +266,10 @@ await c.check('the office day is listed whenever cases come in in it, so a perso
     ),
     'but not when they come in at any hour',
   );
+  assert.ok(
+    !assumptions(readFlow(everyoneSays(withArrive(undefined)))).some(a => a.kind === 'hours' && a.id === ''),
+    'nor when they come in in the hours of the first person, who says them',
+  );
   const some = assumptions(readFlow(withArrive(undefined))).find(a => a.kind === 'hours' && a.id === '');
   assert.ok(
     some?.kind === 'hours' && some.people.length > 0,
@@ -266,7 +280,7 @@ await c.check('the office day is listed whenever cases come in in it, so a perso
 await c.check(
   'the office day only cases follow is sent as a question, never tried, and has no line in the spec',
   () => {
-    const flow = readFlow(everyoneSays(withArrive(undefined)));
+    const flow = readFlow(officeOnly());
     const tried = must(guessesOf(flow).find(t => t.key === 'hours:'));
     assert.deepStrictEqual([tried.lower, tried.higher], [undefined, undefined], 'nobody’s hours to try');
     const facts = must(guessFacts(flow, [{ key: tried.key, guess: tried.guess, tried: [], matters: false }]));

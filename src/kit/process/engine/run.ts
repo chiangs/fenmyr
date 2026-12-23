@@ -3,7 +3,7 @@ import { fill, filled, holds, told } from './cond.ts';
 import type { Case, Flow, Hours, Message, Reminder, Rule, Step, Value } from './flow.ts';
 import { isOptionalChoice } from './optionalMoves.ts';
 import { heldFor } from './reach.ts';
-import { type Left, visitOf } from './work.ts';
+import { type Left, startsInHours, timedWork, usualOf, visitOf } from './work.ts';
 
 // Runs one case of a flow over time, as pure functions: each takes a State and returns a new one, never changing the one
 // it was given, so a view can keep every state it has shown. How a case runs is written at the top of flow.ts.
@@ -304,9 +304,9 @@ function launch(w: State, a: Active, step: Step) {
   // a visit the case is already partway through began before the run did, so there is no start of its person's day to wait
   // for, and a queue lets a visit go only in its person's hours, which it has waited for already
   const placed = w.left?.step === step.id && a.visit === 1;
-  const own = !placed && !w.limited?.has(step.by) && now.takes > 0 && now.work !== 0;
+  const own = !placed && !w.limited?.has(step.by) && startsInHours(now);
   a.starts = startsAt(step, clock, w.at, own);
-  a.due = stepEnd(clock, a.starts, now.takes, now.work);
+  a.due = stepEnd(clock, a.starts, now.takes, timedWork(w.flow, now, usualOf(step, w.kase)));
   if (a.starts > w.at) a.day = a.starts - w.at;
   if (a.starts === w.at) begin(w, a);
 }

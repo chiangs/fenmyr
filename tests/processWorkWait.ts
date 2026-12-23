@@ -139,7 +139,20 @@ try {
     );
     const legend = await texts(steps.locator('ul.flex > li'));
     assert.ok(legend.includes('Waiting for the day to begin'));
-    assert.ok(legend.includes('Work paused outside working hours'), 'and the nights in the work');
+    assert.ok(legend.includes('Paused outside working hours'), 'and the nights in the work');
+    // the order the time goes in, with the time of a step that doesn't say its work, which is paused in hours too, after the work
+    const order = [
+      'Work',
+      'Work not said',
+      'Paused outside working hours',
+      'Waiting for someone free',
+      'Waiting for the day to begin',
+      'Waiting, nobody busy',
+    ];
+    assert.deepStrictEqual(
+      legend,
+      order.filter(name => legend.includes(name)),
+    );
     // the visit's bar: its work, the nights in it, the wait for the fixer and the hours before their day begins, in
     // proportion and in that order, the work and its pauses first
     const visit = split.rows.find(r => r.step === 'visit') ?? assert.fail('no visit');

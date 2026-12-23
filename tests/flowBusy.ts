@@ -10,7 +10,8 @@ import { numberLines } from '../src/kit/process/engine/numberWords.ts';
 import { unasked } from '../src/kit/process/engine/unasked.ts';
 import { changeLines } from '../src/kit/process/views/compareWords.ts';
 import { guessFacts } from '../src/kit/process/views/guessFacts.ts';
-import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
+import { guessLine } from '../src/kit/process/views/guessLine.ts';
+import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { guessItem, readGuesses } from '../src/shared/guessAsk.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
@@ -49,7 +50,7 @@ await c.check('each busy period is a row of Assumptions after the volume, and on
   assert.equal(rows[1]?.where, 'No card says how many come in then');
   assert.match(
     must(guessLine(said)),
-    /^This rests on 11 guesses of 27 numbers, such as how many ideas come in during week 20 \(0 a week\)\./,
+    /^This rests on 11 guesses of 27 numbers, such as how much Review it for legal varies \(13\.1 to 44 hours\)\./,
   );
 });
 

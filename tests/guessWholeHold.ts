@@ -2,6 +2,7 @@
 // its time is tried at less by holding them for half of those (`hold`), the step's own time as it was, so the lower side is
 // never slower than the guess it tries. `hold` is the guess's alone: flow.json can't set it.
 import assert from 'node:assert';
+import { arrivalClock } from '../src/kit/process/engine/arriveHours.ts';
 import type { Flow, Step } from '../src/kit/process/engine/flow.ts';
 import { guessesOf, withGuess } from '../src/kit/process/engine/guesses.ts';
 import { parseFlow } from '../src/kit/process/engine/parse.ts';
@@ -80,7 +81,11 @@ await c.check('it holds Legal for half of the step, and the step and the rest of
     was.map(({ hold, ...s }) => s),
     'nothing else of the steps changes',
   );
-  assert.deepStrictEqual({ ...side.flow, steps: [] }, { ...flow, steps: [] }, 'nor the rest of the flow');
+  assert.deepStrictEqual(
+    { ...side.flow, steps: [] },
+    { ...flow, arriving: arrivalClock(flow), steps: [] },
+    'nor the rest of the flow, whose cases come in at the hours they did',
+  );
   assert.strictEqual(
     guessesOf(flow).find(t => t.key === 'work:review')?.higher,
     undefined,

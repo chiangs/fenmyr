@@ -1,4 +1,5 @@
 import type { Flow } from '../engine/flow.ts';
+import { guessesOf } from '../engine/guesses.ts';
 import { inFenmyr } from './gapFacts.ts';
 import { askAbout, guessFacts } from './guessFacts.ts';
 import type { Guessed } from './guessMoves.ts';
@@ -37,7 +38,9 @@ export function GuessList(props: {
   trying: boolean;
 }) {
   const { flow, rows, guessed, working, trying } = props;
-  if (working) return <div className={`text-xs ${muted}`}>Trying each guess lower and higher…</div>;
+  // the panel's work also settles a stated count in progress, which a flow with no guess to try says nothing of here
+  if (working && guessesOf(flow).length > 0)
+    return <div className={`text-xs ${muted}`}>Trying each guess lower and higher…</div>;
   if (!guessed?.effects.some(e => e.tried.length > 0)) return null;
   const could = guessed.effects.filter(e => e.matters);
   const joints = guessed.together.filter(j => j.matters);

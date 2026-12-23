@@ -298,7 +298,6 @@ await c.check(
       ['choice', 'sign', 'Sign', 'even', true],
       ['choice', 'sign', 'Hold', 'even', true],
       ['nolimit', 'boss', '', '', false],
-      // nobody's hours matter, but the cases come in in an office day, which nobody said either
       ['hours', '', '', '', true],
     ]);
     assert.deepEqual(
@@ -317,12 +316,17 @@ await c.check(
       'every case is checked, so the clerk is on the main path',
     );
     assert.deepEqual(
-      list.at(-1),
-      { kind: 'hours', id: '', value: { from: 9, to: 17 }, people: [], cards: [], guess: true },
-      'for the cases coming in, with nobody to work it',
+      list[1],
+      { kind: 'arrive', value: 'office', cards: [], guess: true },
+      'in an office day nobody said either, which the clerk, the lead and the boss work in, so it is a number of its own',
     );
     assert.deepEqual(
-      list.at(-2),
+      list.at(-1),
+      { kind: 'hours', id: '', value: { from: 9, to: 17 }, people: ['clerk', 'lead', 'boss'], cards: [], guess: true },
+      'the office day they keep, asked once of them all, last',
+    );
+    assert.deepEqual(
+      list.find(a => a.kind === 'nolimit' && a.id === 'boss'),
       { kind: 'nolimit', id: 'boss', value: null, steps: [], cards: [], guess: false },
       'most cases are never signed, so the boss is off it',
     );

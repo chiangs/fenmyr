@@ -200,7 +200,7 @@ await c.check('an office day nobody said is one guess for all it is taken for, a
       kind: 'hours',
       id: '',
       value: { from: 9, to: 17 },
-      people: ['triage', 'assessors', 'security', 'legal', 'board'],
+      people: ['owner', 'triage', 'assessors', 'security', 'legal', 'board'],
       cards: [],
       guess: true,
     },

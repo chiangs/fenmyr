@@ -8,7 +8,8 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { assumptions } from '../src/kit/process/engine/assumptions.ts';
 import type { CaseResult } from '../src/kit/process/engine/simulate.ts';
-import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
+import { guessLine } from '../src/kit/process/views/guessLine.ts';
+import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { cutSay } from '../src/kit/process/views/simCut.ts';
 import { type Done, doneAll, doneOf } from '../src/kit/process/views/simDone.ts';
 import { defaultEnd, figuresOf, reachLine } from '../src/kit/process/views/simFigures.ts';
@@ -38,7 +39,7 @@ await c.check('two lines that keep growing are named in the order a case meets t
   assert.equal(say.headline, 'Ideas pile up in front of Legal, then Governance board');
   assert.equal(
     say.line,
-    `Legal gets about 3.4 ideas a week and handles 3. Governance board gets about 3 ideas a week and handles 2.5. ${AGAIN}`,
+    `Legal gets about 3.4 ideas a week and handles 3. Governance board gets about 2.9 ideas a week and handles 2.5. ${AGAIN}`,
   );
   assert.equal(say.count, COUNT);
 });
@@ -205,20 +206,20 @@ await c.check('a volume that makes fewer than one case on average says so, with 
   });
 });
 
-// the pilots flow with a card saying each person with a limit works 09:00 to 17:00, and one that cases come in at any hour,
-// which follow no office day for the idea owner, whose hours nobody says, to leave a guess of
+// the pilots flow with a card saying each person works 09:00 to 17:00, and one that cases come in at any hour, which follow no
+// office day, so that no hours are left a guess
 const saidHours = (raw: Raw) => {
-  for (const id of ['triage', 'assessors', 'security', 'legal', 'board'])
+  for (const id of ['owner', 'triage', 'assessors', 'security', 'legal', 'board'])
     personOf(raw, id).hours = { from: 9, to: 17, cards: ['said'] };
   Object.assign(part(raw, 'volume'), { arrive: { at: 'always', cards: ['said'] } });
 };
 
 await c.check(
-  'the line about guesses counts them of all the numbers, names the first a case meets, and says when none is',
+  'the line about guesses counts them of all the numbers, names one on the busiest step, and says when none is',
   () => {
     assert.equal(
       guessLine(pilots()),
-      'This rests on 10 guesses of 25 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
+      'This rests on 10 guesses of 25 numbers, such as how much Review it for legal varies (13.1 to 44 hours). A different number could change it.',
     );
     assert.equal(
       assumedOf(pilots()).top,
@@ -234,7 +235,11 @@ await c.check(
       if (m.id === 'triage-decline' || m.id === 'assess-decline') m.share = { of: m.share.of, cards: ['said'] };
     assert.equal(
       guessLine(readFlow(raw)),
-      'This rests on 2 guesses of 25 numbers, such as how long Add the missing detail takes (2 days). A different number could change it.',
+      'This rests on 2 guesses of 25 numbers, such as when people work (09:00 to 17:00). A different number could change it.',
+      'of those that are on the longest step, whose people’s hours are a guess',
+    );
+    assert.ok(
+      assumptions(readFlow(raw)).some(a => a.kind === 'takes' && a.id === 'detail' && a.guess),
       'a step time nobody gave is one',
     );
     stepOf(raw, 'detail').takesSaid = { cards: ['said'] };
@@ -246,7 +251,7 @@ await c.check(
     saidHours(raw);
     assert.equal(
       guessLine(readFlow(raw)),
-      'None of the 29 numbers this rests on is a guess.',
+      'None of the 30 numbers this rests on is a guess.',
       'said, each is a number',
     );
     const empty = pilotsRaw();
@@ -269,7 +274,7 @@ await c.check('one guess says so as one and not as a number of them', () => {
   saidHours(raw);
   assert.equal(
     guessLine(readFlow(raw)),
-    'This rests on 1 guess of 29 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
+    'This rests on 1 guess of 30 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
   );
 });
 

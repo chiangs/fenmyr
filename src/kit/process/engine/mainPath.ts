@@ -1,5 +1,6 @@
+import { ALWAYS, arrivals, weekRates } from './arrivals.ts';
+import { caseOf, picksOf } from './drawnCases.ts';
 import type { Flow } from './flow.ts';
-import { madeCases } from './madeCases.ts';
 import { runCase } from './run.ts';
 
 // The main path of a flow: the steps a typical case visits, which are those that at least half of the cases of a
@@ -24,9 +25,17 @@ function read(flow: Flow): Kept {
   if (volume === undefined) return { path: new Set(), order: [] };
   // the weeks the first cases start in, so the rest are never made: a case is the same whatever comes after it
   const weeks = Math.min(volume.weeks, Math.ceil(READ / volume.perWeek) + 1);
-  const cases = madeCases({ ...flow, volume: { ...volume, weeks } }, 0).slice(0, READ);
+  // numbered as madeCases.ts numbers a run's cases: those in progress, then those that come in, how many of which doesn't
+  // depend on the hours they come in at
+  const coming = arrivals(weekRates({ ...volume, weeks }), 0, ALWAYS).length;
+  const numbers = [
+    ...Array.from({ length: volume.inProgress?.count ?? 0 }, (_, i) => -(i + 1)),
+    ...Array.from({ length: coming }, (_, i) => i + 1),
+  ].slice(0, READ);
+  const picks = picksOf(flow);
+  const cases = numbers.map(n => caseOf(flow, volume, picks, 0, n));
   // the steps each case starts, each once, in the order it first starts them
-  const firsts = cases.map(({ kase }) => [...new Set(runCase(flow, kase).path)]);
+  const firsts = cases.map(kase => [...new Set(runCase(flow, kase).path)]);
   const visits = new Map<string, number>();
   for (const steps of firsts) for (const step of steps) visits.set(step, (visits.get(step) ?? 0) + 1);
   const path = new Set([...visits].flatMap(([step, n]) => (n * 2 >= cases.length ? [step] : [])));

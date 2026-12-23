@@ -24,7 +24,7 @@ const c = checks();
 const { rowText, perWeek, alert, keep, percent, kept, youSet, notSet } = panelOf(w);
 const { spread, hours, quickest, slowest, dayFrom, dayTo } = panelOf(w);
 const SENT = 'Send back for detail';
-const OFFICE = 'Triage team, Assessment team, Security, Legal and Governance board';
+const OFFICE = 'Idea owner, Triage team, Assessment team, Security, Legal and Governance board';
 const TRIAGE = 'Triage the idea';
 
 try {
@@ -161,7 +161,7 @@ try {
       const range = () => Promise.all([quickest(TRIAGE).inputValue(), slowest(TRIAGE).inputValue()]);
       assert.deepStrictEqual(await day(), ['09:00', '17:00']);
       assert.deepStrictEqual(await range(), ['1.1', '3.7']);
-      assert.match(await text(hours(OFFICE)), /^Triage team.* Guess .*No card says when they work, so an office day$/);
+      assert.match(await text(hours(OFFICE)), /^Idea owner.* Guess .*No card says when they work, so an office day$/);
       const before = await texts(w.cards);
       await setBox(dayFrom(OFFICE), '8');
       await setBox(dayTo(OFFICE), '18:30', 'Tab');
@@ -171,7 +171,7 @@ try {
       assert.deepStrictEqual(await day(), ['08:00', '18:30']);
       assert.match(
         await text(hours(OFFICE)),
-        /^Triage team.* You set this Was 09:00 to 17:00\. No card says when they work, so an office day Put back$/,
+        /^Idea owner.* You set this Was 09:00 to 17:00\. No card says when they work, so an office day Put back$/,
       );
       assert.ok(!(await text(hours(OFFICE))).includes('Guess'), 'the person’s day is no guess');
       // the slowest of 8 in 10 visits to Triage, the quickest staying as it was to the hour

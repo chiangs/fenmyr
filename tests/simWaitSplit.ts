@@ -5,14 +5,18 @@
 // with Legal as people reviewing, run 100 times, with 2 hours of work in a 2-day review, with 8 and with a step that may start
 // only on Mondays, and the pilots flow. The contracts come in at any hour of any day, so some reach Legal at night, bar those of
 // the one check that has them come in in Legal's day. The line says the hours before a role's day begins alone when they are a tenth of a typical
-// case, and the whole wait with both its parts only when neither part is but the whole is.
+// case, and the whole wait with both its parts only when neither part is but the whole is. Where the time goes says the hours
+// of a wait that are for the days a step may start as "until Monday", apart from those for its person's hours.
 import assert from 'node:assert';
+import { clockOf, dayWait } from '../src/kit/process/engine/clock.ts';
 import { queueOf } from '../src/kit/process/views/headQueue.ts';
-import type { Done } from '../src/kit/process/views/simDone.ts';
+import { type Done, doneAll } from '../src/kit/process/views/simDone.ts';
 import { splitOf, totalOf } from '../src/kit/process/views/simSplit.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
+import { readFlow } from './support/readFlow.ts';
 import { ANY_HOUR, contracts as contractsOf, work } from './support/simContracts.ts';
+import type { Raw } from './support/simFlow.ts';
 import { part, personOf, pilotsDone, stepOf } from './support/simPilots.ts';
 
 const c = checks();
@@ -222,5 +226,147 @@ await c.check('a line that keeps growing still comes before any wait, whoever is
   if (queue.kind !== 'grows') return assert.fail(`${queue.kind}, not a line that keeps growing`);
   assert.ok(queue.people.includes('board'), 'the Governance board, whose meetings are its limit, is named');
 });
+
+// Requests logged by a clerk, then triaged by a panel with no limit, 2 hours of work each, the panel's step on the days `days` says;
+// `first` are steps the panel does before it, and `at` is when requests come in, `system` making the clerk a system, who logs a
+// request at once at any hour, so that it reaches the panel outside its hours.
+type Triage = { at?: string; system?: boolean; first?: Raw[] };
+function triageRaw(days: string[], { at = 'office', system = false, first = [] }: Triage = {}): Raw {
+  const said = (id: string, hours: number): Raw => ({
+    takes: hours,
+    takesSaid: { cards: [id] },
+    work: hours,
+    workSaid: { cards: [`${id}w`] },
+  });
+  const steps: Raw[] = [
+    { id: 'log', name: 'Log it', by: 'clerk', days: [], ...said('l', 1) },
+    ...first,
+    { id: 'triage', name: 'Triage', by: 'panel', days, ...said('t', 2) },
+  ];
+  const ids = steps.map(st => String(st.id));
+  return {
+    v: 1,
+    name: 'Triage',
+    volume: { perWeek: 6, weeks: 26, one: 'request', many: 'requests', cards: ['vol'], arrive: { at, cards: ['vol'] } },
+    people: [
+      { id: 'clerk', name: 'Clerk', ...(system ? { system: true } : {}) },
+      { id: 'panel', name: 'Panel' },
+    ],
+    fields: [],
+    steps,
+    moves: [...ids.slice(1), 'done'].map((to, i) => ({ id: `m${i}`, from: ids[i], to })),
+    ends: [{ id: 'done', name: 'Done' }],
+    cases: [{ id: 'k', name: 'K' }],
+  };
+}
+
+const triageOf = (days: string[], more?: Triage) => {
+  const done = doneAll(readFlow(triageRaw(days, more))) ?? assert.fail('no runs');
+  const split = splitOf(done, null) ?? assert.fail('no split');
+  return { done, split, row: split.rows.find(r => r.step === 'triage') ?? assert.fail('no row for the triage') };
+};
+
+await c.check('a wait for a step that may start only on Mondays is said as the days until Monday', () => {
+  const { done, split, row } = triageOf(['mon']);
+  assert.equal(row.parts, '2.2 hours of work, paused 9.4 hours outside Panel’s hours, 3.5 days until Monday');
+  assert.ok(row.until > 0 && row.until <= row.day, `${row.until} of the ${row.day} hours are until Monday`);
+  assert.equal(
+    split.most,
+    totalOf(row),
+    'the bar is drawn to all its parts, the days until Monday in the wait for the day',
+  );
+  // the days until Monday are part of the wait for the day, not another, so the rows add up to the time of a case
+  let [hours, cases] = [0, 0];
+  for (const r of done.results)
+    for (const k of r.cases)
+      if (k.end !== undefined && k.hours !== undefined && !k.cut) {
+        hours += k.hours;
+        cases++;
+      }
+  const rows = split.rows.reduce((sum, r) => sum + totalOf(r), 0);
+  assert.ok(Math.abs(rows - hours / cases) < 0.1, `the rows add up to ${rows} of the ${hours / cases} hours of a case`);
+});
+
+await c.check(
+  'a panel that also works on every weekday waits until Monday too, and a step with no days waits for no day',
+  () => {
+    const other: Raw = { id: 'other', name: 'Other', by: 'panel', takes: 2, takesSaid: { cards: ['o'] }, days: [] };
+    assert.equal(
+      triageOf(['mon'], { first: [other] }).row.parts,
+      '2.2 hours of work, paused 0.9 hours outside Panel’s hours, 3.5 days until Monday',
+    );
+    const any = triageOf([], { at: 'always', system: true }).row;
+    assert.equal(
+      any.parts,
+      '2.2 hours of work, paused 1.8 hours outside Panel’s hours, 15.4 hours for Panel’s day to begin',
+    );
+    assert.equal(any.until, 0);
+  },
+);
+
+await c.check(
+  'the hours for a person’s day and the days until the step’s are said apart, the step’s days in the week’s order',
+  () => {
+    const [mon, thu, three] = [
+      triageOf(['mon'], { at: 'always', system: true }),
+      triageOf(['thu', 'mon'], { at: 'always', system: true }),
+      triageOf(['fri', 'mon', 'wed']),
+    ];
+    assert.equal(
+      mon.row.parts,
+      '2.2 hours of work, paused 2.6 hours outside Panel’s hours, 15.4 hours for Panel’s day to begin, 2.5 days until Monday',
+    );
+    assert.equal(
+      thu.row.parts,
+      '2.2 hours of work, paused 2.2 hours outside Panel’s hours, 15.4 hours for Panel’s day to begin, 19.9 hours until Monday or Thursday',
+    );
+    assert.equal(
+      three.row.parts,
+      '2.2 hours of work, paused 8 hours outside Panel’s hours, 8.1 hours until Monday, Wednesday or Friday',
+    );
+    assert.ok(Math.abs(mon.row.day - mon.row.until - 15.4) < 0.1, 'the bar has one part for the hours and the days');
+  },
+);
+
+await c.check('a person who has a line waits until Monday for a step of their own that may start only then', () => {
+  const done = contracts(10, work(1), [{ id: 'sign', name: 'Sign', takes: 1, days: ['mon'] }]);
+  const rows = splitOf(done, null)?.rows ?? assert.fail('no split');
+  assert.equal(
+    rows.find(r => r.step === 'sign')?.parts,
+    '1.1 hours of work, a guess, 14.8 hours for Legal’s day to begin, 2.9 days until Monday',
+  );
+  assert.doesNotMatch(rows.find(r => r.step === 'review')?.parts ?? '', /until/, 'a step with no days waits for none');
+});
+
+await c.check(
+  'the wait for a step’s days begins at the first hour its person works, on weekdays and their own days',
+  () => {
+    const flow = readFlow(triageRaw(['mon']));
+    const [clock, step] = [clockOf(flow, 'panel'), flow.steps.find(st => st.id === 'triage') ?? assert.fail('no step')];
+    assert.deepEqual(clock.days, [0], 'Panel works Mondays only, as its only step names them');
+    // hours count from Monday 09:00, so Wednesday 10:00 is hour 49 and Monday 09:00 the week after is hour 168
+    assert.deepEqual(
+      dayWait(clock, step, 49, 168),
+      { day: 0, until: 119 },
+      'reached at work, all of it is until Monday',
+    );
+    assert.deepEqual(
+      dayWait(clock, step, 57, 168),
+      { day: 15, until: 96 },
+      'reached at 18:00, the night is for the day',
+    );
+    assert.deepEqual(
+      dayWait(clock, step, 123, 168),
+      { day: 45, until: 0 },
+      'reached on a Saturday, the weekend is for the day',
+    );
+    assert.deepEqual(
+      dayWait(clock, { ...step, days: [] }, 49, 168),
+      { day: 119, until: 0 },
+      'a step with no days has none',
+    );
+    assert.deepEqual(dayWait(clock, step, 168, 168), { day: 0, until: 0 }, 'no wait');
+  },
+);
 
 c.done();

@@ -2,9 +2,10 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../../src/kit/process/engine/flow.ts';
 import type { Try } from '../../src/kit/process/engine/tries.ts';
+import { guessLine } from '../../src/kit/process/views/guessLine.ts';
 import { guessAll } from '../../src/kit/process/views/guessRuns.ts';
 import { effectLine, jointLine, matterLine } from '../../src/kit/process/views/guessWords.ts';
-import { assumedOf, guessLine } from '../../src/kit/process/views/simAssume.ts';
+import { assumedOf } from '../../src/kit/process/views/simAssume.ts';
 import { barsOf } from '../../src/kit/process/views/simBars.ts';
 import { busyOf } from '../../src/kit/process/views/simBusy.ts';
 import { columnFigures } from '../../src/kit/process/views/simColumnFigures.ts';
@@ -18,6 +19,7 @@ import { countSaid } from '../../src/kit/process/views/simSaid.ts';
 import { splitOf } from '../../src/kit/process/views/simSplit.ts';
 import { countAgainst, sayOf } from '../../src/kit/process/views/simWords.ts';
 import { readFlow } from './readFlow.ts';
+import { settlesOf } from './settlesOf.ts';
 import { type Columns, columns, LEGAL, LOW, SENT_BACK } from './simChanges.ts';
 import { ANY_HOUR, contracts, work } from './simContracts.ts';
 import { edit, type Raw, sim } from './simFlow.ts';
@@ -60,7 +62,7 @@ function single(name: string, done: Done, tryGuesses = false): View {
   const busy = busyOf(done);
   const busyLines = busy ? [busy.title, ...busy.named, ...busy.rows.map(r => r.said), busy.line] : [];
   const cut = cutSay(done);
-  const going = countSaid(done);
+  const going = countSaid(done, settlesOf(done));
   return {
     name,
     flow,
