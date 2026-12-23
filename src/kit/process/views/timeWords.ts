@@ -71,6 +71,16 @@ export function sentBackStep(flow: Flow, move: string, spans: Span[]): string {
 }
 const sentBackTo = (flow: Flow, move: string, spans: Span[]): string => stepName(flow, sentBackStep(flow, move, spans));
 
+// what a send-back is called: the step the case was sent back to, and when another of the rows the case shows is a send-back
+// to the same step, the step that sent it back too, so that no two rows are called the same
+function backName(flow: Flow, h: Extract<Holdup, { kind: 'back' }>, found: Holdup[], spans: Span[]): string {
+  const to = sentBackStep(flow, h.move, spans);
+  const alike = found.slice(0, MOST).filter(o => o.kind === 'back' && sentBackStep(flow, o.move, spans) === to);
+  const from = flow.moves.find(m => m.id === h.move)?.from;
+  const name = stepName(flow, to);
+  return alike.length > 1 && from !== undefined ? `${name} from ${stepName(flow, from)}` : name;
+}
+
 // where a case that reached no end stopped
 function stoppedText(flow: Flow, o: Outcome): string {
   if (o.loop !== undefined) return `Stops short of an end: ${overCap(flow, o.loop)}`;
@@ -82,7 +92,7 @@ function headlineOf(flow: Flow, o: Outcome, spans: Span[], found: Holdup[], unit
   if (o.end === undefined) return stoppedText(flow, o);
   const first = found[0];
   if (first?.kind === 'back')
-    return `Being sent back to ${sentBackTo(flow, first.move, spans)} cost ${saved(first.saves, unit)} of the ${total}`;
+    return `Being sent back to ${backName(flow, first, found, spans)} cost ${saved(first.saves, unit)} of the ${total}`;
   if (first?.kind === 'sooner') return `${stepName(flow, first.step)} waits for steps it may not need`;
   if (first?.kind === 'slow')
     return `${stepName(flow, first.step)} took ${hoursText(first.took)}, not its usual ${hoursText(first.usual)}`;
@@ -93,10 +103,10 @@ function headlineOf(flow: Flow, o: Outcome, spans: Span[], found: Holdup[], unit
 }
 
 // what a hold-up is called by a later row that saves the same days
-function calledBy(flow: Flow, h: Holdup, spans: Span[]): string {
+function calledBy(flow: Flow, h: Holdup, found: Holdup[], spans: Span[]): string {
   switch (h.kind) {
     case 'back':
-      return `not being sent back to ${sentBackTo(flow, h.move, spans)}`;
+      return `not being sent back to ${backName(flow, h, found, spans)}`;
     case 'sooner':
       return `starting ${stepName(flow, h.step)} sooner`;
     case 'slow':
@@ -114,7 +124,7 @@ function calledBy(flow: Flow, h: Holdup, spans: Span[]): string {
 function sharedWords(flow: Flow, h: Holdup, found: Holdup[], spans: Span[], unit: Unit): string {
   const earlier = h.shares === undefined ? undefined : found[h.shares];
   if (!earlier) return '';
-  const called = calledBy(flow, earlier, spans);
+  const called = calledBy(flow, earlier, found, spans);
   if (earlier.saves - h.saves > HOUR) return ` Together with ${called}, it saves no more than that does alone.`;
   return ` These are the same ${quantity(saved(earlier.saves, unit), unit)} that ${called} saves.`;
 }
@@ -131,7 +141,7 @@ function savingOf(flow: Flow, h: Holdup, found: Holdup[], spans: Span[], unit: U
       const choice = move.choice === undefined ? '' : `“${move.choice}” `;
       return [
         {
-          what: `Being sent back to ${sentBackTo(flow, h.move, spans)}`,
+          what: `Being sent back to ${backName(flow, h, found, spans)}`,
           happened: `At ${stepName(flow, move.from)}, ${choice}sent the case to ${to}.${shared}`,
           saves,
           fix: {

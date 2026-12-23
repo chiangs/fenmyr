@@ -4,10 +4,14 @@
 // within an hour of each other, it says the days are the same and how many. When it saves more than an hour less, its days lie
 // inside the earlier row's, so it says that together they save no more than that one does alone. On the client onboarding flow,
 // whose stale case's account for portal B waits for the same Monday as the list does, on the repairs flow, whose sign-off
-// could start sooner but is inside the days the part's visit costs, and on small flows for a send-back and a slow step.
+// could start sooner but is inside the days the part's visit costs, and on small flows for a send-back and a slow step. Two
+// send-backs to the same step, as the clearance flow's two checks send a questionnaire back to its candidate, are called by the
+// step that sent the case back too, in their rows, in the headline and in the sentence of the row that shares with the other,
+// and a send-back alone is called as it always was.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Case, Flow } from '../src/kit/process/engine/flow.ts';
+import { madeCases } from '../src/kit/process/engine/madeCases.ts';
 import { runCase } from '../src/kit/process/engine/run.ts';
 import { holdups, MOST } from '../src/kit/process/engine/time.ts';
 import { applyTries, type Try } from '../src/kit/process/engine/tries.ts';
@@ -18,6 +22,8 @@ import { first, move, step, tiny } from './support/tinyFlow.ts';
 
 const onboarding = readFlow(JSON.parse(fs.readFileSync('tests/fixtures/flow/onboarding.flow.json', 'utf8')));
 const repairs = readFlow(JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8')));
+const clearanceRaw = JSON.parse(fs.readFileSync('tests/fixtures/flow/clearance.flow.json', 'utf8'));
+const clearance = readFlow(clearanceRaw);
 const caseOf = (flow: Flow, name: string): Case =>
   flow.cases.find(k => k.name === name) ?? assert.fail(`no case ${name}`);
 const stale = caseOf(onboarding, 'With stale docs');
@@ -188,6 +194,57 @@ await c.check('a row that saves more than an hour less than the row it shares wi
   );
   assert.ok(!sign?.happened.includes('These are the same'), 'it does not say the days are the same');
   assert.ok(!back?.happened.includes('Together with'), 'and the row it shares with says nothing');
+});
+
+const TO = 'Candidate fills in the questionnaire';
+const BY_ADJUDICATOR = `${TO} from Adjudicator decides`;
+const BY_SECURITY = `${TO} from Security officer checks it is complete`;
+
+await c.check('a send-back alone to a step is called by that step, as it always was', () => {
+  const once = caseOf(clearance, 'Questionnaire sent back once');
+  const own = { ...clearance, cases: [once] };
+  const time = caseTime(own, once, runCase(own, once));
+  assert.deepEqual(
+    time.savings.map(r => r.what),
+    [`Being sent back to ${TO}`],
+  );
+  assert.equal(time.headline, `Being sent back to ${TO} cost 7 of the 50 days`);
+});
+
+await c.check('two send-backs to the same step are told apart by the step that sent the case back', () => {
+  // the security check sends the questionnaire back, and so does the adjudicator after it
+  const once = caseOf(clearance, 'Questionnaire sent back once');
+  const twice = {
+    ...once,
+    choices: {
+      ...once.choices,
+      adjudicate: ['Ask for more', 'Grant'],
+      complete: ['Send back', 'Complete', 'Complete'],
+    },
+  };
+  const own = { ...clearance, cases: [twice] };
+  const time = caseTime(own, twice, runCase(own, twice));
+  assert.deepEqual(
+    time.savings.map(r => r.what),
+    [`Being sent back to ${BY_ADJUDICATOR}`, `Being sent back to ${BY_SECURITY}`],
+  );
+  assert.equal(time.headline, `Being sent back to ${BY_ADJUDICATOR} cost 42 of the 92 days`);
+});
+
+await c.check('the row that shares its saving with another send-back to the step names that one by its sender', () => {
+  const volume = { perWeek: 5, weeks: 26, one: 'case', many: 'cases', cards: ['v'] };
+  const flow = readFlow({ ...clearanceRaw, volume });
+  const made = madeCases(flow, 0).find(m => m.kase.id === 'made-4') ?? assert.fail('no made-4');
+  const own = { ...flow, cases: [made.kase] };
+  const [adjudicator, security] = caseTime(own, made.kase, runCase(own, made.kase)).savings;
+  assert.equal(adjudicator?.what, `Being sent back to ${BY_ADJUDICATOR}`);
+  assert.equal(security?.what, `Being sent back to ${BY_SECURITY}`);
+  assert.ok(
+    security?.happened.endsWith(
+      `Together with not being sent back to ${BY_ADJUDICATOR}, it saves no more than that does alone.`,
+    ),
+    security?.happened,
+  );
 });
 
 c.done();
