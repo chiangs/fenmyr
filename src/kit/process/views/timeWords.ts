@@ -1,7 +1,7 @@
 import { hoursText } from '../engine/cond.ts';
 import type { Case, Flow, Hours } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
-import { type Holdup, holdups, longest, MOST, type Span, spansOf, takenBack } from '../engine/time.ts';
+import { HOUR, type Holdup, holdups, longest, MOST, type Span, spansOf, takenBack } from '../engine/time.ts';
 import type { Try } from '../engine/tries.ts';
 import { overCap, personName, stepName, targetName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
@@ -108,11 +108,15 @@ function calledBy(flow: Flow, h: Holdup, spans: Span[]): string {
   }
 }
 
-// the sentence a row that saves the same days as an earlier row ends with, or nothing when it doesn't
+// the sentence a row that shares its saving with an earlier row ends with, or nothing when it doesn't. When the two save the
+// same days, within an hour of each other, it says so with the days; when the row saves more than an hour less, its days are
+// inside the earlier row's, so it says that doing both saves no more than that one does
 function sharedWords(flow: Flow, h: Holdup, found: Holdup[], spans: Span[], unit: Unit): string {
   const earlier = h.shares === undefined ? undefined : found[h.shares];
   if (!earlier) return '';
-  return ` These are the same ${quantity(saved(earlier.saves, unit), unit)} that ${calledBy(flow, earlier, spans)} saves.`;
+  const called = calledBy(flow, earlier, spans);
+  if (earlier.saves - h.saves > HOUR) return ` Together with ${called}, it saves no more than that does alone.`;
+  return ` These are the same ${quantity(saved(earlier.saves, unit), unit)} that ${called} saves.`;
 }
 
 // one hold-up as a row: what held the case up, what happened, and the time it takes off

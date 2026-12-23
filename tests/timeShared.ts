@@ -1,8 +1,10 @@
-// Hold-ups that save the very same days, with no app. Time's table prices each row by running the case again without it, so two
-// rows can save the same days: doing both saves no more than one. A row among the first five whose saving the case run with
-// both changes shows to be no more than the larger of the two plus an hour says so, in its "What happened", naming the earlier
-// row and the days it saves. On the client onboarding flow, whose stale case's account for portal B waits for the same Monday
-// as the list does, and on small flows for a send-back and a slow step.
+// Hold-ups that save the same days, with no app. Time's table prices each row by running the case again without it, so two
+// rows can share a saving: doing both saves no more than the larger one alone, and an hour more. A row among the first five
+// that shares with an earlier row says so in its "What happened", naming the earlier row. When the two save the same days,
+// within an hour of each other, it says the days are the same and how many. When it saves more than an hour less, its days lie
+// inside the earlier row's, so it says that together they save no more than that one does alone. On the client onboarding flow,
+// whose stale case's account for portal B waits for the same Monday as the list does, on the repairs flow, whose sign-off
+// could start sooner but is inside the days the part's visit costs, and on small flows for a send-back and a slow step.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Case, Flow } from '../src/kit/process/engine/flow.ts';
@@ -15,6 +17,7 @@ import { readFlow } from './support/readFlow.ts';
 import { first, move, step, tiny } from './support/tinyFlow.ts';
 
 const onboarding = readFlow(JSON.parse(fs.readFileSync('tests/fixtures/flow/onboarding.flow.json', 'utf8')));
+const repairs = readFlow(JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8')));
 const caseOf = (flow: Flow, name: string): Case =>
   flow.cases.find(k => k.name === name) ?? assert.fail(`no case ${name}`);
 const stale = caseOf(onboarding, 'With stale docs');
@@ -160,6 +163,31 @@ await c.check('a slow step is called by taking its usual time, and the row that 
     back?.happened,
     'At Check, “Again” sent the case to Prepare. These are the same 9 hours that Prepare taking its usual time saves.',
   );
+});
+
+await c.check('a row that saves more than an hour less than the row it shares with says it is inside it', () => {
+  // being sent back for a part saves 70 hours, and signing the repair off as soon as it is reported saves 17 of them: with
+  // both the case saves the 70 and no more, so the sign-off's days are not the same days but are among them
+  const boiler = caseOf(repairs, 'A boiler that needs a part');
+  const found = holdups(repairs, boiler);
+  assert.deepEqual(
+    found.map(h => [h.kind, h.saves, h.shares]),
+    [
+      ['back', 70, undefined],
+      ['sooner', 17, 0],
+    ],
+  );
+  const [back, sign] = rowsOf(repairs, boiler);
+  assert.equal(back?.what, 'Being sent back to Visit and fix');
+  assert.equal(sign?.saves, '−0.7 days');
+  assert.ok(
+    sign?.happened.endsWith(
+      'it could start right after Report the repair. Together with not being sent back to Visit and fix, it saves no more than that does alone.',
+    ),
+    sign?.happened,
+  );
+  assert.ok(!sign?.happened.includes('These are the same'), 'it does not say the days are the same');
+  assert.ok(!back?.happened.includes('Together with'), 'and the row it shares with says nothing');
 });
 
 c.done();

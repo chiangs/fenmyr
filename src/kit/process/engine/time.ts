@@ -15,8 +15,9 @@ export type Span = { step: string; visit: number; start: Hours; end: Hours; agai
 // - back    a choice sent the case back to a step it had been at: with its path turned off, it goes on with its next choice
 // - sooner  a step could start right after an earlier one, as the `sooner` try does it
 // - slow    a step took the hours the case gave it, not the step's usual
-// `shares` is on a row among the first `MOST` whose saving is the same days as an earlier row's: the place in the list of the
-// first such row. Two rows share when the case run with both changes saves no more than the larger of them alone, plus an hour.
+// `shares` is on a row among the first `MOST` whose saving is the same days as an earlier row's, or lies inside it: the place in
+// the list of the first such row. Two rows share when the case run with both changes saves no more than the larger of them
+// alone, plus an hour. The list is most saved first, so an earlier row never saves less than a later one.
 export type Holdup =
   | { kind: 'back'; move: string; saves: Hours; shares?: number }
   | { kind: 'sooner'; step: string; after: string; saves: Hours; shares?: number }
@@ -24,7 +25,9 @@ export type Holdup =
 
 /** How many hold-ups there are to show, and so to look for what they share. */
 export const MOST = 5;
-const HOUR = 1;
+/** Savings within this many hours of each other are the same days; a row that shares with an earlier one and saves more than
+ *  this less is inside it. */
+export const HOUR = 1;
 
 // Hours are kept to the millionth, as the engine keeps them.
 const tick = (h: Hours): Hours => Math.round(h * 1e6) / 1e6;

@@ -1875,7 +1875,7 @@
     "src/web/proto/gapPut.ts": "Asks Myra what might be missing from a process, one ask at a time, with the person's own line in the chat and the facts only in what she is sent.",
     "tests/timeGap.ts": "Tests with no app that the missing-time facts come out of the onboarding process, that the reader refuses what is malformed or too many, and that the question holds the facts in markers.",
     "tests/timeGapBack.ts": "Tests with no app that a step that ran again is told what sent it back whether or not that held the case up, on a hand-made flow where a weekly day takes what the send-back would save.",
-    "tests/timeShared.ts": "Tests with no app that a hold-up row saving the same days as an earlier one says so, naming it and the days, on the onboarding flow and on small flows for a send-back and a slow step.",
+    "tests/timeShared.ts": "Tests with no app that a hold-up row sharing a saving with an earlier one says the days are the same or that it is inside them, naming that row, on the onboarding and repairs flows and small ones.",
     "tests/timeDayTaken.ts": "Tests with no app that a send-back a later step's day takes back is a line under the hold-ups, not a row, that Myra and Roles still hear what sent the case back, and that the line is drawn.",
     "tests/simWaits.ts": "Tests with no app that the waits come out of the pilots flow as the runs say, that a split wait adds up to the headline's, that the reader refuses what is malformed or too many, and the marks' words.",
     "tests/simWaitDay.ts": "Tests with no app the words a wait's pill says when it has hours before its role's day begins: the wait in line first, those hours on a line of their own, or leading when no line is left.",
