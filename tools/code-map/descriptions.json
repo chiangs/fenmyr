@@ -826,6 +826,7 @@
     "tests/softChosen.ts": "Checks that a chosen option in a picker rises out of its well in the raised look, with no accent or select fill: Corners, Tilt, dashes, line style, Case and weight.",
     "tests/softToggles.ts": "Checks that the selection bar's on and off buttons in the raised look are flat when off and pressed in with an accent glyph when on, with no accent fill, and that its actions are flat.",
     "tests/tabStops.ts": "Tests in the app that Tab lands only on what is shown: closed dialogs, pickers, Home, the doc viewer and setup take no focus, and an open dialog still does.",
+    "tests/topLevelOnce.ts": "Checks, with no window, that lookups of a folder's repo that arrive together share one git run, and that nothing is kept after.",
     "tests/tipLayer.ts": "Checks the shared tooltip layer in the app: at a list row’s edge, 11 px at 25% and 200% zoom, inside the window, shown by focus and hidden by a press.",
     "tests/tipPlace.ts": "Checks with no app where a shared tooltip goes: centred, aligned to its control, clamped to the window, flipped only when its side leaves the window, and clear of a larger zone.",
     "tests/barHold.ts": "Checks that the selection bar stays where it is while the pointer is on it, as a wire's new shape moves the wire's middle, and goes beside the new middle once the pointer leaves.",
