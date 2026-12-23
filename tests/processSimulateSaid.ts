@@ -1,9 +1,11 @@
 // What a process prototype's Simulate tab sets beside its figures when the flow says how long a case usually takes today and how
 // many are in progress: on the AI pilot ideas flow said to take a day, which the model's typical idea takes far longer than,
-// and to have 20 in progress, which the model has far more than over its last 4 weeks, the "Half are done within" card says
-// what people say and how far off the model may be, in the words the engine gives, beside the end the figures start at and no
-// other, and the line under the count of runs says the same of the count in progress; and at a phone's 375 px nothing in the
-// card is wider than the card. Screenshots go in the folder SIM_SHOTS names.
+// and to have 20 in progress, which the model settles at far more than once it has run long from empty, the "Half are done
+// within" card says what people say and how far off the model may be, in the words the engine gives, beside the end the
+// figures start at and no other, and the line under the count of runs says the same of the count in progress once the guess
+// panel's work has made the runs that settle; at a phone's 375 px nothing in the card is wider than the card; and on a desk
+// with every number said and a count in progress, which has nothing to guess, the panel never says it is trying guesses while
+// it makes those runs. Screenshots go in the folder SIM_SHOTS names.
 import assert from 'node:assert';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { defaultEnd, endOptions, figuresOf } from '../src/kit/process/views/simFigures.ts';
@@ -11,6 +13,7 @@ import { countSaid } from '../src/kit/process/views/simSaid.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
+import { settlesOf } from './support/settlesOf.ts';
 import { need, PHONE, raw, simWorld, WIDE } from './support/simWorld.ts';
 
 const w = await simWorld();
@@ -28,7 +31,7 @@ const end = defaultEnd(done);
 const said = need(figuresOf(done, end)?.cards[0]?.said);
 const typical = cards.first();
 const line = typical.locator('span').filter({ hasText: said.line });
-const counted = need(countSaid(done));
+const counted = need(countSaid(done, settlesOf(done)));
 const count = frame.locator('span').filter({ hasText: counted.line });
 const choose = frame.getByLabel('Figures for');
 
@@ -48,9 +51,10 @@ try {
   });
 
   await c.check(
-    'the line under the count of runs says how many people say are in progress, and how many the model has',
+    'the line under the count of runs says how many people say are in progress, and how many the model settles at',
     async () => {
-      assert.ok(counted.gap, 'the model has far more than 20 in progress');
+      assert.ok(counted.gap, 'the model settles at far more than 20 in progress');
+      await count.waitFor({ timeout: 30000 });
       assert.deepStrictEqual(await texts(count), [`${counted.line} ${counted.gap}`]);
       assert.deepStrictEqual(await texts(count.locator('span.font-semibold')), [counted.gap], 'the gap stands out');
       const above = await count.evaluate(el => el.previousElementSibling?.textContent);
@@ -84,6 +88,48 @@ try {
     assert.deepStrictEqual(await w.outside(), []);
     assert.deepStrictEqual(await w.apartOnPage(), []);
     await w.shot('said-phone');
+  });
+
+  await c.check('a flow with nothing to guess never says it is trying each guess while the count settles', async () => {
+    const step = { id: 'do', name: 'Do', by: 'desk', takes: 8, takesSaid: { cards: ['t'] }, work: 8, days: [] };
+    const desk = {
+      v: 1,
+      name: 'Desk',
+      volume: {
+        perWeek: 3.5,
+        weeks: 26,
+        one: 'case',
+        many: 'cases',
+        cards: ['vol'],
+        arrive: { at: 'always', cards: ['vol'] },
+        inProgress: { count: 3, cards: ['ip'] },
+      },
+      people: [
+        { id: 'desk', name: 'Desk', people: { count: 1, cards: ['p'] }, hours: { from: 9, to: 17, cards: ['h'] } },
+      ],
+      fields: [],
+      steps: [{ ...step, workSaid: { cards: ['w'] }, takesRange: { from: 4, to: 14, cards: ['r'] } }],
+      moves: [{ id: 'm', from: 'do', to: 'done' }],
+      ends: [{ id: 'done', name: 'Done' }],
+      cases: [{ id: 'k', name: 'K' }],
+    };
+    const deskDone = need(doneAll(readFlow(desk)));
+    const settled = need(countSaid(deskDone, settlesOf(deskDone)));
+    await w.widthTo(WIDE);
+    await w.open(desk, 'Desk');
+    // the line shows only while the runs are made, a fraction of a second, so what watches for it is set before they start;
+    // it reads the text drawn, as the page's own scripts are in its body too
+    await frame.locator('body').evaluate((body: HTMLElement) => {
+      const seen = { trying: false };
+      Object.assign(window, { seen });
+      new MutationObserver(() => {
+        if (body.innerText.includes('Trying each guess')) seen.trying = true;
+      }).observe(body, { childList: true, subtree: true, characterData: true });
+    });
+    await click(tab('Simulate'));
+    await frame.locator('span').filter({ hasText: settled.line }).waitFor({ timeout: 30000 });
+    const trying = await frame.locator('body').evaluate(() => Reflect.get(Reflect.get(window, 'seen'), 'trying'));
+    assert.strictEqual(trying, false);
   });
 
   assert.deepStrictEqual(w.l.errors, []);

@@ -28,6 +28,7 @@ import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFi
 import { countSaid, type Said } from './simSaid.ts';
 import { emptyOf, sayOf } from './simWords.ts';
 import type { Trying } from './tryRun.ts';
+import { useGuessed } from './useGuesses.ts';
 import { useSimulation } from './useSimulation.ts';
 import { useLanding, WorkAsk } from './WorkAsk.tsx';
 import { useWaitsSent } from './waitFacts.ts';
@@ -128,6 +129,7 @@ function Result(props: { done: Done; working: boolean; onTry: (t: Try) => void; 
   }, [land, landed]);
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const picker = useId();
+  const { guessed } = useGuessed(done.flow);
   const options = endOptions(done);
   const end = picked === null || options.some(o => o.id === picked) ? picked : undefined;
   const which = end === undefined ? defaultEnd(done) : end;
@@ -135,7 +137,7 @@ function Result(props: { done: Done; working: boolean; onTry: (t: Try) => void; 
   const figures = figuresOf(done, which);
   const cut = cutSay(done);
   const leftOut = leftOutLine(leftOutOf([done.flow]));
-  const going = countSaid(done);
+  const going = countSaid(done, guessed?.settles);
   const told = working ? '' : `${say.headline}. ${say.count}`;
   const every = `Every ${namesOf(done.flow).one} that reaches an end`;
   const choices = options.map(o => (

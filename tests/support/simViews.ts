@@ -19,6 +19,7 @@ import { countSaid } from '../../src/kit/process/views/simSaid.ts';
 import { splitOf } from '../../src/kit/process/views/simSplit.ts';
 import { countAgainst, sayOf } from '../../src/kit/process/views/simWords.ts';
 import { readFlow } from './readFlow.ts';
+import { settlesOf } from './settlesOf.ts';
 import { type Columns, columns, LEGAL, LOW, SENT_BACK } from './simChanges.ts';
 import { ANY_HOUR, contracts, work } from './simContracts.ts';
 import { edit, type Raw, sim } from './simFlow.ts';
@@ -61,7 +62,7 @@ function single(name: string, done: Done, tryGuesses = false): View {
   const busy = busyOf(done);
   const busyLines = busy ? [busy.title, ...busy.named, ...busy.rows.map(r => r.said), busy.line] : [];
   const cut = cutSay(done);
-  const going = countSaid(done);
+  const going = countSaid(done, settlesOf(done));
   return {
     name,
     flow,
