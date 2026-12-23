@@ -126,6 +126,12 @@ export const board: Board = {
   view: { x: 300, y: 160, z: 1 },
 };
 
+/** The lag run delays a change that has no transition too, which would lay out what a fold measures late (cardsAtOnce.ts). */
+export async function layAtOnce(page: Page) {
+  if (!process.env.FENMYR_MOTION_DELAY) return;
+  const area = ['#side', '#sideR', '#rail', '#railR', '#tools', '.top'].flatMap(sel => [sel, `${sel} *`]).join(',');
+  await page.addStyleTag({ content: `${area} { transition-delay: 0s !important }` });
+}
 export const press = (page: Page, code: string, ms = 0) =>
   page.evaluate(([c, ms]) => window.fold.press(c, ms), [code, ms] as const);
 export const hold = (page: Page, ms: number) => page.evaluate(ms => window.fold.hold(ms), ms);

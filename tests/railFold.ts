@@ -11,6 +11,7 @@ import {
   click,
   finish,
   hold,
+  layAtOnce,
   prepare,
   press,
   reach,
@@ -39,10 +40,7 @@ async function runLook(look: string, extra: Record<string, unknown>) {
   const { page } = l;
   const test = (name: string, run: () => Promise<void>) => c.check(`${look}: ${name}`, run);
   current = page;
-  // the lag run delays a change that has no transition too, which would lay out what a fold measures late (cardsAtOnce.ts)
-  const area = ['#side', '#sideR', '#rail', '#railR', '#tools', '.top'].flatMap(sel => [sel, `${sel} *`]).join(',');
-  if (process.env.FENMYR_MOTION_DELAY)
-    await page.addStyleTag({ content: `${area} { transition-delay: 0s !important }` });
+  await layAtOnce(page);
   await still(page);
   await test('at 0 ms everything is where it was, and a second press part way turns it round with no jump', async () => {
     for (const code of ['L', 'R'])
@@ -150,8 +148,11 @@ async function runLook(look: string, extra: Record<string, unknown>) {
     await finish(page);
     assert.strictEqual(await glides(), 0, 'and stop with the fold');
     await press(page, 'L', 60);
-    await click(page, '#settings [data-set="motion"]');
-    await press(page, 'L');
+    // in one go, or the fold that Calm stops would clear up by itself before the side changes again
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('#settings [data-set="motion"]')?.click();
+      return window.fold.press('L', 0);
+    });
     await finish(page);
     assert.strictEqual(await glides(), 0, 'and when Calm cuts it short');
     await click(page, '#settings [data-set="motion"]');
@@ -279,6 +280,7 @@ async function runLook(look: string, extra: Record<string, unknown>) {
   });
   await c.check(`${look}: an Unsorted too tall for its column opens with no jump`, async () => {
     const bottom = async () => (await spots(folded.page)).r?.[3] ?? 0;
+    await layAtOnce(folded.page);
     await still(folded.page);
     await press(folded.page, 'R', 400);
     const grown = await bottom();
