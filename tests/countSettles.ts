@@ -1,0 +1,189 @@
+// What Simulate sets a count people say is in progress beside, with no app: how many cases the flow holds in progress once it
+// has run long from empty, which the guess panel's work makes from 20 runs of its own. A backlog the process is working off
+// is said, a right count on a busy board is not, and twice the right count is. The panel makes these runs only when a card
+// says the count, a run at a time, with or without a guess to try, and the line says nothing of them until they are made.
+import assert from 'node:assert';
+import fs from 'node:fs';
+import { guessesOf } from '../src/kit/process/engine/guesses.ts';
+import { SETTLE_RUNS } from '../src/kit/process/engine/settles.ts';
+import { guessAll, planOf, tryAll } from '../src/kit/process/views/guessRuns.ts';
+import { type Done, doneAll } from '../src/kit/process/views/simDone.ts';
+import { countSaid } from '../src/kit/process/views/simSaid.ts';
+import { checks } from './support/checks.ts';
+import { readFlow } from './support/readFlow.ts';
+import { settlesOf } from './support/settlesOf.ts';
+import { contractsRaw, work } from './support/simContracts.ts';
+import type { Raw } from './support/simFlow.ts';
+import { part, stepOf } from './support/simPilots.ts';
+
+const c = checks();
+
+// one person at a desk with 8 hours of work, and with `wait` the two weeks of waiting for a supplier before it
+const deskRaw = (perWeek: number, wait = false, weeks = 26): Raw => ({
+  v: 1,
+  name: 'Desk',
+  volume: { perWeek, weeks, one: 'case', many: 'cases', cards: ['vol'] },
+  people: [
+    ...(wait ? [{ id: 'sup', name: 'Supplier', system: true }] : []),
+    { id: 'desk', name: 'Desk', people: { count: 1, cards: ['p'] }, hours: { from: 9, to: 17, cards: ['h'] } },
+  ],
+  fields: [],
+  steps: [
+    ...(wait
+      ? [
+          {
+            id: 'wait',
+            name: 'Wait',
+            by: 'sup',
+            takes: 336,
+            takesSaid: { cards: ['t1'] },
+            work: 0,
+            workSaid: { cards: ['w1'] },
+            days: [],
+          },
+        ]
+      : []),
+    {
+      id: 'do',
+      name: 'Do',
+      by: 'desk',
+      takes: 8,
+      takesSaid: { cards: ['t'] },
+      work: 8,
+      workSaid: { cards: ['w'] },
+      days: [],
+    },
+  ],
+  moves: [...(wait ? [{ id: 'm0', from: 'wait', to: 'do' }] : []), { id: 'm', from: 'do', to: 'done' }],
+  ends: [{ id: 'done', name: 'Done' }],
+  cases: [{ id: 'k', name: 'K' }],
+});
+const onboarding = (perWeek: number): Raw => ({
+  ...JSON.parse(fs.readFileSync('tests/fixtures/flow/onboarding.flow.json', 'utf8')),
+  volume: { perWeek, weeks: 26, one: 'case', many: 'cases', cards: ['vol'] },
+});
+// `raw` with `count` said to be in progress, by a card unless `cards` is left empty
+const going = (raw: Raw, count: number, cards = ['ip']): Raw => ({
+  ...raw,
+  volume: { ...part(raw, 'volume'), inProgress: { count, cards } },
+});
+
+const need = (done: Done | undefined): Done => done ?? assert.fail('no runs');
+// what the line under the count says, the line and the gap, once the panel has made its runs
+function countLines(raw: Raw): string[] {
+  const done = need(doneAll(readFlow(raw)));
+  const said = countSaid(done, settlesOf(done));
+  return said ? [said.line, ...(said.gap ? [said.gap] : [])] : [];
+}
+const fewer = (many = 'cases') =>
+  `That is far fewer, so the model may get through ${many} faster than the process does or bring fewer in, or the process has fallen behind.`;
+const settled = (raw: Raw): number =>
+  settlesOf(need(doneAll(readFlow(going(raw, 1))))) ?? assert.fail('no count settled');
+
+await c.check('a flow of a wait and then a desk, at 4 a week, settles at 13 to 15 in progress', () => {
+  const at = settled(deskRaw(4, true));
+  assert.ok(at >= 13 && at <= 15, `settles at ${at}`);
+});
+
+await c.check('what a flow settles at is the same whatever count is said in progress', () => {
+  const raw = deskRaw(4, true);
+  for (const count of [12, 40, 100])
+    assert.equal(settlesOf(need(doneAll(readFlow(going(raw, count))))), settled(raw), `${count}`);
+});
+
+await c.check('on it, 12 in progress is no gap, and 25 and 40 are far fewer than it settles at', () => {
+  assert.equal(countLines(going(deskRaw(4, true), 12)).length, 1, '12 in progress');
+  for (const count of [25, 40])
+    assert.equal(countLines(going(deskRaw(4, true), count))[1], fewer(), `${count} in progress`);
+});
+
+await c.check('the right count of a busy board is no gap, and twice it is far fewer', () => {
+  const boards: [string, Raw, number, string][] = [
+    ['a desk at 3.5 a week', deskRaw(3.5), 3, 'cases'],
+    ['a desk 89% busy, run for 8 weeks', deskRaw(4, false, 8), 6, 'cases'],
+    ['contracts for two people with 8 hours of work', contractsRaw(2, work(8)), 3, 'contracts'],
+    ['onboarding at 3 a week', onboarding(3), 8, 'cases'],
+  ];
+  for (const [name, raw, right, many] of boards) {
+    assert.equal(countLines(going(raw, right)).length, 1, `${name}: ${right} in progress is no gap`);
+    assert.equal(countLines(going(raw, 2 * right))[1], fewer(many), `${name}: ${2 * right} is far fewer`);
+  }
+});
+
+await c.check('a count far under what the flow settles at is said to be far more', () => {
+  assert.equal(
+    countLines(going(deskRaw(4, true), 6))[1],
+    'That is far more, so the model may take longer over cases than the process does or bring more in.',
+  );
+});
+
+await c.check(
+  'the line says only what people say until the runs that settle are made, and then where it settles',
+  () => {
+    const done = need(doneAll(readFlow(going(deskRaw(4, true), 25))));
+    assert.deepEqual(countSaid(done), { line: 'People say about 25 cases are in progress.' });
+    assert.deepEqual(countSaid(done, 13.1), {
+      line: 'People say about 25 cases are in progress. Started empty and left to run, this model settles at about 13.',
+      gap: fewer(),
+    });
+    assert.deepEqual(countLines(going(deskRaw(4, true), 12)), [
+      'People say about 12 cases are in progress. Started empty and left to run, this model settles at about 13.',
+    ]);
+    assert.equal(countSaid(need(doneAll(readFlow(deskRaw(4, true))))), undefined, 'nothing for a count nobody said');
+  },
+);
+
+// a desk alone whose every number is said, so that there is nothing to guess and only its count in progress to settle
+const said = (): Raw => {
+  const raw = deskRaw(3.5);
+  Object.assign(part(raw, 'volume'), { arrive: { at: 'always', cards: ['vol'] } });
+  stepOf(raw, 'do').takesRange = { from: 4, to: 14, cards: ['r'] };
+  return raw;
+};
+
+await c.check('a count that is a guess has no runs to settle in its plan, and one that is said has them', () => {
+  const guessed = need(doneAll(readFlow(going(deskRaw(4, true), 12, []))));
+  assert.ok(guessesOf(guessed.flow).length > 0, 'the flow has guesses, the count one of them');
+  assert.equal(planOf(guessed)?.settle, undefined, 'a count nobody said');
+  assert.equal(planOf(need(doneAll(readFlow(deskRaw(4, true)))))?.settle, undefined, 'no count');
+  const stated = need(doneAll(readFlow(going(deskRaw(4, true), 12))));
+  assert.ok(planOf(stated)?.settle, 'a count a card said');
+});
+
+await c.check('a flow with a count said and no guess to try has a plan for the runs that settle alone', () => {
+  const quiet = need(doneAll(readFlow(going(said(), 3))));
+  assert.equal(guessesOf(quiet.flow).length, 0, 'nothing to guess');
+  const plan = planOf(quiet) ?? assert.fail('no plan');
+  assert.deepEqual([plan.jobs.length, plan.tryable.length], [0, 0]);
+  assert.ok(plan.settle);
+  assert.equal(planOf(need(doneAll(readFlow(said())))), undefined, 'and with no count said, none');
+});
+
+await c.check('the panel’s work makes each run that settles on its own pause, before any guess is tried', () => {
+  const quiet = need(doneAll(readFlow(going(said(), 3))));
+  const work = tryAll(planOf(quiet) ?? assert.fail('no plan'));
+  const pauses: string[] = [];
+  for (;;) {
+    const next = work.next();
+    if (next.done) {
+      assert.equal(next.value.settles, settlesOf(quiet), 'it hands back their mean');
+      assert.deepEqual(next.value.effects, []);
+      break;
+    }
+    pauses.push(next.value);
+  }
+  assert.deepEqual(
+    pauses,
+    Array.from({ length: SETTLE_RUNS }, () => 'run'),
+  );
+  // with guesses to try as well, the same plan with and without the runs differs by those runs, one pause each
+  const stated = need(doneAll(readFlow(going(deskRaw(4, true), 12))));
+  const plan = planOf(stated, 0, 10) ?? assert.fail('no plan');
+  const { settle: _, ...without } = plan;
+  const pausesOf = (p: typeof plan): number => [...tryAll(p)].length;
+  assert.equal(pausesOf(plan) - pausesOf(without), SETTLE_RUNS);
+  assert.equal(guessAll(stated, 0, 10)?.settles, settlesOf(stated), 'and the same mean');
+  assert.equal(guessAll(need(doneAll(readFlow(deskRaw(4, true)))), 0, 10)?.settles, undefined, 'none for no count');
+});
+
+c.done();
