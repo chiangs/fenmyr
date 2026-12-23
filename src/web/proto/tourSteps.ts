@@ -22,7 +22,7 @@ function askHere(ask: string, lacks: Lack | null): string {
 }
 
 const GIT =
-  'Nothing is committed until you press Commit. When the repo is on GitHub, ··· holds Push and Pull. Undo this build, in the chat, takes back the newest build ✦';
+  'Nothing is committed until you press Commit. When the repo is on GitHub, ··· holds Push and Pull. Undo this build, in the chat, takes back the newest build ✦ Type /learn to go deeper.';
 
 // A screens prototype's own tour: each pane and the git bar, named once in the app's words, in about half a minute.
 export const PROTO_TOUR: readonly TourStep[] = [
