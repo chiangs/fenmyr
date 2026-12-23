@@ -179,7 +179,8 @@ await c.check('a picture drawn for a spot is a file, and its box shows it', asyn
     window.Fenmyr.drawFill = async () => JSON.stringify({ images: [{ id: 'spot', svg }] });
     window.__fenmyr.selectOnly(['spot']);
   }, drawing);
-  await page.locator('#selbar [data-fill]').click();
+  // pressed without the pointer: Myra's chat window can lie over that part of the bar
+  await page.locator('#selbar [data-fill]').evaluate(b => b instanceof HTMLElement && b.click());
   await page.getByText('Draw simple illustrations (free)').click();
   const src = await page.waitForFunction(() => {
     const k = window.__fenmyr.curBoard().cards.find(k => k.id === 'spot');

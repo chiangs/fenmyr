@@ -59,11 +59,7 @@ await check('a long press on the bar opens no card menu', async () => {
 // Each dropdown the bar opens, and where it landed: wholly on screen, and on which side of the bar.
 const dropdowns = async () => {
   const triggers = await page.evaluate(() =>
-    [
-      ...document.querySelectorAll<HTMLElement>(
-        '#selbar > .sb-g > .sb-popw > [data-pop], #selbar > .sb-popw > [data-pop]',
-      ),
-    ]
+    [...document.querySelectorAll<HTMLElement>('#selbar > .sb-set > .sb-g > .sb-popw > [data-pop]')]
       .filter(t => t.checkVisibility() && t.dataset.pop !== 'more')
       .map(t => t.dataset.pop ?? ''),
   );

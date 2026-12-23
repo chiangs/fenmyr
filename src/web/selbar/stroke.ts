@@ -70,7 +70,7 @@ function strokeHtml(stk: Card[], f: Card) {
     noneOn = w ? '' : 'on',
     trig = colourTrig('pen', `<i class="sb-cur sb-skcur${none}" style="--c:${col}"></i>`);
   return G(
-    2,
+    'stroke',
     pop(
       'stroke',
       trig,

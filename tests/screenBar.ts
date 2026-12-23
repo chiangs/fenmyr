@@ -1,4 +1,4 @@
-// A selected screen's bar shows its device after Pieces, as a dropdown with Name, the devices with their sizes, and X,
+// A selected screen's bar shows its device before Pieces, as a dropdown with Name, the devices with their sizes, and X,
 // Y, W and H. A device sets the size and corners, and the corners Reset goes back to, as one undo step, a typed W or H makes it Custom, and X moves the
 // screen with what sits on it. The trigger and the fields follow a resize by its handle, and a screen resized alone
 // or with another card reads Custom.
@@ -65,7 +65,10 @@ try {
       .map(b => b.getAttribute('data-pieces') ?? b.getAttribute('data-pop') ?? ''),
   );
   assert.strictEqual(await trigger(), 'iPhone', 'a selected screen’s bar shows its device');
-  assert.strictEqual(order[order.indexOf('signin') + 1], 'place', `the device comes straight after Pieces: ${order}`);
+  assert.ok(
+    order.indexOf('place') >= 0 && order.indexOf('place') < order.indexOf('signin'),
+    `the device comes before Pieces: ${order}`,
+  );
 
   await open();
   const rows = await page.evaluate(() =>

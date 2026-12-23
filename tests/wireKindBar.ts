@@ -78,10 +78,12 @@ await c.check(
       ['kind:plain'],
       'the current kind is the row that is on',
     );
-    const first = await page.evaluate(
-      () => document.querySelector('#selbar .sb-g[data-fold="1"] > :nth-child(2)')?.className,
-    );
-    assert(first?.includes('sb-popw'), 'it is the first control of its group, ahead of Curved, Straight and Angled');
+    const next = await page.evaluate(() => {
+      const kind = document.querySelector('#selbar .sb-g[data-bar="wireKind"]');
+      return [kind?.firstElementChild?.className, kind?.nextElementSibling?.getAttribute('data-bar')];
+    });
+    assert(next[0]?.includes('sb-popw'), 'the Kind dropdown is the control of its group');
+    assert.strictEqual(next[1], 'wireShape', 'it comes straight before Curved, Straight and Angled');
     await page.keyboard.press('Escape');
     await still(page);
   },

@@ -133,7 +133,13 @@ try {
   await page.click('#piecePick [data-pk-close]');
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('F10');
-  assert.strictEqual(await focus(), 'signin', 'F10 lands on Pieces, the bar’s first control');
+  assert.strictEqual(
+    await page.evaluate(() => document.activeElement?.getAttribute('data-pop')),
+    'fill',
+    'F10 lands on the bar’s first control, Fill',
+  );
+  for (let tab = 0; tab < 8 && (await focus()) !== 'signin'; tab++) await page.keyboard.press('Tab');
+  assert.strictEqual(await focus(), 'signin', 'and Tab reaches Pieces');
   await page.keyboard.press('Enter');
   await settle(page, { motion: false });
   assert.deepStrictEqual([await open(), await focus()], [true, 'pkSearch'], 'Enter opens the picker, in its search');

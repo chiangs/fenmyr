@@ -18,13 +18,14 @@ import { group, onBar, one, only } from './group.ts';
 // wireframe pieces hide their label (`.card.wf .card-label`), so they are offered none either
 const NO_LABEL = [...typesWith('noLabel'), ...typesWith('wireframe')];
 
-export const colour = group({
+// the Colour card's own switches: its colour, its name and its hex
+export const colourCard = group({
   on: ctx => only(ctx, 'colour'),
   html: one => {
     const nameTip = `${one.hideName ? 'Show' : 'Hide'} the ${partWord('colour', 'name')}`,
       hexTip = `${one.hideHex ? 'Show' : 'Hide'} the ${partWord('colour', 'hex')}`;
     return G(
-      2,
+      'colourCard',
       btn('pick', 'color', 'Change the colour') +
         btn('hidename', 'name', nameTip, !one.hideName) +
         btn('hidehex', 'hex', hexTip, !one.hideHex),
@@ -52,7 +53,8 @@ export const imageSpot = group({
     const box = only(ctx, 'box');
     return box?.img && !box.src ? box : null;
   },
-  html: () => `<button class="sb-txt" data-fill="1" data-tip="Fill this image spot">Fill image ✦</button>`,
+  html: () =>
+    G('imageSpot', `<button class="sb-txt" data-fill="1" data-tip="Fill this image spot">Fill image ✦</button>`),
   init: () => onBar('fill', (_, cs) => offerFill(spotsIn(cs))),
 });
 
@@ -65,23 +67,22 @@ const labelTip = (one: Card) => {
   return process && one.type === 'note' ? `Add a ${label}: who does this step` : `Add a ${label}`;
 };
 
-// a picture's label has a button of its own, beside Crop, with every other card's label icon; the label's handler below
-// answers it
-export const image = group({
+export const crop = group({
   on: ctx => only(ctx, 'image'),
-  html: one => G(2, btn('crop', 'crop', 'Crop') + btn('label', 'tag', labelTip(one), !!one.label)),
+  html: () => G('crop', btn('crop', 'crop', 'Crop')),
   init: () =>
     onBar('sb', (a, [one]) => {
       if (a === 'crop' && one.type === 'image') startCrop(one);
     }),
 });
 
+// a picture is offered its label as every other card is, though its type says noLabel
 export const label = group({
   on: ctx => {
     const c = one(ctx);
-    return c && !NO_LABEL.includes(c.type) ? c : null;
+    return c && (c.type === 'image' || !NO_LABEL.includes(c.type)) ? c : null;
   },
-  html: one => G(6, btn('label', 'tag', labelTip(one), !!one.label)),
+  html: one => G('label', btn('label', 'tag', labelTip(one), !!one.label)),
   init: () =>
     onBar('sb', (a, cs) => {
       const [one] = cs;
@@ -106,7 +107,7 @@ export const tags = group({
       tagsName = partName(one.type, 'tags'),
       CARET = caret();
     return G(
-      2,
+      'tags',
       pop('tags', `${icon}${count}${CARET}`, `<div class="sb-tags" data-for="${one.id}">${editor}</div>`, tagsName),
     );
   },
@@ -162,7 +163,7 @@ export const due = group({
       dueName = partName(one.type, 'due'),
       CARET = caret();
     return G(
-      2,
+      'due',
       pop(
         'due',
         `${cal}${set}${CARET}`,
@@ -176,7 +177,7 @@ export const due = group({
 
 export const doc = group({
   on: ctx => only(ctx, 'doc'),
-  html: () => btn('open', 'open', 'Open the doc'),
+  html: () => G('doc', btn('open', 'open', 'Open the doc')),
   init: () =>
     onBar('sb', (a, [one]) => {
       if (a === 'open' && one.type === 'doc') openDoc(one);
@@ -185,7 +186,7 @@ export const doc = group({
 
 export const vaultNote = group({
   on: ctx => only(ctx, 'vaultNote'),
-  html: () => btn('vnflip', 'flip', 'Flip the card') + btn('vnopen', 'open', 'Open in Obsidian'),
+  html: () => G('vaultNote', btn('vnopen', 'open', 'Open in Obsidian') + btn('vnflip', 'flip', 'Flip the card')),
   init: () =>
     onBar('sb', (a, [one]) => {
       if (a === 'vnflip' && one.type === 'vaultNote') flipVaultNote(one);
@@ -195,7 +196,7 @@ export const vaultNote = group({
 
 export const canvas = group({
   on: ctx => only(ctx, 'canvas'),
-  html: () => btn('open', 'open', 'Open this canvas'),
+  html: () => G('canvas', btn('open', 'open', 'Open this canvas')),
   init: () =>
     onBar('sb', (a, [one]) => {
       if (a === 'open' && one.type === 'canvas') void openCanvas(one);
@@ -208,7 +209,7 @@ export const link = group({
     const c = only(ctx, 'link');
     return c?.url ? c : null;
   },
-  html: () => G(2, btn('visit', 'open', 'Open the link') + btn('relink', 'link', 'Change the link')),
+  html: () => G('link', btn('visit', 'open', 'Open the link') + btn('relink', 'link', 'Change the link')),
   init: () =>
     onBar('sb', (a, cs) => {
       const [one] = cs;
@@ -226,7 +227,7 @@ export const link = group({
 
 export const spotify = group({
   on: ctx => only(ctx, 'spotify'),
-  html: () => btn('visit', 'open', 'Open in Spotify'),
+  html: () => G('spotify', btn('visit', 'open', 'Open in Spotify')),
   init: () =>
     onBar('sb', (a, [one]) => {
       if (a === 'visit' && one.type === 'spotify' && one.url) Fenmyr.openURL(one.url);
@@ -235,7 +236,8 @@ export const spotify = group({
 
 const CROP_BAR = `<button class="sb-txt" data-crop="cancel">Cancel</button><button class="sb-txt" data-crop="reset">Reset</button><button class="sb-txt on" data-crop="done">Done</button>`;
 
-export const crop = group({
+// the crop bar stands apart from the table: it has no ··· or Delete and its buttons sit on the bar itself
+export const cropBar = group({
   on: ctx => (ctx.kind === 'selection' && ctx.crop ? ctx.cards : null),
   html: () => CROP_BAR,
   init: () =>

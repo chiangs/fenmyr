@@ -233,6 +233,25 @@ A button on the toolbar or a rail with a popup open is drawn as a tool in hand i
 
 The library's + and the zoom percentage are text, so they turn `--accent-text` on hover and focus. The zoom percentage mixes a share of `--ink` into it, so it still reads at 4.5:1 on its darker pill.
 
+## Selection bar
+
+Every selection bar puts its controls in one order, so a control is in the same place whatever is selected. `ORDER` in `src/web/selbar/order.ts` is that order, and a new control takes its place by its row there. No bar is an exception, a wire's and a wireframe piece's included; only the crop bar (Cancel, Reset, Done) stands apart.
+
+| Set | Holds, in this order |
+|---|---|
+| Name | The card's name, or how many are selected |
+| Arrange | The align and space buttons; Align on a wireframe piece |
+| Colours | Colour or Fill, Text colour, Stroke; a wire's Colour and Weight; Line style, Opacity |
+| About | Label, Tags, Due, then the card's own switches: Change icon, a Colour card's three, a collection's Header and Count, a section's Rename |
+| Text | Font, B I U S, the lists while typing, alignment, spacing, Text size; Font and Type on a wireframe piece |
+| Shape | Size, Corners, Tilt; a wire's Kind, Curved, Straight or Angled, Dashed, Arrowheads |
+| Does | Open and what goes with it, Crop, Fill image, Pieces, Name sketch, Create section, Prototype this, Group, Remove section; a wire's Flip, Auto ends, Reset |
+| End | ···, Delete |
+
+- **No lines between the sets:** each control, or tight group such as B I U S, is a pill of its own.
+- **What tucks into ··· first** when the bar runs out of room is the row's rank, the highest first: Create section, Name sketch and Prototype this (9), Group (8), what a wireframe piece adds (7), Label and spacing (6), Corners and Tilt (5), Text size (4), Tags, Due and the card's own switches and actions (3), Font, alignment, Dashed and Arrowheads (2), the colours, B I U S and a wire's Kind and shape (1), then the align buttons and a wire's Colour and Weight (0). What is used most stays longest. Pieces, ··· and Delete never tuck, and the name hides last.
+- `tests/barOrder.ts` holds every recorded bar to the table.
+
 ## Slider
 
 Every slider in the app is one component. `sliderHtml` in `src/web/ui/slider.ts` writes a native range input inside a `.slider` wrapper, so the keys, focus and touch are the browser's and the look is the wrapper's CSS. The selection bar, the draw bar's size and a prototype's controls all use it, and the budget's `sliders` count fails on a `type="range"` or `role="slider"` anywhere else. `setSlider` moves one and sets what a screen reader says, and `startSliders` (called once at start-up) animates the press. The wrapper draws the track itself, as a fill, a gap, the handle and an unset half with a dot at its end, because a native track can't leave a gap round the handle.

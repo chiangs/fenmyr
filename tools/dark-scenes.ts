@@ -89,6 +89,8 @@ export const SCENES: Scene[] = [
     run: async page => {
       await SELECTED('image')(page);
       await page.locator('#selbar [data-sb="crop"]').click({ timeout: 1500 });
+      // Done lands where Crop was, so the pointer steps off it, or Done is read at rest as hovered
+      await page.mouse.move(0, 0);
     },
     done: page => pressEscape(page),
   },

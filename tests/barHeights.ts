@@ -30,9 +30,9 @@ for (const layout of LAYOUTS) {
   await settle(page, { motion: false });
   const frames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
-  // --sb-h as the bar computes it, and each visible top-level control's height: the bar's children and those of each
-  // group (or, with `folded`, those of each group in the open ··· menu), a dropdown by its trigger, leaving out the
-  // dividers, the gap and the label
+  // --sb-h as the bar computes it, and each visible top-level control's height: the children of each group of each
+  // set, and the crop bar's own buttons (or, with `folded`, the children of each group in the open ··· menu), a
+  // dropdown by its trigger, leaving out the gap and the label
   const measure = (folded: boolean) =>
     page.evaluate(folded => {
       const bar = document.getElementById('selbar');
@@ -51,9 +51,11 @@ for (const layout of LAYOUTS) {
         (e instanceof HTMLElement && e.dataset.sb ? `[${e.dataset.sb}]` : '') +
         (e instanceof HTMLElement && e.dataset.pop ? `[pop=${e.dataset.pop}]` : '');
       const controls: { name: string; height: number }[] = [];
-      const tops = folded ? [...bar.querySelectorAll('.sb-morebody > .sb-g')] : [...bar.children];
+      const tops = folded
+        ? [...bar.querySelectorAll('.sb-morebody > .sb-g')]
+        : [...bar.children].flatMap(k => (k.matches('.sb-set') ? [...k.children] : [k]));
       for (const e of tops.flatMap(k => (k.matches('.sb-g') ? [...k.children] : [k]))) {
-        if (!vis(e) || e.matches('.sb-sep, .sb-gap, .sb-label')) continue;
+        if (!vis(e) || e.matches('.sb-gap, .sb-label')) continue;
         const t = e.matches('.sb-popw') ? e.querySelector(':scope > [data-pop]') : e;
         if (t && vis(t)) controls.push({ name: name(t), height: t.getBoundingClientRect().height });
       }

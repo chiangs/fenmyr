@@ -8,8 +8,9 @@ import { $ } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { cssToHex } from '../ui/color.ts';
 import { cardEl, closestTo, htmlIn } from '../ui/dom.ts';
-import { closeSbPops, colourTrig, FOLD_PIECE, G, marks, openBarColor, pop, rebuildBar } from './barKit.ts';
-import { every, group, only } from './group.ts';
+import { closeSbPops, colourTrig, G, marks, openBarColor, pop, rebuildBar } from './barKit.ts';
+import type { SelBarContext } from './context.ts';
+import { every, group } from './group.ts';
 import { opacityHtml } from './opacity.ts';
 import { selCards } from './selected.ts';
 
@@ -79,7 +80,7 @@ function boxFillHtml(cs: [Card, ...Card[]]) {
     opacity = opacityHtml(cs),
     trig = colourTrig('fill', `<i class="sb-cur${noneCls}" style="background:${bg}"></i>`);
   return G(
-    2,
+    'fill',
     pop(
       'fill',
       trig,
@@ -98,7 +99,7 @@ const allDefault = (cs: readonly Card[]) => cs.every(c => colourOf(c) === defaul
 const dotColour = (v: string) => (v && v !== 'none' ? v : 'var(--ink)');
 
 // the colour of titles' and wireframe text's letters, with No fill (hollow letters), and of icons
-function textFillHtml(cs: [Card, ...Card[]]) {
+function textFillHtml(key: 'iconColour' | 'textColour', cs: [Card, ...Card[]]) {
   const f = cs[0],
     icons = cs.some(c => c.type === 'icon'),
     tip = colourTip(cs),
@@ -115,11 +116,9 @@ function textFillHtml(cs: [Card, ...Card[]]) {
     def = `<button data-tf="default" data-tip="Default" aria-label="Default" class="sb-wdef ${defOn}"></button>`,
     dots = TEXT_FILLS.map(v => dot('tf', v, cur.toLowerCase() === v)).join(''),
     glyph = tip === 'Colour' ? 'drop' : 'text-colour',
-    trig = colourTrig(glyph, `<i class="sb-cur sb-tcur${noneCls}" style="--c:${c}"></i>`),
-    // an icon's colour came with Change icon, so like it, it folds before the controls the bar had before them
-    fold = tip === 'Colour' ? FOLD_PIECE : 2;
+    trig = colourTrig(glyph, `<i class="sb-cur sb-tcur${noneCls}" style="--c:${c}"></i>`);
   return G(
-    fold,
+    key,
     pop(
       'tfill',
       trig,
@@ -131,7 +130,7 @@ function textFillHtml(cs: [Card, ...Card[]]) {
 }
 
 // a shape's colour: the named shape colours, No fill (not for lines), or any colour
-function shapeFillHtml(one: CardOf<'shape'>) {
+export function shapeFillHtml(one: CardOf<'shape'>) {
   const fill = one.fill || 'gray',
     named = !!SHAPE_FILL[fill],
     cur = named ? `var(--sh-${fill})` : fill,
@@ -152,13 +151,12 @@ function shapeFillHtml(one: CardOf<'shape'>) {
     anyStyle = named ? '' : ` style="--any:${fill}"`,
     anyValue = named ? '#f6b45e' : fill,
     trig = colourTrig('fill', `<i class="sb-cur" style="background:${cur}"></i>`);
-  const picker = pop(
+  return pop(
     'color',
     trig,
     `<div class="sb-dots">${noFill}${dots}<label class="sf-any ${anyCls}" data-tip="Any colour"${anyStyle}><input type="color" data-sfany value="${anyValue}"></label></div>`,
     'Colour',
   );
-  return G(2, `${picker}<span class="sb-sep"></span>`);
 }
 
 // v is a colour, 'none' for hollow letters, or 'default' for the colour each card's kind starts with
@@ -216,7 +214,7 @@ function setFill(v: string, keep?: boolean) {
   }
 }
 
-function initShapeFill() {
+export function initShapeFill() {
   $('selbar').addEventListener('click', e => {
     const v = closestTo(e.target, '[data-sf]')?.dataset.sf,
       cs = selCards(),
@@ -339,8 +337,20 @@ function initFill() {
 }
 
 const isIcon = (c: Card) => c.type === 'icon';
-export const fill = group({ on: every(c => fillable(c) && !isIcon(c)), html: boxFillHtml, init: initFill });
-// an icon reads Colour, Stroke, Fill, so its fill is drawn after the stroke; the handlers are the other Fill's
-export const iconFill = group({ on: every(c => fillable(c) && isIcon(c)), html: boxFillHtml });
-export const textColour = group({ on: every(isTextFill), html: textFillHtml, init: initTextFill });
-export const shapeFill = group({ on: ctx => only(ctx, 'shape'), html: shapeFillHtml, init: initShapeFill });
+const everyFillable = every(fillable);
+// a box's fill and an icon's are one dropdown; a selection of both has no fill to offer, as each has its own look
+const fills = (ctx: SelBarContext) => {
+  const cs = everyFillable(ctx);
+  return cs && (cs.every(isIcon) || !cs.some(isIcon)) ? cs : null;
+};
+export const fill = group({ on: fills, html: boxFillHtml, init: initFill });
+
+const everyText = every(isTextFill);
+// Colour, for icons alone: it came with Change icon, and an icon's colour has no hollow version
+const icons = (ctx: SelBarContext) => {
+  const cs = everyText(ctx);
+  return cs?.every(isIcon) ? cs : null;
+};
+const words = (ctx: SelBarContext) => (icons(ctx) ? null : everyText(ctx));
+export const iconColour = group({ on: icons, html: cs => textFillHtml('iconColour', cs) });
+export const textColour = group({ on: words, html: cs => textFillHtml('textColour', cs), init: initTextFill });

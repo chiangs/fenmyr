@@ -3,12 +3,14 @@ import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { $ } from '../core/dom.ts';
 import { remember, save, visitChange } from '../core/history.ts';
+import { keyedButton } from '../input/keyed.ts';
 import { openColor } from '../ui/colorPicker.ts';
 import { closestTo, htmlIn, oneIn } from '../ui/dom.ts';
 import { CARET } from '../ui/dropdown.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
 import { setSlider } from '../ui/slider.ts';
 import { opensUp } from './float.ts';
+import { type BarKey, rankOf } from './order.ts';
 
 // the bar's icons, drawn once the icon set has loaded
 export let ICON: Record<string, string> = {};
@@ -68,14 +70,14 @@ function setPopOpen(w: Element, open: boolean) {
   oneIn(w, ':scope > [data-pop]')?.setAttribute('aria-expanded', String(open));
 }
 
-// a group that folds into the ··· menu when the bar runs out of room (higher numbers fold first, 0 last)
-export const G = (fold: number, html: string) => `<span class="sb-g" data-fold="${fold}">${html}</span>`;
-
-// Size and Align ▾ on a wireframe piece fold before the groups the bar had before them, so the picker, which narrows
-// the room, tucks no more of those away than it did
-export const FOLD_PIECE = 7;
-
-export const SEP = '<span class="sb-sep"></span>';
+/** One group of the bar, named by its row in order.ts. The row says where it sits and when it tucks into ··· (its
+ *  rank: the highest first, none for a group that never does), so no module writes either. */
+export const G = (key: BarKey, html: string, cls = '') => {
+  const rank = rankOf(key),
+    fold = rank === null ? '' : ` data-fold="${rank}"`,
+    extra = cls ? ` ${cls}` : '';
+  return `<span class="sb-g${extra}" data-bar="${key}"${fold}>${html}</span>`;
+};
 
 export const btn = (a: string, icon: string, tip: string, on?: boolean, disabled?: boolean) => {
   const cls = on ? 'on' : '',
@@ -160,34 +162,25 @@ export function redraw(cs: Card[]) {
 }
 
 // the ··· menu that groups fold into, hidden while it holds none
-export const moreHtml = () => {
-  const more = pop('more', Icon('more', { cls: 'sb-l24' }), '<div class="sb-morebody"></div>', 'More');
-  return `<span class="sb-sep sb-moresep"></span>${more}`;
-};
+export const moreHtml = () => pop('more', Icon('more', { cls: 'sb-l24' }), '<div class="sb-morebody"></div>', 'More');
 
-// When the bar runs out of room (a narrow window, or bigger icons), groups move into the ··· menu, least important
-// first, and then the label goes. The side panels paint over the board, so a bar wider than the room between them
-// would lose its last buttons under one.
+// When the bar runs out of room (a narrow window, or bigger icons), the groups that have a rank move into the ··· menu,
+// the highest rank first and the leftmost first among equals, and then the label goes. The side panels paint over the
+// board, so a bar wider than the room between them would lose its last buttons under one.
 export function foldSelbar(bar: HTMLElement, room: number) {
   const body = bar.querySelector('.sb-morebody'),
     wrap = htmlIn(bar, '[data-popw="more"]')[0],
-    sep = htmlIn(bar, '.sb-moresep')[0],
-    label = oneIn(bar, ':scope > .sb-label');
-  if (body && wrap && sep) {
-    const groups = htmlIn(bar, '.sb-g').sort((a, b) => +(b.dataset.fold ?? 0) - +(a.dataset.fold ?? 0));
+    label = oneIn(bar, '.sb-label');
+  if (body && wrap) {
+    const groups = htmlIn(bar, '.sb-g[data-fold]').sort((a, b) => +(b.dataset.fold ?? 0) - +(a.dataset.fold ?? 0));
     // ··· takes room only once something folds into it
-    wrap.hidden = sep.hidden = true;
+    wrap.hidden = true;
     for (const g of groups) {
       if (bar.scrollWidth <= room) break;
-      wrap.hidden = sep.hidden = false;
-      htmlIn(g, ':scope > .sb-sep').forEach(x => {
-        x.remove();
-      });
+      wrap.hidden = false;
       body.appendChild(g);
     }
-    const empty = !body.children.length;
-    wrap.hidden = empty;
-    sep.hidden = empty;
+    wrap.hidden = !body.children.length;
   }
   if (label) label.hidden = bar.scrollWidth > room;
 }
@@ -265,4 +258,14 @@ export function initPops() {
     },
     true,
   );
+
+  // A button pressed inside ··· closes it, as the bar isn't drawn again while it is open: a switch there would keep
+  // saying what it said before the press. It runs after the groups' own handlers. Tilt's box opens beside its button.
+  $('selbar').addEventListener('click', e => {
+    const b = closestTo(e.target, '[data-sb]:not([data-sb="tiltpop"]), [data-fill]', HTMLElement);
+    if (!b?.closest('.sb-morebody')) return;
+    const keyed = document.activeElement === b && keyedButton(b);
+    closeSbPops();
+    if (keyed) focusBar('[data-pop="more"]');
+  });
 }
