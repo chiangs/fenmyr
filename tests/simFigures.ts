@@ -229,7 +229,7 @@ await c.check(
     );
     assert.equal(
       figuresOf(done, 'declined')?.cards[0]?.middle,
-      '25.7 hours in the middle run',
+      '31.6 hours in the middle run',
       'a quick way out is told in its own unit',
     );
   },

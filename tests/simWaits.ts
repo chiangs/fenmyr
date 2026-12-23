@@ -360,10 +360,10 @@ await c.check('the pilots board marks every step that waits, and a lane only whe
     [
       ['legal-team', 'Piles up', '', true],
       ['governance-board', 'Piles up', '', true],
-      ['triage-step', 'Waits 5.9 to 20.8 hours', day('7', '12'), false],
-      ['assessment-step', 'Waits 3.5 to 10.5 hours', day('3.5', '7'), false],
-      ['security-step', 'Waits 2.1 to 11.9 hours', day('13.1', '18.4'), false],
-      ['legal-step', 'Piles up: waits 1.3 to 4.8 weeks', day('13.1', '18.3'), true],
+      ['triage-step', 'Waits 5.9 to 20.8 hours', day('7.2', '12.1'), false],
+      ['assessment-step', 'Waits 4 to 11.2 hours', day('0', '0.2'), false],
+      ['security-step', 'Waits 3.1 to 13 hours', day('6.3', '10.8'), false],
+      ['legal-step', 'Piles up: waits 1.3 to 4.7 weeks', day('12', '17.3'), true],
       ['board-step', 'Piles up: waits 3.7 to 5.6 weeks', '', true],
     ],
   );

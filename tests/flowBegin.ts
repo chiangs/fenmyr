@@ -104,9 +104,11 @@ await c.check('a case placed partway through a step is not made to wait for the 
 await c.check(
   'the rows of Where the time goes add up to the time of a case, with the hours for someone’s day to begin',
   () => {
-    // Legal's review is given 4 hours of work, so the pilots have a split to draw
+    // Legal's review is given 4 hours of work, so the pilots have a split to draw, and the triage is a wait, which ends at any
+    // hour, so that the idea owner is reached outside theirs: a short step that says no work ends in its person's hours
     const flow = pilots(raw => {
       stepOf(raw, 'legal').work = 4;
+      stepOf(raw, 'triage').work = 0;
     });
     const results = Array.from({ length: 20 }, (_, run) => simulate(flow, run));
     const done = doneOf(flow, results);

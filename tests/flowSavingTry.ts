@@ -1,7 +1,7 @@
 // What would save a case the most carries the very change each saving was worked out with, with no app: a path that sent the
 // case back has the `off` try, a step that waited for steps it may not need the `sooner` try, and a slow step none. Trying
 // it takes the saving shown off the case's total, and trying the next one in the list that is then drawn takes that one off
-// in turn. On the onboarding flow's stale-docs case (14.3 days, then 11.3, 9.3 and so on) and the expense flow's slow step.
+// in turn. On the onboarding flow's stale-docs case (15.2 days, then 14.2, 10.2 and so on) and the expense flow's slow step.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Case, Flow } from '../src/kit/process/engine/flow.ts';
@@ -33,11 +33,18 @@ const shown = (flow: Flow, id: string) => caseTime(flow, caseOf(flow, id), runCa
 const c = checks();
 
 await c.check('each saving carries the try it was worked out with, and a slow step carries none', () => {
-  // the steps start in their people's hours, so the weekend takes what the send-backs would save until the order starts sooner
+  // the steps of people with no limit are done in their hours, so a send-back saves 20 hours until the order starts sooner,
+  // and then 4 days
   assert.deepEqual(
     shown(onboarding, 'stale').savings.map(s => [s.fix?.label, s.fix?.name]),
-    [['Start it sooner', 'Start it sooner: Order hardware']],
-    'its button says which step',
+    [
+      ['Start it sooner', 'Start it sooner: Order hardware'],
+      ['Turn this path off', 'Turn this path off: Create account to Answer missing details'],
+      ['Start it sooner', 'Start it sooner: Send training list'],
+      ['Turn this path off', 'Turn this path off: Training on portal A to Find the right training link'],
+      ['Start it sooner', 'Start it sooner: Create account for portal B'],
+    ],
+    'its button says which step or path',
   );
   const { savings } = shown(hardwareSooner, 'stale');
   assert.deepEqual(
@@ -65,7 +72,7 @@ await c.check('each saving carries the try it was worked out with, and a slow st
 
 await c.check('trying a saving’s change gives the total less the saving shown', () => {
   for (const [from, rows] of [
-    [onboarding, 1],
+    [onboarding, 5],
     [hardwareSooner, 5],
   ] as const) {
     const k = caseOf(from, 'stale');
@@ -85,11 +92,11 @@ await c.check('trying a saving’s change gives the total less the saving shown'
   }
   assert.deepEqual(
     shown(onboarding, 'stale').savings.map(s => s.saves),
-    ['−3 days'],
+    ['−1 day', '−0.8 days', '−0.8 days', '−0.8 days', '−0.8 days'],
   );
   assert.deepEqual(
     shown(hardwareSooner, 'stale').savings.map(s => s.saves),
-    ['−2 days', '−2 days', '−1 day', '−1 day', '−1 day'],
+    ['−4 days', '−4 days', '−3.8 days', '−3 days', '−3 days'],
   );
 });
 
@@ -109,18 +116,18 @@ await c.check('trying the top saving again and again takes each one off the tota
     );
     totals.push(now);
   }
-  assert.deepEqual(totals, [14.3, 11.3, 9.3, 7.3], 'the top saving each time: 14.3, then 11.3, 9.3 and 7.3 days');
+  assert.deepEqual(totals, [15.2, 14.2, 10.2, 8.2], 'the top saving each time: 15.2, then 14.2, 10.2 and 8.2 days');
 });
 
 await c.check('a change tried on the flow with another already tried is drawn from that flow', () => {
   // hardware sooner first: the list is then about the flow that makes, and its first row is Details missing
   const first = hardwareSooner;
-  assert.equal(days(runCase(first, caseOf(first, 'stale')).hours), 11.3);
+  assert.equal(days(runCase(first, caseOf(first, 'stale')).hours), 14.2);
   const top = shown(first, 'stale').savings[0];
   assert.deepEqual(top?.fix?.try, { kind: 'off', move: 'account-details' });
-  assert.equal(top?.saves, '−2 days');
+  assert.equal(top?.saves, '−4 days');
   const both = applyTries(first, top?.fix ? [top.fix.try] : []).flow;
-  assert.equal(days(runCase(both, caseOf(both, 'stale')).hours), 9.3, '11.3 then 9.3 days');
+  assert.equal(days(runCase(both, caseOf(both, 'stale')).hours), 10.2, '14.2 then 10.2 days');
 });
 
 c.done();

@@ -7,7 +7,7 @@ import { mainPath } from './mainPath.ts';
 import { type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
 import { queueOf } from './queueWeeks.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
-import { covered, hasWork, visitOf, type Work, workIn, workSpans } from './work.ts';
+import { covered, hasWork, timedWork, visitOf, type Work, workIn, workSpans } from './work.ts';
 
 // A simulation: all the cases a run of the flow is made of, on one clock, with each person who has a limit taking them from a
 // line as flow.ts says. Every case runs by run.ts, the same rules as a case alone, so what a limit changes is only when a
@@ -173,10 +173,10 @@ export function simulateCases(
         if (r.seen.has(key) || !step || !role) continue;
         r.seen.add(key);
         const now = visitOf(flow, step, r.made.kase, q.visit, r.made.luck, r.made.left);
-        const work = now.work ?? 0;
+        const held = timedWork(flow, now);
+        const work = held ?? 0;
         // one person who has no limit, as a guess tries them, is held for a step that says no work for its own time
-        const timed =
-          now.work === undefined && flow.people.find(p => p.id === step.by)?.asTimed ? now.takes : undefined;
+        const timed = held === undefined && flow.people.find(p => p.id === step.by)?.asTimed ? now.takes : undefined;
         // a case placed partway through a step is already in it, so a meeting or a count a week it would have waited for
         // does not hold it back again
         const begun = q.visit === 1 && r.made.left?.step === step.id;
@@ -257,7 +257,15 @@ export function simulateCases(
   };
 }
 
-type Visit = { at: Hours; step: Step; took: Hours; work: Work | undefined; spans: [Hours, Hours][]; day: Hours };
+type Visit = {
+  at: Hours;
+  step: Step;
+  takes: Hours;
+  took: Hours;
+  work: Work | undefined;
+  spans: [Hours, Hours][];
+  day: Hours;
+};
 
 // the visits a case started, with the hours each took in it, the work of them and when that work was done; a step's visits
 // start in the order they were reached, so the nth start of a step is its nth visit
@@ -271,8 +279,16 @@ function visitsOf(flow: Flow, steps: ReadonlyMap<string, Step>, { made, w }: Run
     visits.set(step.id, visit);
     const now = visitOf(flow, step, made.kase, visit, made.luck, made.left);
     const work = workIn(flow, now, now.takes);
-    const took = stepEnd(clockOf(flow, step.by), e.at, now.takes, now.work) - e.at;
-    out.push({ at: e.at, step, took, work, spans: workSpans(flow, now, e.at, work), day: e.day ?? 0 });
+    const took = stepEnd(clockOf(flow, step.by), e.at, now.takes, timedWork(flow, now)) - e.at;
+    out.push({
+      at: e.at,
+      step,
+      takes: now.takes,
+      took,
+      work,
+      spans: workSpans(flow, now, e.at, work),
+      day: e.day ?? 0,
+    });
   }
   return out;
 }
@@ -340,7 +356,11 @@ function stepTimes(
         t.work += v.work.hours;
         t.paused += span - v.work.hours;
         t.rest += v.took - span;
-      } else t.untold += v.took;
+      } else {
+        // a short step that doesn't say its work is done in its person's hours too, and stands still outside them
+        t.untold += Math.min(v.took, v.takes);
+        t.paused += Math.max(0, v.took - v.takes);
+      }
     }
     for (const x of r.items) {
       const t = row(end, x.step.id);

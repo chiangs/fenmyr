@@ -5,10 +5,10 @@ import { type Done, namesOf } from './simDone.ts';
 import { timeText } from './simTime.ts';
 
 // Where a case's time goes in Simulate, step by step: what each step adds to a case that reaches the end the figures are for,
-// on average over every such case of every run, split into its work, the nights and weekends that work pauses over, the wait
-// in line for its person, the hours before their day begins, which more people wouldn't shorten, the rest of its time, which
-// keeps nobody busy, and the time of a step that doesn't say how much of it is work. Only for a flow that says something of
-// work (engine/work.ts), so a flow that says nothing reads as it did. Pure, so Node can read it.
+// on average over every such case of every run, split into its work, the time of a step that doesn't say how much of it is
+// work, the nights and weekends that work and such a step pause over, the wait in line for its person, the hours before their
+// day begins, which more people wouldn't shorten, and the rest of its time, which keeps nobody busy. Only for a flow that says
+// something of work (engine/work.ts), so a flow that says nothing reads as it did. Pure, so Node can read it.
 
 /** One step: what each part adds on average, whether its work is a guess, and the parts in words. */
 export type SplitRow = {
@@ -39,11 +39,11 @@ export const totalOf = (r: Pick<SplitRow, 'work' | 'paused' | 'line' | 'day' | '
 function partsOf(r: Omit<SplitRow, 'parts'>): string {
   const parts = [
     r.work > 0 ? `${timeText(r.work)} of work${r.guess ? ', a guess' : ''}` : '',
+    r.untold > 0 ? `${timeText(r.untold)}, work not said` : '',
     r.paused > 0 ? `paused ${timeText(r.paused)} outside ${r.who}’s hours` : '',
     r.line > 0 ? `${timeText(r.line)} waiting for ${r.who}` : '',
     r.day > 0 ? `${timeText(r.day)} for ${r.who}’s day to begin` : '',
     r.rest > 0 ? `${timeText(r.rest)} waiting, nobody busy` : '',
-    r.untold > 0 ? `${timeText(r.untold)}, work not said` : '',
   ].filter(p => p !== '');
   return parts.join(', ');
 }
