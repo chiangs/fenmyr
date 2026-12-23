@@ -2,7 +2,7 @@ import { type Edit, editBoard } from '../../shared/boardEdits.ts';
 import { check } from '../../shared/boardInvariants.ts';
 import { syncBoardTags } from '../../shared/boardTags.ts';
 import { shareStrings } from '../../shared/changes.ts';
-import type { Board } from '../../shared/model.ts';
+import type { Board, Card } from '../../shared/model.ts';
 import { keepOrder } from '../../shared/orderOnBoard.ts';
 import { messageOf } from './base.ts';
 import { $ } from './dom.ts';
@@ -48,12 +48,23 @@ const step = (st: string): Step => ({ st, mark: landed.length });
 const IN_STEP = new Set(['cards', 'wires', 'tray', 'trayWires', 'palette']);
 let restoring = false;
 let visitStep: string | undefined;
+// Words being typed into something just added to a card, which undo as one step with the adding. `was` is the card before
+// it, `mine` the step they have on top, `typed` says the next save is theirs, and `others` that a save since the last step
+// was not.
+type Adding = { was: Card; empty: () => boolean; mine: string | undefined; typed: boolean; others: boolean };
+let adding: Adding | null = null;
 let revision = 0;
 export let snapT: ReturnType<typeof setTimeout> | undefined;
 
+// a step taken for another change while what is being added has no words holds the card as it was before it
+const cardsNow = () => {
+  const was = adding?.empty() ? adding.was : null;
+  return was ? session.board.cards.map(c => (c.id === was.id ? was : c)) : session.board.cards;
+};
+
 const stateOf = () =>
   JSON.stringify({
-    cards: session.board.cards,
+    cards: cardsNow(),
     wires: session.board.wires,
     tray: session.board.tray,
     trayWires: session.board.trayWires,
@@ -62,12 +73,50 @@ const stateOf = () =>
 
 export function remember() {
   if (restoring || !session.board) return;
-  const st = stateOf();
-  if (top() !== st) {
+  if (adding && !adding.others) {
+    if (adding.mine !== undefined && top() === adding.mine) past.pop();
+    adding.mine = undefined;
+    if (adding.empty()) return;
+  }
+  const st = stateOf(),
+    fresh = top() !== st;
+  if (fresh) {
     past.push(step(st));
     if (past.length > 80) past.shift();
     future = [];
   }
+  if (adding) {
+    adding.mine = fresh && !adding.others ? st : undefined;
+    adding.others = false;
+  }
+}
+
+/** Something is about to be added to `card` and typed into, and `empty` says whether it has words yet. Adding it and all
+ *  its words, however far apart, undo as one step, and with no words there is none. A change from elsewhere meanwhile
+ *  keeps a step of its own, and the words typed after it are the next. */
+export function startAdding(card: Card, empty: () => boolean) {
+  adding = null;
+  remember();
+  adding = { was: structuredClone(card), empty, mine: undefined, typed: true, others: false };
+}
+
+/** Says that the next save is of words typed into what is being added. */
+export function typedAdding() {
+  if (adding) adding.typed = true;
+}
+
+/** The typing is over: its step is taken, and the next change is one of its own. Without words, `card` gets back the
+ *  height it had, and the answer is true: it is not to be fitted again, which could leave a change of its own. */
+export function endAdding(card: Card) {
+  if (adding?.was.id !== card.id) return false;
+  remember();
+  const gone = adding.empty();
+  if (gone) {
+    card.h = adding.was.h;
+    if (adding.was.userH === undefined) delete card.userH;
+  }
+  adding = null;
+  return gone;
 }
 
 /** Makes one change of a dropdown visit. All of a visit's changes, however far apart, undo as one step, the one on top
@@ -107,6 +156,7 @@ export function dropHistory() {
   future = [];
   landed = [];
   visitStep = undefined;
+  adding = null;
 }
 
 /** Another computer's edits land on the open board. They are no step of their own: the change this computer was making is
@@ -130,6 +180,7 @@ export function takeEdits(edits: readonly Edit[], redraw: () => void) {
 export function restoreStep(dir: -1 | 1, redraw: () => void) {
   clearTimeout(snapT);
   remember(); // catch the very latest change first
+  adding = null;
   if (dir < 0 ? past.length < 2 : !future.length) return false;
   const moved = dir < 0 ? past.pop() : future.pop();
   if (moved === undefined) return true;
@@ -190,6 +241,10 @@ export function save() {
   // a move's new keys are part of the move, so Undo and Myra's changes see them with it, not as a change of their own
   if (session.board) keepOrder(session.board);
   const board = session.board;
+  if (adding) {
+    adding.others ||= !adding.typed;
+    adding.typed = false;
+  }
   if (!restoring) {
     clearTimeout(snapT);
     // the step is of the board this change was made on: once another is open, its steps are gone (resetHistory)

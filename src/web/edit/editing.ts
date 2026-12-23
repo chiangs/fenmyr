@@ -1,4 +1,5 @@
 import { hasName, hasTitle, mainName, partName, setMainWords } from '../../shared/cardTypes.ts';
+import type { CardOf } from '../../shared/model.ts';
 import { showCard } from '../canvas/offView.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
@@ -6,7 +7,7 @@ import { openCanvas, renameChild } from '../cards/canvas.ts';
 import { renameKanbanCol } from '../cards/kanban.ts';
 import { wireLinkInput } from '../cards/links.ts';
 import { cardsEl } from '../core/dom.ts';
-import { save } from '../core/history.ts';
+import { endAdding, save, startAdding, typedAdding } from '../core/history.ts';
 import { byId, session } from '../core/state.ts';
 import { openDoc } from '../docs/editor.ts';
 import { editField, editLabel, FIELD_ATTRS, fitText, nameField } from '../edit/text.ts';
@@ -96,20 +97,13 @@ export function startEdit(id: string, target?: Element | null) {
   if (li && sp instanceof HTMLElement && c.type === 'checklist') {
     const i = Number(li.dataset.i),
       items = (c.items ??= []);
-    const edit = (j: number, end?: boolean) =>
-      setTimeout(() => {
-        const s2 = cardsEl.querySelector(`[data-id="${c.id}"] li[data-i="${j}"] span`);
-        if (!s2) return;
-        startEdit(c.id, s2);
-        if (end) {
-          const r = document.createRange();
-          r.selectNodeContents(s2);
-          r.collapse(false);
-          const sl = getSelection();
-          sl?.removeAllRanges();
-          sl?.addRange(r);
-        }
-      }, 0);
+    const drop = () => {
+      items.splice(i, 1);
+      const back = endAdding(c);
+      renderCard(c);
+      if (!back) fitText(c);
+      save();
+    };
     editField(
       el,
       sp,
@@ -117,15 +111,12 @@ export function startEdit(id: string, target?: Element | null) {
       v => {
         const item = items[i];
         if (item) item.t = v;
+        typedAdding();
       },
       () => {
         const item = items[i];
-        if (item && !item.t.trim()) {
-          items.splice(i, 1);
-          renderCard(c);
-          fitText(c);
-          save();
-        }
+        if (item && !item.t.trim()) drop();
+        else endAdding(c);
       },
     );
     sp.addEventListener(
@@ -137,21 +128,19 @@ export function startEdit(id: string, target?: Element | null) {
           if (!items[i]?.t.trim()) return sp.blur();
           sp.onblur = null;
           endEdit();
+          endAdding(c);
           items.splice(i + 1, 0, { t: '', done: false });
           renderCard(c);
           fitText(c);
           save();
-          edit(i + 1);
+          editItem(c.id, i + 1);
         } else if (ev.key === 'Backspace' && !sp.textContent) {
           ev.preventDefault();
           ev.stopImmediatePropagation();
           sp.onblur = null;
           endEdit();
-          items.splice(i, 1);
-          renderCard(c);
-          fitText(c);
-          save();
-          if (i > 0) edit(i - 1, true);
+          drop();
+          if (i > 0) editItem(c.id, i - 1, true);
           else selectOnly([c.id]);
         }
       },
@@ -224,6 +213,35 @@ export function startEdit(id: string, target?: Element | null) {
       );
     }
   }
+}
+
+// Starts editing a checklist's item, once a redraw has put it on the card. `end` puts the caret after its words.
+const editItem = (id: string, i: number, end?: boolean) =>
+  setTimeout(() => {
+    const words = cardsEl.querySelector(`[data-id="${id}"] li[data-i="${i}"] span`);
+    if (!words) return;
+    startEdit(id, words);
+    if (end) {
+      const r = document.createRange();
+      r.selectNodeContents(words);
+      r.collapse(false);
+      const s = getSelection();
+      s?.removeAllRanges();
+      s?.addRange(r);
+    }
+  }, 0);
+
+/** Adds an empty item at the end of a checklist and starts editing it. The words being typed elsewhere are kept first. */
+export function addItem(c: CardOf<'checklist'>) {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  const item = { t: '', done: false };
+  startAdding(c, () => !item.t.trim());
+  const items = (c.items ??= []);
+  items.push(item);
+  renderCard(c);
+  fitText(c);
+  save();
+  editItem(c.id, items.length - 1);
 }
 
 const editEnded: ((id: string) => void)[] = [];
