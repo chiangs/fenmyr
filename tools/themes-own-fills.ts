@@ -15,8 +15,6 @@ export const OWN_WELLS: [selector: string, fill: string][] = [
   ['body .m-chat :is(.mc-list, .mc-form)', 'var(--float-well)'],
   // a switch that is on is filled with the accent to the track's edge
   ['.tgl:checked', 'var(--pink-deep)'],
-  // the rail's zoom while its menu is open is filled with the lit colour
-  ['.rail .rl-zoom[aria-expanded="true"]', 'var(--lit-bg)'],
   // a chosen colour on the draw bar and in a card's colour menu is the whole disc
   ['#drawbar .db-colors button.on', 'var(--sw)'],
   ['.sb-pop .sb-dots button.on', 'var(--sw)'],

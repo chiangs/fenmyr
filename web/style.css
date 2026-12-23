@@ -570,12 +570,14 @@ body.dark .home-back:hover { background: var(--pn-light-ink); color: var(--pn-da
 .tools, .rail, .shapepick { --tip-bg: var(--m-tools-button-after-bg); --tip-ink: var(--m-tools-button-after-ink); --tip-delay: 0s; }   /* the toolbar's names show at once */
 .tools .tb-start { grid-column: 1; margin-top: 11px; }
 .tools .tb-start::before { content: ''; position: absolute; left: 0; top: -7px; width: calc(var(--tools-w) - 12px); height: 1px; background: rgb(from var(--ink) r g b / .1); pointer-events: none; }
-/* ··· lights too (syncMore) while a tool tucked in it is in hand, so drawing with Draw tucked still shows */
-:is(.tools, .rail) button.on { background: var(--lit-bg); }
-:is(.tools, .rail) button.on .ic { color: var(--ink); }
+/* A button with a popup open (aria-expanded) is drawn as a tool in hand (on) is, here and in the rules that follow, so it is plain
+   which button the popup belongs to. ··· says both (syncMore): lit while a tool tucked in it is in hand, open for its menu or the
+   picker of a tucked tool */
+:is(.tools, .rail) button.on, :is(.tools, .rail) button[aria-expanded="true"] { background: var(--lit-bg); }
+:is(.tools, .rail) button.on .ic, :is(.tools, .rail) button[aria-expanded="true"] .ic { color: var(--ink); }
 /* the icon fills in the accent under the pointer or the keyboard's focus, deeper while pressed; the tool in hand keeps it */
 :is(.tools, .rail) .ico-h { transition: opacity 140ms ease-out; }
-:is(.tools, .rail) button:is(:hover, :focus-visible, .on) .ico-h { opacity: .55; }
+:is(.tools, .rail) button:is(:hover, :focus-visible, .on, [aria-expanded="true"]) .ico-h { opacity: .55; }
 :is(.tools, .rail) button:is(:hover, :focus-visible) .ico-h { transition: opacity 180ms ease-out; }
 :is(.tools, .rail) button:active .ico-h { opacity: .85; }
 body.calm :is(.tools, .rail) button:is(*, :hover, :focus-visible) .ico-h { transition: none; }
@@ -811,7 +813,7 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 @keyframes mv-squish { 0%, 100% { transform: scale(1, 1); } 40% { transform: scale(1.15, .85); } 60% { transform: scale(.92, 1.1); } }
 @keyframes mv-spin { 0% { transform: rotate(0); } 60%, 100% { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .card.stamp .st img { animation: none !important; } }
-:is(.tools, .rail) button.on { --tip-off: 1; }   /* the tool in hand needs no name */
+:is(.tools, .rail) button.on, :is(.tools, .rail) button[aria-expanded="true"] { --tip-off: 1; }   /* the tool in hand, or a button with its popup open, needs no name */
 .crumbs:empty { display: none; }
 .crumbs button:first-child { margin-left: -6px; }
 
@@ -2934,6 +2936,7 @@ body.myra-calm :is(#goo, .m-pill, #mPill).hopping, body.myra-calm #goo.hopping, 
 /* a chosen control under the pointer: the soft lit fill one step deeper, the strong one mixed toward its label, so hovering it still shows */
 .board-row.on:hover,
 :is(.tools, .rail) button.on:hover,
+:is(.tools, .rail) button[aria-expanded="true"]:hover,
 .selbar button.on:hover,
 .shapepick button.on:hover,
 .sc-dev.on:hover,
@@ -3792,8 +3795,9 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   .selbar .seg button.on, .selbar .seg button.on:hover { color: var(--accent-text); font-weight: 700; }
 
   /* The tool in hand sinks into the toolbar instead, its icon in the accent's text colour, and the others stay flat */
-  :is(.tools, .rail) button.on { box-shadow: var(--inset-shadow); }
-  :is(.tools, .rail) button.on .ic, body:not(.phone) :is(.tools, .rail).vitre button.on .ic { color: var(--accent-text); }
+  :is(.tools, .rail) button.on, :is(.tools, .rail) button[aria-expanded="true"] { box-shadow: var(--inset-shadow); }
+  :is(.tools, .rail) button.on .ic, :is(.tools, .rail) button[aria-expanded="true"] .ic,
+  body:not(.phone) :is(.tools, .rail).vitre button.on .ic, body:not(.phone) :is(.tools, .rail).vitre button[aria-expanded="true"] .ic { color: var(--accent-text); }
 
   /* Main action: the accent's gradient (--action-paint) with a lift cast in the accent's own colour. A button that only takes the
      fill when it is pointed at has no edge to draw over it either */
@@ -4224,7 +4228,6 @@ body.rail-l:not(.phone) #side > .rail, body.rail-r:not(.proto, .phone) #sideR > 
 .rail .rl-sep { flex: none; width: calc(var(--tb-w) - 12px); height: 1px; margin: 5px 0; background: rgb(from var(--ink) r g b / .1); }
 .rail .rl-zoom { color: var(--accent-text); font: 700 11.5px/1 var(--font); font-variant-numeric: tabular-nums; }
 .rail .rl-zoom:is(:hover, :focus-visible) { color: color-mix(in oklab, var(--accent-text) 70%, var(--ink)); }   /* as #zoom: the plain accent text is under 4.5:1 on the hover fill */
-.rail .rl-zoom[aria-expanded="true"] { background: var(--lit-bg); box-shadow: var(--inset-shadow); }   /* chosen while its menu is open */
 .rail .rl-count { position: absolute; top: 1px; right: 0; display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--r-full, 9px); background: var(--action-paint); color: var(--action-ink); font: 800 10px/1 var(--font); pointer-events: none; }
 .rail .rl-count[hidden] { display: none; }
 /* The title sits right of the rail, its pill (drawn when it is over a card, and reaching 14 px left of the words and 8 px

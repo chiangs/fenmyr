@@ -77,6 +77,7 @@ import { settings } from '../settings/settings.ts';
 import { addCard } from '../tools/penEdit.ts';
 import { AWAY_BLUR_MS, AWAY_IDLE_MS, awayCheck, blurredAgo, isAway } from '../ui/away.ts';
 import { scriptMoving } from '../ui/motion.ts';
+import { menuOpen } from '../ui/popover.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { openVaultPicker } from '../vault/ask.ts';
 import { refreshVaultNotes } from '../vault/notes.ts';
@@ -145,6 +146,8 @@ const makeHooks = () => ({
   pendingOps,
   // the script motion under way, by name: what still() waits for beside the page's CSS animations and transitions
   scriptMoving,
+  // whether the app counts a popup or a menu as open, so a test finds the buttons that open one by pressing each
+  menuOpen,
   // how many changes the board has had and how far its writes have got, so a test waits for a write that began after its
   // own change, not for the top bar's word, which the write before it can also bring
   saves: saveCounts,

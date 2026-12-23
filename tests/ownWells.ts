@@ -1,10 +1,10 @@
 // A well filled with a colour of its own is lit and shaded from that colour in a raised look, by the formulas derived.ts works
 // the board's wells out with, and is listed in OWN_WELLS in tools/themes-own-fills.ts, which writes its rules. Each place such a
 // well shows is opened in Fog light and Fog dark: a section with a colour, Myra's chat, a section's colour menu, the draw bar
-// with a colour chosen, Settings with a switch on, and the rail's zoom menu on a prototype. Every well there whose fill differs
-// from what it sits on has to be listed, every listed one has to be shaded from its own fill and not the board's, and every
-// entry has to be found, so one that names nothing fails too. A well is an inset shadow of two or more soft layers, which tells
-// it from a raised piece, whose one inset layer is the light on its rim.
+// with a colour chosen, and Settings with a switch on. Every well there whose fill differs from what it sits on has to be listed,
+// every listed one has to be shaded from its own fill and not the board's, and every entry has to be found, so one that names
+// nothing fails too. A well is an inset shadow of two or more soft layers, which tells it from a raised piece, whose one inset
+// layer is the light on its rim.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { DERIVED } from '../src/web/settings/derived.ts';
@@ -12,7 +12,6 @@ import { OWN_WELLS } from '../tools/themes-own-fills.ts';
 import { checks } from './support/checks.ts';
 import { draw, pick } from './support/drawKit.ts';
 import { type Board, launch } from './support/launch.ts';
-import { freshRepo, openPrototype } from './support/prototype.ts';
 import { quiet, still } from './support/settled.ts';
 
 type Well = { name: string; listed: string; shade: number[][]; expected: number[] | null };
@@ -134,17 +133,6 @@ const SCENES: [string, (page: Page) => Promise<void>][] = [
       await page.click('#gearBtn');
       await page.click('#setTabs [data-tab="myra"]');
       await page.waitForSelector('#settings section[data-tab="myra"] .tgl:checked', { state: 'visible' });
-      await still(page);
-    },
-  ],
-  [
-    'the rail’s zoom menu on a prototype',
-    async page => {
-      await page.keyboard.press('Escape');
-      await quiet(page);
-      await openPrototype(page, freshRepo('fenmyr-ownwells-').repo);
-      await page.click('.rail .rl-zoom');
-      await page.waitForSelector('.rail .rl-zoom[aria-expanded="true"]');
       await still(page);
     },
   ],

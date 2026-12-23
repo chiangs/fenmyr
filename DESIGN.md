@@ -227,6 +227,8 @@ Nothing repeats while nobody is looking. A repeating animation, a frame loop or 
 
 Hovering or focusing a tool fills its icon in the accent at 55%. The tool in hand stays filled the same way, and pressing a tool fills it to 85%. Nothing moves or changes size, and the fill fades over 140 to 180 ms, or doesn't fade under Calm and reduced motion. On Polar Night and when following Caelestia the fill is amber (`--tool-amber`) and not the theme's accent, which there is mint or whatever the desktop chose.
 
+A button on the toolbar or a rail with a popup open is drawn as a tool in hand is, for as long as the popup shows. One rule draws it, from `aria-expanded="true"`, in every look. `on` means a tool in hand and nothing else. ··· says it is open for its own menu and for a picker opened from a tool tucked in it. A dialog that dims the whole window, as Vault note's does, is no popup: its button is dimmed under it and stays as it was. Enforced by `tests/openButtons.ts` and `tests/openButtonRoutes.ts`.
+
 The library's + and the zoom percentage are text, so they turn `--accent-text` on hover and focus. The zoom percentage mixes a share of `--ink` into it, so it still reads at 4.5:1 on its darker pill.
 
 ## Slider

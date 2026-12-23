@@ -13,6 +13,7 @@ import { layersSoon } from '../panels/layers.ts';
 import { opensUp } from '../selbar/float.ts';
 import { O } from '../tools/draw.ts';
 import { cardEl, closestTo, htmlIn } from '../ui/dom.ts';
+import { closePickers, PICKER_SEL, pickerOpen } from '../ui/pickers.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
 import { inSection } from './sections.ts';
 import { FONTS } from './wireframes.ts';
@@ -78,16 +79,9 @@ function closeTiltPop() {
   $('tiltPop').classList.remove('on');
 }
 
-// the pickers that drop out of the toolbar (shapes, stamps, templates) close when you click anywhere else, and a popup menu (zoom, ···, rows) closes on Esc; one listener each, registered once
-const DOCK_PICKS: Record<string, string> = {
-  shapePick: 'shape',
-  tplPick: 'tpl',
-  stampWheel: 'stamp',
-  stampPick: 'stamp',
-};
-const DOCK_PICK_SEL = `${Object.keys(DOCK_PICKS)
-  .map(id => `#${id}`)
-  .join(', ')}, #tools [data-add="shape"], #tools [data-add="stamp"], #tools [data-add="tpl"], #tbMore, #rowMenu`;
+// the pickers that drop out of the toolbar (containers, shapes, stamps, templates) close when you click anywhere else, and a popup menu (zoom, ···, rows) closes on Esc; one listener each, registered once.
+// A press on a picker, on a tool that opens one, on ··· or on a menu is not outside
+const DOCK_PICK_SEL = `${PICKER_SEL}, #tools [aria-haspopup="dialog"], #tbMore, #rowMenu`;
 
 // removing a section pops the bubble but leaves everything that was inside it right where it is
 export function removeSection(all: Card[]) {
@@ -261,12 +255,8 @@ export function initTilt() {
   addEventListener(
     'pointerdown',
     e => {
-      const open = Object.keys(DOCK_PICKS).filter(id => $(id)?.classList.contains('on'));
-      if (!open.length || closestTo(e.target, DOCK_PICK_SEL)) return;
-      open.forEach(id => {
-        $(id).classList.remove('on');
-        $('tools').querySelector(`[data-add="${DOCK_PICKS[id]}"]`)?.classList.remove('on');
-      });
+      if (!pickerOpen() || closestTo(e.target, DOCK_PICK_SEL)) return;
+      closePickers();
     },
     true,
   );
