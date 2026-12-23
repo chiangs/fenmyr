@@ -1,6 +1,7 @@
 import { arrivalClock } from '../engine/arriveHours.ts';
 import { type Assumption, assumptions, keyOf } from '../engine/assumptions.ts';
 import type { CardNames } from '../engine/cardNames.ts';
+import { officeOf } from '../engine/clock.ts';
 import type { Flow } from '../engine/flow.ts';
 import { spanOfDay } from '../engine/hours.ts';
 import {
@@ -92,8 +93,9 @@ export function arriveHoursText(flow: Flow): string {
 }
 
 // when cases come in, as a row says it: the office day or any hour as a card says it, or else whose hours, which, and on which
-// days when they are the first person's
+// days when they are the first person's, and with the hours of the office day when nobody's hours matter, which the row sets
 function arriveWords(flow: Flow, a: ArriveRow): string {
+  if (a.office === true) return `in the office day, ${arriveHoursText(flow)}`;
   if (a.who === undefined || a.value === 'always') return arriveText(a.value);
   return `in ${personName(flow, a.who)}’s hours, ${arriveHoursText(flow)}`;
 }
@@ -223,8 +225,13 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       return flow.volume && row(`How many come in, ${busyWeeks(a.value)}`, busyRate(flow.volume, a.value));
     case 'inProgress':
       return flow.volume && row('Already in progress as it starts', inProgressText(flow.volume, a.value));
-    case 'arrive':
-      return row('When they come in', arriveWords(flow, a));
+    case 'arrive': {
+      // the office day nobody works by, said here when no card says when they come in, with the control that sets it
+      const { from, to } = officeOf(flow);
+      const edit: Edit | undefined =
+        a.office === true ? { kind: 'hours', person: '', name: 'The office day', from, to, office: true } : undefined;
+      return row('When they come in', arriveWords(flow, a), edit);
+    }
     case 'takes': {
       const name = stepName(flow, a.id);
       return row(name, `takes ${timeText(a.value)}`, { kind: 'takes', step: a.id, name, hours: a.value });
@@ -322,8 +329,10 @@ export function assumedOf(flow: Flow, context: Context = {}): Assumed {
       const { edit: _tried, ...rest } = row;
       return [{ ...rest, where: `${row.where}, and a change you are trying moves it` }];
     }
-    // a limit the person took away leaves no limit, which says what it was
-    const set = a.source === 'control' || (a.kind === 'nolimit' && before?.kind !== 'nolimit');
+    // a limit the person took away leaves no limit, which says what it was, and so does the row of when cases come in when a
+    // control set the office day it carries
+    const office = a.kind === 'arrive' && a.office === true && flow.office?.source === 'control';
+    const set = a.source === 'control' || office || (a.kind === 'nolimit' && before?.kind !== 'nolimit');
     // saying all of it to the guess of all of it changes nothing it could say it was: the answer is that the guess is right
     const same = a.kind === 'work' && a.whole && before?.kind === 'work' && before.whole;
     const told = written && set && !same ? wasLine(written, before, names) : undefined;

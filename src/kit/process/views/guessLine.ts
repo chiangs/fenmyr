@@ -1,11 +1,13 @@
 import { type Assumption, assumptions } from '../engine/assumptions.ts';
 import type { Flow } from '../engine/flow.ts';
 import { spanOfDay } from '../engine/hours.ts';
+import { mainOrder } from '../engine/mainPath.ts';
 import { busyWeeks, percent } from '../engine/numberWords.ts';
 import { personName, stepName } from '../engine/words.ts';
 import type { Guessed } from './guessMoves.ts';
 import { assumedOf, countOf } from './simAssume.ts';
-import { namesOf } from './simDone.ts';
+import { busyOf } from './simBusy.ts';
+import { type Done, namesOf } from './simDone.ts';
 import { spanText, timeText, workScale } from './simTime.ts';
 import { workedIn } from './workedWords.ts';
 
@@ -62,14 +64,67 @@ function guessOf(flow: Flow, a: Assumption): string {
   }
 }
 
+// what a guess is of: a step (its time, how far that varies, its work, or a choice at it) and the people whose limit or hours it
+// is, none for the rest
+function ofGuess(a: Assumption): { step?: string; people: readonly string[] } {
+  switch (a.kind) {
+    case 'takes':
+    case 'spread':
+    case 'work':
+    case 'choice':
+      return { step: a.id, people: [] };
+    case 'handles':
+    case 'meets':
+    case 'people':
+    case 'nolimit':
+      return { people: [a.id] };
+    case 'hours':
+      return { people: a.people };
+    case 'volume':
+    case 'busy':
+    case 'inProgress':
+    case 'arrive':
+    case 'field':
+      return { people: [] };
+    default: {
+      const unhandled: never = a;
+      return unhandled;
+    }
+  }
+}
+
+// the guess to name when trying them hasn't said which moves the result: a number, on the busiest step, which is the first step
+// on the main path of the person cases wait for (`waitedFor`), else the one that takes longest; of the step itself, else of its
+// person; else the first number there is, else the first guess. When cases come in and how a field varies have no number to
+// name, so a different one is a different answer, and they are named last.
+function firstGuess(flow: Flow, waitedFor: string | undefined): Assumption | undefined {
+  const all = assumptions(flow).filter(a => a.guess);
+  const numbers = all.filter(a => a.kind !== 'arrive' && a.kind !== 'field');
+  const main = mainOrder(flow);
+  const step = (id: string) => flow.steps.find(s => s.id === id);
+  const waited = waitedFor === undefined ? undefined : main.find(id => step(id)?.by === waitedFor);
+  const longest = main.toSorted((a, b) => (step(b)?.takes ?? 0) - (step(a)?.takes ?? 0))[0];
+  const busiest = waited ?? longest;
+  const by = busiest === undefined ? undefined : step(busiest)?.by;
+  const ofStep = numbers.find(a => busiest !== undefined && ofGuess(a).step === busiest);
+  const ofPerson = numbers.find(a => by !== undefined && ofGuess(a).people.includes(by));
+  return ofStep ?? ofPerson ?? numbers[0] ?? all[0];
+}
+
+/** The person How busy people are names, whom cases wait for, or none when it names nobody. */
+export const waitingOn = (done: Done): string | undefined => busyOf(done)?.rows.find(r => r.named)?.person;
+
 /** The line beside the headline: how many of the numbers are guesses, of how many, and one of them: the one that moves the
- *  result most of those that could change it, once trying them (`guessed`) says, else the first guess a case meets; or that
- *  none is. This is how sure the numbers are, which the ranges, being luck between runs, don't say. None with no numbers. */
-export function guessLine(flow: Flow, guessed?: Guessed): string | undefined {
+ *  result most of those that could change it, once trying them (`guessed`) says, else a guess that is a number on the busiest
+ *  step, which is the first step on the main path of the person cases wait for (`waitedFor`) or else the one that takes
+ *  longest; or that none is. This is how sure the numbers are, which the ranges, being luck between runs, don't say. None with
+ *  no numbers. */
+export function guessLine(flow: Flow, guessed?: Guessed, waitedFor?: string): string | undefined {
   const { guesses, numbers } = countOf(assumedOf(flow).rows);
   if (numbers === 0) return undefined;
-  const first = guessed?.effects.find(e => e.matters)?.guess ?? assumptions(flow).find(a => a.guess);
+  const first = guessed?.effects.find(e => e.matters)?.guess ?? firstGuess(flow, waitedFor);
   if (guesses === 0 || !first) return `None of the ${numbers} numbers this rests on is a guess.`;
   const rests = guesses === 1 ? `1 guess of ${numbers} numbers:` : `${guesses} guesses of ${numbers} numbers, such as`;
-  return `This rests on ${rests} ${guessOf(flow, first)}. A different number could change it.`;
+  const could = first.kind === 'arrive' || first.kind === 'field' ? 'answer' : 'number';
+  return `This rests on ${rests} ${guessOf(flow, first)}. A different ${could} could change it.`;
 }

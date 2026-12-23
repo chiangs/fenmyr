@@ -67,10 +67,16 @@ await c.check(
       where: 'No card says when they come in, so in the office day',
       guess: true,
     });
+    const effect = {
+      key: 'arrive',
+      guess: must(assumptions(flow).find(a => a.kind === 'arrive')),
+      tried: [],
+      matters: true,
+    };
     assert.match(
-      must(guessLine(flow)),
-      /^This rests on \d+ guesses of \d+ numbers, such as when ideas come in \(in the office day\)\./,
-      'the first guess a case meets, with nothing tried',
+      must(guessLine(flow, { end: null, headline: { kind: 'none', people: [] }, effects: [effect], together: [] })),
+      /^This rests on \d+ guesses of \d+ numbers, such as when ideas come in \(in the office day\)\. A different answer could change it\.$/,
+      'the one that moves the result most, when trying them says it is this',
     );
   },
 );
