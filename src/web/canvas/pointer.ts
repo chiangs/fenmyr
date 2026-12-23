@@ -4,7 +4,7 @@ import { clamp } from '../core/base.ts';
 import { boardLayers, cardsEl, stage } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { appState, byId, session } from '../core/state.ts';
-import { endEdit, startEdit } from '../edit/editing.ts';
+import { addItem, endEdit, startEdit } from '../edit/editing.ts';
 import { linkUnder } from '../edit/noteLinks.ts';
 import { fitText } from '../edit/text.ts';
 import { voiceMemoAct } from '../media/devices.ts';
@@ -135,6 +135,12 @@ export function initPointer() {
     if (c && linkUnder(a)) revealCards([c]);
   });
 
+  // a press on + add keeps the focus where it is: an empty item that lost it would be taken away, and the button redrawn
+  // under the press, before the click
+  cardsEl.addEventListener('mousedown', e => {
+    if (closestTo(e.target, '.add-item')) e.preventDefault();
+  });
+
   // card buttons: pull colours, checklist items
   cardsEl.addEventListener('click', e => {
     const el = closestTo(e.target, '.card');
@@ -151,13 +157,7 @@ export function initPointer() {
       if (act === 'vn-full') return toggleVaultNoteFull(c);
     }
     if (c.type !== 'checklist') return;
-    if (act === 'item') {
-      c.items = c.items || [];
-      c.items.push({ t: 'new thing', done: false });
-      renderCard(c);
-      fitText(c);
-      save();
-    }
+    if (act === 'item') return addItem(c);
     if (act === 'item-x') {
       const i = +(closestTo(e.target, 'li')?.dataset.i ?? -1);
       remember();

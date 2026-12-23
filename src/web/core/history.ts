@@ -2,7 +2,7 @@ import { type Edit, editBoard } from '../../shared/boardEdits.ts';
 import { check } from '../../shared/boardInvariants.ts';
 import { syncBoardTags } from '../../shared/boardTags.ts';
 import { shareStrings } from '../../shared/changes.ts';
-import type { Board } from '../../shared/model.ts';
+import type { Board, CardOf } from '../../shared/model.ts';
 import { keepOrder } from '../../shared/orderOnBoard.ts';
 import { messageOf } from './base.ts';
 import { $ } from './dom.ts';
@@ -48,12 +48,48 @@ const step = (st: string): Step => ({ st, mark: landed.length });
 const IN_STEP = new Set(['cards', 'wires', 'tray', 'trayWires', 'palette']);
 let restoring = false;
 let visitStep: string | undefined;
+// The item + add put on a checklist, whose words undo as one step with it. The item is found by its id, since another
+// computer's edits put new objects on the board. `h` and `userH` are the card's before it grew for the item, `mine` is the
+// step the item has on top, `typed` says the next save is of its words, and `others` that a save since the last step was not.
+type Adding = {
+  card: string;
+  item: string;
+  h: number;
+  userH: number | undefined;
+  mine: string | undefined;
+  typed: boolean;
+  others: boolean;
+};
+let adding: Adding | null = null;
 let revision = 0;
 export let snapT: ReturnType<typeof setTimeout> | undefined;
 
+type Checklist = CardOf<'checklist'>;
+const cardAdding = () =>
+  session.board.cards.find((c): c is Checklist => c.id === adding?.card && c.type === 'checklist');
+const noWords = () =>
+  !cardAdding()
+    ?.items?.find(i => i.id === adding?.item)
+    ?.t.trim();
+
+// the card as it is without the item, at the height it had
+const withoutItem = (c: Checklist, { item, h, userH }: Adding): Checklist => ({
+  ...c,
+  h,
+  userH,
+  items: c.items?.filter(i => i.id !== item),
+});
+
+// a step taken for another change while the item has no words is of the board without it
+function cardsNow() {
+  const now = adding,
+    c = now && noWords() ? cardAdding() : undefined;
+  return now && c ? session.board.cards.map(k => (k === c ? withoutItem(c, now) : k)) : session.board.cards;
+}
+
 const stateOf = () =>
   JSON.stringify({
-    cards: session.board.cards,
+    cards: cardsNow(),
     wires: session.board.wires,
     tray: session.board.tray,
     trayWires: session.board.trayWires,
@@ -62,12 +98,51 @@ const stateOf = () =>
 
 export function remember() {
   if (restoring || !session.board) return;
-  const st = stateOf();
-  if (top() !== st) {
+  if (!cardAdding()) adding = null;
+  if (adding && !adding.others) {
+    if (adding.mine !== undefined && top() === adding.mine) past.pop();
+    adding.mine = undefined;
+    if (noWords()) return;
+  }
+  const st = stateOf(),
+    fresh = top() !== st;
+  if (fresh) {
     past.push(step(st));
     if (past.length > 80) past.shift();
     future = [];
   }
+  if (adding) {
+    adding.mine = fresh && !adding.others ? st : undefined;
+    adding.others = false;
+  }
+}
+
+/** An item with the id `item` is about to be added to a checklist and typed into. Adding it and all its words, however far
+ *  apart, undo as one step, and with no words there is none. A change from elsewhere meanwhile keeps a step of its own, and
+ *  the words typed after it are the next. */
+export function startAdding(c: Checklist, item: string) {
+  adding = null;
+  remember();
+  adding = { card: c.id, item, h: c.h, userH: c.userH, mine: undefined, typed: true, others: false };
+}
+
+/** Says that the next save is of words typed into the item. */
+export function typedAdding() {
+  if (adding) adding.typed = true;
+}
+
+/** The typing is over: its step is taken, and the next change is one of its own. True when the item had no words and is
+ *  gone, and `c` has the height it had before: fitting it again could leave a change of its own. */
+export function endAdding(c: Checklist) {
+  if (adding?.card !== c.id) return false;
+  remember();
+  const gone = noWords();
+  if (gone) {
+    c.h = adding.h;
+    if (adding.userH === undefined) delete c.userH;
+  }
+  adding = null;
+  return gone;
 }
 
 /** Makes one change of a dropdown visit. All of a visit's changes, however far apart, undo as one step, the one on top
@@ -107,6 +182,7 @@ export function dropHistory() {
   future = [];
   landed = [];
   visitStep = undefined;
+  adding = null;
 }
 
 /** Another computer's edits land on the open board. They are no step of their own: the change this computer was making is
@@ -130,6 +206,7 @@ export function takeEdits(edits: readonly Edit[], redraw: () => void) {
 export function restoreStep(dir: -1 | 1, redraw: () => void) {
   clearTimeout(snapT);
   remember(); // catch the very latest change first
+  adding = null;
   if (dir < 0 ? past.length < 2 : !future.length) return false;
   const moved = dir < 0 ? past.pop() : future.pop();
   if (moved === undefined) return true;
@@ -190,6 +267,10 @@ export function save() {
   // a move's new keys are part of the move, so Undo and Myra's changes see them with it, not as a change of their own
   if (session.board) keepOrder(session.board);
   const board = session.board;
+  if (adding) {
+    adding.others ||= !adding.typed;
+    adding.typed = false;
+  }
   if (!restoring) {
     clearTimeout(snapT);
     // the step is of the board this change was made on: once another is open, its steps are gone (resetHistory)
