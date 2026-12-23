@@ -120,6 +120,11 @@ const setBars = (on: boolean) => {
   for (const bar of bars()) bar.classList.toggle('fold-glide', on);
 };
 
+/** Takes one element out of the fold it is in, for a widget that is opened from its rail while it still fades out. */
+export function leaveFold(el: HTMLElement) {
+  for (const els of [running.l, running.r]) if (els?.delete(el)) clear([el]);
+}
+
 /** Puts both sides where they end at once. */
 export function endFolds() {
   if (!running.l && !running.r) return;
@@ -245,6 +250,7 @@ export function foldSide(side: FoldSide, swap: () => void, wait: number) {
     endFold(side);
     swap();
     for (const fn of hooks) fn();
+    if (!running.l && !running.r) setBars(false);
     return;
   }
   const from = look(side),

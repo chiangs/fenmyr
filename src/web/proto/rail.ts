@@ -2,7 +2,7 @@ import { $ } from '../core/dom.ts';
 import { closestTo } from '../ui/dom.ts';
 import { PICKER_SEL, pickerOpen } from '../ui/pickers.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
-import { onFold } from '../ui/sideFold.ts';
+import { leaveFold, onFold } from '../ui/sideFold.ts';
 
 // Each column of widgets folds into a rail of buttons where it stands: either one when the person folds that side
 // (src/web/ui/rails.ts), and the left one always on a prototype board. A button opens its widget beside its rail as a
@@ -21,7 +21,9 @@ const widget = (k: string) => (k === 'tray' ? $('tray') : document.querySelector
 export const railButton = (k: string) => document.querySelector<HTMLElement>(`.rail [data-rail="${k}"]`);
 
 const mark = (k: string, on: boolean) => {
-  widget(k)?.classList.toggle('rail-pop', on);
+  const w = widget(k);
+  if (on && w instanceof HTMLElement) leaveFold(w);
+  w?.classList.toggle('rail-pop', on);
   railButton(k)?.setAttribute('aria-expanded', String(on));
 };
 

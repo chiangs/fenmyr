@@ -1507,6 +1507,7 @@
     "tests/support/cardsAtOnce.ts": "cardsAtOnce() has the parts of every card take their change at once in the lag run, so a card drawn to be typed in takes the focus.",
     "tests/support/clock.ts": "Gives a test the page’s time to drive with Playwright’s fake clock, and makes transitions, Myra’s idle wobble and Web Animations follow it.",
     "tests/support/fileText.ts": "A file’s text for a poll, null while the file is gone for the moment git or the host takes to write it again.",
+    "tests/support/fold.ts": "What the fold test gives the page and reads from it: pausing the fold's animations, setting their time and reading where things are.",
     "tests/support/fuzzInputs.ts": "The wrong calls tests/bridgeFuzz.ts posts for an operation, built from its arguments, and which of them the host must refuse with bad-args.",
     "tests/support/fuzzWorld.ts": "The app tests/bridgeFuzz.ts calls wrongly, with Claude Code, gh, npm, the dialogs and the web stood in for, and the repos and vault a call may name.",
     "tests/support/twoComputers.ts": "What tests/twoComputers.ts does on each computer: git with no config of the person's, an app whose hourly fetch runs when told, and a commit, push, pull and reword as a person does them.",

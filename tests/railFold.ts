@@ -4,163 +4,25 @@
 // reduced motion. Every finish() also holds that a fold leaves nothing on the page and --tools-h on #sideR, not <body>.
 import assert from 'node:assert';
 import fs from 'node:fs';
-import type { BrowserContext, Page } from 'playwright';
+import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
-import { type Board, launch } from './support/launch.ts';
+import {
+  board,
+  click,
+  finish,
+  hold,
+  prepare,
+  press,
+  reach,
+  reset,
+  type Spots,
+  sameSpots,
+  spots,
+} from './support/fold.ts';
+import { launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 import { still } from './support/settled.ts';
 
-type Spots = Record<string, number[]>;
-declare global {
-  interface Window {
-    fold: ReturnType<typeof tools>;
-  }
-}
-
-// What the page is given, as a script of its own: it runs in the page, so it uses nothing from this file.
-function tools() {
-  const marks = new Set<string>();
-  new MutationObserver(rs => {
-    for (const r of rs)
-      if (r.target instanceof Element) for (const c of r.target.classList) if (c.startsWith('fold-')) marks.add(c);
-  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
-  const frames = () => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
-  const folds = () =>
-    document.getAnimations().filter(a => a instanceof CSSAnimation && a.animationName.startsWith('fold-'));
-  const inTools = () => folds().filter(a => a.effect instanceof KeyframeEffect && !!a.effect.target?.closest('#tools'));
-  const named = (e: Element) => `${e.id || e.localName}.${e.className}`;
-  const box = (e: Element) => {
-    const r = e.getBoundingClientRect();
-    return [r.left, r.top, r.right, r.bottom];
-  };
-  // a surface is drawn by its ::after, which is all that grows; an open column's is one outline round its widgets
-  const glass = (e: Element) => {
-    const [l = 0, t = 0, r = 0, b = 0] = box(e),
-      s = getComputedStyle(e, '::after'),
-      px = (v: string) => Number.parseFloat(v) || 0;
-    return [l + px(s.left), t + px(s.top), r - px(s.right), b - px(s.bottom)];
-  };
-  const outline = (column: Element) => {
-    const widgets = [...column.querySelectorAll(':scope > :is(.box, .tray):not(.rail-pop)')],
-      shown = widgets.filter(e => e.checkVisibility()),
-      [first = [], last = [], room = []] = [shown[0], shown.at(-1), column].map(e => (e ? box(e) : []));
-    return [first[0] ?? 0, Math.max(first[1] ?? 0, room[1] ?? 0), first[2] ?? 0, Math.min(last[3] ?? 0, room[3] ?? 0)];
-  };
-  const hold = (ms: number) => {
-    const all = folds();
-    for (const a of all) {
-      a.pause();
-      a.currentTime = ms;
-    }
-    return all.length;
-  };
-  return {
-    hold,
-    // ⌥ and the key, then the animations it starts paused at `ms` once the page has run what the press queued
-    press: async (code: string, ms: number) => {
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { altKey: true, code: `Key${code}`, bubbles: true }));
-      hold(0);
-      await frames();
-      return hold(ms);
-    },
-    end: () => folds().map(a => a.finish()).length,
-    spots: () => {
-      const out: Spots = { title: box(document.querySelector('.top') ?? document.body).slice(0, 2) };
-      for (const x of ['', 'R']) {
-        const rail = document.querySelector(`#rail${x}`),
-          column = document.querySelector(`#side${x}`) ?? document.body;
-        out[x ? 'r' : 'l'] = rail?.checkVisibility() ? glass(rail) : outline(column);
-      }
-      out.tools = glass(document.getElementById('tools') ?? document.body);
-      for (const b of document.querySelectorAll<HTMLElement>('#tools > button'))
-        if (b.checkVisibility()) out[`tool ${b.dataset.add ?? b.id}`] = box(b);
-      return out;
-    },
-    reaches: (selector: string, x: number, y: number) => !!document.elementFromPoint(x, y)?.closest(selector),
-    all: (selector: string) =>
-      [...document.querySelectorAll(selector)].map(e => {
-        const [l = 0, t = 0, r = 0, b = 0] = box(e),
-          [x, y] = [(l + r) / 2, (t + b) / 2],
-          at = document.elementFromPoint(x, y);
-        return { name: named(e), x, y, hit: !!at && e.contains(at), inert: !!e.closest('[inert]') };
-      }),
-    // what a fold leaves behind: its classes and variables, an `inert` that is not a clash card's, a --tools-h out of place
-    stray: () => {
-      const marked = '[class*="fold-"], [style*="--fold-"], [inert]:not([id^="cr"])';
-      const stray = [...document.querySelectorAll(marked)].map(named);
-      const high = `${document.getElementById('tools')?.getBoundingClientRect().height}px`;
-      if (document.body.style.getPropertyValue('--tools-h')) stray.push('--tools-h on <body>');
-      if (document.getElementById('sideR')?.style.getPropertyValue('--tools-h') !== high) stray.push('--tools-h');
-      return stray;
-    },
-    cancel: () => inTools()[0]?.cancel(),
-    // the toolbar's animations after another settings change, and whether they are the ones there were
-    untouched: async () => {
-      const before = inTools(),
-        tilt = () => document.querySelector<HTMLElement>('#settings [data-set="tilt"]')?.click();
-      tilt();
-      await frames();
-      tilt();
-      const now = inTools();
-      return { n: before.length, same: now.length === before.length && before.every(a => now.includes(a)) };
-    },
-    pick: async (code: string | null) => {
-      if (code) await window.fold.press(code, 60);
-      const tool = document.querySelector<HTMLElement>('#tools [data-add="coll"]'),
-        pick = document.getElementById('collPick');
-      const moved = tool ? getComputedStyle(tool).translate !== 'none' : false;
-      tool?.click();
-      window.fold.end();
-      return { moved, at: `${pick?.style.left} ${pick?.style.top}`, on: !!pick?.classList.contains('on') };
-    },
-    seen: () => [...marks],
-    forget: () => marks.clear(),
-  };
-}
-const prepare = async (context: BrowserContext) => void (await context.addInitScript(`window.fold = (${tools})();`));
-
-// the first note stands under the left column, so the selection bar keeps clear of it there
-const note = { type: 'note', w: 220, h: 120, r: 0, color: 'butter' };
-const board: Board = {
-  id: 'b',
-  name: 'Launch plan',
-  cards: ['n', 'm'].map((id, i) => ({ ...note, id, x: i ? 700 : -150, y: i ? 300 : 200, title: 'A note' })),
-  wires: [],
-  tray: Array.from({ length: 12 }, (_, i) => ({ ...note, id: `t${i}`, x: 0, y: 0, title: `Idea ${i}` })),
-  view: { x: 300, y: 160, z: 1 },
-};
-
-const press = (page: Page, code: string, ms = 0) =>
-  page.evaluate(([c, ms]) => window.fold.press(c, ms), [code, ms] as const);
-const hold = (page: Page, ms: number) => page.evaluate(ms => window.fold.hold(ms), ms);
-const spots = (page: Page) => page.evaluate(() => window.fold.spots());
-const click = (page: Page, sel: string) => page.evaluate(s => document.querySelector<HTMLElement>(s)?.click(), sel);
-const finish = async (page: Page, strict = true) => {
-  await page.evaluate(() => window.fold.end());
-  await still(page);
-  const left = await page.evaluate(() => window.fold.stray());
-  if (strict) assert.ok(!left.length, `a fold left ${left.join(' ')}`);
-};
-const reset = async (page: Page) => {
-  await page.keyboard.press('Escape');
-  await finish(page, false);
-  for (const code of ['L', 'R'])
-    if (await page.evaluate(c => document.body.classList.contains(`rail-${c.toLowerCase()}`), code)) {
-      await press(page, code);
-      await finish(page, false);
-    }
-};
-const reach = (xs: number[]) => {
-  const [a = 0, z = 0] = [xs[0], xs.at(-1)];
-  return Math.max(Math.min(a, z) - Math.min(...xs), Math.max(...xs) - Math.max(a, z));
-};
-function sameSpots(a: Spots, b: Spots, why: string) {
-  const shared = Object.keys(a).filter(k => b[k]),
-    off = (k: string) => Math.max(...(a[k] ?? []).map((v, i) => Math.abs(v - (b[k]?.[i] ?? 0)))),
-    [worst = ''] = [...shared].sort((x, y) => off(y) - off(x));
-  assert.ok(shared.length >= 10, `${why}: only ${shared.length} places to compare`);
-  assert.ok(off(worst) <= 1, `${why}: ${worst} is ${off(worst).toFixed(2)} px off`);
-}
 let current: Page | null = null;
 const c = checks({
   progress: true,
@@ -218,6 +80,17 @@ async function runLook(look: string, extra: Record<string, unknown>) {
       assert.ok(at?.hit, `${code}: a press on the rail's button reaches it`);
       await page.mouse.click(at.x, at.y);
       assert.strictEqual(await page.getAttribute(button, 'aria-expanded'), 'true', `${code}: and opens its widget`);
+      // the fold's animations are still paused, so what is read is the widget part way
+      const pop = await page.$eval(code === 'L' ? '#side > .box[data-box="layers"]' : '#tray', e => {
+        const r = e.getBoundingClientRect(),
+          rail = document.querySelector('.rail:has([aria-expanded="true"])')?.getBoundingClientRect();
+        return {
+          marks: e.className.includes('fold-') || e.matches('[inert]'),
+          shown: e.checkVisibility({ opacityProperty: true }),
+          beside: !!rail && (r.left >= rail.right || r.right <= rail.left),
+        };
+      });
+      assert.deepStrictEqual(pop, { marks: false, shown: true, beside: true }, `${code}: which shows beside the rail`);
       await finish(page);
       // now the side opens: its rail is inert, and its widget takes a press only inside the panel
       await press(page, code, 60);
@@ -269,6 +142,19 @@ async function runLook(look: string, extra: Record<string, unknown>) {
       assert.strictEqual(first, await bar(), `${code}: and has its end place a frame after the press`);
     }
     await page.evaluate(() => window.__fenmyr.selectOnly([]));
+  });
+  await test('the selection bar glides with a side, and goes at once again when the fold is over or cut short', async () => {
+    const glides = () => page.evaluate(() => document.querySelectorAll('.fold-glide').length);
+    await press(page, 'L', 60);
+    assert.strictEqual(await glides(), 2, 'the selection bar and the mode card glide');
+    await finish(page);
+    assert.strictEqual(await glides(), 0, 'and stop with the fold');
+    await press(page, 'L', 60);
+    await click(page, '#settings [data-set="motion"]');
+    await press(page, 'L');
+    await finish(page);
+    assert.strictEqual(await glides(), 0, 'and when Calm cuts it short');
+    await click(page, '#settings [data-set="motion"]');
   });
   await test('opening the right side with Myra’s chat over its column ends with no jump', async () => {
     const resize = async (w: number, h: number) => {
@@ -384,10 +270,20 @@ async function runLook(look: string, extra: Record<string, unknown>) {
   current = null;
   await l.close();
 
-  const folded = await launch({ ...opts, settings: { ...settings, railL: true, railR: true } });
+  // Unsorted is saved taller than its column has room for
+  const saved = { railL: true, railR: true, panelH: { tray: 800 } };
+  const folded = await launch({ ...opts, settings: { ...settings, ...saved } });
   await c.check(`${look}: opening the window with both sides folded starts no fold`, async () => {
     assert.deepStrictEqual(await folded.page.evaluate(() => window.fold.seen()), []);
     assert.ok(await folded.page.evaluate(() => document.body.matches('.rail-l.rail-r')), 'both are folded');
+  });
+  await c.check(`${look}: an Unsorted too tall for its column opens with no jump`, async () => {
+    const bottom = async () => (await spots(folded.page)).r?.[3] ?? 0;
+    await still(folded.page);
+    await press(folded.page, 'R', 400);
+    const grown = await bottom();
+    await finish(folded.page);
+    assert.ok(Math.abs(grown - (await bottom())) < 1, `the panel ends at ${grown}, its column at ${await bottom()}`);
   });
   await folded.close();
 }
