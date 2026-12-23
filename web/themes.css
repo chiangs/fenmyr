@@ -1955,9 +1955,6 @@ body.dark.theme-lantern.glass-panels {
   .tgl:checked {
     --well-fill: var(--pink-deep);
   }
-  .rail .rl-zoom[aria-expanded="true"] {
-    --well-fill: var(--lit-bg);
-  }
   #drawbar .db-colors button.on {
     --well-fill: var(--sw);
   }
@@ -1967,7 +1964,6 @@ body.dark.theme-lantern.glass-panels {
   body .card.section:not(.look-sketch, .c-white) .sec-glass,
   body .m-chat :is(.mc-list, .mc-form),
   .tgl:checked,
-  .rail .rl-zoom[aria-expanded="true"],
   #drawbar .db-colors button.on,
   .sb-pop .sb-dots button.on {
     --sink-hi: oklch(from var(--well-fill) calc(l + .062) calc(sqrt(c) * .2) h);
@@ -1978,7 +1974,6 @@ body.dark.theme-lantern.glass-panels {
   body.dark .card.section:not(.look-sketch, .c-white) .sec-glass,
   body.dark .m-chat :is(.mc-list, .mc-form),
   body.dark .tgl:checked,
-  body.dark .rail .rl-zoom[aria-expanded="true"],
   body.dark #drawbar .db-colors button.on,
   body.dark .sb-pop .sb-dots button.on {
     --sink-hi: oklch(from var(--well-fill) calc(l + .06) calc(sqrt(c) * .26) h);
