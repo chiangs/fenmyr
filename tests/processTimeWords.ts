@@ -104,7 +104,7 @@ await c.check('the hold-ups are a table of at most five: what, what happened and
     {
       what: 'Create account for portal B waits for steps it may not need',
       happened:
-        'Create account for portal B starts after 9.2 days. If it doesn’t need what comes before it, it could start right after Request onboarding.',
+        'Create account for portal B starts after 9.2 days. If it doesn’t need what comes before it, it could start right after Request onboarding. These are the same 0.8 days that starting Send training list sooner saves.',
       saves: '−0.8 days',
     },
   ]);

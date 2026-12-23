@@ -5,8 +5,9 @@ import { certain } from './sooner.ts';
 import { applyTries, type Try } from './tries.ts';
 
 // Where a case's time went, as pure functions of a flow and the run of one of its cases: its steps on a timeline, which of
-// them ran only because the case was going round again, and what each thing that held the case up cost, found by running the
-// case again without it. Views draw this and Node tests it.
+// them ran only because the case was going round again, what each thing that held the case up cost, found by running the case
+// again without it, and the send-backs that cost the case nothing because a later step waits for its day all the same. Views
+// draw this and Node tests it.
 
 // one visit to a step in a case: when it started and finished, and whether it ran only because the case was going round again
 export type Span = { step: string; visit: number; start: Hours; end: Hours; again: boolean };
@@ -14,10 +15,16 @@ export type Span = { step: string; visit: number; start: Hours; end: Hours; agai
 // - back    a choice sent the case back to a step it had been at: with its path turned off, it goes on with its next choice
 // - sooner  a step could start right after an earlier one, as the `sooner` try does it
 // - slow    a step took the hours the case gave it, not the step's usual
+// `shares` is on a row among the first `MOST` whose saving is the same days as an earlier row's: the place in the list of the
+// first such row. Two rows share when the case run with both changes saves no more than the larger of them alone, plus an hour.
 export type Holdup =
-  | { kind: 'back'; move: string; saves: Hours }
-  | { kind: 'sooner'; step: string; after: string; saves: Hours }
-  | { kind: 'slow'; step: string; usual: Hours; took: Hours; saves: Hours };
+  | { kind: 'back'; move: string; saves: Hours; shares?: number }
+  | { kind: 'sooner'; step: string; after: string; saves: Hours; shares?: number }
+  | { kind: 'slow'; step: string; usual: Hours; took: Hours; saves: Hours; shares?: number };
+
+/** How many hold-ups there are to show, and so to look for what they share. */
+export const MOST = 5;
+const HOUR = 1;
 
 // Hours are kept to the millionth, as the engine keeps them.
 const tick = (h: Hours): Hours => Math.round(h * 1e6) / 1e6;
@@ -109,13 +116,53 @@ export function longest(spans: Span[]): Span | undefined {
 
 type Found = { holdup: Holdup; place: number };
 
+// the moves of the decisions that sent a case round, in the order it took them, each once
+const movesOf = (decisions: Link[]): string[] => [
+  ...new Set(decisions.flatMap(d => (d.move === undefined ? [] : [d.move]))),
+];
+
+/** The ids of the moves that sent the case round, in the order it took them, each once, whether or not being sent back held it
+ *  up and whether or not the move has a choice: each is the move a decision took when the case went back to a step it had
+ *  been at. */
+export const sentBack = (flow: Flow, o: Outcome): string[] => movesOf(trace(flow, o).decisions);
+
+// the flow a variant of `own` with `tries` made is, or nothing when one of them can't be made
+const tried = (own: Flow, ...tries: Try[]): Flow | undefined => {
+  const got = applyTries(own, tries);
+  return got.ignored.length === 0 ? got.flow : undefined;
+};
+
+// the run of `variant`, which has the case as its only one, when it can be set against `base`: it reaches the same end, doesn't
+// stop for looping and breaks no rule the case did not break
+function comparable(base: Outcome, variant: Flow | undefined): Outcome | undefined {
+  const k = variant?.cases[0];
+  const run = variant && k && runCase(variant, k);
+  if (!run || run.end !== base.end || run.loop !== undefined) return undefined;
+  return run.broken.some(rule => !base.broken.includes(rule)) ? undefined : run;
+}
+
+// the hours the case saves in `variant`; undefined when it doesn't save any
+function savedIn(base: Outcome, variant: Flow | undefined): Hours | undefined {
+  const run = comparable(base, variant);
+  const saved = run && tick(base.hours - run.hours);
+  return saved !== undefined && saved > 0 ? saved : undefined;
+}
+
+// the changes a row's saving was worked out with that are tries (a slow step's is the case without its own time for it)
+const triesOf = (h: Holdup): Try[] => {
+  if (h.kind === 'back') return [{ kind: 'off', move: h.move }];
+  return h.kind === 'sooner' ? [{ kind: 'sooner', step: h.step, after: h.after }] : [];
+};
+
 /** What held a case up, most saved first and then in the flow's order of steps. Each is the case run again without it, and is
  *  left out when that saves nothing, reaches another end or breaks a rule the case did not break. A case that reaches no end,
  *  or stops for looping, has none. Only the hold-ups the case itself shows are looked for, and only these:
  *  - back: the path each decision that sent the case round took, turned off, when the move has a choice
  *  - sooner: for each step that ran, the earlier step that ran which saves most, the earliest on a tie. It has no `join`,
  *    can't reach itself, is certain once the earlier one is done, and no step between the two sets a field it uses
- *  - slow: a step the case gives its own `takes` above the step's usual, run with the usual */
+ *  - slow: a step the case gives its own `takes` above the step's usual, run with the usual
+ *  Of the first `MOST`, each is run again with the change of every earlier one in turn, which is at most ten more runs of the
+ *  case, to say which saves the same days as an earlier one (`shares`). */
 export function holdups(flow: Flow, kase: Case): Holdup[] {
   const own: Flow = { ...flow, cases: [kase] };
   const base = runCase(own, kase);
@@ -123,24 +170,10 @@ export function holdups(flow: Flow, kase: Case): Holdup[] {
   const { links, decisions } = trace(own, base);
   const place = (step: string) => flow.steps.findIndex(s => s.id === step);
 
-  // the hours the case saves in `variant`, which has the case as its only one; undefined when it doesn't save any
-  const saves = (variant: Flow | undefined): Hours | undefined => {
-    const k = variant?.cases[0];
-    const run = variant && k && runCase(variant, k);
-    if (!run || run.end !== base.end || run.loop !== undefined) return undefined;
-    if (run.broken.some(rule => !base.broken.includes(rule))) return undefined;
-    const saved = tick(base.hours - run.hours);
-    return saved > 0 ? saved : undefined;
-  };
-  const tried = (...tries: Try[]): Flow | undefined => {
-    const got = applyTries(own, tries);
-    return got.ignored.length === 0 ? got.flow : undefined;
-  };
-
   const found: Found[] = [];
-  const sentBack = new Set(decisions.flatMap(d => (d.move === undefined ? [] : [d.move])));
-  for (const move of flow.moves.filter(m => m.choice !== undefined && sentBack.has(m.id))) {
-    const hours = saves(tried({ kind: 'off', move: move.id }));
+  const sent = new Set(movesOf(decisions));
+  for (const move of flow.moves.filter(m => m.choice !== undefined && sent.has(m.id))) {
+    const hours = savedIn(base, tried(own, { kind: 'off', move: move.id }));
     if (hours !== undefined)
       found.push({ holdup: { kind: 'back', move: move.id, saves: hours }, place: place(move.from) });
   }
@@ -160,7 +193,7 @@ export function holdups(flow: Flow, kase: Case): Holdup[] {
           Object.keys(s.sets).some(field => step.uses.includes(field)),
       );
       if (between || !certain(flow, after, id)) continue;
-      const hours = saves(tried({ kind: 'sooner', step: id, after }));
+      const hours = savedIn(base, tried(own, { kind: 'sooner', step: id, after }));
       if (hours !== undefined && (best === undefined || hours > best.saves)) best = { after, saves: hours };
     }
     if (best)
@@ -171,10 +204,62 @@ export function holdups(flow: Flow, kase: Case): Holdup[] {
     const usual = flow.steps.find(s => s.id === id)?.takes;
     if (usual === undefined || took <= usual) continue;
     const takes = Object.fromEntries(Object.entries(kase.takes).filter(([step]) => step !== id));
-    const hours = saves({ ...own, cases: [{ ...kase, takes }] });
+    const hours = savedIn(base, { ...own, cases: [{ ...kase, takes }] });
     if (hours !== undefined)
       found.push({ holdup: { kind: 'slow', step: id, usual, took, saves: hours }, place: place(id) });
   }
 
-  return found.toSorted((a, b) => b.holdup.saves - a.holdup.saves || a.place - b.place).map(f => f.holdup);
+  const sorted = found.toSorted((a, b) => b.holdup.saves - a.holdup.saves || a.place - b.place).map(f => f.holdup);
+
+  // the hours the case saves with the changes of both rows made
+  const together = (a: Holdup, b: Holdup): Hours | undefined => {
+    const made = tried(own, ...[a, b].flatMap(triesOf));
+    const k = made?.cases[0];
+    if (!made || !k) return undefined;
+    const slow = [a, b].flatMap(h => (h.kind === 'slow' ? [h.step] : []));
+    const takes = Object.fromEntries(Object.entries(k.takes).filter(([step]) => !slow.includes(step)));
+    return savedIn(base, { ...made, cases: [{ ...k, takes }] });
+  };
+  return sorted.map((h, i) => {
+    if (i >= MOST) return h;
+    const shares = sorted.slice(0, i).findIndex(earlier => {
+      const both = together(earlier, h);
+      return both !== undefined && both <= Math.max(earlier.saves, h.saves) + HOUR;
+    });
+    return shares < 0 ? h : { ...h, shares };
+  });
+}
+
+/** A send-back that the day of a later step takes back: without it `step` is reached `sooner` (at hour `reached`) but starts at
+ *  the same hour `at`, after waiting for its day, so the case was sent back at no cost in time. */
+export type Taken = { move: string; step: string; sooner: Hours; at: Hours; reached: Hours };
+
+// the hour each step last started in a run, and the hour it was reached, which is when it started but for the hours it waited
+// for its day
+function lastStarts(o: Outcome): Map<string, { at: Hours; reached: Hours }> {
+  const last = new Map<string, { at: Hours; reached: Hours }>();
+  for (const e of o.events) if (e.kind === 'start') last.set(e.step, { at: e.at, reached: tick(e.at - (e.day ?? 0)) });
+  return last;
+}
+
+/** For each send-back of the case whose removal saves under an hour, the first step the case reaches sooner without it that
+ *  starts at the same hour as its last start in the case as it is, which it does only after waiting for its day. A send-back
+ *  with no such step is left out, and so is a case that reaches no end or stops for looping. */
+export function takenBack(flow: Flow, kase: Case): Taken[] {
+  const own: Flow = { ...flow, cases: [kase] };
+  const base = runCase(own, kase);
+  if (base.end === undefined || base.loop !== undefined) return [];
+  const was = lastStarts(base);
+  return sentBack(own, base).flatMap((move): Taken[] => {
+    const run = comparable(base, tried(own, { kind: 'off', move }));
+    if (!run || tick(base.hours - run.hours) >= HOUR) return [];
+    for (const e of run.events) {
+      if (e.kind !== 'start') continue;
+      const before = was.get(e.step);
+      const reached = tick(e.at - (e.day ?? 0));
+      if (before && tick(before.at) === tick(e.at) && reached < before.reached)
+        return [{ move, step: e.step, sooner: tick(before.reached - reached), at: e.at, reached }];
+    }
+    return [];
+  });
 }

@@ -146,13 +146,14 @@ await c.check(
   'a case with stale docs is held up most by the hardware, then once that starts sooner, by Details missing and the stale link',
   () => {
     // the order started with the request saves a day, and each send-back, and each step that could start with the request,
-    // 20 hours: the steps of people with no limit are done in their hours, and stand still outside them
+    // 20 hours: the steps of people with no limit are done in their hours, and stand still outside them. The account for
+    // portal B saves the very same 20 hours as the list does (the third row), so it says so
     assert.deepEqual(holdups(onboarding, stale), [
       { kind: 'sooner', step: 'hardware', after: 'request', saves: 24 },
       { kind: 'back', move: 'account-details', saves: 20 },
       { kind: 'sooner', step: 'list', after: 'request', saves: 20 },
       { kind: 'back', move: 'portal-a-link', saves: 20 },
-      { kind: 'sooner', step: 'account-b', after: 'request', saves: 20 },
+      { kind: 'sooner', step: 'account-b', after: 'request', saves: 20, shares: 2 },
       { kind: 'sooner', step: 'portal-b', after: 'request', saves: 20 },
     ]);
     assert.equal(days(24), 1.0);
@@ -308,10 +309,11 @@ await c.check('a hold-up is left out when the case breaks a rule without it that
   };
   assert.deepEqual(run(flow, documented).broken, []);
   const found = holdups(flow, documented);
-  // only starting the order once the account for portal B is done, which is as the training on portal B is reached, keeps it
+  // only starting the order once the account for portal B is done, which is as the training on portal B is reached, keeps it,
+  // and those days are the very ones that starting the training with the request saves, the third row
   assert.deepEqual(
     found.filter(h => h.kind === 'sooner' && h.step === 'hardware'),
-    [{ kind: 'sooner', step: 'hardware', after: 'account-b', saves: 72 }],
+    [{ kind: 'sooner', step: 'hardware', after: 'account-b', saves: 72, shares: 2 }],
   );
   assert.deepEqual(
     found.flatMap(h => (h.kind === 'sooner' && h.step !== 'hardware' ? [h.step] : [])),

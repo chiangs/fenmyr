@@ -1,6 +1,6 @@
 import { findings } from '../engine/checks.ts';
 import type { Actual, Hours, Target } from '../engine/flow.ts';
-import { holdups, spansOf } from '../engine/time.ts';
+import { sentBack, spansOf } from '../engine/time.ts';
 import { fieldLabel, personName, stepName } from '../engine/words.ts';
 import { gapOf } from './plannedWords.ts';
 import { sentBackStep } from './timeWords.ts';
@@ -53,9 +53,9 @@ export function gapFacts(plain: Run, said: { target?: Target; actual?: Actual })
   if (!run || !kase) return null;
   const spans = spansOf(flow, run);
   const back = new Map<string, { by: string; choice: string }>();
-  for (const h of holdups(flow, kase)) {
-    const move = h.kind === 'back' ? flow.moves.find(m => m.id === h.move) : undefined;
-    const to = h.kind === 'back' ? sentBackStep(flow, h.move, spans) : undefined;
+  for (const id of sentBack(flow, run)) {
+    const move = flow.moves.find(m => m.id === id);
+    const to = move && sentBackStep(flow, id, spans);
     if (move && to && !back.has(to)) back.set(to, { by: stepName(flow, move.from), choice: move.choice ?? '' });
   }
   const found = findings(flow);

@@ -1,7 +1,7 @@
-// What sent a step's case back is told only when it held the case up, with no app. In a hand-made flow Pat drafts, checks and
-// signs, and the check sends the draft back once. With the signing on any day the send-back holds the case up, and the draft
-// is told what sent it back. With the signing on Wednesdays only the case reaches it on the same Wednesday whether it was sent
-// back or not, so the send-back saved it nothing, the draft ran again all the same, and nothing says it sent the case back.
+// What sent a step's case back is told whether or not it held the case up, with no app. In a hand-made flow Pat drafts, checks
+// and signs, and the check sends the draft back once. With the signing on any day the send-back holds the case up. With the
+// signing on Wednesdays only the case reaches it on the same Wednesday whether it was sent back or not, so the send-back saved
+// it nothing, and the draft, which ran again all the same, is told what sent it back just as it is with the signing on any day.
 import assert from 'node:assert';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { type GapFacts, gapFacts } from '../src/kit/process/views/gapFacts.ts';
@@ -54,18 +54,19 @@ await c.check(
 );
 
 await c.check(
-  'with the signing on Wednesdays only the send-back saves nothing, so nothing says it sent the case back',
+  'with the signing on Wednesdays only the send-back saves nothing, and the draft is still told what sent it back',
   () => {
     const facts = factsFor(signing(['wed'])) ?? assert.fail('a gap with the signing on Wednesdays');
     assert.deepStrictEqual(
       facts.steps.map(s => [s.name, s.again, 'back' in s]),
       [
-        ['Draft', true, false],
+        ['Draft', true, true],
         ['Check', true, false],
         ['Sign', false, false],
       ],
-      'the draft and the check ran twice, and neither is told what sent it back',
+      'the draft and the check ran twice, and only the draft is told what sent it back',
     );
+    assert.deepStrictEqual(facts.steps[0]?.back, { by: 'Check', choice: 'Redo' });
   },
 );
 
