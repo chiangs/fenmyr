@@ -9,6 +9,7 @@ import { applySettings } from '../settings/widgets.ts';
 import { activeGrants, vaults } from '../vault/vaults.ts';
 import { closestTo, esc, htmlIn } from './dom.ts';
 import { closeMenuOf, openLeftOfPanel } from './popover.ts';
+import { onFold } from './sideFold.ts';
 import { PANEL, TOOLBAR } from './toolbarTable.ts';
 
 // the HTML elements matching a selector, under root
@@ -86,17 +87,25 @@ export function applyToolbar() {
   const box = $('tools'),
     hidden = new Set(settings.toolbar?.hidden ?? []);
   const order = TOOLBAR.order(settings.toolbar?.order ?? [], settings.toolbar?.chosen === true);
-  const end = $('tbMore');
+  const end = $('tbMore'),
+    want = order.map(toolButton).filter(b => b !== null),
+    now = htmlIn(box, ':scope > [data-add]');
+  // This runs after every settings change, so after a side folds too (ui/sideFold.ts). A tool put back where it is, or ··· hidden
+  // for a new fit, would start its motion over, so each is done only for a change.
+  const moved = want.some((b, i) => b !== now[i]),
+    size = settings.tbSize || 'm',
+    changed =
+      moved || document.body.dataset.tb !== size || want.some(b => b.hidden !== hidden.has(b.dataset.add ?? ''));
+  if (moved) for (const b of want) box.insertBefore(b, end);
   order.forEach(k => {
     const b = toolButton(k);
     if (b) {
-      box.insertBefore(b, end);
       b.hidden = hidden.has(k);
       if (TOOLBAR.tool(k)?.needs === 'vault') paintInactive(b, k);
     }
   });
-  document.body.dataset.tb = settings.tbSize || 'm';
-  fitPanel();
+  document.body.dataset.tb = size;
+  if (changed) fitPanel();
   try {
     renderSees();
     paintStatus();
@@ -314,10 +323,24 @@ export function initToolbarSettings() {
 
   const fitSoon = () => requestAnimationFrame(fitPanel);
   addEventListener('resize', fitSoon);
-  // the right widgets start under the panel, however many rows it has; it fits again once it shows after Home
+  // The right widgets start under the panel, however many rows it has; it fits again once it shows after Home. The height is
+  // written on their column, the one thing that reads it: on <body> it restyles every card on the board.
+  const tellSide = (h: number) => {
+    if (h) $('sideR').style.setProperty('--tools-h', `${h}px`);
+  };
+  // the height a fold has just fitted the panel to, which the observer then reports
+  let foldedTo = 0;
   new ResizeObserver(([e]) => {
-    const h = e?.borderBoxSize[0]?.blockSize;
-    if (h) document.body.style.setProperty('--tools-h', `${h}px`);
-    fitSoon();
+    const h = e?.borderBoxSize[0]?.blockSize ?? 0,
+      fitted = foldedTo > 0 && Math.abs(h - foldedTo) < 0.5;
+    foldedTo = 0;
+    tellSide(h);
+    if (!fitted) fitSoon();
   }).observe($('tools'));
+  // a fold measures where things end, so the panel is fitted before it does
+  onFold(() => {
+    fitPanel();
+    foldedTo = $('tools').getBoundingClientRect().height;
+    tellSide(foldedTo);
+  });
 }

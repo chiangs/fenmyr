@@ -2,6 +2,7 @@ import { $ } from '../core/dom.ts';
 import { closestTo } from '../ui/dom.ts';
 import { PICKER_SEL, pickerOpen } from '../ui/pickers.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
+import { leaveFold, onFold } from '../ui/sideFold.ts';
 
 // Each column of widgets folds into a rail of buttons where it stands: either one when the person folds that side
 // (src/web/ui/rails.ts), and the left one always on a prototype board. A button opens its widget beside its rail as a
@@ -20,7 +21,9 @@ const widget = (k: string) => (k === 'tray' ? $('tray') : document.querySelector
 export const railButton = (k: string) => document.querySelector<HTMLElement>(`.rail [data-rail="${k}"]`);
 
 const mark = (k: string, on: boolean) => {
-  widget(k)?.classList.toggle('rail-pop', on);
+  const w = widget(k);
+  if (on && w instanceof HTMLElement) leaveFold(w);
+  w?.classList.toggle('rail-pop', on);
   railButton(k)?.setAttribute('aria-expanded', String(on));
 };
 
@@ -90,10 +93,12 @@ export function initRail() {
   );
   // a rail hides when its column is opened again, its last button goes or a prototype's pane folds, and what was open from
   // it closes with it
-  const hides = new ResizeObserver(() => {
+  const closeHidden = () => {
     if (open !== null && !railButton(open)?.closest('.rail')?.checkVisibility()) closeRail();
-  });
+  };
+  const hides = new ResizeObserver(closeHidden);
   for (const rail of rails()) hides.observe(rail);
+  onFold(closeHidden);
   new MutationObserver(mirror).observe($('zoom'), { childList: true, characterData: true, subtree: true });
   new MutationObserver(mirror).observe($('trayCount'), { childList: true, characterData: true, subtree: true });
   mirror();

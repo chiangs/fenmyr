@@ -4253,6 +4253,52 @@ body.rail-r:not(.proto, .phone) #sideR > .box:not(.rail-pop), body.rail-r:not(.p
 :is(#side, #sideR) > .rail-pop > :where(header):is(header, .tray-head), :is(#side, #sideR) > .rail-pop > .tray-head { flex: none; cursor: auto; }
 :is(#side, #sideR) > .rail-pop :where(header > .mini:not(.gear)):is(header > .mini:not(.gear), #trayMin),
 :is(#side, #sideR) > .rail-pop #trayMin { display: none; }
+
+/* A side folding into a rail, or opening again, moves as one panel (src/web/ui/sideFold.ts marks what moves, reads where it was
+   and where it ends, and writes the difference as --fold-*). The layout is final from the first frame. The panel is the rail, or
+   the toolbar, whose two glass layers alone go from the old outline to the new one, so nothing inside it is laid out again and
+   its glass keeps its blur. Its shadow goes with them. What moves sideways is on the switch's spring, its overshoot capped at
+   4 px as the segmented control's is (--fold-ease), and height is on --seg-ease-size, so no button is cut off. */
+.fold-panel { box-shadow: none !important; }
+body:not(.phone) .fold-panel.vitre::before, body:not(.phone) .fold-panel.vitre::after {
+  animation: fold-panel-x var(--seg-dur) var(--fold-ease) var(--fold-wait, 0s) both, fold-panel-y var(--seg-dur) var(--seg-ease-size) var(--fold-wait, 0s) both;
+}
+body:not(.phone) .fold-panel.vitre::after { box-shadow: var(--rest-shadow, 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k)))); }
+@keyframes fold-panel-x { from { left: var(--fold-l0); right: var(--fold-r0); } to { left: var(--fold-l1); right: var(--fold-r1); } }
+@keyframes fold-panel-y {
+  from { top: var(--fold-t0); bottom: var(--fold-b0); border-radius: var(--fold-c0); }
+  to { top: var(--fold-t1); bottom: var(--fold-b1); border-radius: var(--fold-c1); }
+}
+/* what the change has hidden stays drawn where it was until it has faded */
+.fold-keep { position: fixed !important; left: var(--fold-x) !important; top: var(--fold-y) !important; width: var(--fold-w) !important; height: var(--fold-h) !important; max-height: none !important; margin: 0 !important; }
+.box.fold-keep { display: block !important; }
+.tray.fold-keep, .rail.fold-keep { display: flex !important; flex-direction: column; }
+.rail.fold-keep { align-items: center; gap: 2px; }
+/* the widgets have no surface of their own while the panel is under them */
+:is(.box, .tray):is(.fold-in, .fold-out) { box-shadow: none !important; }
+body:not(.phone) :is(.box, .tray).vitre:is(.fold-in, .fold-out)::before, body:not(.phone) :is(.box, .tray).vitre:is(.fold-in, .fold-out)::after { display: none; }
+.fold-move { animation: fold-move var(--seg-dur) var(--fold-ease) var(--fold-wait, 0s) both; }
+.fold-in { animation: fold-in .14s ease-out calc(var(--fold-wait, 0s) + var(--fold-pause, 70ms)) both; }
+.fold-out { animation: fold-out .09s ease-out var(--fold-wait, 0s) both; }
+.fold-move.fold-in { animation: fold-move var(--seg-dur) var(--fold-ease) var(--fold-wait, 0s) both, fold-in .14s ease-out var(--fold-wait, 0s) both; }
+.fold-move.fold-in.tb-more { animation-delay: var(--fold-wait, 0s), calc(var(--fold-wait, 0s) + 70ms); }
+/* a group's line is as wide as the panel ends, so it shows once the panel has got there */
+.tools.fold-panel .tb-start::before { animation: fold-line .1s ease-out calc(var(--fold-wait, 0s) + .16s) both; }
+.fold-in.fold-clip-in { animation: fold-in .14s ease-out calc(var(--fold-wait, 0s) + var(--fold-pause, 70ms)) both, fold-clip var(--seg-dur) var(--fold-ease) var(--fold-wait, 0s) both; }
+.fold-out.fold-clip { animation: fold-out .09s ease-out var(--fold-wait, 0s) both, fold-clip var(--seg-dur) var(--fold-ease) var(--fold-wait, 0s) both; }
+/* a tool that tucks flies into ···. It leaves the grid only while it is tucked, as fitPanel() measures with every tool back in */
+.tools .tb-over.fold-tuck { display: flex !important; position: absolute; grid-column: auto; left: var(--fold-l); top: var(--fold-t); margin: 0; }
+.fold-tuck { animation: fold-move var(--seg-dur) var(--fold-ease) var(--fold-wait, 0s) both, fold-out .1s ease-out var(--fold-wait, 0s) both; }
+@keyframes fold-move { from { translate: var(--fold-x) var(--fold-y); } to { translate: 0 0; } }
+@keyframes fold-in { from { opacity: var(--fold-o); } to { opacity: 1; } }
+@keyframes fold-line { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fold-out { from { opacity: var(--fold-o); } to { opacity: 0; } }
+@keyframes fold-clip { from { clip-path: var(--fold-clip0); } to { clip-path: var(--fold-clip1); } }
+/* the bars that keep clear of the sides are given their new place once (selbar/float.ts), and glide to it */
+.selbar.fold-glide { transition: opacity .2s ease-out, translate var(--seg-dur) var(--seg-ease); }
+.mode-card.fold-glide { transition: translate var(--seg-dur) var(--seg-ease); }
+body.calm :is(.fold-panel, .fold-move, .fold-in, .fold-out, .fold-tuck, .fold-glide), body.calm .fold-panel.vitre::before, body.calm .fold-panel.vitre::after, body.calm .tools.fold-panel .tb-start::before { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :is(.fold-panel, .fold-move, .fold-in, .fold-out, .fold-tuck, .fold-glide), .fold-panel.vitre::before, .fold-panel.vitre::after, .tools.fold-panel .tb-start::before { animation: none !important; transition: none !important; } }
 /* the panel scrolls inside: the board list, the layers and Unsorted's ideas */
 :is(#side, #sideR) > .rail-pop > .box-body { display: flex; flex-direction: column; min-height: 0; }
 :is(#side, #sideR) > .rail-pop > .box-body > * { flex: none; }

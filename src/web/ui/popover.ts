@@ -124,12 +124,21 @@ export function keepOnScreen(popup: HTMLElement) {
   if (r.right > innerWidth - EDGE) popup.style.left = `${innerWidth - r.width - EDGE}px`;
 }
 
+// Where a button rests: a tool on its way to a new place as its side folds (ui/sideFold.ts) is drawn off it by `translate`
+function restingBox(el: Element) {
+  const r = el.getBoundingClientRect(),
+    [x = 0, y = 0] = getComputedStyle(el)
+      .translate.split(' ')
+      .map(v => Number.parseFloat(v) || 0);
+  return new DOMRect(r.x - x, r.y - y, r.width, r.height);
+}
+
 /** Opens a popup to the left of the tools panel, level with `button`, or with ··· while the button is tucked in it.
  *  It takes another side only when the window has no room on the left. The mode card waits under it, as CSS says. */
 export function openLeftOfPanel(popup: HTMLElement, button: Element) {
   popup.classList.add('left-of-panel');
   const panel = $('tools').getBoundingClientRect(),
-    b = (button.classList.contains('tb-over') ? $('tbMore') : button).getBoundingClientRect(),
+    b = restingBox(button.classList.contains('tb-over') ? $('tbMore') : button),
     at = place(
       { box: { l: panel.left, t: b.top, r: panel.right, b: b.bottom }, prefer: 'left' },
       { l: EDGE, t: EDGE, r: innerWidth - EDGE, b: innerHeight - EDGE },
