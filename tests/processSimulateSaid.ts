@@ -83,7 +83,8 @@ try {
     async () => {
       assert.strictEqual(counted.gap, undefined, 'a flow that never settles has no count to be far from');
       assert.match(counted.line, /this model never settles, as ideas keep piling up/);
-      await count.waitFor({ timeout: 30000 });
+      // it shows once the guess panel's runs are made: 10 s of work on a fast machine, over 50 s on one core shared by three
+      await count.waitFor({ timeout: 120000 });
       assert.deepStrictEqual(await texts(count), [counted.line]);
       assert.deepStrictEqual(await texts(count.locator('span.font-semibold')), [], 'and nothing stands out');
       const above = await count.evaluate(el => el.previousElementSibling?.textContent);
