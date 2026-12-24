@@ -276,7 +276,10 @@ export function placeSelbar() {
   floatModeCard();
   floatModeBar();
   drawBar(bar, ctx);
-  floatBar(bar, ctx, barPaused(), { rows: room => rowsIn(bar, room), apply: room => fitSelbar(bar, room) });
+  floatBar(bar, ctx, barPaused(), {
+    rows: room => rowsIn(bar, room),
+    apply: (room, least) => fitSelbar(bar, room, least),
+  });
 }
 
 export function initSelbar() {

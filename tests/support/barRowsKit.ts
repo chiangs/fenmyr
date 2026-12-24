@@ -93,6 +93,22 @@ export const read = (page: Page): Promise<Layout | null> =>
     };
   });
 
+export type Box = { l: number; t: number; r: number; b: number };
+export const meets = (a: Box, b: Box) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+
+/** The bar, the open Pieces picker if there is one and the card of this id, as boxes on the window. */
+export const boxesOf = (page: Page, id: string) =>
+  page.evaluate((id): { bar: Box; picker: Box | null; piece: Box } | null => {
+    const box = (el: Element | null | undefined): Box | null => {
+      const r = el?.getBoundingClientRect();
+      return r ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null;
+    };
+    const picker = document.getElementById('piecePick');
+    const bar = box(document.getElementById('selbar')),
+      piece = box(document.querySelector(`#cards [data-id="${id}"]`));
+    return bar && piece ? { bar, picker: picker?.hidden ? null : box(picker), piece } : null;
+  }, id);
+
 export const keysOf = (l: Layout) => l.rows.flatMap(r => r.keys);
 export const shape = (l: Layout) => ({ rows: l.rows.map(r => r.keys), tucked: l.tucked });
 export const ORDER_AT = new Map<string, number>(ORDER.map((r, i) => [r.key, i]));

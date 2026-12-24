@@ -28,7 +28,7 @@ type Seen = {
 const phone = () => document.body.classList.contains('phone');
 
 let seen: Seen | null = null;
-let fitted: { room: number; typing: boolean } | null = null;
+let fitted: { room: number; typing: boolean; least: number } | null = null;
 
 /** The bar's markup was just written, so what it needs is worked out again at its next frame. */
 export function unfit() {
@@ -139,7 +139,7 @@ function arrange(bar: HTMLElement, s: Seen, out: Rows, showMore = false) {
 }
 
 // the layout the measured widths make in this room
-const layout = (s: Seen, room: number, typing: boolean, onPhone: boolean): Rows => {
+const layout = (s: Seen, room: number, typing: boolean, onPhone: boolean, least = 1): Rows => {
   // the lists a note shows while it is typed in take their width once they are there
   for (const p of s.slots.flat()) if (p.width === null && typing) p.width = widthOf(p.el, s.more);
   const sets = s.slots.map(set =>
@@ -156,6 +156,7 @@ const layout = (s: Seen, room: number, typing: boolean, onPhone: boolean): Rows 
     more: s.dots,
     room,
     maxRows: onPhone || s.loose.length ? 1 : MAX_ROWS,
+    least,
   });
 };
 
@@ -181,15 +182,23 @@ export function rowsIn(bar: HTMLElement, room: number) {
   return layout(seenOf(bar), room, bar.classList.contains('typing'), phone()).rows.length;
 }
 
-/** Works out the bar's rows and what tucks into ··· for this room, and puts the bar so. It measures the bar once, when
- *  its markup is new, and after that only moves what the room, typing in a note or the page's look changes, so a frame
- *  with nothing new reads and writes nothing. */
-export function fitSelbar(bar: HTMLElement, room: number) {
+/** Works out the bar's rows and what tucks into ··· for this room, and puts the bar so, in at least `least` rows. It
+ *  measures the bar once, when its markup is new, and after that only moves what the room, the least rows, typing in a
+ *  note or the phone switch changes, so a frame with nothing new reads and writes nothing. */
+export function fitSelbar(bar: HTMLElement, room: number, least = 1) {
   if (!ready(bar)) return;
   const typing = bar.classList.contains('typing'),
     onPhone = phone();
-  if (seen && fitted && seen.phone === onPhone && fitted.typing === typing && Math.abs(fitted.room - room) <= 1) return;
+  if (
+    seen &&
+    fitted &&
+    seen.phone === onPhone &&
+    fitted.typing === typing &&
+    fitted.least === least &&
+    Math.abs(fitted.room - room) <= 1
+  )
+    return;
   const s = seenOf(bar);
-  fitted = { room, typing };
-  if (arrange(bar, s, layout(s, room, typing, onPhone))) snapSoon();
+  fitted = { room, typing, least };
+  if (arrange(bar, s, layout(s, room, typing, onPhone, least))) snapSoon();
 }
