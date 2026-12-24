@@ -233,7 +233,8 @@ export function initPops() {
       setPopOpen(w, true);
       // a dropdown inside the ··· menu opens to its side
       const p = oneIn(w, ':scope > .sb-pop');
-      if (p && !w.closest('.sb-morebody')) w.classList.toggle('down', !opensUp($('selbar'), p.offsetHeight + 14));
+      if (p && !w.closest('.sb-morebody'))
+        w.classList.toggle('down', !opensUp($('selbar'), p.offsetHeight + 14, oneIn(w, ':scope > [data-pop]')));
     },
     true,
   );
