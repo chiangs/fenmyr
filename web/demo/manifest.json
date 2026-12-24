@@ -9,7 +9,16 @@
   "root": { "kind": "project", "id": "demo-project" },
   "projects": [{ "id": "demo-project", "name": "Demo project", "color": "butter" }],
   "folders": [{ "id": "demo-boards", "name": "Boards", "project": "demo-project", "parent": null }],
-  "boards": ["start-here"],
-  "media": [],
+  "boards": [
+    "start-here",
+    "grow-an-idea",
+    "colours",
+    "booking-flow",
+    "how-process",
+    "booking-screen",
+    "how-screens",
+    "the-feeling"
+  ],
+  "media": ["bog-dusk.webp", "cabin-lamp.webp", "cloudberries-hand.webp", "full-day.webp", "logo.webp", "mood.webp"],
   "left": { "videos": 0, "chats": false, "vaultText": 0, "missingCanvases": 0 }
 }

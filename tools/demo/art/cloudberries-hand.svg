@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="560" viewBox="0 0 640 560" role="img" aria-label="A cupped hand holding ripe cloudberries">
+  <rect width="640" height="560" fill="#7d9b4f"/>
+  <g fill="#5f7a3a">
+    <path d="M40 80 C90 40 150 60 160 110 C120 130 70 120 40 80 Z"/><path d="M520 60 C580 30 630 70 620 120 C570 120 530 100 520 60 Z"/>
+    <path d="M500 470 C560 440 620 470 630 530 C570 540 520 520 500 470 Z"/><path d="M20 440 C70 420 120 450 120 500 C70 510 30 490 20 440 Z"/>
+  </g>
+  <path d="M150 300 C130 300 118 320 126 344 C150 430 230 500 340 500 C450 500 520 430 530 350 C534 322 516 306 496 312 L470 320 L452 324 L430 330 C380 340 300 340 250 330 L200 316 Z" fill="#f6d9b8"/>
+  <path d="M140 330 C170 420 240 480 340 480 C440 480 504 420 516 352" stroke="#eec39a" stroke-width="10" fill="none" stroke-linecap="round"/>
+
+  <g>
+    <circle cx="270" cy="330" r="38" fill="#e8963a"/><circle cx="345" cy="320" r="42" fill="#f2a541"/><circle cx="420" cy="334" r="36" fill="#e8963a"/>
+    <circle cx="300" cy="376" r="36" fill="#f2a541"/><circle cx="380" cy="374" r="38" fill="#e8963a"/>
+  </g>
+  <g fill="#f8c879">
+    <circle cx="258" cy="318" r="7"/><circle cx="278" cy="312" r="6"/><circle cx="333" cy="304" r="7"/><circle cx="356" cy="300" r="6"/>
+    <circle cx="410" cy="320" r="6"/><circle cx="430" cy="318" r="5"/><circle cx="290" cy="362" r="6"/><circle cx="310" cy="358" r="5"/>
+    <circle cx="370" cy="360" r="6"/><circle cx="390" cy="356" r="5"/><circle cx="270" cy="338" r="5"/><circle cx="350" cy="326" r="6"/>
+  </g>
+  <path d="M330 278 C320 250 300 236 276 240 C296 252 310 266 330 278 Z M345 278 C356 250 380 238 402 244 C380 254 364 266 345 278 Z" fill="#5f7a3a"/>
+  <path d="M126 344 C110 300 130 262 170 268 C200 272 226 296 236 330 C214 336 190 330 170 320 C150 312 136 326 126 344 Z" fill="#f6d9b8"/>
+  <path d="M170 270 C190 274 212 292 226 318" stroke="#eec39a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <g fill="#f6d9b8" stroke="#eec39a" stroke-width="4">
+    <rect x="424" y="268" width="40" height="80" rx="20" transform="rotate(18 444 308)"/>
+    <rect x="456" y="276" width="40" height="76" rx="20" transform="rotate(28 476 314)"/>
+    <rect x="484" y="292" width="38" height="66" rx="19" transform="rotate(40 503 325)"/>
+  </g>
+</svg>

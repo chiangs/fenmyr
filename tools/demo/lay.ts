@@ -9,6 +9,7 @@ import { type Card, isCard, type StoredBoard, type Wire } from '../../src/shared
 import { sitsIn } from '../../src/shared/processSeed.ts';
 import { applyKind } from '../../src/shared/wireKind.ts';
 import { setLabel } from '../../src/shared/wireLabel.ts';
+import { runsAround } from '../../src/web/myra/laneRoutes.ts';
 import { GLASS_PAD } from '../../src/web/wireframe/sectionPad.ts';
 
 /** A board being made: its cards and wires so far, and the maker of cards. */
@@ -139,21 +140,33 @@ export function tryIt(l: Lay, section: Card, text: string): Card {
   return note;
 }
 
+/** A step of a lane: its Title alone, or a note with its Body and the height that holds it, and a colour of its own. */
+export type Step = string | { title: string; body?: string; h?: number; color?: string; tags?: string[] };
+/** A wire between two steps, by their titles, with its words. A dashed one is a way some cases choose, and a part hangs
+ *  the second card off the first with a Hierarchy wire. */
+export type Join = [from: string, to: string, words?: string, how?: 'dashed' | 'part'];
+
+// the room a wire's words need between its steps: their width, guessed from their length, the room their box keeps round
+// them and the line past them, as Myra's charts give it (src/web/myra/chartEdges.ts), twice over on a wire with corners
+const roomOf = (w: Wire) => (w.label ? Math.min(Math.ceil(w.label.length * 7.5) + 40, 360) * (w.angled ? 2 : 1) : 0);
+// how many times the lanes are laid out again for the wires that run round a card, as Myra does
+const AGAIN = 2;
+
 /** Swim lanes laid out by the chart layout Myra uses (src/shared/laneLayout.ts): a section for each person, named for them,
  *  with their steps as notes in columns that follow the flow across all the lanes, and a Flow wire for each pair in
- *  `wires`, which name the two steps and may say the words on it. The top left of the first lane is the board's 0, 0. A
- *  person with no steps gets no lane. Returns the sections, then the steps. */
-export function lanes(
-  l: Lay,
-  people: { name: string; steps: string[] }[],
-  wires: [from: string, to: string, words?: string][],
-): Card[] {
+ *  `wires`, which name the two steps and may say the words on it. A wire between lanes that would go through a card is
+ *  given square corners and runs round it, as hers do (src/web/myra/laneRoutes.ts). The top left of the first lane is the
+ *  board's 0, 0. A person with no steps gets no lane. Returns the sections, then the steps. */
+export function lanes(l: Lay, people: { name: string; steps: Step[] }[], wires: Join[]): Card[] {
   const steps = new Map<string, Card>(),
-    lanesOf = people.map(p =>
-      p.steps.map(name => {
-        if (steps.has(name)) throw new Error(`step “${name}” is in two lanes, or twice in one`);
-        const step = l.card('note', { ...STEP, title: name });
-        steps.set(name, step);
+    laneOf = new Map<string, number>(),
+    lanesOf = people.map((p, i) =>
+      p.steps.map(s => {
+        const { title, ...more } = typeof s === 'string' ? { title: s } : s;
+        if (steps.has(title)) throw new Error(`step “${title}” is in two lanes, or twice in one`);
+        const step = l.card('note', { ...STEP, title, ...more });
+        steps.set(title, step);
+        laneOf.set(step.id, i);
         return step;
       }),
     );
@@ -164,22 +177,39 @@ export function lanes(
   };
   const mint = wireIds.get(l);
   if (!mint) throw new Error('lanes needs a board made by board()');
-  const made = wires.map(([from, to, words]) => {
+  const made = wires.map(([from, to, words, how]) => {
     const wire: Wire = { id: mint(), a: end(from).id, b: end(to).id };
-    applyKind(wire, 'flow');
+    applyKind(wire, how === 'part' ? 'hierarchy' : 'flow');
+    if (how === 'dashed') wire.dash = true;
     if (words) setLabel(wire, words);
     return wire;
   });
   l.wires.push(...made);
-  const laid = layoutLanes(
-    lanesOf.map(cards => ({ cards })),
-    // a wire with words needs the room for them between its steps
-    made.map(w => ({ a: w.a, b: w.b, ...(w.label ? { room: w.label.length * 8 + 16 } : {}) })),
-    GLASS_PAD,
-  );
-  for (const c of steps.values()) {
-    const at = laid.spots.get(c.id);
-    if (at) Object.assign(c, { x: at.x + GLASS_PAD.side, y: at.y + GLASS_PAD.top });
+  const layOut = () => {
+    const laid = layoutLanes(
+      lanesOf.map(cards => ({ cards })),
+      made.map(w => ({ a: w.a, b: w.b, ...(w.label ? { room: roomOf(w) } : {}) })),
+      GLASS_PAD,
+    );
+    for (const c of steps.values()) {
+      const at = laid.spots.get(c.id);
+      if (at) Object.assign(c, { x: at.x + GLASS_PAD.side, y: at.y + GLASS_PAD.top });
+    }
+    return laid;
+  };
+  let laid = layOut();
+  for (let again = 0; again <= AGAIN; again++) {
+    const boxes = new Map([...steps.values()].map(c => [c.id, { x: c.x, y: c.y, w: c.w, h: c.h }])),
+      runs = runsAround(boxes, laneOf, made, roomOf);
+    const fresh = made.filter(w => runs.has(w.id) && !w.angled);
+    for (const w of made) {
+      const run = runs.get(w.id);
+      if (!run) continue;
+      Object.assign(w, { angled: true, turn: run.turn });
+      if (run.pa && run.pb) Object.assign(w, { pa: run.pa, pb: run.pb });
+    }
+    if (!fresh.length || again === AGAIN) break;
+    laid = layOut();
   }
   const sections = laid.lanes.map(lane => {
     const name = people[lane.lane]?.name ?? '';

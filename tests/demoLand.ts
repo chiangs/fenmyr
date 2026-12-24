@@ -6,6 +6,7 @@
 // saved board, so the media sweep leaves it. Stood-up files (tests/fixtures/demo/) stand in for web/demo/ for what the one
 // board it ships can't show: more boards, a picture, a board inside another, Unsorted and its wires.
 import assert from 'node:assert';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { checks } from './support/checks.ts';
@@ -19,6 +20,12 @@ const c = checks();
 const l = await launch();
 const { page } = l;
 const { media, pictures, pixel, SUM, add, remembered, names, idsOf, noneShared } = await demoPage(l);
+// the shipped demo's pictures, each kept as a file named by what is in it, beside the fixture's
+const SHIPPED = fs.readdirSync(path.join(ROOT, 'web', 'demo', 'media')).map(f => {
+  const bytes = fs.readFileSync(path.join(ROOT, 'web', 'demo', 'media', f));
+  return `${crypto.createHash('sha256').update(bytes).digest('hex')}${path.extname(f)}`;
+});
+const kept = () => [...SHIPPED, `${SUM}.png`].sort();
 
 let shipped = '';
 const fixtureAdds: string[] = [];
@@ -39,13 +46,20 @@ await c.check('the demo as it ships lands as a project of its own, with its one 
     folders.map(f => f.name),
     ['Boards'],
   );
-  assert.deepStrictEqual(await names(folders[0]?.id ?? ''), ['Start here']);
+  assert.deepStrictEqual(await names(folders[0]?.id ?? ''), [
+    'Start here',
+    'Grow an idea',
+    'Colours',
+    'Booking flow',
+    'Booking screen',
+    'The feeling of the ripe week',
+  ]);
   assert.strictEqual(await remembered(), id, 'it is the demo project now');
   const mine = await idsOf(id),
     start = JSON.parse(fs.readFileSync(path.join(ROOT, 'web', 'demo', 'boards', 'start-here.json'), 'utf8'));
   const fileIds = [start.id, ...start.cards.map((x: { id: string }) => x.id)];
   noneShared(mine.ids, fileIds);
-  const board = mine.onDisk[0];
+  const board = mine.onDisk.find(b => b.name === 'Start here');
   assert.deepStrictEqual(
     (Array.isArray(board?.cards) ? board.cards : []).map(x => rec(x).type),
     start.cards.map((x: { type: string }) => x.type),
@@ -138,7 +152,7 @@ await c.check('a picture is kept as a file named by what is in it, and two adds 
     assert.strictEqual(image?.src, `fenmyrmedia://media/${SUM}.png`, 'the card holds the address of the file');
     assert.ok(!JSON.stringify(board).includes('data:'), 'and no data: address is in the board');
   }
-  assert.deepStrictEqual(pictures(), [`${SUM}.png`], 'one file, the picture’s own bytes');
+  assert.deepStrictEqual(pictures(), kept(), 'one file for each picture, its own bytes');
   assert.ok(fs.readFileSync(path.join(media, `${SUM}.png`)).equals(pixel));
 });
 
@@ -147,7 +161,7 @@ await c.check('the media sweep keeps the pictures a saved board names, and takes
   fs.writeFileSync(path.join(media, 'decoy.png'), 'x');
   for (const f of pictures()) fs.utimesSync(path.join(media, f), old, old);
   await page.evaluate(() => Fenmyr.mediaSweep([]));
-  assert.deepStrictEqual(pictures(), [`${SUM}.png`], 'the sweep ran, and the demo’s picture stays');
+  assert.deepStrictEqual(pictures(), kept(), 'the sweep ran, and the demo’s pictures stay');
 });
 
 await c.check('once its project is deleted, no id is remembered', async () => {
