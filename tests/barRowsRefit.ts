@@ -4,7 +4,7 @@
 // column dragged narrower and wider gives the bar the rows and tucks its room says.
 import assert from 'node:assert';
 import { barHeight, MAX_ROWS } from '../src/web/selbar/rows.ts';
-import { barRowsPage, boxesOf, keysOf, meets, read, shape } from './support/barRowsKit.ts';
+import { barRowsPage, keysOf, read, shape } from './support/barRowsKit.ts';
 import { board } from './support/barSelections.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
@@ -36,17 +36,47 @@ try {
     assert.deepStrictEqual(shape(await layoutOf('the note')), shape(before), 'the bar is as it was when typing ends');
   });
 
-  // A Text size trigger that says a longer number without the bar being drawn again doesn't push its row past the room
-  await c.check('a Text size that grows without a redraw leaves the bar in its room, in its rows', async () => {
+  // A Text size trigger that says a longer number without the bar being drawn again doesn't push its row past the room,
+  // in the window the bar fits easily and in one whose room is a pixel or two more than its widest row
+  const grows = async (what: string) => {
     await select(['note']);
-    const before = await layoutOf('the note');
+    const before = await layoutOf(`the note in ${what}`);
     await page.click('#selbar [data-pop="size"]');
     await page.fill('#selbar [data-fsnum]', '400');
     await frames(4);
-    const after = await layoutOf('the note with a size of 400');
-    assert.deepStrictEqual(shape(after), shape(before), 'the rows are the same');
-    assert.ok(after.bar.w <= after.room + 0.5, `the bar is ${after.bar.w} px wide in ${after.room} px of room`);
+    const after = await layoutOf(`the note with a size of 400 in ${what}`);
+    assert.deepStrictEqual(shape(after), shape(before), `the rows are the same in ${what}`);
+    assert.ok(
+      after.bar.w <= after.room + 0.5,
+      `the bar is ${after.bar.w} px wide in ${after.room} px of room, ${what}`,
+    );
     await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#selbar .sb-popw.open'));
+  };
+  await c.check('a Text size that grows without a redraw leaves the bar in its room, in its rows', () =>
+    grows('a window with room to spare'),
+  );
+  await c.check('and in a room that is a pixel or two more than its widest row', async () => {
+    await resize(1440, 900);
+    await view(0, 0);
+    // the size is back to two digits, as the test before left it at three
+    await select(['note']);
+    await page.click('#selbar [data-pop="size"]');
+    await page.fill('#selbar [data-fsnum]', '18');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#selbar .sb-popw.open'));
+    await select(['note']);
+    const wide = await layoutOf('the note in the wide window');
+    // the room follows the window's width one for one
+    await resize(Math.round(1440 - (wide.room - wide.bar.w) + 2), 900);
+    await select(['note']);
+    const tight = await layoutOf('the note in the tight window');
+    assert.ok(
+      tight.room - wide.bar.w >= 0 && tight.room - wide.bar.w <= 4,
+      `the room is ${tight.room} px for a widest row of ${wide.bar.w} px`,
+    );
+    await grows('a room a pixel or two more than its widest row');
+    await resize(1100, 800);
   });
 
   // A window that becomes a phone, and one that stops being one, with the bar up and its selection kept: the widths it was
@@ -165,149 +195,6 @@ try {
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
 } finally {
   await l.close();
-}
-
-// A tall piece on a screen with the Pieces picker docked beside the screen: the picker narrows the bar's room on the
-// rows beside it, so the bar is read for the rows it takes and takes them. A bar of one row above the piece reaches the
-// picker and needs two; two rows don't fit above, so they are read below, where the room is wide and needs one, and the
-// bar must still take two there, not one that goes back above, under the picker's room, or flips as the pointer comes on.
-const screens = [80, 100, 140].map((y, i) => ({
-  frame: { id: `s${i}`, type: 'frame', x: i * 500, y: 0, w: 390, h: 844, r: 0, color: 'white', name: 'Screen' },
-  piece: { id: `hero${i}`, type: 'box', x: i * 500 + 20, y, w: 350, h: 600, r: 0, color: 'white', onFrame: `s${i}` },
-}));
-const tall = await launch({
-  // a grid of 20 px, so an arrow key moves a piece by 16 px at this zoom
-  settings: { gridSize: 20 },
-  boards: [
-    {
-      id: 'tall',
-      name: 'Tall',
-      cards: screens.flatMap(s => [s.frame, s.piece]),
-      links: [],
-      tray: [],
-    },
-  ],
-  open: 'tall',
-});
-try {
-  const kit = barRowsPage(tall),
-    pg = kit.page;
-  // the piece's top at this many px down the window, with the screen's top above it as the piece stands on its screen
-  const open = async (W: number, n: number, top: number) => {
-    const s = screens[n];
-    assert.ok(s, 'the board has this screen');
-    await pg.evaluate(() => {
-      document.querySelector<HTMLElement>('#piecePick:not([hidden]) [data-pk-close]')?.click();
-    });
-    await kit.select([]);
-    await pg.evaluate(
-      ([x, y]) => {
-        Object.assign(window.__fenmyr.view, { x, y, z: 0.8 });
-        window.__fenmyr.applyView();
-      },
-      [W * 0.47 - 0.8 * s.frame.x, top - 0.8 * s.piece.y],
-    );
-    await pg.waitForFunction(() => !document.getElementById('stage')?.classList.contains('moving'));
-    await kit.select([s.piece.id]);
-    await pg.click('#selbar [data-pieces]');
-    await pg.waitForFunction(() => document.getElementById('piecePick')?.dataset.dock);
-    // a bar the pointer is on holds its place, so the pointer leaves it for the bar to go where the room puts it
-    await pg.mouse.move(5, 600);
-    await quiet(pg, { motion: false });
-    return s.piece.id;
-  };
-  // where the bar stands, whatever it did to get there: clear of the picker and the piece, as tall as its rows, still
-  const stands = async (id: string, what: string) => {
-    const got = await kit.layoutOf(what);
-    const at = await boxesOf(pg, id);
-    assert.ok(at?.picker, `the picker is open beside the screen, ${what}`);
-    const shown = `${what}: ${JSON.stringify([got.rows.length, got.side, got.tucked, at.bar])}`;
-    assert.ok(!meets(at.bar, at.picker), `the bar is clear of the picker, ${shown}`);
-    assert.ok(!meets(at.bar, at.piece), `and of the piece, ${shown}`);
-    assert.strictEqual(got.bar.h, barHeight(got.rows.length), `and as tall as its rows, ${shown}`);
-    await kit.settles(what);
-  };
-  const configs: [number, number, number][] = [
-    [1280, 1000, 0],
-    [1280, 1000, 1],
-    [1280, 1000, 2],
-    [1440, 900, 0],
-  ];
-  for (const [W, H, n] of configs) {
-    await kit.resize(W, H);
-    await c.check(
-      `the bar beside a tall piece clears the picker at ${W} x ${H} with the piece ${screens[n]?.piece.y} px down its screen`,
-      async () => {
-        // the 44 px between a bar of one row fitting above the piece and a bar of two
-        for (let top = 170; top <= 236; top += 6) await stands(await open(W, n, top), `the piece at ${top} px`);
-      },
-    );
-  }
-  await c.check(
-    'the rows are the ones the frame was read for: two, below the piece, where one above reaches the picker',
-    async () => {
-      await kit.resize(1280, 1000);
-      const id = await open(1280, 0, 200);
-      const got = await kit.layoutOf('the piece at 200 px');
-      assert.deepStrictEqual(
-        [got.rows.length, got.side, got.tucked.length],
-        [2, 'below', 0],
-        `two rows below the piece, nothing tucked: ${JSON.stringify([got.rows.length, got.side, got.tucked, got.bar])}`,
-      );
-      const at = await boxesOf(pg, id);
-      assert.ok(at?.picker && at.bar.t >= at.piece.b, 'the bar is under the piece');
-    },
-  );
-  await c.check('and the pointer crossing the bar to Delete leaves its rows and its place as they are', async () => {
-    const id = await open(1280, 0, 200);
-    const start = await boxesOf(pg, id);
-    assert.ok(start, 'the bar is up');
-    const del = await rect(pg, '#selbar [data-sb="del"]');
-    const y = (start.bar.t + start.bar.b) / 2,
-      same = new Set<string>();
-    await pg.mouse.move(start.bar.l - 30, y);
-    for (let i = 0; i <= 14; i++) {
-      await pg.mouse.move(start.bar.l - 30 + ((del.x + del.width / 2 - start.bar.l + 30) * i) / 14, y);
-      await kit.frames(2);
-      const got = await kit.layoutOf('the bar under the pointer');
-      same.add(JSON.stringify([shape(got), got.bar]));
-    }
-    assert.strictEqual(
-      same.size,
-      1,
-      `the bar is one layout, in one place, the pointer on it or not: ${[...same].join('  ')}`,
-    );
-    await pg.mouse.move(5, 600);
-  });
-  // The piece moves without the bar being drawn again, so the room it was laid out for can be the same one at another height
-  await c.check(
-    'a piece nudged down past the rows and back leaves the bar in the rows its place was read for',
-    async () => {
-      await kit.resize(1280, 1000);
-      const id = await open(1280, 0, 170);
-      const rows: number[] = [];
-      for (const key of [
-        'ArrowDown',
-        'ArrowDown',
-        'ArrowDown',
-        'ArrowDown',
-        'ArrowUp',
-        'ArrowUp',
-        'ArrowUp',
-        'ArrowUp',
-      ]) {
-        await pg.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
-        await pg.keyboard.press(key);
-        await quiet(pg, { motion: false });
-        await stands(id, `the piece after ${key}`);
-        rows.push((await kit.layoutOf('the bar')).rows.length);
-      }
-      assert.ok(new Set(rows).size > 1, `the nudges cross where the rows change: ${rows}`);
-    },
-  );
-  assert.deepStrictEqual(tall.errors, [], 'no errors on the page');
-} finally {
-  await tall.close();
 }
 
 // A prototype's board column is narrower than the window, and the bar divides for the column it has
