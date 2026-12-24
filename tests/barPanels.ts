@@ -140,10 +140,12 @@ for (const lk of LOOKS) {
       const asPanel = await page.screenshot({ clip: box });
       await page.evaluate(() => window.__fenmyr.barAsPanel(false));
       const diff = await compare(page, asBox, asPanel);
-      // the two draw the edge of the corner with a different antialiasing, which is a few pixels of a few levels each
+      // the two draw the edge of the corner with a different antialiasing, which is a few pixels of a few levels each, and a
+      // CI runner's glass differs a little more than a desktop's (0.31 on average and 28 at most). A corner of the wrong
+      // shape differs by 37 or more at most, and a panel with no shadow by more than 0.6 on average
       assert.ok(diff.same, 'the pictures are the same size');
       assert.ok(
-        diff.mean < 0.25 && diff.max <= 26,
+        diff.mean < 0.5 && diff.max <= 34,
         `the panel differs from the box by ${diff.mean.toFixed(3)} of 255 on average and ${diff.max} at most`,
       );
     });

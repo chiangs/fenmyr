@@ -25,6 +25,7 @@ const IN_WELL: Record<string, string> = {
   'the draw bar': '.drawbar',
   'the find bar': '.find-bar',
   'the selection bar': '.selbar',
+  'the panel a selection bar of several rows is': '.sb-panel',
   'the shape picker': '.shapepick',
   'the template picker': '.tplpick',
   'the stamp picker': '.stamp-pick',
