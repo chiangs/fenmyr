@@ -975,6 +975,7 @@
     "tests/focusRing.ts": "In Clear and Lantern every control that takes focus draws the theme's 3 px ring when focused from the keyboard, in the board, Settings, the chat and a doc; other themes are left as they were.",
     "tests/barLayer.ts": "The bottom bar's layer in the real app: what opens over Myra's chat, the bar clear of a tall Unsorted, and presses reaching an open doc.",
     "tests/barManyRows.ts": "Walks every selection at five window sizes and on a phone: the bar has the rows and tucks its rule gives, and a three-row bar is the right height with its dropdowns clear of the card.",
+    "tests/barPanels.ts": "Checks each row of a stacked selection bar is a panel drawn as a one-row bar is in every look, the room beside a short row is the board's, and the gap between two rows holds the bar.",
     "tests/barPickerRows.ts": "Checks the selection bar beside a tall piece with the Pieces picker docked beside its screen takes the rows its room was read for, stays clear of the picker and holds as the pointer crosses it.",
     "tests/barPlace.ts": "Checks where the context bar goes, worked out without the app: above, flipped, stuck, slid and beside a line.",
     "tests/barPlaceWhole.ts": "Where a wire's bar goes when it can't sit beside the wire, worked out without the app: above or below the whole wire, never on its ends.",
