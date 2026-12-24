@@ -325,6 +325,22 @@ try {
       await quiet(page, { motion: false });
     }
   });
+  // The bar is measured from the markup just written, which is one row whatever the last bar was: a bar left stacked has no padding
+  // of its own to read, so a bar that follows one reads 14 px less than it has, and takes a row too few for its room
+  await c.check('a bar drawn after a stacked one takes the rows it takes drawn first', async () => {
+    await resize(1280, 800);
+    await view(0, 0);
+    const shaped = async (ids: string[], what: string) => {
+      await select(ids);
+      const got = await layoutOf(what);
+      return { rows: got.rows.map(r => r.keys), tucked: got.tucked, fits: got.bar.w <= got.room + 0.5, w: got.bar.w };
+    };
+    const first = await shaped([], 'a wire');
+    await shaped(['title'], 'a title');
+    const after = await shaped([], 'a wire');
+    assert.deepStrictEqual(after, first, 'the wire has the same rows, tucks and width after a title as before it');
+    assert.ok(after.fits, `and is no wider than its room: ${after.w} px`);
+  });
   // A dropdown stands 14 px off its trigger, and opens up when its room above it, from the top of its own row, is as tall as it
   // is and the gap the window keeps; a row of a stacked bar has its own 6 px of padding, which the bar itself no longer has
   await c.check('a dropdown from a stacked bar counts its room from its own row, which has the padding', async () => {

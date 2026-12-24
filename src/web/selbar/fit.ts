@@ -48,6 +48,9 @@ const widthOf = (el: HTMLElement, more: HTMLElement | null) =>
 // Every part's natural width, read in one pass: the markup is as it was written, one row with nothing tucked, so
 // nothing is shrunk or hidden.
 function measure(bar: HTMLElement): Seen {
+  // the markup is one row, so the bar is not stacked: a bar left stacked by the last selection has no padding of its own to
+  // read, its rows have it
+  bar.classList.remove('sb-stacked');
   const more = oneIn(bar, '[data-popw="more"]'),
     style = getComputedStyle(bar),
     sets = htmlIn(bar, ':scope > .sb-row > .sb-set'),
