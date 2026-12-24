@@ -4,7 +4,7 @@
 // left and right of that, so a box dragged round the lanes and the cards under them takes the brief and nothing else. The
 // steps, wires, words and numbers are the ones tests/fixtures/flow/booking.flow.json is built from.
 import { IGNORE_TAG } from '../../../src/shared/ignoreTag.ts';
-import type { Card, StoredBoard } from '../../../src/shared/model.ts';
+import type { StoredBoard } from '../../../src/shared/model.ts';
 import { board, column, type Join, type Lay, lanes, row, type Step, stored } from '../lay.ts';
 import { aside, doc, note, noteH, nth } from './kit.ts';
 
