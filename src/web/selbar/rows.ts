@@ -1,5 +1,5 @@
 // How the selection bar's sets divide into rows, and what tucks into ··· when even the most rows don't fit. Plain
-// arithmetic on widths, so tests/barRows.ts runs it in Node; the page measures and applies it (barKit.ts).
+// arithmetic on widths, so tests/barRows.ts runs it in Node; the page measures and applies it (fit.ts).
 
 /** The most rows a bar may take, off a phone, where it stays one. The only place a number of rows is written: a bar
  *  with more controls takes more of them, and this is the limit so that a narrow board can't stack them over itself. */

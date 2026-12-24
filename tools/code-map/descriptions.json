@@ -644,7 +644,7 @@
     "src/web/selbar/corners.ts": "Corner roundness controls for what can have round corners, and Reset to the corners each was made with.",
     "src/web/selbar/end.ts": "The groups at the bar's end: tilt, new section, new sketch, Prototype this, grouping, rename and remove for a section, More and Delete.",
     "src/web/selbar/fill.ts": "Fill controls for boxes, screens and pen shapes, and the colour of text and of icons.",
-    "src/web/selbar/fit.ts": "Measures the selection bar once when its markup is new, then lays it out in rows and tucks what doesn't fit into ···, moving only what the room, typing or the look changes.",
+    "src/web/selbar/fit.ts": "Measures the selection bar once when its markup is new, then lays it out in rows and tucks what doesn't fit into ···, moving only what the room, the least rows, typing or the phone switch changes.",
     "src/web/selbar/float.ts": "Floats the selection bar beside what it is for, in the board nothing covers, fading it in gestures, holding it in use; holds the mode card left of the tools and find's bar over the bottom bar.",
     "src/web/selbar/fontPop.ts": "The font list of the board’s own fonts, most used first.",
     "src/web/selbar/fontUse.ts": "The font picker’s Use row for any Google font: it lands a typed name only once Google Fonts sends it, and says why when it can’t.",
