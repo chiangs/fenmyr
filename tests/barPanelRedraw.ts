@@ -3,6 +3,9 @@
 // number), typing in a note, and the order the rows are shown in when the bar goes from above its card to below it. Each is
 // held to the page as it then stands: the shadow's colours are the look's, and the outline ends where the rows do.
 import assert from 'node:assert';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import type { Page } from 'playwright';
 import { outlineHolds } from './support/barOutlineKit.ts';
 import { barRowsPage } from './support/barRowsKit.ts';
@@ -33,11 +36,21 @@ const shadows = (page: Page) =>
     return { drawn: { out: paths('out'), in: paths('in') }, look: { out: of(false), in: of(true) } };
   });
 
+// a scheme of Caelestia's to follow, a light one on the light theme: it changes the colours of the look, and nothing about the room
+// the bar has or the markup it is drawn from
+const state = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-bar-redraw-'));
+fs.mkdirSync(path.join(state, 'caelestia'), { recursive: true });
+fs.copyFileSync(
+  path.join(import.meta.dirname, 'fixtures/caelestia/white.json'),
+  path.join(state, 'caelestia', 'scheme.json'),
+);
+
 const c = checks();
 const l = await launch({
   boards: [board],
   open: 'every',
   settings: { theme: 'light' },
+  env: { XDG_STATE_HOME: state },
 });
 const { page, resize, select, view, layoutOf, frames } = barRowsPage(l);
 try {
@@ -84,6 +97,23 @@ try {
     await pick('#themeDark', 'default');
     await pick('[data-seg="theme"]', 'light');
     await held('Default light again');
+  });
+  // Following Caelestia changes the look's colours and nothing the bar's rows are laid out by, so only the look says to draw again
+  await c.check('the panel is drawn again when Caelestia is followed, and when it is not', async () => {
+    const own = await held('its own colours');
+    const follow = (on: boolean) =>
+      page.evaluate(on => {
+        const t = document.querySelector('[data-set="caelestia"]');
+        if (!(t instanceof HTMLInputElement)) throw new Error('no Follow Caelestia switch');
+        t.checked = on;
+        t.onchange?.(new Event('change'));
+      }, on);
+    await follow(true);
+    await page.waitForFunction(() => document.body.classList.contains('following-caelestia'));
+    assert.notStrictEqual(await held('Caelestia'), own, 'the scheme has other shadows');
+    await follow(false);
+    await page.waitForFunction(() => !document.body.classList.contains('following-caelestia'));
+    assert.strictEqual(await held('its own colours again'), own, 'and its own colours come back as they were');
   });
   await c.check('the outline still ends at each row in every look it was drawn in', async () => {
     await outlineHolds(page, 'after the looks');
@@ -151,6 +181,7 @@ try {
   assert.deepStrictEqual(l.errors, [], 'no page errors');
 } finally {
   await l.close();
+  fs.rmSync(state, { recursive: true, force: true });
 }
 c.done();
 console.log('BAR PANEL REDRAW OK');
