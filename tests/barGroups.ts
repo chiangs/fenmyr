@@ -69,8 +69,8 @@ const record = () =>
       return `${set}/${at?.bar} ${rank}${kind}: ${[...e.children].map(part).join(' ')}`;
     };
     // the sets are in one row or more, and the crop bar's buttons are in the row beside them
-    const lines = [...bar.children]
-      .flatMap(row => [...row.children].filter(e => !e.matches('.sb-plate')))
+    const lines = [...bar.querySelectorAll(':scope > .sb-row')]
+      .flatMap(row => [...row.children])
       .flatMap(top =>
         top.matches('.sb-set')
           ? [...top.children].map(e => inSet(top instanceof HTMLElement ? (top.dataset.set ?? '?') : '?', e))

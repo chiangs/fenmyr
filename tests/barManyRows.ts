@@ -161,7 +161,7 @@ try {
   // A bar of three rows, in a window where two don't fit
   await resize(1100, 800);
   await c.check(
-    'a three-row bar is 162 px tall, every control --sb-h, with the name on the row beside its card',
+    'a three-row bar is 138 px tall, every control --sb-h, with the name on the row beside its card',
     async () => {
       for (const [y, side] of [
         [500, 'above'],
@@ -172,7 +172,7 @@ try {
         const got = await layoutOf('note');
         assert.strictEqual(got.rows.length, 3, `the note's bar takes three rows: ${JSON.stringify(shape(got))}`);
         assert.deepStrictEqual(got.tucked, [], 'and tucks nothing');
-        assert.strictEqual(got.bar.h, barHeight(3), 'it is 162 px tall');
+        assert.strictEqual(got.bar.h, barHeight(3), 'it is 138 px tall');
         assert.strictEqual(got.side, side, `it is ${side} the note`);
         assert.ok(
           got.controls.length > 8 && got.controls.every(h => Math.abs(h - got.want) < 0.5),
@@ -188,8 +188,8 @@ try {
         );
         assert.deepStrictEqual(
           [...got.rows.map(r => r.top)].sort((a, b) => a - b).map((t, i, all) => (i ? t - (all[i - 1] ?? 0) : 0)),
-          [0, 56, 56],
-          'and the rows are 56 px apart: 50 and a 6 px gap',
+          [0, 44, 44],
+          'and the rows are 44 px apart',
         );
       }
     },

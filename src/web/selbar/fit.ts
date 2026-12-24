@@ -2,6 +2,7 @@ import { htmlIn, oneIn } from '../ui/dom.ts';
 import { placeSegs } from '../ui/seg.ts';
 import { keepFocus } from './barKeys.ts';
 import { snapSoon } from './barKit.ts';
+import { showPanel } from './panel.ts';
 import { MAX_ROWS, type Part, type Rows, rowsFor } from './rows.ts';
 
 /** One part of a set as it stands on the bar: a group, or the name. `width` is null until it has been seen, which the
@@ -48,13 +49,10 @@ const widthOf = (el: HTMLElement, more: HTMLElement | null) =>
 // Every part's natural width, read in one pass: the markup is as it was written, one row with nothing tucked, so
 // nothing is shrunk or hidden.
 function measure(bar: HTMLElement): Seen {
-  // the markup is one row, so the bar is not stacked: a bar left stacked by the last selection has no padding of its own to
-  // read, its rows have it
-  bar.classList.remove('sb-stacked');
   const more = oneIn(bar, '[data-popw="more"]'),
     style = getComputedStyle(bar),
     sets = htmlIn(bar, ':scope > .sb-row > .sb-set'),
-    loose = htmlIn(bar, ':scope > .sb-row > :not(.sb-set, .sb-plate)'),
+    loose = htmlIn(bar, ':scope > .sb-row > :not(.sb-set)'),
     typing = bar.classList.contains('typing');
   const slots = sets.map(s =>
     htmlIn(s, ':scope > *').map((el): Slot => {
@@ -88,25 +86,6 @@ function reconcile(parent: Element, wanted: readonly Element[]) {
     if (el === at) at = at.nextElementSibling;
     else parent.insertBefore(el, at);
   }
-}
-
-// A row of a stacked bar is a panel (web/style.css): it has a plate under it for its shadow, and strips over the 6 px to the rows
-// beside it, as wide as the two rows are, so a bar held by the pointer on one row is held as it crosses to the next. Which side of
-// a row each strip is on follows the order the rows are shown in, which the stylesheet turns, so only their widths are set here.
-function panels(rows: HTMLElement[]) {
-  for (const row of rows) {
-    if (row.querySelector(':scope > .sb-plate')) continue;
-    const plate = document.createElement('i');
-    plate.className = 'sb-plate';
-    plate.setAttribute('aria-hidden', 'true');
-    row.append(plate);
-  }
-  const widths = rows.map(row => row.getBoundingClientRect().width);
-  const shared = (i: number, j: number) => `${Math.min(widths[i] ?? 0, widths[j] ?? 0)}px`;
-  rows.forEach((row, i) => {
-    row.style.setProperty('--sb-next', i + 1 < rows.length ? shared(i, i + 1) : '0px');
-    row.style.setProperty('--sb-prev', i > 0 ? shared(i, i - 1) : '0px');
-  });
 }
 
 const rowsNow = (bar: HTMLElement, sets: HTMLElement[]) =>
@@ -154,8 +133,6 @@ function arrange(bar: HTMLElement, s: Seen, out: Rows, showMore = false) {
       );
     if (s.more) s.more.hidden = hidden;
     if (name) name.hidden = out.hideName;
-    bar.classList.toggle('sb-stacked', wanted.length > 1);
-    if (wanted.length > 1) panels(rows.slice(0, wanted.length));
     placeSegs(bar);
   });
   return true;
@@ -224,4 +201,6 @@ export function fitSelbar(bar: HTMLElement, room: number, least = 1) {
   const s = seenOf(bar);
   fitted = { room, typing, least };
   if (arrange(bar, s, layout(s, room, typing, onPhone, least))) snapSoon();
+  // the bar is one panel when it takes more than one row, drawn along the rows' ends (panel.ts)
+  showPanel(bar, htmlIn(bar, ':scope > .sb-row').length);
 }

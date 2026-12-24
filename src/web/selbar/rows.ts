@@ -1,5 +1,6 @@
 // How the selection bar's sets divide into rows, and what tucks into ··· when even the most rows don't fit. Plain
 // arithmetic on widths, so tests/barRows.ts runs it in Node; the page measures and applies it (fit.ts).
+import { heightOf } from './outline.ts';
 
 /** The most rows a bar may take, off a phone, where it stays one. The only place a number of rows is written: a bar
  *  with more controls takes more of them, and this is the limit so that a narrow board can't stack them over itself. */
@@ -20,13 +21,9 @@ const GROWS: ReadonlySet<string> = new Set(['size', 'textSize']);
 /** The name's key. It has no rank, and hides when nothing is left to tuck and the bar still doesn't fit. */
 const NAME = 'name';
 
-// a row's height in px, as web/style.css draws it: a panel of its own, 6 px above and below its controls, each --sb-h tall, and
-// 6 px between one row and the next
-const ROW_H = 50;
-const ROW_GAP = 6;
-
-/** The height of a bar of this many rows. */
-export const barHeight = (rows: number) => rows * ROW_H + (rows - 1) * ROW_GAP;
+/** The height of a bar of this many rows: the panel's 6 px above and below, each row 38 px, and 6 px between rows. The panel's
+ *  outline (outline.ts) is drawn for the same numbers. */
+export const barHeight = heightOf;
 
 /** One group on the bar: what it is called in order.ts, when it tucks (the highest rank first, null never), and how
  *  wide it is with its controls, the gaps between them included. A group showing nothing is left out. */
@@ -37,7 +34,7 @@ type Input = {
   sets: readonly (readonly Part[])[];
   /** The gap between controls, and between rows. */
   gap: number;
-  /** A row's padding, left and right together: each row is a panel of its own. */
+  /** The bar's padding, left and right together. */
   padding: number;
   /** How wide ··· is, which takes room once anything tucks into it. */
   more: number;

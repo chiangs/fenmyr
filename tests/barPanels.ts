@@ -1,6 +1,8 @@
-// Each row of a stacked selection bar is a panel of its own: the bar draws nothing, and each row is drawn as a one-row bar is
-// in the same look (its fill, glass, corner, padding, height and shadow) in every look, with its shadow under every row's
-// controls. tests/barPanelRows.ts has the rows' size, the room beside a short row and the gap between two rows.
+// A selection bar of several rows is one panel drawn along an outline (src/web/selbar/panel.ts), with the fill, shadow and glass
+// of a one-row bar in the same look, in every look: the bar draws nothing itself, its panel has the layers a box has and takes
+// its shadow, and the outline drawn for a bar of one row is the box the stylesheet draws, to a pixel or two at its edge, so a
+// changed shadow recipe or a changed layer is noticed. tests/barPanelRows.ts has the outline's size and the presses on it, and
+// tests/barPanelRedraw.ts has the panel drawn again when the look, a control or typing changes.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -10,6 +12,7 @@ import { barRowsPage } from './support/barRowsKit.ts';
 import { board } from './support/barSelections.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
+import { still } from './support/settled.ts';
 
 const state = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-bar-panels-'));
 fs.mkdirSync(path.join(state, 'caelestia'), { recursive: true });
@@ -34,107 +37,140 @@ const LOOKS: Look[] = [
 
 const THREE = ['note', 'myranote', 'dated'];
 
-// what a panel is drawn with, as the page computes it: the bar itself when it is one row, else a row (by its place) and the plate
-// under it that draws its shadow, and the layers a glass panel draws behind its controls
-const paint = (page: Page, row: number | null) =>
-  page.evaluate((row): Record<string, unknown> => {
-    const bar = document.getElementById('selbar'),
-      el = row === null ? bar : bar?.querySelectorAll(':scope > .sb-row')[row],
-      under = row === null ? bar : el?.querySelector(':scope > .sb-plate');
-    if (!el || !under) throw new Error(`no panel ${row}`);
-    const s = getComputedStyle(el),
-      before = getComputedStyle(el, '::before'),
-      after = getComputedStyle(el, '::after');
-    return {
-      corner: [s.borderRadius, s.getPropertyValue('corner-shape')],
-      padding: s.padding,
-      height: s.height,
-      ground: getComputedStyle(under).backgroundColor,
-      shadow: getComputedStyle(under).boxShadow,
-      // the blur and the fill, which a raised or solid look draws without a blur
-      before: [before.content, before.backdropFilter],
-      after: [after.content, after.backgroundColor, after.backgroundImage, after.backdropFilter],
-    };
-  }, row);
-
-const bare = (page: Page) =>
+// what a bar draws a look with, as the page computes it: for a box, the bar's own layers, and for a panel, the elements that are
+// those layers
+const lookOf = (page: Page) =>
   page.evaluate(() => {
     const bar = document.getElementById('selbar');
     if (!bar) throw new Error('no bar');
-    const s = getComputedStyle(bar);
+    const panel = bar.querySelector(':scope > .sb-panel'),
+      blur = bar.querySelector(':scope > .sb-panel > .sb-blur'),
+      tint = bar.querySelector(':scope > .sb-panel > .sb-tint'),
+      s = getComputedStyle(bar),
+      first = blur ? getComputedStyle(blur) : getComputedStyle(bar, '::before'),
+      second = tint ? getComputedStyle(tint) : getComputedStyle(bar, '::after');
     return {
+      panel: !!panel,
       stacked: bar.classList.contains('sb-stacked'),
-      fill: [s.backgroundColor, s.backgroundImage],
-      shadow: s.boxShadow,
-      padding: s.padding,
-      blur: [getComputedStyle(bar, '::before').content, getComputedStyle(bar, '::after').content],
+      // the bar's own paint, which a panel leaves to its layers
+      own: [
+        s.backgroundColor,
+        s.backgroundImage,
+        s.boxShadow,
+        getComputedStyle(bar, '::before').content,
+        getComputedStyle(bar, '::after').content,
+      ],
+      shadow: getComputedStyle(panel ?? bar).boxShadow,
+      shape: s.getPropertyValue('corner-shape'),
+      blur: first.backdropFilter,
+      tint: [second.backgroundColor, second.backgroundImage, second.backdropFilter],
     };
   });
 
+// How far two screenshots of one place are from each other: the mean of every channel's difference, and the largest
+const compare = (page: Page, a: Buffer, b: Buffer) =>
+  page.evaluate(
+    async ([one, other]) => {
+      const pixels = async (text: string | undefined) => {
+        const bytes = Uint8Array.from(atob(text ?? ''), ch => ch.charCodeAt(0)),
+          bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' })),
+          canvas = new OffscreenCanvas(bitmap.width, bitmap.height),
+          g = canvas.getContext('2d');
+        if (!g) throw new Error('no canvas');
+        g.drawImage(bitmap, 0, 0);
+        return g.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      };
+      const p = await pixels(one),
+        q = await pixels(other);
+      let sum = 0,
+        max = 0,
+        n = 0;
+      for (let i = 0; i < p.length; i += 4)
+        for (let j = 0; j < 3; j++) {
+          const d = Math.abs((p[i + j] ?? 0) - (q[i + j] ?? 0));
+          sum += d;
+          max = Math.max(max, d);
+          n++;
+        }
+      return { mean: sum / n, max, same: p.length === q.length };
+    },
+    [a.toString('base64'), b.toString('base64')],
+  );
+
 const c = checks();
-for (const look of LOOKS) {
-  if (look.scheme)
+for (const lk of LOOKS) {
+  if (lk.scheme)
     fs.copyFileSync(
-      path.join(import.meta.dirname, 'fixtures/caelestia', `${look.scheme}.json`),
+      path.join(import.meta.dirname, 'fixtures/caelestia', `${lk.scheme}.json`),
       path.join(state, 'caelestia', 'scheme.json'),
     );
   const l = await launch({
     boards: [board],
     open: 'every',
-    settings: { ...look.settings, caelestia: !!look.scheme },
+    settings: { ...lk.settings, caelestia: !!lk.scheme },
     env: { XDG_STATE_HOME: state },
   });
-  const kit = barRowsPage(l);
+  const { page, resize, view, select, frames, layoutOf } = barRowsPage(l);
   try {
-    if (look.scheme) await l.page.waitForFunction(() => document.body.classList.contains('following-caelestia'));
-    await kit.resize(1440, 900);
-    await kit.view(300, 300);
-    await kit.select(['swatch']);
-    await c.check(`${look.name}: a bar of one row is the panel the rows are drawn as`, async () => {
-      const one = await kit.layoutOf('the swatch');
-      assert.strictEqual(one.rows.length, 1, 'the swatch takes one row');
-      const bar = await paint(l.page, null);
-      await kit.resize(1100, 800);
-      await kit.view(300, 300);
-      await kit.select(THREE);
-      const got = await kit.layoutOf('three notes');
-      assert.ok(got.rows.length > 1, `three notes stack: ${got.rows.length} rows`);
-      const stacked = await bare(l.page);
-      assert.strictEqual(stacked.stacked, true, 'the bar is stacked');
-      assert.deepStrictEqual(
-        [stacked.fill, stacked.shadow, stacked.padding, stacked.blur],
-        [['rgba(0, 0, 0, 0)', 'none'], 'none', '0px', ['none', 'none']],
-        'a stacked bar draws nothing itself: no fill, shadow, padding or glass layers',
-      );
-      for (const n of [0, got.rows.length - 1])
-        assert.deepStrictEqual(
-          await paint(l.page, n),
-          bar,
-          `row ${n + 1} is drawn as a one-row bar is in ${look.name}`,
-        );
+    if (lk.scheme) await page.waitForFunction(() => document.body.classList.contains('following-caelestia'));
+    await resize(1440, 900);
+    await view(330, 300);
+    await select(['frame']);
+    await frames(6);
+    await page.mouse.move(2, 2);
+    await still(page);
+    const one = await lookOf(page);
+    assert.strictEqual((await layoutOf('the screen')).rows.length, 1, `${lk.name}: the screen's bar is one row`);
+    assert.strictEqual(one.panel, false, `${lk.name}: a bar of one row has no panel, it is the box`);
+    const box = await page.evaluate(() => {
+      const r = document.getElementById('selbar')?.getBoundingClientRect();
+      if (!r) throw new Error('no bar');
+      return { x: Math.max(0, r.x - 50), y: Math.max(0, r.y - 50), width: r.width + 100, height: r.height + 100 };
     });
-    await c.check(`${look.name}: a row's shadow is under the controls of every row`, async () => {
-      // the plates and the glass of every row are in the bar's one stacking context, below every control, so no row's shadow
-      // falls on another's controls
-      const order = await l.page.evaluate(() => {
-        const bar = document.getElementById('selbar');
-        if (!bar) throw new Error('no bar');
-        const z = (el: Element, pseudo?: string) => getComputedStyle(el, pseudo).zIndex;
-        return [...bar.querySelectorAll(':scope > .sb-row')].map(row => ({
-          row: getComputedStyle(row).position,
-          plate: z(row.querySelector(':scope > .sb-plate') ?? row),
-          glass: [z(row, '::before'), z(row, '::after')],
-          context: getComputedStyle(row).isolation,
-        }));
-      });
-      for (const o of order)
-        assert.ok(Number(o.plate) < Number(o.glass[0]), `the plate is under the glass: ${JSON.stringify(o)}`);
+    const asBox = await page.screenshot({ clip: box });
+
+    await c.check(`${lk.name}: the outline drawn for a bar of one row is the box the stylesheet draws`, async () => {
+      await page.evaluate(() => window.__fenmyr.barAsPanel(true));
+      await select([]);
+      await select(['frame']);
+      await frames(6);
+      await page.mouse.move(2, 2);
+      await still(page);
+      assert.strictEqual((await lookOf(page)).panel, true, 'the bar is drawn as a panel');
+      const asPanel = await page.screenshot({ clip: box });
+      await page.evaluate(() => window.__fenmyr.barAsPanel(false));
+      const diff = await compare(page, asBox, asPanel);
+      // the two draw the edge of the corner with a different antialiasing, which is a few pixels of a few levels each
+      assert.ok(diff.same, 'the pictures are the same size');
       assert.ok(
-        order.every(o => o.context === 'auto'),
-        'a row is no stacking context of its own, which would draw its shadow over the next row',
+        diff.mean < 0.25 && diff.max <= 26,
+        `the panel differs from the box by ${diff.mean.toFixed(3)} of 255 on average and ${diff.max} at most`,
       );
     });
-    assert.deepStrictEqual(l.errors, [], `${look.name}: no page errors`);
+
+    await c.check(
+      `${lk.name}: a bar of several rows draws nothing itself, and its panel has a box's layers`,
+      async () => {
+        await resize(1100, 800);
+        await view(300, 300);
+        await select(THREE);
+        await frames(6);
+        await still(page);
+        assert.ok((await layoutOf('three notes')).rows.length > 1, 'three notes stack');
+        const got = await lookOf(page);
+        assert.strictEqual(got.stacked && got.panel, true, 'the bar is stacked and has its panel');
+        assert.deepStrictEqual(
+          got.own,
+          ['rgba(0, 0, 0, 0)', 'none', 'none', 'none', 'none'],
+          'the bar has no fill, no shadow and no layers of its own',
+        );
+        assert.strictEqual(got.shadow, one.shadow, `the panel's shadow is a one-row bar's in ${lk.name}`);
+        assert.strictEqual(got.blur, one.blur, 'its blur layer is the box blur');
+        assert.deepStrictEqual(got.tint, one.tint, 'and its tint layer the box tint');
+        assert.strictEqual(got.shape, one.shape, 'in the look’s own corner shape');
+      },
+    );
+    assert.deepStrictEqual(l.errors, [], `${lk.name}: no page errors`);
   } finally {
     await l.close();
   }

@@ -118,11 +118,9 @@ await check('with the bar high above a note, a dropdown with no room above opens
   );
 });
 
-// A bar of two rows has its buttons on both, and a dropdown from either keeps off the card when there is room on the far side. Each
-// row is a panel with its own 6 px above and below, so a bar of two is 12 px taller than it was, and 12 px more down the window
-// is the room it had above it.
+// A bar of two rows has its buttons on both, and a dropdown from either keeps off the card when there is room on the far side.
 for (const [side, y] of [
-  ['above', 472],
+  ['above', 460],
   ['below', 150],
 ] as const)
   await check(

@@ -199,11 +199,11 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
    Nothing between the surface and the board may have a filter, mask, will-change, backdrop-filter or an opacity below 1: that
    makes it the backdrop root, and the layers then blur nothing. */
 body:not(.phone) .vitre { isolation: isolate; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-/* A stacked selection bar (selbar/fit.ts) draws nothing itself: each of its rows is a panel, so the layers go on the rows as they do on a one-row bar, and the bar's own are off */
-body:not(.phone) .vitre::before, body:not(.phone) .vitre::after, body:not(.phone) .selbar.sb-stacked > .sb-row::before, body:not(.phone) .selbar.sb-stacked > .sb-row::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; corner-shape: inherit; pointer-events: none; }
+/* A selection bar of several rows is one panel drawn along its outline (selbar/panel.ts): its fill, shadow and glass are those of a box, so its own layers are off and its panel has the two glass layers as elements, which take the same rules as the layers of a box (the blur, then the tint) */
+body:not(.phone) .vitre::before, body:not(.phone) .vitre::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; corner-shape: inherit; pointer-events: none; }
 body:not(.phone) .selbar.sb-stacked::before, body:not(.phone) .selbar.sb-stacked::after { content: none; }
-body:not(.phone) .vitre::before, body:not(.phone) .selbar.sb-stacked > .sb-row::before { backdrop-filter: var(--vitre-see-1, blur(3px) saturate(1.8) brightness(var(--vitre-dim))); }
-body:not(.phone) .vitre::after, body:not(.phone) .selbar.sb-stacked > .sb-row::after {
+body:not(.phone) .vitre::before, body:not(.phone) .selbar.sb-stacked > .sb-panel > .sb-blur { backdrop-filter: var(--vitre-see-1, blur(3px) saturate(1.8) brightness(var(--vitre-dim))); }
+body:not(.phone) .vitre::after, body:not(.phone) .selbar.sb-stacked > .sb-panel > .sb-tint {
   background:
     linear-gradient(135deg,
       color-mix(in oklab, var(--snow) var(--vitre-sheen-1), transparent) 0%,
@@ -2534,19 +2534,19 @@ body.exporting .card .rot-h { display: none !important; }
 
 /* ---------- the condensed selection bar: dropdowns for colors and size, a ··· menu, and groups that fold when space runs out ---------- */
 .selbar .sb-row, .selbar .sb-set, .selbar .sb-g { display: contents; }
-/* a bar of more than one row: the rows stack, the one with the start of the order nearest the card (the lower one of a bar above it, which is how the page's order is kept). The bar draws nothing and lets a press beside a short row through to the board;
-   each row is a panel of its own, as wide as its controls and drawn as a one-row bar is: the glass layers above, its radius, its padding, and the shadow of the bar on a plate under it. The plates and the glass of every row lie in the bar's one stacking context, the plates below, so no row's shadow falls on another's controls. The 6 px between two rows is a strip of each plate (::before and ::after) over the width the two share, which fit.ts sets, so a bar held under the pointer is held across it */
-.selbar.sb-stacked { flex-direction: column; align-items: flex-start; height: auto; padding: 0; background: none; box-shadow: none; pointer-events: none; }
+/* a bar of more than one row: the rows stack, the one with the start of the order nearest the card (the lower one of a bar above it, which is how the page's order is kept), 6 px apart. The bar is one panel (selbar/panel.ts draws its fill, shadow and glass along an outline that steps to the end of each row), so the bar itself draws nothing, and takes no press: what the outline clips, the notch beside a short row, is the board's. Its rows take the presses, and the panel's tint layer all it covers, the 6 px between two rows included. The panel's layers lie in the bar's one stacking context, the shadows below the glass, and nothing above the board is a filter, mask or opacity but the bar's own fade, as it is for a box. */
+.selbar.sb-stacked { flex-direction: column; align-items: flex-start; height: auto; background: none; box-shadow: none; pointer-events: none; }
 .selbar.sb-stacked[data-side="above"][data-stuck=""] { flex-direction: column-reverse; }
-.selbar.sb-stacked > .sb-row { position: relative; display: flex; align-items: center; gap: 6px; width: max-content; height: 50px; padding: 6px 7px; border-radius: inherit; corner-shape: inherit; pointer-events: auto; }
-.selbar .sb-plate { display: none; }
+.selbar.sb-stacked > .sb-row { display: flex; align-items: center; gap: 6px; height: var(--sb-h); pointer-events: auto; }
 .selbar.paused > .sb-row, .stage.doc-open .selbar > .sb-row { pointer-events: none; }   /* a bar that is fading out or hidden keeps no press, though its rows would take one */
-.selbar.sb-stacked > .sb-row > .sb-plate { display: block; position: absolute; inset: 0; z-index: -2; border-radius: inherit; corner-shape: inherit; box-shadow: var(--rest-shadow, var(--m-selbar-shadow)); pointer-events: none; }
-.selbar.sb-stacked > .sb-row > .sb-plate::before, .selbar.sb-stacked > .sb-row > .sb-plate::after { content: ""; position: absolute; left: 0; height: 6px; pointer-events: auto; }
-.selbar.sb-stacked > .sb-row > .sb-plate::before { top: 100%; width: var(--sb-next, 0px); }   /* over the 6 px to the row after this one in the page's order, as wide as the two are, and the same from the row after it */
-.selbar.sb-stacked > .sb-row > .sb-plate::after { bottom: 100%; width: var(--sb-prev, 0px); }
-.selbar.sb-stacked[data-side="above"][data-stuck=""] > .sb-row > .sb-plate::before { top: auto; bottom: 100%; }   /* the rows run the other way up above their card */
-.selbar.sb-stacked[data-side="above"][data-stuck=""] > .sb-row > .sb-plate::after { bottom: auto; top: 100%; }
+/* the panel has no box (display: contents); it holds the look's shadow, which panel.ts reads off it and draws along the outline, in layers over the bar's box: the shadows, then the glass */
+.sb-panel { display: contents; box-shadow: var(--rest-shadow, var(--m-selbar-shadow)); }
+.sb-panel > i { position: absolute; inset: 0; pointer-events: none; }
+.sb-panel > :is(.sb-out, .sb-in) { z-index: -2; }
+.sb-panel > :is(.sb-blur, .sb-tint) { z-index: -1; }
+.sb-panel > i > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.sb-panel > .sb-tint { pointer-events: auto; }
+.selbar.paused > .sb-panel > .sb-tint, .stage.doc-open .selbar > .sb-panel > .sb-tint { pointer-events: none; }
 .sb-popw { position: relative; display: inline-flex; align-items: center; }
 .sb-popw[hidden] { display: none !important; }
 .selbar .sb-poptrig { display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); }

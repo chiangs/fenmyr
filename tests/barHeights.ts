@@ -53,8 +53,8 @@ for (const layout of LAYOUTS) {
       const controls: { name: string; height: number }[] = [];
       const tops = folded
         ? [...bar.querySelectorAll('.sb-morebody > .sb-g')]
-        : [...bar.children]
-            .flatMap(row => [...row.children].filter(e => !e.matches('.sb-plate')))
+        : [...bar.querySelectorAll(':scope > .sb-row')]
+            .flatMap(row => [...row.children])
             .flatMap(k => (k.matches('.sb-set') ? [...k.children] : [k]));
       for (const e of tops.flatMap(k => (k.matches('.sb-g') ? [...k.children] : [k]))) {
         if (!vis(e) || e.matches('.sb-gap, .sb-label')) continue;
@@ -89,9 +89,9 @@ for (const layout of LAYOUTS) {
       .map(k => `${k.name} is ${k.height} px tall, --sb-h is ${got.want} px`);
     if (got.want !== layout.bar) off.unshift(`--sb-h is ${got.want} px, not ${layout.bar} px`);
     assert.ok(!off.length, `${what} on the ${layout.name} bar:\n  ${off.join('\n  ')}`);
-    // the desktop bar is its rows, each a panel with 6 px round its controls, and 6 px between them, however many it takes
+    // the desktop bar is its rows and 6 px between them and round them, however many it takes
     if (!layout.phone) {
-      const high = got.rows * (12 + want) + (got.rows - 1) * 6;
+      const high = 12 + got.rows * want + (got.rows - 1) * 6;
       assert.ok(
         Math.abs(got.height - high) <= TOLERANCE,
         `${what} takes ${got.rows} rows and is ${got.height} px tall, not ${high}`,

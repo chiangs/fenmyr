@@ -2,7 +2,7 @@
 // the bar's room on the rows beside it, so the bar is read for the rows it takes and takes them: a bar of one row above the
 // piece reaches the picker and needs two; two rows don't fit above, so they are read below, where the room is wide and needs
 // one, and the bar must still take two there, not one that goes back above, into the picker's room, or flips as the pointer
-// comes onto it. The piece is opened at, and nudged through, the 56 px between a bar of one row fitting above it and a bar
+// comes onto it. The piece is opened at, and nudged through, the 44 px between a bar of one row fitting above it and a bar
 // of two, at three heights on its screen and two window sizes.
 import assert from 'node:assert';
 import { barHeight } from '../src/web/selbar/rows.ts';
@@ -79,8 +79,8 @@ try {
     await c.check(
       `the bar beside a tall piece clears the picker at ${W} x ${H} with the piece ${screens[n]?.piece.y} px down its screen`,
       async () => {
-        // the 56 px between a bar of one row fitting above the piece and a bar of two
-        for (let top = 170; top <= 248; top += 6) await stands(await open(W, n, top), `the piece at ${top} px`);
+        // the 44 px between a bar of one row fitting above the piece and a bar of two
+        for (let top = 170; top <= 236; top += 6) await stands(await open(W, n, top), `the piece at ${top} px`);
       },
     );
   }
