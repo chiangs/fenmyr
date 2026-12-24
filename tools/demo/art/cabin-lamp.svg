@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="560" viewBox="0 0 640 560" role="img" aria-label="A cabin with a lit window among birches at dusk">
+  <rect width="640" height="560" fill="#3f5e7a"/>
+  <rect y="380" width="640" height="180" fill="#3d4a3a"/>
+  <circle cx="520" cy="90" r="26" fill="#f6d9b8"/>
+  <g fill="#efe8dc">
+    <rect x="40" y="0" width="22" height="420"/><rect x="110" y="40" width="16" height="380"/><rect x="560" y="0" width="24" height="430"/>
+    <rect x="600" y="60" width="14" height="360"/><rect x="190" y="90" width="12" height="320"/>
+  </g>
+  <g fill="#3d4a3a">
+    <rect x="40" y="80" width="12" height="4"/><rect x="48" y="170" width="14" height="5"/><rect x="40" y="260" width="10" height="4"/>
+    <rect x="110" y="140" width="10" height="4"/><rect x="114" y="250" width="12" height="4"/><rect x="560" y="120" width="14" height="5"/>
+    <rect x="570" y="240" width="14" height="4"/><rect x="600" y="180" width="10" height="4"/><rect x="190" y="200" width="8" height="3"/>
+  </g>
+  <path d="M230 270 L380 180 L530 270 Z" fill="#5a4632"/>
+  <rect x="250" y="268" width="260" height="150" fill="#6b5440"/>
+  <path d="M250 300 H510 M250 336 H510 M250 372 H510" stroke="#5a4632" stroke-width="4"/>
+  <rect x="290" y="300" width="70" height="60" fill="#f2a541"/>
+  <path d="M325 300 V360 M290 330 H360" stroke="#6b5440" stroke-width="5"/>
+  <rect x="410" y="320" width="56" height="98" fill="#5a4632"/>
+  <circle cx="390" cy="292" r="40" fill="#f2a541" opacity="0.25"/>
+  <circle cx="390" cy="292" r="11" fill="#f8c879"/>
+  <path d="M390 268 V281" stroke="#3d4a3a" stroke-width="3"/>
+  <path d="M250 420 L300 560 H380 L340 420 Z" fill="#efe8dc" opacity="0.35"/>
+</svg>

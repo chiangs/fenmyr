@@ -84,7 +84,16 @@ await c.check('the zip the tool writes is one the app opens, with the pictures',
   assert.ok(real.ok);
   assert.deepStrictEqual(
     real.value.boards.map(b => b.name),
-    ['Start here'],
+    [
+      'Start here',
+      'Grow an idea',
+      'Colours',
+      'Booking flow',
+      'How process prototypes work',
+      'Booking screen',
+      'How screen prototypes work',
+      'The feeling of the ripe week',
+    ],
   );
   const bytes = zipDemo(FIXTURE),
     back = readZip(bytes);

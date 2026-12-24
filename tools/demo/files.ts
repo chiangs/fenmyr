@@ -7,6 +7,13 @@ import path from 'node:path';
 import { mediaUsed } from '../../src/shared/fenmyrStrip.ts';
 import { FORMAT, type Manifest } from '../../src/shared/fenmyrZip.ts';
 import { isRecord, type StoredBoard } from '../../src/shared/model.ts';
+import { bookingFlow } from './boards/bookingFlow.ts';
+import { bookingScreen } from './boards/bookingScreen.ts';
+import { colours } from './boards/colours.ts';
+import { feeling } from './boards/feeling.ts';
+import { growAnIdea } from './boards/growAnIdea.ts';
+import { howProcess } from './boards/howProcess.ts';
+import { howScreens } from './boards/howScreens.ts';
 import { startHere } from './boards/startHere.ts';
 
 export const ROOT = path.resolve(import.meta.dirname, '..', '..');
@@ -17,7 +24,16 @@ const PROJECT = { id: 'demo-project', name: 'Demo project', color: 'butter' };
 export const FOLDER = { id: 'demo-boards', name: 'Boards' };
 
 // in reading order, each board that sits inside another after the one that holds it
-const MODULES: (() => StoredBoard)[] = [startHere];
+const MODULES: (() => StoredBoard)[] = [
+  startHere,
+  growAnIdea,
+  colours,
+  bookingFlow,
+  howProcess,
+  bookingScreen,
+  howScreens,
+  feeling,
+];
 
 // What biome gives the file, as the repo's other JSON is written. web/ is not among the files biome checks, so it is asked
 // to format them as if they were in tools/demo/, where its settings apply.

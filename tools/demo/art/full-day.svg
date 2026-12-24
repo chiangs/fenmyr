@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480" role="img" aria-label="A plate of the cabin dinner beside a bowl of cloudberries">
+  <rect width="640" height="480" fill="#efe8dc"/>
+  <path d="M0 0 H640 V40 H0 Z M0 120 H640 V160 H0 Z M0 240 H640 V280 H0 Z M0 360 H640 V400 H0 Z" fill="#e6dccb"/>
+  <circle cx="230" cy="250" r="160" fill="#ffffff"/>
+  <circle cx="230" cy="250" r="130" fill="#f6efe4"/>
+  <g>
+    <rect x="140" y="190" width="80" height="60" rx="8" fill="#f6d9b8"/><rect x="200" y="250" width="80" height="60" rx="8" fill="#f6d9b8"/>
+    <g fill="#c98a52"><circle cx="160" cy="205" r="7"/><circle cx="196" cy="232" r="6"/><circle cx="226" cy="270" r="7"/><circle cx="262" cy="296" r="6"/></g>
+    <path d="M150 240 C180 220 230 230 300 250 C300 280 250 300 210 290 C170 280 140 270 150 240 Z" fill="#f2a541" opacity="0.85"/>
+  </g>
+  <circle cx="470" cy="170" r="98" fill="#ffffff"/>
+  <circle cx="470" cy="170" r="76" fill="#e8963a"/>
+  <path d="M430 150 C450 130 490 130 510 150" stroke="#f8c879" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M440 340 L560 300 L560 360 L440 400 Z" fill="#f6d9b8"/>
+  <path d="M440 340 L560 300 L560 318 L440 358 Z" fill="#f2a541"/>
+  <path d="M440 372 L560 332" stroke="#efe8dc" stroke-width="6"/>
+  <g fill="#e8963a"><circle cx="470" cy="324" r="7"/><circle cx="500" cy="314" r="7"/><circle cx="530" cy="304" r="7"/></g>
+  <path d="M86 420 C120 404 150 420 170 440 C140 452 110 446 86 420 Z" fill="#7d9b4f"/>
+</svg>
