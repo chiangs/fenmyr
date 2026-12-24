@@ -193,8 +193,8 @@ export type Person = Part & {
   // the hours of the day they work, when a card says; 09:00 to 17:00 when none does (clock.ts)
   hours?: WorkingHours;
   // set only by the guess that someone with no limit is one person (guesses.ts), which flow.json can't set: one of their
-  // people is held for a step of theirs that doesn't say its work for the step's own time on the clock, as it runs with no
-  // limit, and not for the hours they work in it
+  // people is held for a step of theirs that doesn't say its work for the hours of it done in their hours when they have no
+  // limit, a working day at most (work.ts `timedWork`), and not for all the hours they work in the step's time
   asTimed?: true;
 } & Capacity;
 export type Field = Part & { label: string; type: FieldType; options: string[]; mix?: Mix };
