@@ -93,6 +93,37 @@ try {
     await page.keyboard.press('Escape');
   });
 
+  // A dropdown that is open keeps its button where it is, so the bar waits for it to close before it is laid out again
+  await c.check('a bar with a dropdown open is laid out again when the dropdown closes, not before', async () => {
+    await resize(1440, 900);
+    await view(0, 0);
+    await select(['note']);
+    const wide = await layoutOf('the note');
+    await page.click('#selbar [data-pop="color"]');
+    await page.waitForSelector('#selbar .sb-popw.open');
+    await resize(1100, 800);
+    await quiet(page, { motion: false });
+    assert.ok(
+      await page.evaluate(() => !!document.querySelector('#selbar .sb-popw.open')),
+      'the dropdown is still open',
+    );
+    assert.deepStrictEqual(
+      shape(await layoutOf('the note')),
+      shape(wide),
+      'and the bar is as it was in the wider window',
+    );
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#selbar .sb-popw.open'));
+    await quiet(page, { motion: false });
+    const narrow = await layoutOf('the note in the narrower window');
+    assert.ok(
+      narrow.rows.length > wide.rows.length,
+      `the closed dropdown lets it take more rows: ${wide.rows.length}, ${narrow.rows.length}`,
+    );
+    await isTheRule('the note in the narrower window', narrow, narrow.room, MAX_ROWS);
+    await page.keyboard.press('Escape');
+  });
+
   // The room beside a screen's picker is read for the rows the bar needs and no more: a bar that is one row above its
   // screen stays there, and isn't put under it, in the picker's rows, for a height it never takes
   await resize(1440, 900);
