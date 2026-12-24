@@ -47,11 +47,11 @@ assert.deepStrictEqual(nearestEmptySpot(size, { x: 0, y: 90 }, [block]), { x: -5
     await still(page);
   };
 
-  // first run: setup opens with the board's first fit, and Skip setup closes it
+  // first run: setup opens, and Skip setup closes it, adds the demo project and opens Start here, fitted
   await page.getByText('Skip setup').click();
   await page.waitForFunction(() => {
     const open = window.__fenmyr?.curBoard();
-    return !!open && window.__fenmyr.fittedBoard() === open.id;
+    return !!open && open.name === 'Start here' && window.__fenmyr.demoProjectId() !== null;
   });
   await viewAtRest();
   await page.keyboard.press('Escape');

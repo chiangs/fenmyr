@@ -36,4 +36,11 @@ export const NEWS: Record<string, NewsItem[]> = {
       'Midsummer, Clear, Polar Night and Lantern join Default. Clear and Lantern are made for accessibility.',
     ],
   ],
+  '1.1.0': [
+    [
+      'folder-open',
+      'A demo project',
+      'Example boards that show how the tools combine, from an idea to a prototype brief',
+    ],
+  ],
 };

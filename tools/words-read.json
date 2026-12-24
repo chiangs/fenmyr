@@ -41,9 +41,9 @@
     "Remember our chats: Until I quit",
     "Remember our chats: On each board",
     "You're all set!",
-    "Your first board",
-    "Your first board: The example",
-    "Your first board: Empty"
+    "Start with",
+    "Start with: Demo project",
+    "Start with: Empty"
   ],
   "Process views": ["Walk through", "Cases", "Time", "Simulate", "Roles", "Spec"],
   "Preview bar": [
