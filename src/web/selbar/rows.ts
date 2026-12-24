@@ -9,7 +9,13 @@ export const MAX_ROWS = 3;
  *  tests/support/barSelections.ts broken into two, rounded up to the next 10 px, in the default look. It is a fixed
  *  number, not worked out from the bars, so a bar with more controls takes another row and its rows stay this wide.
  *  tests/barManyRows.ts measures it. */
-export const MOST = 850;
+export const MOST = 830;
+
+/** A control that grows without the bar being drawn again (a size dropdown's trigger says the card's new size, with the
+ *  dropdown open) leaves this much of the room free, so its row doesn't run past it. The widths stay as they are, so what
+ *  fits MOST doesn't depend on it. */
+export const SLACK = 12;
+const GROWS: ReadonlySet<string> = new Set(['size', 'textSize']);
 
 /** The name's key. It has no rank, and hides when nothing is left to tuck and the bar still doesn't fit. */
 const NAME = 'name';
@@ -102,7 +108,9 @@ function arrange(input: Input, state: State) {
  *  most rows allowed. Where even the most rows don't fit the room, groups tuck into ··· by rank, the highest first and
  *  the leftmost first among equals, starting again from the fewest rows after each, and the name hides when nothing is
  *  left to tuck. Then each that went, the last first, comes back if the bar still fits. */
-export function rowsFor(input: Input): Rows {
+export function rowsFor(given: Input): Rows {
+  const slack = given.sets.some(set => set.some(p => GROWS.has(p.key))) ? SLACK : 0,
+    input = { ...given, room: given.room - slack };
   let state: State = { tucked: [], hideName: false };
   let now = arrange(input, state);
   if (!now.fits) {

@@ -3,7 +3,7 @@
 // broken at a set's edge where the widest row comes out narrowest, up to the most rows allowed; only past that do groups
 // tuck by rank, and what then has room comes back. A plain Node test: no window.
 import assert from 'node:assert';
-import { barHeight, MAX_ROWS, MOST, type Part, type Rows, rowsFor } from '../src/web/selbar/rows.ts';
+import { barHeight, MAX_ROWS, MOST, type Part, type Rows, rowsFor, SLACK } from '../src/web/selbar/rows.ts';
 import { checks } from './support/checks.ts';
 
 const GAP = 6;
@@ -224,7 +224,7 @@ await c.check('the name hides last, when nothing is left to tuck and the bar sti
 });
 
 await c.check('a set with nothing in it takes no row of its own', () => {
-  const first = run([[], ...plain(600, 100, 100)], 5000, 2);
+  const first = run([[], ...plain(MOST - 200, 300, 100)], 5000, 2);
   assert.deepStrictEqual(
     first.rows,
     [
@@ -237,6 +237,25 @@ await c.check('a set with nothing in it takes no row of its own', () => {
   const hidden = run([[p('name', 400)], ...plain(150, 150)], 330, 1);
   assert.strictEqual(hidden.hideName, true);
   assert.deepStrictEqual(hidden.rows, [[0, 1, 2]]);
+});
+
+c.check('a control that grows without a redraw leaves SLACK px of the room free', () => {
+  const fits = wide(200, 100);
+  for (const grows of ['size', 'textSize']) {
+    const set = [[p('a', 200), p(grows, 100, 3)]];
+    assert.deepStrictEqual(
+      run([[p('a', 200), p('other', 100, 3)]], fits).tucked,
+      [],
+      'any other control fits as it is',
+    );
+    assert.deepStrictEqual(
+      run(set, fits - GAP).tucked,
+      [grows],
+      `${grows} tucks when SLACK px more than it takes aren't free`,
+    );
+    assert.deepStrictEqual(run(set, fits - GAP + SLACK).tucked, [], `and stays when they are`);
+  }
+  assert.ok(SLACK > 0 && SLACK < 30, `SLACK is a few px: ${SLACK}`);
 });
 
 c.done();

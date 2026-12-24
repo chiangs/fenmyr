@@ -4,11 +4,6 @@ import { keepFocus } from './barKeys.ts';
 import { snapSoon } from './barKit.ts';
 import { MAX_ROWS, type Part, type Rows, rowsFor } from './rows.ts';
 
-// A control that grows without the bar being drawn again (a size dropdown's trigger says the card's new size, with the
-// dropdown open) is given this much more than it takes, so its row doesn't run past the room.
-const GROW = 12;
-const GROWS = new Set(['size', 'textSize']);
-
 /** One part of a set as it stands on the bar: a group, or the name. `width` is null until it has been seen, which the
  *  lists, drawn with every note and shown while it is typed in, are not before then. */
 type Slot = { el: HTMLElement; key: string; rank: number | null; width: number | null };
@@ -150,7 +145,7 @@ const layout = (s: Seen, room: number, typing: boolean, onPhone: boolean): Rows 
   const sets = s.slots.map(set =>
     set.flatMap((p): Part[] => {
       const shown = p.width !== null && (typing || !p.el.classList.contains('sb-typing'));
-      return shown ? [{ key: p.key, rank: p.rank, width: (p.width ?? 0) + (GROWS.has(p.key) ? GROW : 0) }] : [];
+      return shown ? [{ key: p.key, rank: p.rank, width: p.width ?? 0 }] : [];
     }),
   );
   if (s.alone) sets.push([{ key: 'crop', rank: null, width: s.alone }]);

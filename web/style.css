@@ -1850,7 +1850,9 @@ body.phone .dock.ctx .hub, body.phone .dock:has(.drawbar:not([hidden])) .hub { d
 body.phone .dock .selbar, body.phone .dock .drawbar { width: 100%; height: var(--hub-h); overflow-x: auto; scrollbar-width: none; border-radius: 32px; corner-shape: var(--corner, squircle); padding: 6px 8px; justify-content: flex-start; }
 body.phone .dock .selbar::-webkit-scrollbar, body.phone .dock .drawbar::-webkit-scrollbar { display: none; }
 body.phone .dock .selbar > :where(.sb-row) > *, body.phone .dock .drawbar > * { flex: none; }
-/* what sat on the strip itself before every control was in a group (the name, Open, Pieces, Rename, ··· and Delete among it) is still never shrunk, which is all the rule above reached; the rest of the bar's controls shrink as they did */
+/* every control on the strip keeps the width it has: the bar is laid out in rows by those widths, and a strip that is too long scrolls, as its fade at the end says */
+body.phone .dock .selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > * { flex: none; }
+/* what sat on the strip itself before every control was in a group (the name, Open, Pieces, Rename, ··· and Delete among it) */
 body.phone .dock .selbar > :where(.sb-row) > .sb-set > .sb-label,
 body.phone .dock .selbar > :where(.sb-row) > .sb-set > :is([data-bar="doc"], [data-bar="canvas"], [data-bar="vaultNote"], [data-bar="spotify"], [data-bar="pieces"], [data-bar="imageSpot"], [data-bar="collectionHeader"], [data-bar="renameSection"], [data-bar="removeSection"], [data-bar="moreAndDelete"], [data-bar="wireMoreAndDelete"]) > * { flex: none; }
 /* Myra: her pill is the hub's button; her chat and bubble sit above it */
