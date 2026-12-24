@@ -649,6 +649,7 @@
     "src/web/selbar/fontPop.ts": "The font list of the board’s own fonts, most used first.",
     "src/web/selbar/fontUse.ts": "The font picker’s Use row for any Google font: it lands a typed name only once Google Fonts sends it, and says why when it can’t.",
     "src/web/selbar/group.ts": "The one shape every group on the selection bar has, and how a group says which selections it shows for.",
+    "src/web/selbar/hold.ts": "Says whether the selection bar is held where it is, with the pointer or the keyboard on it, and keeps where it was put and how tall it was.",
     "src/web/selbar/lineStyle.ts": "Line looks: wavy, zigzag, loopy and their sliders.",
     "src/web/selbar/opacity.ts": "Opacity for boxes as a slider and a number in per cent: a row in Fill, and a picture’s own dropdown.",
     "src/web/selbar/order.ts": "The order of the selection bar's groups, the set each is in and which tuck into ··· first.",
