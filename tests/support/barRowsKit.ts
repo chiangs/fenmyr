@@ -7,7 +7,7 @@ import { rowsFor } from '../../src/web/selbar/rows.ts';
 import { MIXED, SINGLES } from './barSelections.ts';
 import type { launch } from './launch.ts';
 import { settle } from './launch.ts';
-import { quiet } from './settled.ts';
+import { quiet, still } from './settled.ts';
 
 export type Layout = {
   /** The group keys in each row, in the page's order, and the sets they are in. */
@@ -148,6 +148,8 @@ export function barRowsPage(l: Awaited<ReturnType<typeof launch>>) {
     else await page.evaluate(w => window.__fenmyr.selectWire(w), wire);
     await quiet(page, { motion: false });
     await frames();
+    // a row of a stacked bar takes its padding, height and shadow once the bar stacks, and the lag run delays that change
+    await still(page);
   };
   const view = async (x: number, y: number) => {
     await page.evaluate(

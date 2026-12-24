@@ -22,15 +22,28 @@ const c = checks();
 const l = await launch({ boards: [board], open: 'every', settings: { gridSize: 20 } });
 const { page, resize, select, view, layoutOf, frames } = barRowsPage(l);
 try {
-  type Strip = { right: number; last: number; left: number; first: number; width: number; top: number; bottom: number };
+  type Strip = {
+    right: number;
+    last: number;
+    left: number;
+    first: number;
+    width: number;
+    top: number;
+    bottom: number;
+    /** The control that ends furthest right, and whether the bar was stacked when it was read. */
+    who: string;
+  };
   const strips = () =>
     page.evaluate((): Strip[] => {
       const live = (e: Element) =>
         !e.closest('.sb-pop') && !e.matches('.sb-plate') && e.getBoundingClientRect().width > 0;
       return [...document.querySelectorAll('#selbar > .sb-row')].map(row => {
         const r = row.getBoundingClientRect(),
-          kids = [...row.querySelectorAll('*')].filter(live).map(e => e.getBoundingClientRect());
+          els = [...row.querySelectorAll('*')].filter(live),
+          kids = els.map(e => e.getBoundingClientRect()),
+          at = kids.indexOf(kids.reduce((a, b) => (b.right > a.right ? b : a), kids[0] ?? r));
         return {
+          who: `${els[at]?.tagName}.${els[at]?.className} in ${row.parentElement?.className}`,
           right: r.right,
           last: Math.max(...kids.map(k => k.right)),
           left: r.left,
@@ -64,7 +77,7 @@ try {
           for (const [i, r] of rows.entries()) {
             assert.ok(
               Math.abs(r.right - r.last - 7) <= 1,
-              `${what} at ${width}: row ${i} ends ${r.right - r.last} px past its last control`,
+              `${what} at ${width}: row ${i} ends ${r.right - r.last} px past its last control: ${JSON.stringify(r)}`,
             );
             assert.ok(
               Math.abs(r.first - r.left - 7) <= 1,
