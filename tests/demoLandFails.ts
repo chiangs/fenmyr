@@ -1,10 +1,12 @@
 // What the demo project's add does when something goes wrong: a file that can't be read, a picture the host keeps no file
-// for, a library that can't be read, and a save that fails part of the way each leave no project, folder, board or picture,
-// the id remembered as it was, and Myra saying "I couldn't add the demo project."
+// for, a library that can't be read, and a save that fails part of the way each leave no project, folder or board, the id
+// remembered as it was, and Myra saying "I couldn't add the demo project." A picture kept before a landing that fails stays
+// until the media sweep. A project someone makes while an add is under way stays, whether the add works or not.
 import assert from 'node:assert';
 import { checks } from './support/checks.ts';
 import { demoPage, FAILED } from './support/demoPage.ts';
 import { launch } from './support/launch.ts';
+import { stored } from './support/library.ts';
 import { still } from './support/settled.ts';
 import { quiet, said } from './support/zipUi.ts';
 
@@ -113,6 +115,39 @@ await c.check('a save that fails part of the way takes back the project and what
   await still(page);
   assert.strictEqual(await state(), before, 'the project, its folder and the board saved before the failure are gone');
   assert.strictEqual(await remembered(), id);
+});
+
+await c.check('a project made while a failing add is under way stays', async () => {
+  // a file missing, found while the add is still reading
+  await serve('broken/', without(['boards/fx-three.json']));
+  await page.evaluate(() => Reflect.set(window, 'lag', 300));
+  const adding = page.evaluate(() => window.__fenmyr.addDemoProject('broken/'));
+  await page.evaluate(() => window.__fenmyr.createProject('Made while reading'));
+  assert.strictEqual(await adding, null);
+  await page.evaluate(() => Reflect.set(window, 'lag', undefined));
+  await said(page, FAILED);
+  // a save that fails part of the way through the landing
+  await page.evaluate(() => {
+    const real = Fenmyr.save;
+    let n = 0;
+    Fenmyr.save = async b => {
+      if (++n === 1) await window.__fenmyr.createProject('Made while landing');
+      if (n === 2) throw new Error('the disk is full');
+      return real(b);
+    };
+    Reflect.set(window, 'restoreSave', () => {
+      Fenmyr.save = real;
+    });
+  });
+  await quiet(page);
+  assert.strictEqual(await add('fixture/'), null);
+  await page.evaluate(() => Reflect.get(window, 'restoreSave')());
+  await said(page, FAILED);
+  await still(page);
+  const names = (await stored(page)).projects.map(p => p.name);
+  assert.ok(names.includes('Made while reading'), `the project made while reading is still there: ${names.join(', ')}`);
+  assert.ok(names.includes('Made while landing'), `the project made while landing is still there: ${names.join(', ')}`);
+  assert.ok(!names.includes('Demo project 2'), `the failed add left no project: ${names.join(', ')}`);
 });
 
 await l.close();

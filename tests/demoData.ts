@@ -80,22 +80,31 @@ await c.check('every board it lists is a file this build reads whole, as it is s
   }),
 );
 
-await c.check('nothing of this computer, no order key, no due date and no running timer is in a board file', () =>
-  each(({ files }) => {
-    for (const { id, raw } of files) {
-      for (const key of ['view', 'chat', 'chats', 'chatDraft', 'vaultAccess'])
-        assert.ok(!isRecord(raw) || !(key in raw), `${id} holds ${key}`);
-      const keys = keysIn(raw);
-      for (const key of ['ord', 'kidOrd', 'colIds', 'colOrd'])
-        assert.ok(!keys.includes(key), `${id} holds the order key ${key}, which the first save sets`);
-      assert.ok(!keys.includes('due'), `${id} holds a due date`);
-      assert.deepStrictEqual(
-        keys.filter(k => /timer/i.test(k)),
-        [],
-        `${id} holds a timer`,
-      );
-    }
-  }),
+await c.check(
+  'nothing of this computer, no order key, no id the landing keeps, no due date and no running timer is in a board file',
+  () =>
+    each(({ files }) => {
+      for (const { id, raw } of files) {
+        for (const key of ['view', 'chat', 'chats', 'chatDraft', 'vaultAccess'])
+          assert.ok(!isRecord(raw) || !(key in raw), `${id} holds ${key}`);
+        const keys = keysIn(raw);
+        for (const key of ['ord', 'kidOrd', 'colIds', 'colOrd'])
+          assert.ok(!keys.includes(key), `${id} holds the order key ${key}, which the first save sets`);
+        assert.ok(!keys.includes('due'), `${id} holds a due date`);
+        // a checklist item's id and a card's tie are not renewed as the demo lands, so a fixed one would be shared by two adds
+        assert.ok(!keys.includes('tie'), `${id} holds a tie`);
+        const cards = isRecord(raw) && Array.isArray(raw.cards) ? raw.cards : [];
+        for (const card of cards) {
+          const items = isRecord(card) && Array.isArray(card.items) ? card.items : [];
+          assert.ok(!items.some(i => isRecord(i) && 'id' in i), `${id} holds a checklist item with an id`);
+        }
+        assert.deepStrictEqual(
+          keys.filter(k => /timer/i.test(k)),
+          [],
+          `${id} holds a timer`,
+        );
+      }
+    }),
 );
 
 await c.check('every Canvas card points at a board of the manifest that has the card’s board as its parent', () =>

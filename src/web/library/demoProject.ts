@@ -6,6 +6,7 @@ import { uid } from '../core/base.ts';
 import { appState } from '../core/state.ts';
 import { dataOf } from '../media/keep.ts';
 import { say } from '../myra/say.ts';
+import { uniqueName } from './create.ts';
 import { loadLib } from './nesting.ts';
 import { destroy, refreshBoards } from './rowMenu.ts';
 import { boardsIn, saveLib } from './tree.ts';
@@ -114,41 +115,50 @@ async function putInOrder(project: string, got: ImportResult) {
   await refreshBoards();
 }
 
-async function land(got: ImportResult, copies: ReadonlyMap<string, string>) {
-  const linked = relinkMedia(got.boards, copies);
-  if (linked.missing) throw new Error('a picture has no file');
-  const landed = await landStructure(
-    { ...got, boards: linked.boards.map(renewedBoard) },
-    { project: null, folder: null },
-    false,
-  );
-  if (landed.kind === 'blocked') throw new Error(landed.why);
-  const id = landed.home.slice('project:'.length);
-  await putInOrder(id, got);
-  return id;
-}
-
-// A start that failed part of the way can leave a project with some of its boards. The library is read again from disk,
-// so what only reached memory is gone, and the project that came from this start is deleted with what it holds.
-async function takeBack(had: ReadonlySet<string>) {
+// A landing that failed part of the way can leave a project with some of its boards. The library is read again from disk,
+// so what only reached memory is gone, and the project this add made is deleted with what it holds. It is known by the
+// name landStructure gives it, and by not being there before, so a project someone made meanwhile is left alone.
+async function takeBack(had: ReadonlySet<string>, name: string) {
   try {
     await loadLib();
-    for (const p of appState.projects.filter(x => !had.has(x.id))) await destroy('project', p);
+    for (const p of appState.projects.filter(x => !had.has(x.id) && x.name === name)) await destroy('project', p);
   } catch (e) {
     console.error('The demo project could not be taken back', e);
   }
 }
 
+async function land(got: ImportResult, copies: ReadonlyMap<string, string>) {
+  const linked = relinkMedia(got.boards, copies);
+  if (linked.missing) throw new Error('a picture has no file');
+  const had = new Set(appState.projects.map(p => p.id)),
+    source = got.manifest.projects.find(p => p.id === got.manifest.root.id),
+    name = uniqueName(appState.projects, source?.name ?? '');
+  try {
+    const landed = await landStructure(
+      { ...got, boards: linked.boards.map(renewedBoard) },
+      { project: null, folder: null },
+      false,
+    );
+    if (landed.kind === 'blocked') throw new Error(landed.why);
+    const id = landed.home.slice('project:'.length);
+    await putInOrder(id, got);
+    return id;
+  } catch (e) {
+    await takeBack(had, name);
+    throw e;
+  }
+}
+
 async function add(source: string): Promise<string | null> {
   try {
-    // read first, since a library that was never read would be written over by the first save
+    // read first, since a library that was never read would be written over by the first save; a list of boards that
+    // can't be read stops the add here (a folders file that can't be read reads as an empty library, as everywhere)
     await loadLib();
   } catch (e) {
     console.error('The library could not be read', e);
     say(FAILED, 8000);
     return null;
   }
-  const had = new Set(appState.projects.map(p => p.id));
   try {
     const { got, pictures } = await read(source),
       id = await land(got, await keep(pictures));
@@ -156,7 +166,6 @@ async function add(source: string): Promise<string | null> {
     return id;
   } catch (e) {
     console.error('The demo project could not be added', e);
-    await takeBack(had);
     say(FAILED, 8000);
     return null;
   }
