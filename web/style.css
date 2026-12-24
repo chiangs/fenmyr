@@ -2188,7 +2188,7 @@ html.native .upbar.low { top: 80px; }
 
 /* what the other computer changed on this board too: a bar under the board's name, and the review that opens under it */
 .upbar.clashbar { top: 68px; animation: none; }
-.clash-review { position: absolute; z-index: 12; top: 118px; left: 50%; translate: -50% 0; width: min(460px, calc(100% - 32px)); padding: 14px 16px 12px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); color: var(--ink); box-shadow: var(--float-shadow, 0 18px 50px rgba(var(--sh), calc(.26 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); font: 500 13px/1.4 var(--font); }
+.clash-review { position: absolute; z-index: 15; top: 118px; left: 50%; translate: -50% 0; width: min(460px, calc(100% - 32px)); padding: 14px 16px 12px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); color: var(--ink); box-shadow: var(--float-shadow, 0 18px 50px rgba(var(--sh), calc(.26 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); font: 500 13px/1.4 var(--font); }
 .clash-review[hidden] { display: none; }
 .cr-top { display: flex; align-items: center; gap: 2px; margin-bottom: 4px; }
 .cr-count { margin-right: auto; }
