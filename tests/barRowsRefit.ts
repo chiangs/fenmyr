@@ -9,7 +9,7 @@ import { board } from './support/barSelections.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
-import { quiet, still } from './support/settled.ts';
+import { quiet, rect, still } from './support/settled.ts';
 
 const c = checks();
 const l = await launch({ boards: [board], open: 'every' });
@@ -185,10 +185,10 @@ try {
   await still(pg);
   await c.check('as a prototype board’s column is dragged narrower and wider the bar is laid out again', async () => {
     await pg.evaluate(id => window.__fenmyr.selectOnly([id]), noteId);
-    await quiet(pg, { motion: false });
+    await quiet(pg);
     const sizes: { stage: number; rows: number; tucked: number; fits: boolean }[] = [];
     const sample = async () => {
-      await quiet(pg, { motion: false });
+      await quiet(pg);
       const got = await read(pg);
       assert.ok(got, 'the bar is up');
       const stage = await pg.evaluate(() => document.getElementById('stage')?.getBoundingClientRect().width ?? 0);
@@ -197,8 +197,8 @@ try {
       return got;
     };
     const drag = async (dx: number) => {
-      const div = await pg.locator('.pr-div[data-d="preview"]').boundingBox();
-      assert.ok(div, 'the divider is up');
+      // the divider slides to its new place, so it is pressed once it has stopped
+      const div = await rect(pg, '.pr-div[data-d="preview"]');
       await pg.mouse.move(div.x + 3, div.y + 200);
       await pg.mouse.down();
       await pg.mouse.move(div.x + 3 + dx, div.y + 200, { steps: 5 });
