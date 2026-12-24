@@ -1,0 +1,23 @@
+{
+  "id": "fx-inside",
+  "v": 13,
+  "name": "Inside One",
+  "color": "lilac",
+  "cards": [
+    {
+      "id": "inside-1",
+      "type": "note",
+      "x": 0,
+      "y": 0,
+      "w": 220,
+      "h": 140,
+      "r": 0,
+      "color": "white",
+      "body": "The Inside One board"
+    }
+  ],
+  "wires": [],
+  "tray": [],
+  "folder": "demo-boards",
+  "parent": "fx-one"
+}

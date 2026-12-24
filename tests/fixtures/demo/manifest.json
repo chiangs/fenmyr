@@ -1,0 +1,15 @@
+{
+  "fenmyr": "export",
+  "format": 1,
+  "app": "",
+  "commit": null,
+  "changes": false,
+  "platform": "",
+  "exportedAt": "",
+  "root": { "kind": "project", "id": "demo-project" },
+  "projects": [{ "id": "demo-project", "name": "Demo project", "color": "butter" }],
+  "folders": [{ "id": "demo-boards", "name": "Boards", "project": "demo-project", "parent": null }],
+  "boards": ["fx-two", "fx-one", "fx-inside", "fx-three"],
+  "media": ["pixel.png"],
+  "left": { "videos": 0, "chats": false, "vaultText": 0, "missingCanvases": 0 }
+}
