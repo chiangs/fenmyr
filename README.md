@@ -254,7 +254,7 @@ printf 'whisper/\npending-update/\nlogs/\nwindow.json\nvaults.json\nusage.json\n
 git init && git add -A && git commit -m "My boards"
 ```
 
-Then commit now and then. For a backup off your computer, add a private remote, since boards can hold your notes and images. Pictures, voice memos and videos are files in `media/`, so you may want to ignore it if they're large. A project linked to a repo keeps its boards in that repo instead, with their own history. To keep boards outside such a project in step between computers, a synced folder such as Syncthing or Nextcloud suits better than this.
+Then commit now and then. For a backup off your computer, add a private remote, since boards can hold your notes and images. Pictures, voice memos and videos are files in `media/`, so you may want to ignore it if they're large. A project linked to a repo keeps its boards in that repo instead, with their own history. To keep boards in step between computers, put them in a project linked to a repo.
 
 </details>
 
