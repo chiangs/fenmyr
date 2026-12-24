@@ -196,6 +196,11 @@ function barRow(bar: HTMLElement, anchor: Anchor, h: number): Row | undefined {
 /** How the page lays the bar out: how many rows it takes in a room, and the layout for a room in at least so many rows. */
 type BarFit = { rows: (room: number) => number; apply: (room: number, least: number) => void };
 
+// What the bar was last laid out for. A bar held in place takes at least the rows it was read for, since one row given
+// back by its own spot would stand where its room was never read. A bar drawn again while it is paused is laid out for
+// the room it had, as nothing reads the frame then.
+const laidFor = new WeakMap<HTMLElement, { room: number; rows: number }>();
+
 // Reads the edges of the free view on the row a bar of `least`, then more, up to MAX_ROWS rows would stand on, and stops
 // at the first whose room holds the rows the bar then needs. The row hangs on the height, which hangs on the rows, so this
 // asks what each would be and never what the bar is now, which would let the room and the rows feed each other: a bar
@@ -203,12 +208,7 @@ type BarFit = { rows: (room: number) => number; apply: (room: number, least: num
 // The bar then takes the rows the edges were read for, even where the room there holds it in fewer: it is put where a bar
 // of that height goes, and one row there would stand where the room was not read. A frame with no picker beside the bar
 // has one room for every height.
-function edgesFor(
-  bar: HTMLElement,
-  rowAt: (h: number) => Row | undefined,
-  fit?: BarFit,
-  least = 1,
-): { e: Edges; rows: number } {
+function edgesFor(bar: HTMLElement, rowAt: (h: number) => Row | undefined, fit?: BarFit, least = 1): Edges {
   let rows = Math.min(least, MAX_ROWS),
     row = rowAt(barHeight(rows)),
     e = readEdges(bar, row);
@@ -218,13 +218,11 @@ function edgesFor(
       row = rowAt(barHeight(rows));
       e = readEdges(bar, row);
     }
-  fit?.apply(roomOf(e), rows);
-  return { e, rows };
+  const room = roomOf(e);
+  fit?.apply(room, rows);
+  if (fit) laidFor.set(bar, { room, rows });
+  return e;
 }
-
-// the rows a bar was last read for, which it takes at least while it is held: a bar given one row back by its own spot
-// would stand where its room was never read
-const leastOf = new WeakMap<HTMLElement, number>();
 
 const writeData = (el: HTMLElement, key: 'side' | 'stuck', value: string) => {
   if (el.dataset[key] !== value) el.dataset[key] = value;
@@ -302,6 +300,9 @@ export function floatBar(bar: HTMLElement, ctx: BarContext | null, paused: boole
   }
   if (paused) {
     bar.classList.add('paused');
+    // a bar drawn again for another selection as it fades out is laid out for the room it had, not left as one row
+    const last = laidFor.get(bar);
+    if (ctx && last) fit?.apply(last.room, last.rows);
     return;
   }
   if (!ctx) return;
@@ -314,11 +315,11 @@ export function floatBar(bar: HTMLElement, ctx: BarContext | null, paused: boole
     // rows beside it, and a frame that counted it on every row pushed the bar under the screen sideways as soon as the
     // pointer came onto it. When its rows change the edge nearest the card stays, so a control under the pointer does.
     const was = heightAt.get(bar) ?? bar.offsetHeight,
-      { e, rows } = edgesFor(
+      e = edgesFor(
         bar,
         h => (growsUp(bar) ? { t: spot.y + was - h, b: spot.y + was } : { t: spot.y, b: spot.y + h }),
         fit,
-        leastOf.get(bar),
+        laidFor.get(bar)?.rows,
       );
     const w = bar.offsetWidth,
       h = bar.offsetHeight,
@@ -327,19 +328,17 @@ export function floatBar(bar: HTMLElement, ctx: BarContext | null, paused: boole
       at = `${snap(Math.max(f.l, Math.min(f.r - w, spot.x)))}px ${snap(Math.max(f.t, Math.min(f.b - h, y)))}px`;
     if (bar.style.translate !== at) bar.style.translate = at;
     heightAt.set(bar, h);
-    leastOf.set(bar, rows);
     bar.classList.remove('paused');
     return;
   }
   const anchor = anchorFor(ctx),
-    { e, rows } = edgesFor(bar, h => barRow(bar, anchor, h), fit);
+    e = edgesFor(bar, h => barRow(bar, anchor, h), fit);
   const w = bar.offsetWidth,
     h = bar.offsetHeight,
     p = place(anchor, frameOf(e, w), { w, h }),
     at = `${snap(p.x)}px ${snap(p.y)}px`;
   if (bar.style.translate !== at) bar.style.translate = at;
   heightAt.set(bar, h);
-  leastOf.set(bar, rows);
   placedFor.set(bar, what);
   touched.delete(bar);
   writeData(bar, 'side', p.side);

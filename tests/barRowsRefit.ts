@@ -192,6 +192,47 @@ try {
     await page.keyboard.press('Escape');
   });
 
+  // The bar steps aside while the view moves, and another card selected then draws it again as it fades out: it is laid
+  // out for the room it had, as nothing reads the frame while it is paused, not left as the one row the markup is
+  await c.check('a bar drawn again for another card as the view moves fades out in its rows, in its room', async () => {
+    await resize(1100, 800);
+    await view(420, 420);
+    await select(['note']);
+    const before = await layoutOf('the note');
+    assert.ok(before.rows.length > 1, `the note's bar is more than one row in 1100 px: ${before.rows.length}`);
+    const watch = page.evaluate(
+      () =>
+        new Promise<{ rows: number; w: number; paused: boolean }[]>(done => {
+          const bar = document.getElementById('selbar');
+          const seen: { rows: number; w: number; paused: boolean }[] = [];
+          const next = () => {
+            if (bar)
+              seen.push({
+                rows: bar.querySelectorAll(':scope > .sb-row').length,
+                w: bar.getBoundingClientRect().width,
+                paused: bar.classList.contains('paused'),
+              });
+            if (seen.length < 40) requestAnimationFrame(next);
+            else done(seen);
+          };
+          requestAnimationFrame(next);
+        }),
+    );
+    await page.mouse.move(700, 600);
+    await page.mouse.wheel(0, 40);
+    await page.evaluate(() => window.__fenmyr.selectOnly(['title']));
+    const seen = await watch;
+    await quiet(page);
+    const after = await layoutOf('the title');
+    const paused = seen.filter(f => f.paused);
+    assert.ok(paused.length > 0, 'the bar was paused as the view moved');
+    for (const f of paused)
+      assert.ok(
+        f.rows === after.rows.length && f.w <= before.room + 0.5,
+        `paused it is ${f.rows} rows and ${f.w} px wide in ${before.room} px of room, and ${after.rows.length} rows after: ${JSON.stringify(paused)}`,
+      );
+  });
+
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
 } finally {
   await l.close();
