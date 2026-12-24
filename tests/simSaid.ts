@@ -90,7 +90,7 @@ const repairs = (): Raw => {
   const raw = JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8'));
   return { ...raw, volume: { ...raw.volume, perWeek: 4 } };
 };
-// the claims flow, a typical claim of which takes 2.2 days
+// the claims flow, a typical claim of which takes 2.7 days
 const claimsAt = (more: Raw = {}): Flow => ({ ...claims(REVIEW, 3 * WEEK), ...more });
 
 // what the typical time's card says beside its figure, for the end `end` (the default end when left out)
@@ -110,7 +110,7 @@ await c.check('the typical time’s card says what people say a case usually tak
 await c.check('a typical time more than half as much again under what people say is said to be missing waits', () => {
   assert.deepEqual(typicalSaid(claimsAt(said(7, 14))), [
     'People say it usually takes 7 to 14 days.',
-    'That is at least 2.9 times as long as this model’s typical claim, so the model may be missing waits or steps.',
+    'That is at least 2.3 times as long as this model’s typical claim, so the model may be missing waits or steps.',
   ]);
   assert.deepEqual(typicalSaid(readFlow({ ...contractsRaw(2, work(2)), ...said(4) })), [
     'People say it usually takes 4 days.',
@@ -147,7 +147,7 @@ await c.check('a figure that is right for the model is not said to be off, even 
     ['contracts', contractsRaw(2, work(2)), 2],
   ] as const)
     assert.equal(typicalSaid(readFlow({ ...raw, ...said(days) })).length, 1, `${name}: ${days} days`);
-  assert.equal(typicalSaid(claimsAt(said(2.2))).length, 1, 'claims: 2.2 days');
+  assert.equal(typicalSaid(claimsAt(said(2.7))).length, 1, 'claims: 2.7 days');
 });
 
 // what the line under the count says, the line and the gap, once the guess panel's work has found what the flow settles at

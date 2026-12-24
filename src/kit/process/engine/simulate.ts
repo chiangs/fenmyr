@@ -7,7 +7,7 @@ import { mainPath } from './mainPath.ts';
 import { type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
 import { queueOf } from './queueWeeks.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
-import { covered, hasWork, timedWork, usualOf, visitOf, type Work, workIn, workSpans } from './work.ts';
+import { covered, hasWork, timedWork, visitOf, type Work, workIn, workSpans } from './work.ts';
 
 // A simulation: all the cases a run of the flow is made of, on one clock, with each person who has a limit taking them from a
 // line as flow.ts says. Every case runs by run.ts, the same rules as a case alone, so what a limit changes is only when a
@@ -175,17 +175,15 @@ export function simulateCases(
         if (r.seen.has(key) || !step || !role) continue;
         r.seen.add(key);
         const now = visitOf(flow, step, r.made.kase, q.visit, r.made.luck, r.made.left);
-        const held = timedWork(flow, now, usualOf(step, r.made.kase));
-        const work = held ?? 0;
-        // one person who has no limit, as a guess tries them, is held for a step that says no work for its own time on the
-        // clock, unless it is done in their hours (`timedWork`), and then for the hours it takes in them
-        const timed = held === undefined && flow.people.find(p => p.id === step.by)?.asTimed ? now.takes : undefined;
+        // what keeps its person busy: the work, or for a step that says none the hours of it done in their hours, a day's
+        // work at most (`timedWork`); a system's step keeps nobody busy
+        const work = timedWork(flow, now) ?? 0;
         // a case placed partway through a step is already in it, so a meeting or a count a week it would have waited for
         // does not hold it back again
         const begun = q.visit === 1 && r.made.left?.step === step.id;
         // a step that keeps none of a role's people busy needs none of them, so it goes at once, and what that lets
         // happen may queue another
-        if ((role.limit.kind === 'people' && work === 0 && !timed) || (begun && role.limit.kind !== 'people')) {
+        if ((role.limit.kind === 'people' && work === 0) || (begun && role.limit.kind !== 'people')) {
           letGo(r.w, q.step, q.visit, q.since);
           fresh = true;
           break;
@@ -197,7 +195,6 @@ export function simulateCases(
           visit: q.visit,
           work,
           since: q.since,
-          ...(timed ? { timed } : {}),
         };
         r.items.push(item);
         join(role, item);
@@ -282,8 +279,7 @@ function visitsOf(flow: Flow, steps: ReadonlyMap<string, Step>, { made, w }: Run
     visits.set(step.id, visit);
     const now = visitOf(flow, step, made.kase, visit, made.luck, made.left);
     const work = workIn(flow, now, now.takes);
-    const took =
-      stepEnd(clockOf(flow, step.by), e.at, now.takes, timedWork(flow, now, usualOf(step, made.kase))) - e.at;
+    const took = stepEnd(clockOf(flow, step.by), e.at, now.takes, timedWork(flow, now)) - e.at;
     out.push({
       at: e.at,
       step,
@@ -362,7 +358,8 @@ function stepTimes(
         t.paused += span - v.work.hours;
         t.rest += v.took - span;
       } else {
-        // a short step that doesn't say its work is done in its person's hours too, and stands still outside them
+        // a step that doesn't say its work has up to a day of it done in its person's hours too, and stands still outside
+        // them
         t.untold += Math.min(v.took, v.takes);
         t.paused += Math.max(0, v.took - v.takes);
       }

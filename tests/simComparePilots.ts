@@ -27,17 +27,17 @@ const column = (name: string, from: Columns = all) => {
   return { j, done, figures: columnFigures(done, from.end, from.now), queue: queueWords(j.effect, done.flow) };
 };
 
-await c.check('the page starts on the end that takes longest, and the process as it is now is 8.7 weeks', () => {
+await c.check('the page starts on the end that takes longest, and the process as it is now is 8.8 weeks', () => {
   assert.equal(all.end, 'approved');
   const times = columnFigures(all.now, all.end).times;
   assert.deepEqual(times && { range: times.range, middle: times.middle, slow: times.slow }, {
-    range: '6.4 to 11.6 weeks',
-    middle: '8.7 weeks in the middle run',
-    slow: '11.8 weeks',
+    range: '6.6 to 11.6 weeks',
+    middle: '8.8 weeks in the middle run',
+    slow: '12 weeks',
   });
   assert.equal(
     times?.dots?.words,
-    '20 dots, each 1 in 20 ideas of the 100 runs: from 2.8 to 16.8 weeks, half of them within 8.7 weeks, against a target of 6 weeks.',
+    '20 dots, each 1 in 20 ideas of the 100 runs: from 3 to 17 weeks, half of them within 8.7 weeks, against a target of 6 weeks.',
   );
   assert.deepEqual(
     all.variants.map(v => v.name),
@@ -63,9 +63,9 @@ await c.check('Legal handling 6 a week moves the queue to the Governance board, 
 
 await c.check('sending fewer back makes it worse: slower, with 10 more ideas getting through', () => {
   const back = column('Send back for detail 15% of the time');
-  assert.equal(back.j.sure.words, 'Slower in 89 of 100 runs of this model');
-  assert.equal(back.figures.times?.range, '7.7 to 14.4 weeks');
-  assert.equal(back.figures.times?.middle, '10.9 weeks in the middle run');
+  assert.equal(back.j.sure.words, 'Slower in 90 of 100 runs of this model');
+  assert.equal(back.figures.times?.range, '7.8 to 14.4 weeks');
+  assert.equal(back.figures.times?.middle, '11 weeks in the middle run');
   assert.equal(back.figures.reach, '77 of about 119 ideas end at Pilot approved, 10 more than now');
   assert.deepEqual(back.j.effect, { kind: 'worse', to: ['legal'] });
   assert.equal(back.queue, 'The queue in front of Legal is longer.');
@@ -78,8 +78,8 @@ await c.check(
     assert.equal(low.j.sure.words, 'Faster in 100 of 100 runs of this model');
     assert.deepEqual(low.j.effect, { kind: 'gone', from: ['legal', 'board'] });
     assert.equal(low.queue, 'Ideas no longer pile up in front of Legal and Governance board.');
-    assert.equal(low.figures.times?.range, '6.2 to 13.8 days');
-    assert.equal(low.figures.times?.middle, '9.9 days in the middle run');
+    assert.equal(low.figures.times?.range, '6.1 to 13.8 days');
+    assert.equal(low.figures.times?.middle, '10 days in the middle run');
     assert.equal(low.figures.target?.value, '100%');
     assert.equal(
       low.figures.reach,
@@ -100,7 +100,7 @@ await c.check(
     const sooner = column('Start Review it for legal right after Assess the pilot', alone);
     assert.equal(sooner.j.sure.words, 'No clear difference');
     assert.deepEqual(sooner.j.effect, { kind: 'none' });
-    assert.equal(sooner.figures.times?.middle, '8.5 weeks in the middle run');
+    assert.equal(sooner.figures.times?.middle, '8.7 weeks in the middle run');
     assert.equal(
       alone.headline.text,
       '“Start Review it for legal right after Assess the pilot” makes no clear difference to how long ideas take.',
@@ -113,7 +113,7 @@ await c.check(
   () => {
     const together = column('All of them together');
     assert.equal(together.j.sure.words, 'Faster in 100 of 100 runs of this model');
-    assert.equal(together.figures.times?.range, '4.9 to 12 days');
+    assert.equal(together.figures.times?.range, '4.2 to 12.1 days');
     assert.equal(together.figures.reach, '77 of about 119 ideas end at Pilot approved, 10 more than now');
     assert.equal(
       all.headline.text,

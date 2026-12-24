@@ -74,7 +74,7 @@ const ASKING: readonly TourStep[] = [
   },
   onInput([
     'ask-vibe',
-    'Got a feeling rather than a spec? Type /vibe and what to make. Like the result? Keep the look writes it down as a design for later builds.',
+    'Got a feeling, not a spec? Type /vibe and what to make. I read the pictures, colours, songs and sketches, and the notes close beside them, or only what’s selected. Keep the look saves the result as a design.',
   ]),
 ];
 

@@ -21,6 +21,8 @@ export type TourStep = {
   // false skips the step
   when?: (c: TourContext) => boolean;
   text: string | ((c: TourContext) => string);
+  // said before the text when the ring is on `also`, where what the text names is out of sight
+  folded?: string;
   // ready gates the try-it line: it is about the board, not the context, so it reads the counts too
   try?: {
     text: string;
@@ -44,6 +46,13 @@ export function aimOf(st: TourStep, c: TourContext, visible: (sel: string) => bo
   if (st.fallback === null) return { kind: 'centre' };
   if (st.fallback && visible(st.fallback)) return { kind: 'ring', sel: st.fallback };
   return { kind: 'skip' };
+}
+
+/** The step's words for where it points now. */
+export function wordsOf(st: TourStep, c: TourContext, visible: (sel: string) => boolean) {
+  const aim = aimOf(st, c, visible),
+    away = aim.kind === 'ring' && aim.sel === st.also;
+  return away && st.folded ? `${st.folded} ${textOf(st, c)}` : textOf(st, c);
 }
 
 /** The indexes of the steps that will show, in order. */
