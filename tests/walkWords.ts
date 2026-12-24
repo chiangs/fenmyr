@@ -71,7 +71,7 @@ await c.check('the waiting line names one person and for how long, or says how m
     two.active.some(a => a.held),
     'the adjudicator is held',
   );
-  assert.equal(waitingLine(finished(away)), 'Day 7 · finished');
+  assert.equal(waitingLine(finished(away)), 'Day 8 · finished');
 });
 
 await c.check('what steps have set is told as Now, and only once they have', () => {

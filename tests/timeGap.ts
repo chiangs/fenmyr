@@ -137,10 +137,12 @@ await c.check('with no target none is sent, and a process of more than 30 steps 
   });
   const sent = factsFor(long);
   assert.strictEqual(sent?.steps.length, MAX_GAP_STEPS);
+  const overnight = [24, 72, 24, 24, 24, 24, 72, 24, 24, 24, 24, 72, 24, 72];
   assert.deepStrictEqual(
     sent?.steps.map(s => s.hours),
-    // the steps of 4, 6, 7 and 8 hours stand still overnight, and took 20, 22, 23 and 24
-    [20, 22, 23, 24, ...Array.from({ length: 26 }, (_, i) => i + 15)],
+    // a step has a day of its work done in Host's hours, so those of 8 to 20 hours took 24, or 72 when a weekend came
+    // between, and so did the ones of 24 and 32; the others took their own time
+    [...overnight, ...Array.from({ length: 7 }, (_, i) => i + 25), 72, ...Array.from({ length: 8 }, (_, i) => i + 33)],
     'the 10 shortest are left out and the rest are in the order the case reached them',
   );
 });

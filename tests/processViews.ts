@@ -178,7 +178,7 @@ try {
     'Approve or Reject',
     'Approve over £1,000',
     'None',
-    '1 day 20 h 10 min',
+    '2 days 10 min',
     '0.2',
   ]);
 

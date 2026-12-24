@@ -96,7 +96,7 @@ await c.check('trying a saving’s change gives the total less the saving shown'
   );
   assert.deepEqual(
     shown(hardwareSooner, 'stale').savings.map(s => s.saves),
-    ['−4 days', '−4 days', '−3.8 days', '−3 days', '−3 days'],
+    ['−4 days', '−4 days', '−3 days', '−3 days', '−3 days'],
   );
 });
 

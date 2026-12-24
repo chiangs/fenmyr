@@ -1,10 +1,10 @@
-// A person's step that says no work and usually takes no longer than their working day is done in their hours, with no app: an
-// 8-hour step by someone who works 09:00 to 17:00, reached on Monday at 16:00, ends on Tuesday at 16:00 and not at midnight, as
-// one that says its work does. Whether it is short is a fact of the step, or of the case's own time for it, and never of the
-// time a visit is drawn at, so a visit drawn longer than the day is still done in their hours and one to a longer step drawn
-// shorter is not. A wait, a step longer than their day and a system's step run on the clock as they did. Where the time goes
-// says the hours such a step stood still, its rows still add up to a case's time, and the one-person try of someone with no
-// limit adds only the wait in that person's line.
+// A person's step that says no work has up to their working day of its time done in their hours, with no app: an 8-hour step by
+// someone who works 09:00 to 17:00, reached on Monday at 16:00, ends on Tuesday at 16:00 and not at midnight, as one that says
+// its work does. A longer step has a day of it done there and the rest on the clock, so it ends at the later of the two and
+// never sooner than a shorter one (tests/longStepHours.ts). It is the visit's own time that counts, the case's own time for the
+// step or the one a visit is drawn at. A wait and a system's step run on the clock as they did. Where the time goes says the
+// hours such a step stood still, its rows still add up to a case's time, and the one-person try of someone with no limit adds
+// only the wait in that person's line.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { assumptions } from '../src/kit/process/engine/assumptions.ts';
@@ -22,6 +22,7 @@ const c = checks();
 
 // hour 0 is Monday 09:00 on the engine's clock, so hour 4 is Monday 13:00, 7 is 16:00, 11 is 20:00, 28 is Tuesday 13:00, 102
 // is Friday 15:00 and 168 is the next Monday 09:00
+const MON_09 = 0;
 const MON_13 = 4;
 const MON_16 = 7;
 const MON_20 = 11;
@@ -64,9 +65,8 @@ await c.check('an 8-hour step that says no work ends the next day at the hour it
   assert.equal(endsAt(flowOf(FRI_15)), 174, 'reached on Friday at 15:00, it ends on Monday at 15:00');
 });
 
-await c.check('a wait, a step longer than their day and a system’s step end on the clock', () => {
+await c.check('a wait, a system’s step and one of two days end on the clock', () => {
   assert.equal(endsAt(flowOf(MON_16, { work: 0 })), 15, 'a wait keeps nobody busy, so it ends 8 hours on, at midnight');
-  assert.equal(endsAt(flowOf(MON_16, { takes: 9 })), 16, 'a step of 9 hours is longer than their 8, so 9 hours on');
   assert.equal(endsAt(flowOf(MON_16, {}, { system: true })), 15, 'a system works every hour');
   assert.equal(
     endsAt(flowOf(MON_20, { days: ['mon'] }, { system: true })),
@@ -76,13 +76,41 @@ await c.check('a wait, a step longer than their day and a system’s step end on
   assert.equal(endsAt(flowOf(MON_16, { takes: 48 })), 55, 'two days run on, weekend or not');
 });
 
-await c.check('whether a step is short is for the case’s own time for it or the step’s, as written', () => {
+await c.check(
+  'a step longer than their day has a day of it done in their hours and runs on the clock for the rest',
+  () => {
+    assert.equal(
+      endsAt(flowOf(MON_09, { takes: 8.5 })),
+      8.5,
+      'begun at 09:00, 8.5 hours end at 17:30, after their day’s work',
+    );
+    assert.equal(
+      endsAt(flowOf(MON_16, { takes: 8.5 })),
+      31,
+      'begun at 16:00, it ends on Tuesday at 16:00, when its day’s work is done',
+    );
+    assert.equal(
+      endsAt(flowOf(MON_16, { takes: 9 })),
+      31,
+      'and a step of 9 hours does too, since 9 hours on is sooner',
+    );
+    assert.equal(endsAt(flowOf(MON_16, { takes: 30 })), 37, 'a step of 30 hours ends on Tuesday at 22:00, 30 hours on');
+    assert.equal(endsAt(flowOf(MON_16, { takes: 48 })), 55, 'and one of two days 48 hours on, as it says');
+  },
+);
+
+await c.check('a case’s own time for a step is what is done in their hours, at most their day', () => {
   assert.equal(
     endsAt(flowOf(MON_16, { takes: 12 }), 4),
     27,
     'a case with 4 hours of a 12-hour step is done in their hours',
   );
-  assert.equal(endsAt(flowOf(MON_16), 9), 16, 'and one with 9 hours of an 8-hour step is not');
+  assert.equal(
+    endsAt(flowOf(MON_16), 9),
+    31,
+    'one with 9 hours of an 8-hour step has a day of it done there, and ends then',
+  );
+  assert.equal(endsAt(flowOf(MON_16), 30), 37, 'and one with 30 hours of it ends 30 hours on');
 });
 
 // the hour B's 8-hour step finishes for a visit that luck number `n` draws, reached on Monday at 16:00, and the hours it was
@@ -96,35 +124,46 @@ const drawnVisit = (flow: Flow, n: number): { drew: number; ends: number } => {
   return { drew: visitOf(flow, step, kase, 1, luck).takes, ends: e?.at ?? assert.fail('the step never finished') };
 };
 
-await c.check('an 8-hour step drawn longer or shorter than 8 hours is done in their hours all the same', () => {
-  const flow = flowOf(MON_16);
-  const visits = Array.from({ length: 400 }, (_, i) => drawnVisit(flow, i + 1))
-    .filter(v => v.drew > 7 && v.drew < 9)
-    .toSorted((a, b) => a.drew - b.drew);
-  assert.ok(visits.length > 20, `visits drawn from 7 to 9 hours: ${visits.length}`);
-  const near = visits.reduce((a, b) => (Math.abs(b.drew - 8.25) < Math.abs(a.drew - 8.25) ? b : a));
-  assert.ok(Math.abs(near.drew - 8.25) < 0.05, `a visit drawn at about 8.25 hours: ${near.drew}`);
-  assert.ok(
-    Math.abs(near.ends - (31 + near.drew - 8)) < 1e-6,
-    `drawn ${near.drew}, it ends on Tuesday at 16:00 and the ${near.drew - 8} hours over, not at midnight: ${near.ends}`,
-  );
-  for (const v of visits)
+await c.check(
+  'an 8-hour step drawn shorter than 8 hours is done in their hours, and a longer one has its day of it done',
+  () => {
+    const flow = flowOf(MON_16);
+    const visits = Array.from({ length: 400 }, (_, i) => drawnVisit(flow, i + 1))
+      .filter(v => v.drew > 7 && v.drew < 9)
+      .toSorted((a, b) => a.drew - b.drew);
+    assert.ok(visits.length > 20, `visits drawn from 7 to 9 hours: ${visits.length}`);
+    const near = visits.reduce((a, b) => (Math.abs(b.drew - 8.25) < Math.abs(a.drew - 8.25) ? b : a));
+    assert.ok(Math.abs(near.drew - 8.25) < 0.05, `a visit drawn at about 8.25 hours: ${near.drew}`);
+    assert.equal(
+      near.ends,
+      31,
+      `drawn ${near.drew}, it ends on Tuesday at 16:00, as one drawn at 8 does, not at midnight`,
+    );
+    for (const v of visits)
+      assert.ok(
+        Math.abs(v.ends - (23 + Math.min(v.drew, 8))) < 1e-6,
+        `drawn ${v.drew}, begun Monday at 16:00, it ends at hour ${v.ends}`,
+      );
+    for (const [i, v] of visits.entries()) {
+      const before = visits[i - 1];
+      if (before)
+        assert.ok(v.ends >= before.ends, `a visit drawn at ${v.drew} ends no sooner than one at ${before.drew}`);
+    }
+  },
+);
+
+await c.check('a visit to a step of 48 hours drawn shorter than their day is done in their hours', () => {
+  const flow = flowOf(MON_16, { takes: 48, takesRange: { from: 4, to: 120, cards: ['r'] } });
+  const short = Array.from({ length: 400 }, (_, i) => drawnVisit(flow, i + 1)).filter(v => v.drew >= 1 && v.drew < 7);
+  assert.ok(short.length > 20, `visits drawn shorter than their day: ${short.length}`);
+  for (const v of short)
     assert.ok(
       Math.abs(v.ends - (23 + v.drew)) < 1e-6,
       `drawn ${v.drew}, begun Monday at 16:00, it ends at hour ${v.ends}`,
     );
-  for (const [i, v] of visits.entries()) {
-    const before = visits[i - 1];
-    if (before)
-      assert.ok(v.ends >= before.ends, `a visit drawn at ${v.drew} ends no sooner than one at ${before.drew}`);
-  }
-});
-
-await c.check('a step that usually takes longer than their day stays on the clock for a visit drawn shorter', () => {
-  const flow = flowOf(MON_16, { takes: 48, takesRange: { from: 4, to: 120, cards: ['r'] } });
-  const short = Array.from({ length: 400 }, (_, i) => drawnVisit(flow, i + 1)).filter(v => v.drew > 0 && v.drew < 7);
-  assert.ok(short.length > 20, `visits drawn shorter than their day: ${short.length}`);
-  for (const v of short)
+  const long = Array.from({ length: 400 }, (_, i) => drawnVisit(flow, i + 1)).filter(v => v.drew > 30 && v.drew < 120);
+  assert.ok(long.length > 20, `visits drawn longer than a day: ${long.length}`);
+  for (const v of long)
     assert.ok(Math.abs(v.ends - (MON_16 + v.drew)) < 1e-6, `drawn ${v.drew}, it runs on the clock: ${v.ends}`);
 });
 
@@ -136,16 +175,13 @@ const placedEnds = (step: Record<string, unknown>): number => {
   return w.events.find(x => x.kind === 'finish' && x.step === 's1')?.at ?? assert.fail('the step never finished');
 };
 
-await c.check(
-  'a case placed in a step that usually takes longer than their day is done 3 hours on, on the clock',
-  () => {
-    assert.equal(placedEnds({ takes: 48 }), 3, 'a 48-hour step with 3 hours left, whatever hours they work');
-    assert.equal(placedEnds({ takes: 4 }), 7, 'and a 4-hour step with 3 left waits for their 13:00, then does them');
-  },
-);
+await c.check('a case placed in a step has the time it has left done in their hours, a day of it at most', () => {
+  assert.equal(placedEnds({ takes: 48 }), 7, 'a 48-hour step with 3 hours left waits for their 13:00, then does them');
+  assert.equal(placedEnds({ takes: 4 }), 7, 'and so does a 4-hour step with 3 left');
+});
 
 // the top comment of flow.ts is what the builder is told to read as how a case runs, so it has to say what the engine does
-await c.check("the builder's spec says such a step is done in their hours, by its usual time and not a draw", () => {
+await c.check("the builder's spec says such a step has up to a day of it done in their hours", () => {
   const top = fs
     .readFileSync('src/kit/process/engine/flow.ts', 'utf8')
     .split('\n')
@@ -153,10 +189,9 @@ await c.check("the builder's spec says such a step is done in their hours, by it
     .map(line => line.slice(2).trim())
     .join(' ');
   for (const said of [
-    "A person's step that says no work and usually takes no longer than their working day is done in their hours",
-    'never the time a visit is drawn at',
-    "A wait, a system's step and a step that usually takes longer than their day run on the clock",
-    'for a step that says no work and usually takes no longer than their working day, the hours of that step in their hours',
+    "A person's step that says no work has up to their working day of its time done in their hours",
+    "No step ends sooner for taking longer. A wait and a system's step run on the clock",
+    'for a step that says no work, the hours of it in their hours, a working day of them at most',
   ])
     assert.ok(top.includes(said), `flow.ts says: ${said}`);
 });
@@ -206,7 +241,7 @@ await c.check('Where the time goes says the hours a short step that says no work
   const row = split.rows.find(r => r.name === 'Check the draft') ?? assert.fail('no row for the check');
   assert.equal(
     `${row.name}: ${row.parts}`,
-    'Check the draft: 4.5 hours, work not said, paused 13.7 hours outside Ana’s hours',
+    'Check the draft: 4.5 hours, work not said, paused 13.1 hours outside Ana’s hours',
   );
   let [hours, cases] = [0, 0];
   for (const r of results)

@@ -65,7 +65,7 @@ await c.check('the scorecard says each number before → after, and which got wo
   assert.deepEqual(cards['Rule breaks'], { label: 'Rule breaks', was: '1', now: '2', changed: true, worse: true });
   assert.equal(cards['Typical case takes']?.was, '3 days 6 min');
   assert.equal(cards['Typical case takes']?.changed, false, 'the middle case did not move');
-  assert.equal(cards['Longest Sam hears nothing']?.was, '6 days');
+  assert.equal(cards['Longest Sam hears nothing']?.was, '7 days');
 });
 
 await c.check('a case that stops short of an end adds a card, only when some case does', () => {
@@ -222,7 +222,7 @@ await c.check('a cell of a role says what it said before when a try changed it',
   const was = roleWas(trial);
   assert.deepEqual(was.get('sam'), {});
   assert.deepEqual(was.get('priya'), { steps: 'Manager approves', time: '1 day 8 h' });
-  assert.deepEqual(was.get('jo'), { steps: 'Finance checks, Pay', time: '1 day 20 h 10 min' });
+  assert.deepEqual(was.get('jo'), { steps: 'Finance checks, Pay', time: '2 days 10 min' });
   const granted = roleWas(tryOut(before, list({ kind: 'grant', person: 'sam', authority: 'Approve expenses' })));
   assert.deepEqual(granted.get('sam'), { authority: '' }, 'Sam had none, and now has one');
 });

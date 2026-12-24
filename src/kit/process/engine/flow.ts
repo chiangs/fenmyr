@@ -6,8 +6,8 @@
 //   with Monday 0, and a day turns over at midnight. A step with `days` reached on one of those days starts when it is
 //   reached, and on another at the start of its person's hours (below) on the next of them; until then it waits and does
 //   nothing. Its `takes` (the case's own where it has one) counts from when it starts, round the clock, and the step
-//   finishes then, or later when its work is not yet done (below). A person's step that says no work and usually takes no
-//   longer than their working day is done in their hours instead, as its work would be (below).
+//   finishes then, or later when its work is not yet done (below). A person's step that says no work has up to their working
+//   day of its time done in their hours instead, as its work would be (below).
 // - A case starts at the first step and holds a set of active steps. When a step starts, messages sent on entering it go
 //   out and its person comes to know every field they can see (`sees`) that has a value. When it finishes, its `sets`
 //   are applied and the first of its moves, in order, whose `choice` is the case's choice there (or has none) and whose
@@ -82,11 +82,11 @@
 //   work begun Monday 15:00 end Tuesday 15:00, after the night; one that takes 48 hours with 2 of work ends 48 hours on; a
 //   wait (`work: 0`) counts its `takes` round the clock, and a step that takes time and is not a wait begins in its person's
 //   hours, even one with no limit, as the next day's hours begin when it is reached outside them; a system works every hour,
-//   so a step of theirs begins at once. A person's step that says no work is done in their hours too, all of its time, when
-//   it usually takes no longer than their working day: that is the case's own time for it where it has one and the step's
-//   `takes` otherwise, never the time a visit is drawn at. So an 8-hour step begun Monday 16:00 ends Tuesday 16:00 and a
-//   visit to it drawn at 9 hours ends Tuesday 17:00, while a step of 48 hours is on the clock even for a visit drawn at 3.
-//   A wait, a system's step and a step that usually takes longer than their day run on the clock.
+//   so a step of theirs begins at once. A person's step that says no work has up to a working day of its time done in their
+//   hours too, as work would be, and the rest of its time runs on the clock. That is the visit's own time: the case's where
+//   it has one, and else the step's `takes`, or the time a visit is drawn at in a simulation. So an 8-hour step begun Monday
+//   16:00 ends Tuesday 16:00, and so does one of 8.5 hours; one of 30 hours ends Tuesday 22:00, 30 hours on, by when its day
+//   of work is done. No step ends sooner for taking longer. A wait and a system's step run on the clock.
 //   A step with no `work` whose person has `people` has the hours they work in its `takes` as its work. Hours nobody said
 //   are one guess, for everyone who is not a system and does a step that begins in them (one that takes time and is not a
 //   wait), since those begin in their hours; not for one whose steps are all waits or take no time.
@@ -153,10 +153,9 @@
 //     one of 8 hours' work begun at 15:00 holds them until 15:00 the next working day. A step with no `work` holds them for
 //     the hours they work in its `takes`, as if those were its `work`; `hold` (set only by a guess tried at less) holds
 //     them for that share of those hours, and the step still ends when its `takes` do. The one person that a guess tries
-//     someone with no limit as (`asTimed`) is held instead as it ran with no limit: for a step that says no work and usually
-//     takes no longer than their working day, the hours of that step in their hours, and for any other, its `takes` on the
-//     clock. One with `work: 0` needs none of them, so it waits neither for one nor for their day to begin: it starts when
-//     it is reached.
+//     someone with no limit as (`asTimed`) is held instead as it ran with no limit: for a step that says no work, the hours
+//     of it in their hours, a working day of them at most. One with `work: 0` needs none of them, so it waits neither for
+//     one nor for their day to begin: it starts when it is reached.
 
 import type { Clock } from './clock.ts';
 

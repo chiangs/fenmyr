@@ -35,16 +35,17 @@ const c = checks();
 
 await c.check('a process is scored by its typical time, handovers, silence and breaks', () => {
   // Hours the six cases took: Team lunch 48.1 (0.1 to submit, 48 to pay), Train, Laptop and Taxi 72.1 (0.1 + 24 + 48),
-  // Conference 49.1 (0.1 + 24, then 25 in Finance, which rejects it), Hotel 144.1 (0.1 + 96 with Priya away + 48). In order
-  // 48.1 49.1 72.1 72.1 72.1 144.1, the middle two are both 72.1.
+  // Conference 49.1 (0.1 + 24, then 25 in Finance, which rejects it), Hotel 168.1 (0.1 + 96 with Priya away + 72: Pay begins on
+  // the Friday, and a day of its work, done in Jo's hours, ends on the Monday). In order 48.1 49.1 72.1 72.1 72.1 168.1, the
+  // middle two are both 72.1.
   // Handovers: Team lunch 1 (Sam to Jo), Train, Laptop, Taxi and Hotel 2 each (Sam to Priya, Priya to Jo), Conference 2
   // (Sam to Priya, Priya to Jo, and its move to the end Rejected is none): 11 over 6 cases.
-  // Sam is told "with Priya" at 0.1, and the result at the end, so his longest wait is Hotel's: 0.1 to 144.1, 144 hours.
+  // Sam is told "with Priya" at 0.1, and the result at the end, so his longest wait is Hotel's: 0.1 to 168.1, 168 hours.
   // Taxi breaks "Over £1,000 is paid only after finance approves", and nothing else breaks anything.
   assert.deepEqual(scoreOf(expense, runs(expense)), {
     typical: 72.1,
     handovers: 11 / 6,
-    silence: { person: 'sam', hours: 144 },
+    silence: { person: 'sam', hours: 168 },
     breaks: 1,
   });
 });
@@ -67,9 +68,9 @@ await c.check('giving Pay to Priya takes a handover off each case that went to P
 
 await c.check('telling Sam when Priya is reminded shortens the time he hears nothing', () => {
   const flow = tried({ kind: 'tell', message: 'reminder', person: 'sam' });
-  // Hotel now tells him at 72.1, between the 0.1 and the 144.1, so 72 is the longest, and Train's 0.1 to 72.1 is the same
-  assert.deepEqual(scoreOf(flow, runs(flow)).silence, { person: 'sam', hours: 72 });
-  assert.equal(scoreOf(expense, runs(expense)).silence.hours, 144);
+  // Hotel now tells him at 72.1, between the 0.1 and the 168.1, so 96 is the longest, from 72.1 to the end
+  assert.deepEqual(scoreOf(flow, runs(flow)).silence, { person: 'sam', hours: 96 });
+  assert.equal(scoreOf(expense, runs(expense)).silence.hours, 168);
 });
 
 await c.check('a reminder after 48 hours reaches Priya sooner, and nothing else about the cases changes', () => {

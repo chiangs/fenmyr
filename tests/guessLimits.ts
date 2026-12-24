@@ -1,8 +1,9 @@
 // No limit as a Simulate guess, with no app. The main path is the steps at least half of a run's cases start, and someone with
 // no limit who does a step on it that takes time is a guess: counted, tried as one person, who is busy for the work of each of
-// their steps, or for a step that says none its own time on the clock, so that it adds only the wait in that one person's
-// line, marked when that moves the result, said in words and sent with who to ask and the steps they do. Someone only off
-// the main path, a system, and someone whose only step there takes no time keep no limit and no guess.
+// their steps, or for a step that says none the hours of it done in their hours, a working day of them at most, so that it
+// adds only the wait in that one person's line, marked when that moves the result, said in words and sent with who to ask
+// and the steps they do. Someone only off the main path, a system, and someone whose only step there takes no time keep no
+// limit and no guess.
 import assert from 'node:assert';
 import { arrivalClock } from '../src/kit/process/engine/arriveHours.ts';
 import { assumptions } from '../src/kit/process/engine/assumptions.ts';
@@ -241,7 +242,7 @@ await c.check('one person is held for a step’s work, or for the time of a step
   assert.strictEqual(
     words(contracts()),
     'If Legal were 1 person and not free for every contract at once, contracts would pile up in front of Legal.',
-    'a review of 2 days that says no work holds them for those 48 hours, 288 a week of the 168 there are',
+    'a review of 2 days that says no work holds them for a day of it, 8 hours, 48 a week of the 40 they work',
   );
   assert.strictEqual(
     words(contracts({ work: 2, workSaid: { cards: ['w'] } })),
@@ -256,8 +257,8 @@ await c.check('one person is held for a step’s work, or for the time of a step
 });
 
 // what the one person adds to each case, on average over the first 20 runs paired by case, and how long those cases waited in
-// their line once they could have begun: a case of no limit begins in its person's hours and, when its step takes no longer
-// than their day, does its time in them too, so the one person, held for that, makes it wait only for the person before it,
+// their line once they could have begun: a case of no limit begins in its person's hours and does up to a day of its time in
+// them too, so the one person, held for that, makes it wait only for the person before it,
 // give or take a fraction of an hour
 const addsOf = (flow: Flow, who: string) => {
   const one = must(must(guessesOf(flow).find(t => t.guess.kind === 'nolimit')).lower).flow;
@@ -279,7 +280,7 @@ await c.check('the one person adds only the wait in their line', () => {
   // Ana works 09:00 to 17:00, so a night follows every request, and Legal a review of 2 days, which a weekend falls in
   const ana = requests({ people: [{ ...ANA, hours: { from: 9, to: 17, cards: ['h'] } }] });
   assert.deepStrictEqual(addsOf(ana, 'ana'), ['20.9', '21.2'], 'not the nights between 17:00 and 09:00 as well');
-  assert.deepStrictEqual(addsOf(contracts({}, 1), 'legal'), ['17.7', '17.7'], 'nor the weekends');
+  assert.deepStrictEqual(addsOf(contracts({}, 1), 'legal'), ['4.5', '4.4'], 'nor the weekends');
   assert.deepStrictEqual(
     addsOf(contracts({ work: 2, workSaid: { cards: ['w'] } }, 16), 'legal'),
     ['14.4', '14.4'],

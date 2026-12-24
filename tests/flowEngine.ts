@@ -103,7 +103,9 @@ await c.check('a manager who is away is chased once, at three days, and not as t
     chase.map(m => [m.to, m.at, m.text]),
     [['priya', 72.1, 'It has waited 3 days.']],
   );
-  assert.equal(o.hours, 144.1);
+  // Pay, 48 hours, begins on the Friday at 09:06 and a day of its work is done in Jo's hours, which end at 17:00, so it ends
+  // on the Monday at 09:06 and not 48 hours on, on the Sunday
+  assert.equal(o.hours, 168.1);
 });
 
 await c.check('reminders of one step go out in time order, the flow’s first at a tie', () => {

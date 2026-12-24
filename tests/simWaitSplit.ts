@@ -201,7 +201,7 @@ await c.check('a role that meets is not split: its whole wait is for its next me
     for (const k of r.cases) assert.equal(k.closed?.board, undefined, 'no hours before it could begin are counted');
   const say = sayOf(done);
   assert.equal(say.headline, 'Ideas wait longest for Governance board');
-  assert.match(say.line, /^An idea that reaches Governance board waits 2\.1 weeks on average before it starts, /);
+  assert.match(say.line, /^An idea that reaches Governance board waits 2\.2 weeks on average before it starts, /);
   assert.doesNotMatch(say.line, /could begin/);
 });
 
