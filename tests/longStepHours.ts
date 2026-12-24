@@ -56,6 +56,8 @@ await c.check('the typical case never falls as the step’s time rises from 6 ho
 });
 
 await c.check('the typical case never falls as the longer end of a range rises, over the day', () => {
+  // the usual time of a range is √(from × to) when no card gives one (flow.ts), so a range from 6 to 12 has 8.5 hours, which
+  // is where the step used to cross the clerk's day
   const ranges = [10, 11, 12, 14, 16, 20, 24].map(to => ({
     to,
     flow: clerk(Math.sqrt(6 * to), { takesRange: { from: 6, to, cards: ['r'] } }),
