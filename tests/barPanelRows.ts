@@ -173,6 +173,67 @@ try {
       },
     );
 
+  await c.check('a bar that is fading out, or is under an open doc, takes no press', async () => {
+    await resize(1100, 800);
+    await view(300, 300);
+    await select(THREE);
+    await still(page);
+    const taken = await page.evaluate(() => {
+      const bar = document.getElementById('selbar'),
+        stage = document.getElementById('stage');
+      if (!bar || !stage) throw new Error('no bar');
+      const r = bar.getBoundingClientRect();
+      const count = () => {
+        let n = 0;
+        for (let x = r.left + 2; x < r.right; x += 9)
+          for (let y = r.top + 2; y < r.bottom; y += 5) if (document.elementFromPoint(x, y)?.closest('.selbar')) n++;
+        return n;
+      };
+      // each state is a class, set and read before the page can draw a frame
+      const under = (el: Element, name: string) => {
+        el.classList.add(name);
+        const n = count();
+        el.classList.remove(name);
+        return n;
+      };
+      return { shown: count(), paused: under(bar, 'paused'), doc: under(stage, 'doc-open') };
+    });
+    assert.ok(taken.shown > 100, `the bar takes presses while it is shown: ${taken.shown}`);
+    assert.deepStrictEqual([taken.paused, taken.doc], [0, 0], 'and at no point while it is not');
+  });
+
+  // a box gets its edge as an outline on its fill layer, as the toolbar does; the panel's is a line along its steps
+  const edge = () =>
+    page.evaluate(() => {
+      const line = document.querySelector('#selbar .sb-edge'),
+        tools = document.getElementById('tools'),
+        tint = document.querySelector('#selbar .sb-tint');
+      if (!line || !tools || !tint) throw new Error('no edge to read');
+      const box = getComputedStyle(tools, '::after'),
+        drawn = line.getBoundingClientRect(),
+        bar = tint.getBoundingClientRect();
+      return {
+        line: getComputedStyle(line).stroke,
+        box: box.outlineStyle === 'none' ? 'none' : box.outlineColor,
+        fits: Math.abs(drawn.width - bar.width) < 3 && Math.abs(drawn.height - bar.height) < 3,
+      };
+    });
+  await c.check('the panel has a box’s 1 px edge where contrast or forced colours ask for one', async () => {
+    await select(THREE);
+    await still(page);
+    assert.deepStrictEqual(await edge(), { line: 'none', box: 'none', fits: true }, 'none is asked for');
+    for (const media of [{ contrast: 'more' }, { forcedColors: 'active' }] as const) {
+      await page.emulateMedia(media);
+      await still(page);
+      const got = await edge(),
+        what = JSON.stringify(media);
+      assert.notStrictEqual(got.box, 'none', `${what}: the toolbar has an edge`);
+      assert.strictEqual(got.line, got.box, `${what}: the panel's is the same colour`);
+      assert.ok(got.fits, `${what}: and goes round the panel`);
+      await page.emulateMedia({ contrast: null, forcedColors: null });
+    }
+  });
+
   await c.check('the panel is decoration for assistive technology: hidden, and with nothing to focus', async () => {
     await resize(1100, 800);
     await view(300, 300);

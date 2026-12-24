@@ -5,7 +5,8 @@
 //   - the outer shadows, clipped to the outside of the outline, so they never darken the glass,
 //   - the inset shadows, clipped to the inside,
 //   - the two glass layers (the blur and the tint), which web/style.css gives the rules of the `.vitre` layers a box has,
-//     clipped to the outline, and the second takes the presses on the panel: what the outline clips is the board's.
+//     clipped to the outline, and the second takes the presses on the panel: what the outline clips is the board's. The second
+//     also holds the outline as a line, which themes.css colours where less transparency or more contrast is asked for.
 // It is drawn again only when what it depends on changes: a row's size (rows laid out again, a control that grows, typing), the
 // order the rows are shown in, and the look (lookChanged, from the one place a look is applied).
 import { htmlIn } from '../ui/dom.ts';
@@ -75,6 +76,18 @@ function shadowsOn(host: Element, list: readonly Shade[], d: string, whole: stri
   }
 }
 
+// the edge a box gets as a CSS outline, which would follow the layer's box and not its steps. The layer's clip leaves the inner
+// half of its 2 px
+function edgeOn(host: Element, d: string) {
+  const svg = document.createElementNS(NS, 'svg'),
+    path = document.createElementNS(NS, 'path');
+  svg.setAttribute('aria-hidden', 'true');
+  path.setAttribute('class', 'sb-edge');
+  path.setAttribute('d', d);
+  svg.append(path);
+  host.replaceChildren(svg);
+}
+
 /** Draws the panel of the bar for its rows as they stand, when anything it depends on has changed since it was last drawn. */
 function draw(bar: HTMLElement) {
   const panel = bar.querySelector(':scope > .sb-panel');
@@ -107,7 +120,9 @@ function draw(bar: HTMLElement) {
   clip('blur', `"${d}"`);
   clip('tint', `"${d}"`);
   const out = layers.get('out'),
-    inside = layers.get('in');
+    inside = layers.get('in'),
+    tint = layers.get('tint');
+  if (tint) edgeOn(tint, d);
   if (out)
     shadowsOn(
       out,

@@ -2546,6 +2546,7 @@ body.exporting .card .rot-h { display: none !important; }
 .sb-panel > :is(.sb-blur, .sb-tint) { z-index: -1; }
 .sb-panel > i > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
 .sb-panel > .sb-tint { pointer-events: auto; }
+.sb-edge { fill: none; stroke: none; stroke-width: 2px; }   /* themes.css colours it where a box gets its 1 px edge */
 .selbar.paused > .sb-panel > .sb-tint, .stage.doc-open .selbar > .sb-panel > .sb-tint { pointer-events: none; }
 .sb-popw { position: relative; display: inline-flex; align-items: center; }
 .sb-popw[hidden] { display: none !important; }

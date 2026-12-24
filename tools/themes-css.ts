@@ -291,8 +291,13 @@ const edgeBlock = () => {
       ...EDGED.flatMap(name => each(` ${name}`)),
     ];
   const rule = `${selectors.join(',\n')} {\n  outline: 1px solid var(--border);\n  outline-offset: -1px;\n}`;
+  // the selection bar's panel of several rows is no box: its edge is a line along its outline (selbar/panel.ts). Forced colours
+  // leave a line in an SVG as it is, where they turn a box's outline into the text's colour, so it is given that one
+  const line = each(':not(.phone) .sb-edge').join(',\n'),
+    drawn = `${line} {\n  stroke: var(--border);\n}`,
+    forced = `@media (forced-colors: active) {\n${line} {\n  stroke: CanvasText;\n}\n}`;
   return on.length
-    ? `@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {\n${rule}\n}`
+    ? `@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {\n${rule}\n${drawn}\n}\n${forced}`
     : '';
 };
 
