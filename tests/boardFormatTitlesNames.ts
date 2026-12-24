@@ -6,7 +6,7 @@
 import assert from 'node:assert';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
-import { still } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 import { board, card } from './support/zipKit.ts';
 
 const at = (id: string, type: string, x: number, y: number, more: Record<string, unknown>) =>
@@ -93,6 +93,7 @@ try {
   await page.waitForFunction(() => !document.getElementById('mChat')?.checkVisibility({ visibilityProperty: true }));
   for (const [k, id] of IDS.entries()) {
     await page.evaluate(id => window.__fenmyr.selectOnly([id]), id);
+    await quiet(page, { motion: false });
     const box = await page.locator(`#cards [data-id="${id}"]`).boundingBox();
     assert.ok(box, `${id} is on the board`);
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
