@@ -20,7 +20,7 @@ const run = (sets: Sets, room: number, maxRows = MAX_ROWS): Rows =>
 // the width a row of these sets takes: one gap between neighbours, and the bar's padding
 const wide = (...widths: number[]) => PAD + widths.reduce((a, b) => a + b, 0) + GAP * (widths.length - 1);
 
-c.check('MOST is a round number of px, and rows are counted in one place', () => {
+await c.check('MOST is a round number of px, and rows are counted in one place', () => {
   assert.strictEqual(MOST % 10, 0, `MOST is a multiple of 10: ${MOST}`);
   assert.ok(MOST >= 700 && MOST <= 900, `MOST is near what the fullest bar's wider row needs: ${MOST}`);
   assert.ok(Number.isInteger(MAX_ROWS) && MAX_ROWS >= 3, `a narrow board may stack three rows or more: ${MAX_ROWS}`);
@@ -239,7 +239,7 @@ await c.check('a set with nothing in it takes no row of its own', () => {
   assert.deepStrictEqual(hidden.rows, [[0, 1, 2]]);
 });
 
-c.check('a control that grows without a redraw leaves SLACK px of the room free', () => {
+await c.check('a control that grows without a redraw leaves SLACK px of the room free', () => {
   const fits = wide(200, 100);
   for (const grows of ['size', 'textSize']) {
     const set = [[p('a', 200), p(grows, 100, 3)]];
@@ -249,13 +249,20 @@ c.check('a control that grows without a redraw leaves SLACK px of the room free'
       'any other control fits as it is',
     );
     assert.deepStrictEqual(
-      run(set, fits - GAP).tucked,
+      run(set, fits + SLACK - 1).tucked,
       [grows],
       `${grows} tucks when SLACK px more than it takes aren't free`,
     );
-    assert.deepStrictEqual(run(set, fits - GAP + SLACK).tucked, [], `and stays when they are`);
+    assert.deepStrictEqual(run(set, fits + SLACK).tucked, [], `and stays when they are`);
   }
   assert.ok(SLACK > 0 && SLACK < 30, `SLACK is a few px: ${SLACK}`);
+});
+
+await c.check('a growing control tucked into ··· leaves no room free, which only one on the bar needs', () => {
+  const set = [[p('a', 200), p('size', 100, 3), p('b', 100, 1)]];
+  const without = wide(200, 100) + GAP + MORE;
+  assert.deepStrictEqual(run(set, without, 1).tucked, ['size'], 'a bar with size in ··· fits the room it takes');
+  assert.deepStrictEqual(run(set, without - 1, 1).tucked, ['size', 'b'], 'and a pixel short tucks the next');
 });
 
 c.done();

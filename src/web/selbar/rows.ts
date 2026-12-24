@@ -11,9 +11,9 @@ export const MAX_ROWS = 3;
  *  tests/barManyRows.ts measures it. */
 export const MOST = 830;
 
-/** A control that grows without the bar being drawn again (a size dropdown's trigger says the card's new size, with the
- *  dropdown open) leaves this much of the room free, so its row doesn't run past it. The widths stay as they are, so what
- *  fits MOST doesn't depend on it. */
+/** A control on the bar that grows without the bar being drawn again (a size dropdown's trigger says the card's new size,
+ *  with the dropdown open) leaves this much of the room free, so its row doesn't run past it. One tucked into ··· doesn't
+ *  need it. The widths stay as they are, so what fits MOST doesn't depend on it. */
 export const SLACK = 12;
 const GROWS: ReadonlySet<string> = new Set(['size', 'textSize']);
 
@@ -80,9 +80,10 @@ function best(widths: number[], rows: number, gap: number, padding: number, tail
 }
 
 function arrange(input: Input, state: State) {
-  const { sets, gap, padding, more, room, maxRows } = input;
+  const { sets, gap, padding, more, maxRows } = input;
   const gone = (p: Part) => state.tucked.includes(p.key) || (state.hideName && p.key === NAME);
   const shown = sets.map(s => s.filter(p => !gone(p)));
+  const room = input.room - (shown.some(s => s.some(p => GROWS.has(p.key))) ? SLACK : 0);
   const live = shown.flatMap((s, i) => (s.length ? [i] : []));
   const widths = live.map(i => {
     const set = shown[i] ?? [];
@@ -108,9 +109,7 @@ function arrange(input: Input, state: State) {
  *  most rows allowed. Where even the most rows don't fit the room, groups tuck into ··· by rank, the highest first and
  *  the leftmost first among equals, starting again from the fewest rows after each, and the name hides when nothing is
  *  left to tuck. Then each that went, the last first, comes back if the bar still fits. */
-export function rowsFor(given: Input): Rows {
-  const slack = given.sets.some(set => set.some(p => GROWS.has(p.key))) ? SLACK : 0,
-    input = { ...given, room: given.room - slack };
+export function rowsFor(input: Input): Rows {
   let state: State = { tucked: [], hideName: false };
   let now = arrange(input, state);
   if (!now.fits) {
