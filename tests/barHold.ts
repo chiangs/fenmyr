@@ -43,11 +43,14 @@ async function pointedAt(select: () => Promise<unknown>) {
   const placed = await page.evaluate(() => {
     const r = document.getElementById('selbar')?.getBoundingClientRect();
     if (!r) throw new Error('no selection bar');
-    return { x: r.x, y: r.y, w: r.width, h: r.height };
+    // a bar of rows is the panels of its rows, so the pointer goes on the widest one, and not beside a short row
+    const rows = [...document.querySelectorAll('#selbar > .sb-row')].map(row => row.getBoundingClientRect());
+    const on = rows.sort((a, b) => b.width - a.width)[0];
+    return { x: r.x, y: r.y, on: on?.width ? on : r };
   });
   // four fifths of the way along, so a bar that jumped sideways by less than that is still under the pointer and stays
   // there to be measured, rather than leave the pointer and come straight back
-  const at = { x: placed.x + (placed.w * 4) / 5, y: placed.y + placed.h / 2 };
+  const at = { x: placed.on.x + (placed.on.width * 4) / 5, y: placed.on.y + placed.on.height / 2 };
   await page.mouse.move(at.x, at.y);
   await page.mouse.move(at.x + 2, at.y);
   await quiet(page);

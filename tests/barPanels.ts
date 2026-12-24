@@ -35,6 +35,11 @@ const LOOKS: Look[] = [
 ];
 
 const THREE = ['note', 'myranote', 'dated'];
+// where the notes are on the window for the bar to be above them and below them, whose rows run the other way up
+const SIDES = [
+  ['above', 450],
+  ['below', 100],
+] as const;
 
 // what a panel is drawn with, as the page computes it: the bar itself when it is one row, else a row (by its place) and the plate
 // under it that draws its shadow, and the layers a glass panel draws behind its controls
@@ -208,8 +213,8 @@ try {
   // so the short row has room beside it
   await resize(1100, 800);
   await view(300, 300);
-  const empty = async () => {
-    await select(THREE);
+  const empty = async (ids = THREE) => {
+    await select(ids);
     await frames();
     const rows = await strips();
     const bar = await layoutOf('three notes');
@@ -284,47 +289,57 @@ try {
     );
   });
 
-  await c.check('the 6 px between two rows is the bar, over the width the rows share, and no wider', async () => {
-    await view(300, 300);
-    const { rows } = await empty();
-    const [a, b] = [...rows].sort((p, q) => p.top - q.top);
-    assert.ok(a && b, 'two rows');
-    const gap = (a.bottom + b.top) / 2,
-      shared = Math.min(a.width, b.width);
-    assert.ok(Math.abs(b.top - a.bottom - 6) < 0.5, `the rows are ${b.top - a.bottom} px apart`);
-    assert.strictEqual((await reach(a.left + shared / 2, gap)).bar, true, 'the gap under both rows is the bar');
-    assert.strictEqual((await reach(a.left + 3, gap)).bar, true, 'at the rows start too');
-    assert.strictEqual((await reach(a.left + shared - 3, gap)).bar, true, 'and at the end of the narrower one');
-    if (Math.abs(a.width - b.width) > 12)
-      assert.strictEqual((await reach(a.left + shared + 6, gap)).bar, false, 'but not beyond the narrower one');
-  });
+  for (const [side, y] of SIDES)
+    await c.check(
+      `the 6 px between two rows of a bar ${side} its card is the bar, over the width the rows share, and no wider`,
+      async () => {
+        await view(300, y);
+        const { rows } = await empty(['note']);
+        assert.strictEqual((await layoutOf('a note')).side, side, `the bar is ${side} the note`);
+        const [a, b] = [...rows].sort((p, q) => p.top - q.top);
+        assert.ok(a && b, 'two rows');
+        const gap = (a.bottom + b.top) / 2,
+          shared = Math.min(a.width, b.width);
+        assert.ok(Math.abs(b.top - a.bottom - 6) < 0.5, `the rows are ${b.top - a.bottom} px apart`);
+        assert.strictEqual((await reach(a.left + shared / 2, gap)).bar, true, 'the gap under both rows is the bar');
+        assert.strictEqual((await reach(a.left + 3, gap)).bar, true, 'at the rows start too');
+        assert.strictEqual((await reach(a.left + shared - 3, gap)).bar, true, 'and at the end of the narrower one');
+        if (Math.abs(a.width - b.width) > 12)
+          assert.strictEqual((await reach(a.left + shared + 6, gap)).bar, false, 'but not beyond the narrower one');
+      },
+    );
 
-  await c.check('the pointer crossing the gap from one row to the next leaves a held bar where it is', async () => {
-    await view(300, 450);
-    await select(THREE);
-    await frames();
-    const [a, b] = [...(await strips())].sort((p, q) => p.top - q.top);
-    assert.ok(a && b, 'two rows to cross');
-    const x = a.left + Math.min(a.width, b.width) / 2,
-      top = async () => page.evaluate(() => document.getElementById('selbar')?.getBoundingClientRect().top ?? 0);
-    await page.mouse.move(x, (a.top + a.bottom) / 2);
-    await page.mouse.move(x + 2, (a.top + a.bottom) / 2);
-    await quiet(page, { motion: false });
-    const held = await top();
-    // a nudge would move an unheld bar with its cards, 16 px at this zoom
-    for (let y = Math.floor(a.bottom) - 2; y <= Math.ceil(b.top) + 2; y++) {
-      await page.mouse.move(x, y);
-      await page.keyboard.press('ArrowDown');
-      await quiet(page, { motion: false });
-      assert.strictEqual(
-        await top(),
-        held,
-        `with the pointer ${y - a.bottom} px under the first row the bar is where it was`,
-      );
-      await page.keyboard.press('ArrowUp');
-      await quiet(page, { motion: false });
-    }
-  });
+  for (const [side, y] of SIDES)
+    await c.check(
+      `the pointer crossing the gap from one row to the next of a bar ${side} its card leaves a held bar where it is`,
+      async () => {
+        await view(300, y);
+        await select(['note']);
+        await frames();
+        assert.strictEqual((await layoutOf('a note')).side, side, `the bar is ${side} the note`);
+        const [a, b] = [...(await strips())].sort((p, q) => p.top - q.top);
+        assert.ok(a && b, 'two rows to cross');
+        const x = a.left + Math.min(a.width, b.width) / 2,
+          top = async () => page.evaluate(() => document.getElementById('selbar')?.getBoundingClientRect().top ?? 0);
+        await page.mouse.move(x, (a.top + a.bottom) / 2);
+        await page.mouse.move(x + 2, (a.top + a.bottom) / 2);
+        await quiet(page, { motion: false });
+        const held = await top();
+        // a nudge would move an unheld bar with its cards, 16 px at this zoom
+        for (let y = Math.floor(a.bottom) - 2; y <= Math.ceil(b.top) + 2; y++) {
+          await page.mouse.move(x, y);
+          await page.keyboard.press('ArrowDown');
+          await quiet(page, { motion: false });
+          assert.strictEqual(
+            await top(),
+            held,
+            `with the pointer ${y - a.bottom} px under the first row the bar is where it was`,
+          );
+          await page.keyboard.press('ArrowUp');
+          await quiet(page, { motion: false });
+        }
+      },
+    );
   // The bar is measured from the markup just written, which is one row whatever the last bar was: a bar left stacked has no padding
   // of its own to read, so a bar that follows one reads 14 px less than it has, and takes a row too few for its room
   await c.check('a bar drawn after a stacked one takes the rows it takes drawn first', async () => {

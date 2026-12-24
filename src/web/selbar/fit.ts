@@ -90,8 +90,9 @@ function reconcile(parent: Element, wanted: readonly Element[]) {
   }
 }
 
-// A row of a stacked bar is a panel (web/style.css): it has a plate under it for its shadow, and its strip over the 6 px
-// to the row below it is as wide as the two rows are, so a bar held by the pointer on one row is held as it crosses to the next
+// A row of a stacked bar is a panel (web/style.css): it has a plate under it for its shadow, and strips over the 6 px to the rows
+// beside it, as wide as the two rows are, so a bar held by the pointer on one row is held as it crosses to the next. Which side of
+// a row each strip is on follows the order the rows are shown in, which the stylesheet turns, so only their widths are set here.
 function panels(rows: HTMLElement[]) {
   for (const row of rows) {
     if (row.querySelector(':scope > .sb-plate')) continue;
@@ -100,10 +101,11 @@ function panels(rows: HTMLElement[]) {
     plate.setAttribute('aria-hidden', 'true');
     row.append(plate);
   }
-  const down = rows.map(row => ({ row, box: row.getBoundingClientRect() })).sort((a, b) => a.box.top - b.box.top);
-  down.forEach(({ row, box }, i) => {
-    const next = down[i + 1];
-    row.style.setProperty('--sb-bridge', `${next ? Math.min(box.width, next.box.width) : 0}px`);
+  const widths = rows.map(row => row.getBoundingClientRect().width);
+  const shared = (i: number, j: number) => `${Math.min(widths[i] ?? 0, widths[j] ?? 0)}px`;
+  rows.forEach((row, i) => {
+    row.style.setProperty('--sb-next', i + 1 < rows.length ? shared(i, i + 1) : '0px');
+    row.style.setProperty('--sb-prev', i > 0 ? shared(i, i - 1) : '0px');
   });
 }
 

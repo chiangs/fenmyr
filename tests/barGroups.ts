@@ -70,7 +70,7 @@ const record = () =>
     };
     // the sets are in one row or more, and the crop bar's buttons are in the row beside them
     const lines = [...bar.children]
-      .flatMap(row => [...row.children])
+      .flatMap(row => [...row.children].filter(e => !e.matches('.sb-plate')))
       .flatMap(top =>
         top.matches('.sb-set')
           ? [...top.children].map(e => inSet(top instanceof HTMLElement ? (top.dataset.set ?? '?') : '?', e))

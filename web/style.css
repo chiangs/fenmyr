@@ -2535,14 +2535,18 @@ body.exporting .card .rot-h { display: none !important; }
 /* ---------- the condensed selection bar: dropdowns for colors and size, a ··· menu, and groups that fold when space runs out ---------- */
 .selbar .sb-row, .selbar .sb-set, .selbar .sb-g { display: contents; }
 /* a bar of more than one row: the rows stack, the one with the start of the order nearest the card (the lower one of a bar above it, which is how the page's order is kept). The bar draws nothing and lets a press beside a short row through to the board;
-   each row is a panel of its own, as wide as its controls and drawn as a one-row bar is: the glass layers above, its radius, its padding, and the shadow of the bar on a plate under it. The plates and the glass of every row lie in the bar's one stacking context, the plates below, so no row's shadow falls on another's controls. The 6 px between two rows is the first row's strip (the plate's ::before) over the width the two share, which fit.ts sets, so a bar held under the pointer is held across it */
+   each row is a panel of its own, as wide as its controls and drawn as a one-row bar is: the glass layers above, its radius, its padding, and the shadow of the bar on a plate under it. The plates and the glass of every row lie in the bar's one stacking context, the plates below, so no row's shadow falls on another's controls. The 6 px between two rows is a strip of each plate (::before and ::after) over the width the two share, which fit.ts sets, so a bar held under the pointer is held across it */
 .selbar.sb-stacked { flex-direction: column; align-items: flex-start; height: auto; padding: 0; background: none; box-shadow: none; pointer-events: none; }
 .selbar.sb-stacked[data-side="above"][data-stuck=""] { flex-direction: column-reverse; }
 .selbar.sb-stacked > .sb-row { position: relative; display: flex; align-items: center; gap: 6px; width: max-content; height: 50px; padding: 6px 7px; border-radius: inherit; corner-shape: inherit; pointer-events: auto; }
 .selbar .sb-plate { display: none; }
 .selbar.paused > .sb-row, .stage.doc-open .selbar > .sb-row { pointer-events: none; }   /* a bar that is fading out or hidden keeps no press, though its rows would take one */
 .selbar.sb-stacked > .sb-row > .sb-plate { display: block; position: absolute; inset: 0; z-index: -2; border-radius: inherit; corner-shape: inherit; box-shadow: var(--rest-shadow, var(--m-selbar-shadow)); pointer-events: none; }
-.selbar.sb-stacked > .sb-row > .sb-plate::before { content: ""; position: absolute; top: 100%; left: 0; width: var(--sb-bridge, 0px); height: 6px; pointer-events: auto; }
+.selbar.sb-stacked > .sb-row > .sb-plate::before, .selbar.sb-stacked > .sb-row > .sb-plate::after { content: ""; position: absolute; left: 0; height: 6px; pointer-events: auto; }
+.selbar.sb-stacked > .sb-row > .sb-plate::before { top: 100%; width: var(--sb-next, 0px); }   /* over the 6 px to the row after this one in the page's order, as wide as the two are, and the same from the row after it */
+.selbar.sb-stacked > .sb-row > .sb-plate::after { bottom: 100%; width: var(--sb-prev, 0px); }
+.selbar.sb-stacked[data-side="above"][data-stuck=""] > .sb-row > .sb-plate::before { top: auto; bottom: 100%; }   /* the rows run the other way up above their card */
+.selbar.sb-stacked[data-side="above"][data-stuck=""] > .sb-row > .sb-plate::after { bottom: auto; top: 100%; }
 .sb-popw { position: relative; display: inline-flex; align-items: center; }
 .sb-popw[hidden] { display: none !important; }
 .selbar .sb-poptrig { display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); }
