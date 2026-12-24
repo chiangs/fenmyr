@@ -253,6 +253,29 @@ await check('Unsorted in the left column: its card sits right of the panel', asy
   );
 });
 
+await check('both sides folded: the boards and Settings steps say what is behind the button they ring', async () => {
+  await using(await launch(), async page => {
+    const open = await walk(page);
+    assert.ok(!open.some(m => /folded/.test(m.text)), 'with the sides open nothing is said to be folded');
+    await page.keyboard.press('Alt+b');
+    await still(page);
+    const seen = await walk(page);
+    assert.deepStrictEqual(ids(seen), ALL);
+    for (const [id, what] of [
+      ['boards', 'your boards are'],
+      ['settings', 'Settings is'],
+    ]) {
+      const said = seen.find(m => m.id === id)?.text ?? '',
+        usual = open.find(m => m.id === id)?.text;
+      assert.strictEqual(said, `The side is folded, so ${what} behind this button. ${usual}`);
+    }
+    // and it is: the button they ring opens both
+    await page.click('#rail [data-rail="boards"]');
+    await still(page);
+    for (const sel of ['#newProject', '#gearBtn']) assert.ok(await page.locator(sel).isVisible(), `${sel} is in it`);
+  });
+});
+
 await check('one card: the connect step shows no try-it until a second card, then a wire finishes it', async () => {
   const one = {
     id: 'e',

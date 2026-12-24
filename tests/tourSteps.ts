@@ -136,7 +136,7 @@ for (const c of [OFF, NO_CLAUDE])
 
 // the words: every text and try-it, in each context it reads differently in
 const lines = [...TOUR, ...PROTO_TOUR, ...PROCESS_TOUR].flatMap(st =>
-  [...new Set(CONTEXTS.map(c => textOf(st, c)))].concat(st.try ? [st.try.text] : []),
+  [...new Set(CONTEXTS.map(c => textOf(st, c)))].concat(st.try?.text ?? [], st.folded ?? []),
 );
 
 for (const line of lines)
