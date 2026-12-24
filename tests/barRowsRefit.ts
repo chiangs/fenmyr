@@ -93,6 +93,44 @@ try {
     await page.keyboard.press('Escape');
   });
 
+  // The room beside a screen's picker is read for the rows the bar needs and no more: a bar that is one row above its
+  // screen stays there, and isn't put under it, in the picker's rows, for a height it never takes
+  await resize(1440, 900);
+  await c.check('a screen whose bar is one row above it stays so with the picker open beside it', async () => {
+    const frame = await page.evaluate(() => {
+      const f = window.__fenmyr.board.cards.find(card => card.id === 'frame');
+      return f ? { x: f.x, y: f.y } : null;
+    });
+    assert.ok(frame, 'the board has the screen');
+    // the screen's top is 200 px down: a row of 50 px fits above it, and rows of 138 px don't
+    await page.evaluate(
+      ([x, y]) => {
+        Object.assign(window.__fenmyr.view, { x, y, z: 0.24 });
+        window.__fenmyr.applyView();
+      },
+      [1026 - 0.24 * frame.x, 200 - 0.24 * frame.y],
+    );
+    await page.waitForFunction(() => !document.getElementById('stage')?.classList.contains('moving'));
+    await select(['frame']);
+    if (await page.evaluate(() => !!document.getElementById('piecePick')?.hidden))
+      await page.click('#selbar [data-pieces]');
+    await page.waitForFunction(() => document.getElementById('piecePick')?.dataset.dock);
+    // a bar the pointer is on holds its place, so the pointer leaves it for the bar to go where the room puts it
+    await page.mouse.move(5, 600);
+    await quiet(page, { motion: false });
+    const got = await layoutOf('the screen');
+    const card = await page.evaluate(
+      () => document.querySelector('#cards [data-id="frame"]')?.getBoundingClientRect().top,
+    );
+    assert.deepStrictEqual(
+      [got.rows.length, got.side, got.tucked.length],
+      [1, 'above', 0],
+      `one row above the screen, nothing tucked: ${JSON.stringify([got.rows.length, got.side, got.tucked, got.bar])}`,
+    );
+    assert.ok(got.bar.y + got.bar.h <= (card ?? 0), 'and clear of the screen');
+    await page.keyboard.press('Escape');
+  });
+
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
 } finally {
   await l.close();
