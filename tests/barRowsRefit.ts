@@ -54,22 +54,24 @@ try {
   await c.check(
     'the bar is laid out again, with its selection kept, when the window becomes a phone and back',
     async () => {
-      await resize(1440, 900);
-      await view(0, 0);
-      await select(['image']);
-      const wide = await layoutOf('the image');
-      await resize(390, 844);
-      await quiet(page, { motion: false });
-      const strip = await layoutOf('the image on a phone');
-      assert.strictEqual(strip.rows.length, 1, 'the strip is one row');
-      await isTheRule('the image on a phone', strip, await stripRoom(), 1);
-      await resize(1440, 900);
-      await quiet(page, { motion: false });
-      assert.deepStrictEqual(
-        shape(await layoutOf('the image')),
-        shape(wide),
-        'and the bar is as it was when the window is wide again',
-      );
+      for (const id of ['image', 'shape', 'vnote', 'box']) {
+        await resize(1440, 900);
+        await view(0, 0);
+        await select([id]);
+        const wide = await layoutOf(`the ${id}`);
+        await resize(390, 844);
+        await quiet(page, { motion: false });
+        const strip = await layoutOf(`the ${id} on a phone`);
+        assert.strictEqual(strip.rows.length, 1, `the ${id}'s strip is one row`);
+        await isTheRule(`the ${id} on a phone`, strip, await stripRoom(), 1);
+        await resize(1440, 900);
+        await quiet(page, { motion: false });
+        assert.deepStrictEqual(
+          shape(await layoutOf(`the ${id}`)),
+          shape(wide),
+          `the ${id}'s bar is as it was when the window is wide again`,
+        );
+      }
     },
   );
 
