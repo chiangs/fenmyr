@@ -176,6 +176,8 @@ const screens = [80, 100, 140].map((y, i) => ({
   piece: { id: `hero${i}`, type: 'box', x: i * 500 + 20, y, w: 350, h: 600, r: 0, color: 'white', onFrame: `s${i}` },
 }));
 const tall = await launch({
+  // a grid of 20 px, so an arrow key moves a piece by 16 px at this zoom
+  settings: { gridSize: 20 },
   boards: [
     {
       id: 'tall',
@@ -214,68 +216,33 @@ try {
     await quiet(pg, { motion: false });
     return s.piece.id;
   };
+  // where the bar stands, whatever it did to get there: clear of the picker and the piece, as tall as its rows, still
+  const stands = async (id: string, what: string) => {
+    const got = await kit.layoutOf(what);
+    const at = await boxesOf(pg, id);
+    assert.ok(at?.picker, `the picker is open beside the screen, ${what}`);
+    const shown = `${what}: ${JSON.stringify([got.rows.length, got.side, got.tucked, at.bar])}`;
+    assert.ok(!meets(at.bar, at.picker), `the bar is clear of the picker, ${shown}`);
+    assert.ok(!meets(at.bar, at.piece), `and of the piece, ${shown}`);
+    assert.strictEqual(got.bar.h, barHeight(got.rows.length), `and as tall as its rows, ${shown}`);
+    await kit.settles(what);
+  };
   const configs: [number, number, number][] = [
     [1280, 1000, 0],
     [1280, 1000, 1],
     [1280, 1000, 2],
     [1440, 900, 0],
   ];
-  // what each piece position gave when the bar was drawn for it, which scrolling through them must give too
-  const fresh = new Map<number, string>();
   for (const [W, H, n] of configs) {
     await kit.resize(W, H);
     await c.check(
       `the bar beside a tall piece clears the picker at ${W} x ${H} with the piece ${screens[n]?.piece.y} px down its screen`,
       async () => {
         // the 44 px between a bar of one row fitting above the piece and a bar of two
-        for (let top = 170; top <= 236; top += 6) {
-          const id = await open(W, n, top);
-          const got = await kit.layoutOf(`the piece at ${top} px`);
-          const at = await boxesOf(pg, id);
-          assert.ok(at?.picker, `the picker is open beside the screen with the piece at ${top} px`);
-          const what = `the piece at ${top} px: ${JSON.stringify([got.rows.length, got.side, got.tucked, at.bar])}`;
-          assert.ok(!meets(at.bar, at.picker), `the bar is clear of the picker, ${what}`);
-          assert.ok(!meets(at.bar, at.piece), `and of the piece, ${what}`);
-          assert.strictEqual(got.bar.h, barHeight(got.rows.length), `and as tall as its rows, ${what}`);
-          await kit.settles(`the bar for the piece at ${top} px`);
-          if (W === 1280 && n === 0) fresh.set(top, `${got.rows.length} ${got.side}`);
-        }
+        for (let top = 170; top <= 236; top += 6) await stands(await open(W, n, top), `the piece at ${top} px`);
       },
     );
   }
-  // scrolled through, the bar is laid out again at each step: the room read for another height is the same room, and
-  // the rows are the ones the bar had when it was drawn at that height
-  await c.check(
-    'scrolling the piece up and down past the picker gives the rows each position had when drawn',
-    async () => {
-      await kit.resize(1280, 1000);
-      const id = await open(1280, 0, 170);
-      const tops = [...fresh.keys()];
-      assert.ok(
-        new Set(fresh.values()).size > 2,
-        `the positions have rows and sides that differ: ${[...fresh.values()]}`,
-      );
-      for (const top of [...tops, ...tops.reverse()]) {
-        await pg.evaluate(
-          y => {
-            window.__fenmyr.view.y = y;
-            window.__fenmyr.applyView();
-          },
-          top - 0.8 * (screens[0]?.piece.y ?? 0),
-        );
-        await pg.waitForFunction(() => !document.getElementById('stage')?.classList.contains('moving'));
-        await quiet(pg, { motion: false });
-        const got = await kit.layoutOf(`the piece scrolled to ${top} px`);
-        const at = await boxesOf(pg, id);
-        assert.deepStrictEqual(
-          `${got.rows.length} ${got.side}`,
-          fresh.get(top),
-          `the piece scrolled to ${top} px has the rows it had when drawn there`,
-        );
-        assert.ok(at?.picker && !meets(at.bar, at.picker), `and the bar is clear of the picker at ${top} px`);
-      }
-    },
-  );
   await c.check(
     'the rows are the ones the frame was read for: two, below the piece, where one above reaches the picker',
     async () => {
@@ -312,6 +279,32 @@ try {
     );
     await pg.mouse.move(5, 600);
   });
+  // The piece moves without the bar being drawn again, so the room it was laid out for can be the same one at another height
+  await c.check(
+    'a piece nudged down past the rows and back leaves the bar in the rows its place was read for',
+    async () => {
+      await kit.resize(1280, 1000);
+      const id = await open(1280, 0, 170);
+      const rows: number[] = [];
+      for (const key of [
+        'ArrowDown',
+        'ArrowDown',
+        'ArrowDown',
+        'ArrowDown',
+        'ArrowUp',
+        'ArrowUp',
+        'ArrowUp',
+        'ArrowUp',
+      ]) {
+        await pg.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+        await pg.keyboard.press(key);
+        await quiet(pg, { motion: false });
+        await stands(id, `the piece after ${key}`);
+        rows.push((await kit.layoutOf('the bar')).rows.length);
+      }
+      assert.ok(new Set(rows).size > 1, `the nudges cross where the rows change: ${rows}`);
+    },
+  );
   assert.deepStrictEqual(tall.errors, [], 'no errors on the page');
 } finally {
   await tall.close();
