@@ -163,7 +163,7 @@ try {
       return f ? { x: f.x, y: f.y } : null;
     });
     assert.ok(frame, 'the board has the screen');
-    // the screen's top is 200 px down: a row of 50 px fits above it, and rows of 138 px don't
+    // the screen's top is 200 px down: a row of 50 px fits above it, and rows of 162 px don't
     await page.evaluate(
       ([x, y]) => {
         Object.assign(window.__fenmyr.view, { x, y, z: 0.24 });

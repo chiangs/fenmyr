@@ -365,11 +365,13 @@ export function floatModeBar() {
 /** Whether a popup h px tall opens above the bar: on the side away from what the bar is for, unless only the other
  *  side has room on screen. A popup stands off its own trigger, so with one given the room is counted from that
  *  trigger's row: from a row below the first there is more room above than the bar's top says, and from one above the
- *  last more below, and the popup may cover the bar's other rows but not the card when there is room on the far side. */
+ *  last more below, and the popup may cover the bar's other rows but not the card when there is room on the far side.
+ *  A row of a stacked bar is a panel with its own padding, which the trigger's room is counted from. */
 export function opensUp(bar: HTMLElement, h: number, from?: Element | null) {
   const r = bar.getBoundingClientRect(),
     t = from?.getBoundingClientRect(),
-    pad = Number.parseFloat(getComputedStyle(bar).paddingTop) || 0,
+    panel = bar.classList.contains('sb-stacked') ? (from?.closest('.sb-row') ?? bar) : bar,
+    pad = Number.parseFloat(getComputedStyle(panel).paddingTop) || 0,
     up = (t ? t.top - pad : r.top) - h >= GAP,
     down = (t ? t.bottom + pad : r.bottom) + h <= innerHeight - GAP;
   return bar.dataset.side !== 'below' && bar.dataset.stuck !== 'top' ? up || !down : up && !down;

@@ -25,8 +25,8 @@ await c.check('MOST is a round number of px, and rows are counted in one place',
   assert.ok(MOST >= 700 && MOST <= 900, `MOST is near what the fullest bar's wider row needs: ${MOST}`);
   assert.ok(Number.isInteger(MAX_ROWS) && MAX_ROWS >= 3, `a narrow board may stack three rows or more: ${MAX_ROWS}`);
   assert.strictEqual(barHeight(1), 50, 'one row is 50 px');
-  assert.strictEqual(barHeight(2), 94, 'two rows are 6 + 38 + 6 + 38 + 6 px');
-  assert.strictEqual(barHeight(3), 138, 'three rows add 44 px each');
+  assert.strictEqual(barHeight(2), 106, 'two rows are 50 + 6 + 50 px');
+  assert.strictEqual(barHeight(3), 162, 'three rows add 56 px each');
 });
 
 await c.check('a bar that fits the room and the most-width is one row', () => {

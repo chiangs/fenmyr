@@ -51,7 +51,7 @@ function measure(bar: HTMLElement): Seen {
   const more = oneIn(bar, '[data-popw="more"]'),
     style = getComputedStyle(bar),
     sets = htmlIn(bar, ':scope > .sb-row > .sb-set'),
-    loose = htmlIn(bar, ':scope > .sb-row > :not(.sb-set)'),
+    loose = htmlIn(bar, ':scope > .sb-row > :not(.sb-set, .sb-plate)'),
     typing = bar.classList.contains('typing');
   const slots = sets.map(s =>
     htmlIn(s, ':scope > *').map((el): Slot => {
@@ -85,6 +85,23 @@ function reconcile(parent: Element, wanted: readonly Element[]) {
     if (el === at) at = at.nextElementSibling;
     else parent.insertBefore(el, at);
   }
+}
+
+// A row of a stacked bar is a panel (web/style.css): it has a plate under it for its shadow, and its strip over the 6 px
+// to the row below it is as wide as the two rows are, so a bar held by the pointer on one row is held as it crosses to the next
+function panels(rows: HTMLElement[]) {
+  for (const row of rows) {
+    if (row.querySelector(':scope > .sb-plate')) continue;
+    const plate = document.createElement('i');
+    plate.className = 'sb-plate';
+    plate.setAttribute('aria-hidden', 'true');
+    row.append(plate);
+  }
+  const down = rows.map(row => ({ row, box: row.getBoundingClientRect() })).sort((a, b) => a.box.top - b.box.top);
+  down.forEach(({ row, box }, i) => {
+    const next = down[i + 1];
+    row.style.setProperty('--sb-bridge', `${next ? Math.min(box.width, next.box.width) : 0}px`);
+  });
 }
 
 const rowsNow = (bar: HTMLElement, sets: HTMLElement[]) =>
@@ -133,6 +150,7 @@ function arrange(bar: HTMLElement, s: Seen, out: Rows, showMore = false) {
     if (s.more) s.more.hidden = hidden;
     if (name) name.hidden = out.hideName;
     bar.classList.toggle('sb-stacked', wanted.length > 1);
+    if (wanted.length > 1) panels(rows.slice(0, wanted.length));
     placeSegs(bar);
   });
   return true;

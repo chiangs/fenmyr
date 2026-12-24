@@ -32,12 +32,14 @@ export const read = (page: Page): Promise<Layout | null> =>
     if (!bar?.checkVisibility()) return null;
     const live = (e: Element) => !e.closest('.sb-pop') && e.getBoundingClientRect().width > 0;
     const shown = (g: Element) => getComputedStyle(g).display !== 'none' && [g, ...g.querySelectorAll('*')].some(live);
+    // each row of a stacked bar is a panel with the padding, and the bar itself has none
     const style = getComputedStyle(bar),
+      panel = getComputedStyle((bar.classList.contains('sb-stacked') && bar.querySelector(':scope > .sb-row')) || bar),
       more = bar.querySelector<HTMLElement>('[data-popw="more"]'),
       body = bar.querySelector('.sb-morebody');
     const rows = [...bar.querySelectorAll(':scope > .sb-row')].map(row => {
       const sets = [...row.querySelectorAll<HTMLElement>(':scope > .sb-set')],
-        tops = [...row.querySelectorAll('*')].filter(live).map(e => e.getBoundingClientRect().top);
+        tops = [...row.querySelectorAll('*:not(.sb-plate)')].filter(live).map(e => e.getBoundingClientRect().top);
       return {
         keys: sets.flatMap(set =>
           [...set.children].filter(shown).map(g => (g instanceof HTMLElement ? (g.dataset.bar ?? 'name') : '?')),
@@ -55,7 +57,7 @@ export const read = (page: Page): Promise<Layout | null> =>
       side: bar.dataset.side ?? '',
       stuck: bar.dataset.stuck ?? '',
       gap: Number.parseFloat(style.columnGap) || 0,
-      padding: (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0),
+      padding: (Number.parseFloat(panel.paddingLeft) || 0) + (Number.parseFloat(panel.paddingRight) || 0),
       dots: m,
       // a group's children, a dropdown by its trigger, as tests/barHeights.ts reads them
       controls: [...bar.querySelectorAll(':scope > .sb-row > .sb-set > .sb-g > *')]

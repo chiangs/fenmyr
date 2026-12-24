@@ -20,13 +20,13 @@ const GROWS: ReadonlySet<string> = new Set(['size', 'textSize']);
 /** The name's key. It has no rank, and hides when nothing is left to tuck and the bar still doesn't fit. */
 const NAME = 'name';
 
-// the bar's height in px, as web/style.css draws it: 6 px above and below, each row --sb-h tall, 6 px between rows
-const PAD_Y = 6;
-const ROW_H = 38;
+// a row's height in px, as web/style.css draws it: a panel of its own, 6 px above and below its controls, each --sb-h tall, and
+// 6 px between one row and the next
+const ROW_H = 50;
 const ROW_GAP = 6;
 
 /** The height of a bar of this many rows. */
-export const barHeight = (rows: number) => 2 * PAD_Y + rows * ROW_H + (rows - 1) * ROW_GAP;
+export const barHeight = (rows: number) => rows * ROW_H + (rows - 1) * ROW_GAP;
 
 /** One group on the bar: what it is called in order.ts, when it tucks (the highest rank first, null never), and how
  *  wide it is with its controls, the gaps between them included. A group showing nothing is left out. */
@@ -37,7 +37,7 @@ type Input = {
   sets: readonly (readonly Part[])[];
   /** The gap between controls, and between rows. */
   gap: number;
-  /** The bar's padding, left and right together. */
+  /** A row's padding, left and right together: each row is a panel of its own. */
   padding: number;
   /** How wide ··· is, which takes room once anything tucks into it. */
   more: number;
