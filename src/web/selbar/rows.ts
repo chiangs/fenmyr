@@ -45,6 +45,9 @@ type Input = {
   room: number;
   /** The most rows allowed: 1 on a phone, MAX_ROWS elsewhere. */
   maxRows: number;
+  /** The fewest rows the bar takes, though fewer would fit: the rows its room was read for, which hangs on the height
+   *  it stands at. 1 when left out, and never more than the most allowed or the sets there are to put in rows. */
+  least?: number;
 };
 
 export type Rows = {
@@ -97,7 +100,7 @@ function arrange(input: Input, state: State) {
   };
   const most = Math.max(1, Math.min(maxRows, live.length));
   const limit = Math.min(MOST, room);
-  for (let rows = 1; rows <= most; rows++) {
+  for (let rows = Math.min(Math.max(1, input.least ?? 1), most); rows <= most; rows++) {
     const b = best(widths, rows, gap, padding, tail);
     if (b.widest <= limit) return { fits: true, rows: apart(b.starts) };
   }
@@ -105,10 +108,10 @@ function arrange(input: Input, state: State) {
   return { fits: b.widest <= room, rows: apart(b.starts) };
 }
 
-/** Divides the sets into the fewest rows whose widest fits the room or the most-width, whichever is less, up to the
- *  most rows allowed. Where even the most rows don't fit the room, groups tuck into ··· by rank, the highest first and
- *  the leftmost first among equals, starting again from the fewest rows after each, and the name hides when nothing is
- *  left to tuck. Then each that went, the last first, comes back if the bar still fits. */
+/** Divides the sets into the fewest rows whose widest fits the room or the most-width, whichever is less, from the least
+ *  rows asked for up to the most rows allowed. Where even the most rows don't fit the room, groups tuck into ··· by
+ *  rank, the highest first and the leftmost first among equals, starting again from the fewest rows after each, and the
+ *  name hides when nothing is left to tuck. Then each that went, the last first, comes back if the bar still fits. */
 export function rowsFor(input: Input): Rows {
   let state: State = { tucked: [], hideName: false };
   let now = arrange(input, state);

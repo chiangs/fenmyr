@@ -15,8 +15,8 @@ const p = (key: string, width: number, rank: number | null = null): Part => ({ k
 // one group in each set, as wide as `widths` says
 const plain = (...widths: number[]) => widths.map((w, i) => [p(`s${i}`, w)]);
 type Sets = Parameters<typeof rowsFor>[0]['sets'];
-const run = (sets: Sets, room: number, maxRows = MAX_ROWS): Rows =>
-  rowsFor({ sets, gap: GAP, padding: PAD, more: MORE, room, maxRows });
+const run = (sets: Sets, room: number, maxRows = MAX_ROWS, least?: number): Rows =>
+  rowsFor({ sets, gap: GAP, padding: PAD, more: MORE, room, maxRows, least });
 // the width a row of these sets takes: one gap between neighbours, and the bar's padding
 const wide = (...widths: number[]) => PAD + widths.reduce((a, b) => a + b, 0) + GAP * (widths.length - 1);
 
@@ -263,6 +263,40 @@ await c.check('a growing control tucked into ··· leaves no room free, which o
   const without = wide(200, 100) + GAP + MORE;
   assert.deepStrictEqual(run(set, without, 1).tucked, ['size'], 'a bar with size in ··· fits the room it takes');
   assert.deepStrictEqual(run(set, without - 1, 1).tucked, ['size', 'b'], 'and a pixel short tucks the next');
+});
+
+await c.check('the least rows asked for are the fewest it takes, though fewer would fit', () => {
+  const sets = plain(100, 120, 90, 80);
+  assert.deepStrictEqual(run(sets, 2000).rows, [[0, 1, 2, 3]], 'a bar that fits is one row when none is asked');
+  assert.deepStrictEqual(run(sets, 2000, MAX_ROWS, 1).rows, [[0, 1, 2, 3]], 'and when one is');
+  const two = run(sets, 2000, MAX_ROWS, 2);
+  assert.strictEqual(two.rows.length, 2, 'two asked for is two rows in a room for one');
+  assert.deepStrictEqual(two.rows.flat(), [0, 1, 2, 3], 'every set is in a row, in order');
+  assert.strictEqual(run(sets, 2000, MAX_ROWS, 3).rows.length, 3, 'three asked for is three');
+  assert.deepStrictEqual([two.tucked, two.hideName], [[], false], 'and nothing tucks for it');
+});
+
+await c.check('the least rows are never more than the most allowed, nor than the sets there are to divide', () => {
+  const sets = plain(100, 120, 90);
+  assert.strictEqual(run(sets, 2000, 1, 3).rows.length, 1, 'a phone stays one row whatever is asked');
+  assert.strictEqual(run(sets, 2000, 2, 3).rows.length, 2, 'two rows allowed is two');
+  assert.strictEqual(run(sets, 2000, MAX_ROWS, 9).rows.length, 3, 'a row takes a set, so three sets are three rows');
+  assert.strictEqual(run(plain(100), 2000, MAX_ROWS, 2).rows.length, 1, 'and one set is one row');
+  assert.strictEqual(run(sets, 2000, MAX_ROWS, 0).rows.length, 1, 'less than one is one');
+});
+
+await c.check('the room that needs more rows than the least asked takes them', () => {
+  const six = plain(150, 150, 150, 150, 150, 150);
+  assert.strictEqual(run(six, 400, MAX_ROWS, 1).rows.length, 3, 'three rows fit it, whatever the least is');
+  assert.strictEqual(run(six, 400, MAX_ROWS, 2).rows.length, 3);
+  assert.strictEqual(run(six, 400, MAX_ROWS, 3).rows.length, 3);
+});
+
+await c.check('tucking works from the least rows too', () => {
+  const sets: Sets = [[p('name', 60)], [p('a', 500, 3)], [p('end', 100)]];
+  const out = run(sets, 400, MAX_ROWS, 2);
+  assert.deepStrictEqual(out.tucked, ['a'], 'a set wider than the room tucks as it does with none asked');
+  assert.strictEqual(out.rows.length, 2, 'into the two rows asked for');
 });
 
 c.done();
