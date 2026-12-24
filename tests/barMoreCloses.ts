@@ -1,6 +1,8 @@
 // A button pressed inside the selection bar's ··· closes it. The bar isn't drawn again while a dropdown is open, so a
 // collection's Header and Count, tucked in there in a narrow window, would go on saying what they said before the press.
-// The keyboard goes back to ···, and a section's Rename leaves no menu open over the name being typed.
+// The keyboard goes back to ···, and a section's Rename leaves no menu open over the name being typed. The bar takes its
+// rows before anything tucks, and brings back what has room, so ··· holds these only on a phone's strip with the window
+// zoomed in, where there are fewer pixels still.
 import assert from 'node:assert';
 import { everyOfflineCard } from './fixtures/boards.ts';
 import { checks } from './support/checks.ts';
@@ -32,8 +34,12 @@ const says = async (sb: string) => {
 const open = () => page.locator('#selbar .sb-popw.open').count();
 
 try {
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1000, 800));
-  await page.waitForFunction(() => innerWidth === 1000);
+  await app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows()[0];
+    win?.setSize(390, 844);
+    win?.webContents.setZoomFactor(1.25);
+  });
+  await page.waitForFunction(() => innerWidth === 312);
   await still(page);
 
   await c.check('a collection’s Count and Header say their new state', async () => {
@@ -77,8 +83,6 @@ try {
   });
 
   await c.check('Rename leaves no menu over the name', async () => {
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(390, 844));
-    await page.waitForFunction(() => innerWidth === 390);
     await select('section');
     assert.strictEqual(await inMore('rensection').count(), 1, 'Rename is in ···, or this checks nothing');
     await openMore();

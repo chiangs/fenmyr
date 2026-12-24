@@ -24,7 +24,7 @@ const shape = async (id = '') => {
   return shapeNow(id);
 };
 const barText = () =>
-  page.evaluate(() => [...document.querySelectorAll('#selbar.on > *')].map(e => e.textContent?.trim() ?? ''));
+  page.evaluate(() => [...document.querySelectorAll('#selbar.on > .sb-row > *')].map(e => e.textContent?.trim() ?? ''));
 
 await view(300, 300);
 const body = page.locator('#cards [data-id="note"] .note-body');
@@ -119,9 +119,13 @@ const above = async (id: string) => {
   near(s.bar?.b, top(s) - 12, 'its bottom');
   assert.ok(s.bar && s.card && s.bar.l < s.card.r && s.bar.r > s.card.l, 'it is over the selection');
 };
-for (const id of ['title', 'note'])
+// the title's bar takes two rows, which need more room above it than one
+for (const [id, y] of [
+  ['title', 460],
+  ['note', 400],
+] as const)
   await check(`a ${id}'s bar floats above it`, async () => {
-    await view(500, 400);
+    await view(500, y);
     await select([id]);
     await above(id);
   });

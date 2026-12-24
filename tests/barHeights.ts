@@ -53,7 +53,9 @@ for (const layout of LAYOUTS) {
       const controls: { name: string; height: number }[] = [];
       const tops = folded
         ? [...bar.querySelectorAll('.sb-morebody > .sb-g')]
-        : [...bar.children].flatMap(k => (k.matches('.sb-set') ? [...k.children] : [k]));
+        : [...bar.children]
+            .flatMap(row => [...row.children])
+            .flatMap(k => (k.matches('.sb-set') ? [...k.children] : [k]));
       for (const e of tops.flatMap(k => (k.matches('.sb-g') ? [...k.children] : [k]))) {
         if (!vis(e) || e.matches('.sb-gap, .sb-label')) continue;
         const t = e.matches('.sb-popw') ? e.querySelector(':scope > [data-pop]') : e;
