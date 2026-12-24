@@ -13,7 +13,7 @@ import { quiet, still } from './support/settled.ts';
 
 const c = checks();
 const l = await launch({ boards: [board], open: 'every' });
-const { page, frames, resize, select, view, layoutOf, settles } = barRowsPage(l);
+const { page, frames, resize, select, view, layoutOf, isTheRule, settles, stripRoom } = barRowsPage(l);
 
 try {
   // Typing in a note brings its lists onto the bar, and the bar is laid out again for them, and again when typing ends
@@ -48,6 +48,30 @@ try {
     assert.ok(after.bar.w <= after.room + 0.5, `the bar is ${after.bar.w} px wide in ${after.room} px of room`);
     await page.keyboard.press('Escape');
   });
+
+  // A window that becomes a phone, and one that stops being one, with the bar up and its selection kept: the widths it was
+  // measured by were another layout's, so it is measured again
+  await c.check(
+    'the bar is laid out again, with its selection kept, when the window becomes a phone and back',
+    async () => {
+      await resize(1440, 900);
+      await view(0, 0);
+      await select(['image']);
+      const wide = await layoutOf('the image');
+      await resize(390, 844);
+      await quiet(page, { motion: false });
+      const strip = await layoutOf('the image on a phone');
+      assert.strictEqual(strip.rows.length, 1, 'the strip is one row');
+      await isTheRule('the image on a phone', strip, await stripRoom(), 1);
+      await resize(1440, 900);
+      await quiet(page, { motion: false });
+      assert.deepStrictEqual(
+        shape(await layoutOf('the image')),
+        shape(wide),
+        'and the bar is as it was when the window is wide again',
+      );
+    },
+  );
 
   // The Pieces picker docked beside a screen reaches the bar's row on the screen's side, and the bar keeps one layout
   await resize(1280, 800);

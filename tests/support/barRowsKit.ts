@@ -252,5 +252,12 @@ export function barRowsPage(l: Awaited<ReturnType<typeof launch>>) {
         ),
       );
 
-  return { page, app, frames, resize, select, view, layoutOf, measured, isTheRule, settles };
+  // the room on a phone is the strip beside Myra's pill: from the stage's edge to the pill, 16 px in from both
+  const stripRoom = () =>
+    page.evaluate(() => {
+      const s = document.getElementById('stage')?.getBoundingClientRect(),
+        m = document.getElementById('mPill')?.getBoundingClientRect();
+      return s ? Math.max(260, (m && m.left > s.left ? m.left - 16 : s.right - 16) - (s.left + 16)) : 0;
+    });
+  return { page, app, frames, resize, select, view, layoutOf, measured, isTheRule, settles, stripRoom };
 }

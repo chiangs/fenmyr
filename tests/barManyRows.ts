@@ -14,7 +14,7 @@ import { launch } from './support/launch.ts';
 
 const c = checks();
 const l = await launch({ boards: [board], open: 'every' });
-const { page, frames, resize, select, view, layoutOf, isTheRule, measured } = barRowsPage(l);
+const { page, frames, resize, select, view, layoutOf, isTheRule, measured, stripRoom } = barRowsPage(l);
 
 try {
   // Each bar at 1,920 × 1,000 is what the rule gives for the widths the page measured: one row when it fits MOST,
@@ -229,12 +229,7 @@ try {
       await select(ids);
       const got = await layoutOf(what);
       assert.strictEqual(got.rows.length, 1, `${what} is one row`);
-      // the room is the strip beside Myra's pill: from the stage's edge to the pill, 16 px in from both
-      const room = await page.evaluate(() => {
-        const s = document.getElementById('stage')?.getBoundingClientRect(),
-          m = document.getElementById('mPill')?.getBoundingClientRect();
-        return s ? Math.max(260, (m && m.left > s.left ? m.left - 16 : s.right - 16) - (s.left + 16)) : 0;
-      });
+      const room = await stripRoom();
       await isTheRule(`${what} on a phone`, got, room, 1);
     }
   });
