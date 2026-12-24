@@ -325,6 +325,55 @@ try {
       await quiet(page, { motion: false });
     }
   });
+  // A dropdown stands 14 px off its trigger, and opens up when its room above it, from the top of its own row, is as tall as it
+  // is and the gap the window keeps; a row of a stacked bar has its own 6 px of padding, which the bar itself no longer has
+  await c.check('a dropdown from a stacked bar counts its room from its own row, which has the padding', async () => {
+    await resize(1100, 800);
+    await view(0, 500);
+    await select(['note']);
+    // the dropdown nearest the top of the bar, in whichever row it is
+    const trigger = await page.evaluate(() => {
+      const found = [
+        ...document.querySelectorAll<HTMLElement>('#selbar > .sb-row .sb-popw > [data-pop]:not([data-pop="more"])'),
+      ].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+      return found[0]?.dataset.pop ?? '';
+    });
+    assert.ok(trigger, 'the bar has a dropdown');
+    const topOf = () =>
+      page.evaluate(
+        id => document.querySelector(`#selbar [data-pop="${id}"]`)?.getBoundingClientRect().top ?? NaN,
+        trigger,
+      );
+    const opened = async () => {
+      await page.click(`#selbar [data-pop="${trigger}"]`);
+      await frames();
+      return page.evaluate(id => {
+        const w = document.querySelector(`#selbar [data-popw="${id}"]`);
+        return {
+          down: !!w?.classList.contains('down'),
+          h: w?.querySelector<HTMLElement>(':scope > .sb-pop')?.offsetHeight ?? 0,
+        };
+      }, trigger);
+    };
+    const { h } = await opened();
+    await page.keyboard.press('Escape');
+    assert.ok(h > 60, `the dropdown is ${h} px tall`);
+    let y = 500;
+    const place = async (top: number) => {
+      for (let i = 0; i < 3 && Math.abs((await topOf()) - top) > 0.5; i++) {
+        y += top - (await topOf());
+        await view(0, y);
+      }
+      assert.ok(Math.abs((await topOf()) - top) <= 0.5, `the trigger is ${top} px down, not ${await topOf()}`);
+    };
+    // the popup would reach 15 px from the top of the window, which is less than the 12 the window keeps and the 6 of the row
+    await place(h + 14 + 15);
+    assert.strictEqual((await opened()).down, true, 'with 15 px to spare over the 14 it stands off, it opens down');
+    await page.keyboard.press('Escape');
+    await place(h + 14 + 22);
+    assert.strictEqual((await opened()).down, false, 'with 22 px to spare it opens up');
+    await page.keyboard.press('Escape');
+  });
   assert.deepStrictEqual(l.errors, [], 'no page errors');
 } finally {
   await l.close();
