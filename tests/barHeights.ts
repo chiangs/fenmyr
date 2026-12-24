@@ -61,7 +61,12 @@ for (const layout of LAYOUTS) {
         const t = e.matches('.sb-popw') ? e.querySelector(':scope > [data-pop]') : e;
         if (t && vis(t)) controls.push({ name: name(t), height: t.getBoundingClientRect().height });
       }
-      return { want: parseFloat(getComputedStyle(bar).getPropertyValue('--sb-h')), controls };
+      return {
+        want: parseFloat(getComputedStyle(bar).getPropertyValue('--sb-h')),
+        controls,
+        rows: bar.querySelectorAll(':scope > .sb-row').length,
+        height: bar.getBoundingClientRect().height,
+      };
     }, folded);
 
   const select = async (ids: string[]) => {
@@ -73,6 +78,7 @@ for (const layout of LAYOUTS) {
     await quiet(page, { motion: false });
   };
 
+  let tallest = 0;
   const verify = (what: string, got: Awaited<ReturnType<typeof measure>>) => {
     assert.ok(got, `the bar shows nothing for ${what}`);
     assert.ok(got.controls.length, `the bar for ${what} has no controls to measure`);
@@ -83,6 +89,15 @@ for (const layout of LAYOUTS) {
       .map(k => `${k.name} is ${k.height} px tall, --sb-h is ${got.want} px`);
     if (got.want !== layout.bar) off.unshift(`--sb-h is ${got.want} px, not ${layout.bar} px`);
     assert.ok(!off.length, `${what} on the ${layout.name} bar:\n  ${off.join('\n  ')}`);
+    // the desktop bar is its rows and 6 px between them and round them, however many it takes
+    if (!layout.phone) {
+      const high = 12 + got.rows * want + (got.rows - 1) * 6;
+      assert.ok(
+        Math.abs(got.height - high) <= TOLERANCE,
+        `${what} takes ${got.rows} rows and is ${got.height} px tall, not ${high}`,
+      );
+      tallest = Math.max(tallest, got.rows);
+    }
   };
 
   await c.check(`${layout.name}: the app is in its ${layout.phone ? 'phone' : 'desktop'} layout`, async () => {
@@ -94,6 +109,10 @@ for (const layout of LAYOUTS) {
       verify(what, await measure(false));
     });
   }
+  if (!layout.phone)
+    await c.check('desktop: some bar takes more than one row, or the heights above check nothing of them', () => {
+      assert.ok(tallest > 1, `the tallest bar has ${tallest} rows`);
+    });
   await c.check(`${layout.name}: folded into ···`, async () => {
     // narrow enough that the desktop bar folds too
     if (!layout.phone) {

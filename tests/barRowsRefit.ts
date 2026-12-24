@@ -1,0 +1,140 @@
+// The selection bar is laid out again, without being drawn again, when what it was laid out for changes: typing in a note
+// brings its lists onto the bar and typing ending takes them off, a Text size that says a longer number leaves the bar in
+// its room, the Pieces picker docked beside a screen keeps the bar's layout still for 20 frames, and a prototype's board
+// column dragged narrower and wider gives the bar the rows and tucks its room says.
+import assert from 'node:assert';
+import { barHeight, MAX_ROWS } from '../src/web/selbar/rows.ts';
+import { barRowsPage, keysOf, read, shape } from './support/barRowsKit.ts';
+import { board } from './support/barSelections.ts';
+import { checks } from './support/checks.ts';
+import { launch } from './support/launch.ts';
+import { freshRepo, openPrototype } from './support/prototype.ts';
+import { quiet, still } from './support/settled.ts';
+
+const c = checks();
+const l = await launch({ boards: [board], open: 'every' });
+const { page, frames, resize, select, view, layoutOf, settles } = barRowsPage(l);
+
+try {
+  // Typing in a note brings its lists onto the bar, and the bar is laid out again for them, and again when typing ends
+  await resize(1100, 800);
+  await view(0, 0);
+  await c.check('typing in a note lays the bar out again for its lists, and again when typing ends', async () => {
+    await select(['note']);
+    const before = await layoutOf('the note');
+    assert.ok(!keysOf(before).includes('lists'), 'the lists are not on the bar until the note is typed in');
+    await page.evaluate(() => window.__fenmyr.startEdit('note'));
+    await page.waitForFunction(() => document.querySelector('#selbar.typing [data-fmt="bullets"]')?.checkVisibility());
+    await quiet(page, { motion: false });
+    const typing = await layoutOf('the note typed in');
+    assert.ok(keysOf(typing).includes('lists'), `the lists are on the bar: ${keysOf(typing)}`);
+    assert.ok(typing.bar.w <= typing.room + 0.5, `the bar is ${typing.bar.w} px wide in ${typing.room} px of room`);
+    assert.strictEqual(typing.bar.h, barHeight(typing.rows.length), 'and as tall as its rows');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('selbar')?.classList.contains('typing'));
+    await quiet(page, { motion: false });
+    assert.deepStrictEqual(shape(await layoutOf('the note')), shape(before), 'the bar is as it was when typing ends');
+  });
+
+  // A Text size trigger that says a longer number without the bar being drawn again doesn't push its row past the room
+  await c.check('a Text size that grows without a redraw leaves the bar in its room, in its rows', async () => {
+    await select(['note']);
+    const before = await layoutOf('the note');
+    await page.click('#selbar [data-pop="size"]');
+    await page.fill('#selbar [data-fsnum]', '400');
+    await frames(4);
+    const after = await layoutOf('the note with a size of 400');
+    assert.deepStrictEqual(shape(after), shape(before), 'the rows are the same');
+    assert.ok(after.bar.w <= after.room + 0.5, `the bar is ${after.bar.w} px wide in ${after.room} px of room`);
+    await page.keyboard.press('Escape');
+  });
+
+  // The Pieces picker docked beside a screen reaches the bar's row on the screen's side, and the bar keeps one layout
+  await resize(1280, 800);
+  await c.check('with the picker docked beside a screen and a piece on it, the bar keeps one layout', async () => {
+    await page.evaluate(() => {
+      Object.assign(window.__fenmyr.view, { x: -700, y: 160, z: 0.6 });
+      window.__fenmyr.applyView();
+    });
+    await page.waitForFunction(() => !document.getElementById('stage')?.classList.contains('moving'));
+    await select(['frame']);
+    await page.click('#selbar [data-pieces]');
+    await page.waitForFunction(() => document.getElementById('piecePick')?.dataset.dock);
+    await quiet(page, { motion: false });
+    await settles('the screen with its picker');
+    await select(['onscreen']);
+    await settles('a piece on the screen, the picker still open');
+    await page.keyboard.press('Escape');
+  });
+
+  assert.deepStrictEqual(l.errors, [], 'no errors on the page');
+} finally {
+  await l.close();
+}
+
+// A prototype's board column is narrower than the window, and the bar divides for the column it has
+const { repo } = freshRepo('fenmyr-bar-rows-');
+const note = { id: 'n0', type: 'note', x: 40, y: 140, w: 220, h: 120, text: 'People miss the promo field' };
+const proto = await launch({
+  boards: [{ id: 'plain', name: 'Plain', cards: [note], links: [], tray: [] }],
+  open: 'plain',
+});
+try {
+  const kit = barRowsPage(proto),
+    pg = kit.page;
+  await proto.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(2400, 1000));
+  await openPrototype(pg, repo);
+  await pg.waitForFunction(() => window.__fenmyr?.curBoard()?.id === 'pb');
+  const noteId = await pg.evaluate(() => window.__fenmyr.newNote(40, 100));
+  await pg.keyboard.press('Escape');
+  await still(pg);
+  await c.check('as a prototype board’s column is dragged narrower and wider the bar is laid out again', async () => {
+    await pg.evaluate(id => window.__fenmyr.selectOnly([id]), noteId);
+    await quiet(pg, { motion: false });
+    const sizes: { stage: number; rows: number; tucked: number; fits: boolean }[] = [];
+    const sample = async () => {
+      await quiet(pg, { motion: false });
+      const got = await read(pg);
+      assert.ok(got, 'the bar is up');
+      const stage = await pg.evaluate(() => document.getElementById('stage')?.getBoundingClientRect().width ?? 0);
+      sizes.push({ stage, rows: got.rows.length, tucked: got.tucked.length, fits: got.bar.w <= got.room + 0.5 });
+      await kit.isTheRule(`the column is ${stage} px`, got, got.room, MAX_ROWS);
+      return got;
+    };
+    const drag = async (dx: number) => {
+      const div = await pg.locator('.pr-div[data-d="preview"]').boundingBox();
+      assert.ok(div, 'the divider is up');
+      await pg.mouse.move(div.x + 3, div.y + 200);
+      await pg.mouse.down();
+      await pg.mouse.move(div.x + 3 + dx, div.y + 200, { steps: 5 });
+      await pg.mouse.up();
+    };
+    const first = await sample();
+    for (let i = 0; i < 6; i++) {
+      await drag(-150);
+      await sample();
+    }
+    const narrow = await sample();
+    for (let i = 0; i < 6; i++) {
+      await drag(150);
+      await sample();
+    }
+    const wide = await sample();
+    assert.ok(
+      sizes.every(z => z.fits),
+      `the bar fits the column it has: ${JSON.stringify(sizes)}`,
+    );
+    assert.ok(
+      narrow.rows.length > first.rows.length || narrow.tucked.length > first.tucked.length,
+      `a narrower column gives more rows or more tucks: ${JSON.stringify(sizes)}`,
+    );
+    assert.deepStrictEqual(shape(wide), shape(first), 'and the first column gives the first bar back');
+    await kit.settles('the bar in the widest column');
+  });
+  assert.deepStrictEqual(proto.errors, [], 'no errors on the page');
+} finally {
+  await proto.close();
+}
+
+c.done();
+console.log('BAR ROWS REFIT OK');
