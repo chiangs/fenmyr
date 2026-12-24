@@ -72,7 +72,7 @@ export const PROCESS_CHAPTERS: readonly Chapter[] = [
         el: '[data-p="canvas"]',
         column: 'canvas',
         prefer: 'right',
-        text: 'Say when they come in, like “round the clock”, and when someone works, like “mornings only”. When no card says, I take office hours, Monday to Friday, and mark it as a guess.',
+        text: 'Say when they come in, like “round the clock”, and when someone works, like “mornings only”. If no card says, I guess office hours, and cases come in while the first person works.',
       },
       {
         id: 'num-time',
@@ -180,7 +180,7 @@ export const PROCESS_CHAPTERS: readonly Chapter[] = [
         id: 'sim-check',
         el: '#pr-preview',
         prefer: 'left',
-        text: 'First, press Update if the bar offers a newer process engine. Then Simulate asks whether I read the board right and how much of each step is work. Run anyway skips the first, Run with the guess the second.',
+        text: 'Press Update if the bar offers a newer process engine. Simulate then asks if I read the board right and, when people share a step, how much is work. Run anyway skips the first, Run with the guess the second.',
       },
       {
         id: 'sim-range',
