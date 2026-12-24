@@ -203,6 +203,10 @@ assert.equal(vibeSection(undefined, true), '', 'a message that is not a /vibe ha
 const fresh = vibeSection({ what: 'landing page', waiting: '' }, true);
 assert(fresh.includes('asked you to make: landing page'), 'it says what to make');
 assert(fresh.includes('"selected"') && fresh.includes('Spotify') && fresh.includes('a poem'), 'it says what to read');
+assert(
+  fresh.includes("never say a card wasn't selected"),
+  'the app may have marked the cards, so she blames no selection',
+);
 assert(fresh.includes('"vibe"') && fresh.includes('"say"'), 'she replies with a reading and a say');
 assert(fresh.includes('don\'t set "build"'), 'she is told not to build');
 for (const key of [
