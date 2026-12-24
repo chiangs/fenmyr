@@ -1,6 +1,7 @@
 // The new Type ▾, Font, Change icon and Colour fit the bar. At 1280 × 800 the bar for a text with a long font name, a
 // whole piece, a font card, an icon and a box folds nothing, and with the Pieces picker open (reaching the bar's row
-// at this zoom) it tucks away no control it showed before them. On a phone at 390 px the strip for a text and for an icon show
+// at this zoom) it takes more rows first and tucks away no control it showed before them, the piece's Create section and
+// Ungroup apart. On a phone at 390 px the strip for a text and for an icon show
 // what they did, in the order of selbar/order.ts, the other new controls wait in ···, and Type ▾ and Change icon opened from there sit above the strip,
 // inside the window. A font card's strip folds nothing, whatever its font's name. Change icon opened from ··· closes ···
 // and says its picker is open.
@@ -43,13 +44,14 @@ const NEW = [
   'Change icon',
   'Colour',
 ];
-// what the bar tucked away with the picker open before this change, measured on the base
+// what the bar tucks away with the picker open, its rows used first: before the rows the piece also tucked Stroke and a
+// box Corners
 const BEFORE: Record<string, string[] | null> = {
   text: [],
-  piece: ['Create section · Ctrl+Alt+G', 'Ungroup · Ctrl+Shift+G', 'Stroke'],
+  piece: ['Create section · Ctrl+Alt+G', 'Ungroup · Ctrl+Shift+G'],
   font: null,
   icon: [],
-  box: ['Corners'],
+  box: [],
 };
 const SELECTIONS: Record<string, string[]> = { text: ['ftext'], piece, font: ['font'], icon: ['ficon'], box: ['fbox'] };
 
@@ -58,8 +60,9 @@ const strip = () =>
     const bar = document.getElementById('selbar'),
       name = (b: Element | null) => b?.getAttribute('data-tip') || b?.getAttribute('aria-label') || '';
     const shown = [
-      ...(bar?.querySelectorAll(':scope > .sb-set > .sb-g > button, :scope > .sb-set > .sb-g > .sb-popw > button') ??
-        []),
+      ...(bar?.querySelectorAll(
+        ':scope > .sb-row > .sb-set > .sb-g > button, :scope > .sb-row > .sb-set > .sb-g > .sb-popw > button',
+      ) ?? []),
     ]
       .filter(b => b.checkVisibility())
       .map(name);
@@ -232,9 +235,11 @@ try {
     );
   });
 
-  await resize(800, 800);
-  await check('at 800, Change icon from ··· gives the keyboard back to ··· on Esc', async () => {
+  // narrow enough that three rows don't hold the icon's bar, so Change icon is in ···
+  await resize(720, 800);
+  await check('at 720, Change icon from ··· gives the keyboard back to ··· on Esc', async () => {
     await select(['ficon']);
+    assert.ok((await strip()).tucked.includes('Change icon'), 'Change icon is in ···, or this checks nothing');
     await page.click('#selbar [data-pop="more"]');
     await page.click('#selbar [data-chicon]');
     await page.waitForFunction(() => document.activeElement?.closest('#piecePick'));

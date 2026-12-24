@@ -304,8 +304,9 @@ await check('on a prototype board a selection’s bar keeps left of the panel', 
   });
   const g = await geo(page);
   assert.ok(g.tools && g.pane, 'the panel and the board pane are up');
-  // the note across the panel's left edge, level with it, where a bar centred over the note would run under it
-  await view(g.tools.l - 110 - g.pane.l, g.tools.t + 200 - g.pane.t);
+  // the note across the panel's left edge, level with it, where a bar centred over the note would run under it, far
+  // enough down for the bar's rows to stand over it
+  await view(g.tools.l - 110 - g.pane.l, g.tools.t + 260 - g.pane.t);
   await select(['near']);
   const bar = await page.evaluate(() => document.getElementById('selbar')?.getBoundingClientRect().toJSON());
   assert.ok(bar && bar.right <= g.tools.l - 11, `the bar ends at ${bar?.right}, the panel starts at ${g.tools.l}`);

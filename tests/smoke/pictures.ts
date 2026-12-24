@@ -48,14 +48,17 @@ export async function pictures(t: Smoke) {
     await until(t, id => window.__fenmyr.editing === id, id);
     if (words) await page.keyboard.type(words);
   };
-  // where the first card sits on screen, to press on it
+  // where the first card sits on screen, to press on it, low on the card: the selection bar of a card near the top of the
+  // board may stand over its top
   const firstCard = () =>
     page.evaluate(() => {
       const M = window.__fenmyr,
         z = M.view.z,
         rr = window.__t.el('#stage').getBoundingClientRect(),
         c = M.board.cards[0];
-      return c ? { x: c.x * z + M.view.x + rr.left + 40, y: c.y * z + M.view.y + rr.top + 30 } : { x: 0, y: 0 };
+      return c
+        ? { x: c.x * z + M.view.x + rr.left + 40, y: c.y * z + M.view.y + rr.top + Math.max(30, c.h * z - 20) }
+        : { x: 0, y: 0 };
     });
   const drag = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
     await page.mouse.move(from.x, from.y);

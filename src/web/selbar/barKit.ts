@@ -164,27 +164,6 @@ export function redraw(cs: Card[]) {
 // the ··· menu that groups fold into, hidden while it holds none
 export const moreHtml = () => pop('more', Icon('more', { cls: 'sb-l24' }), '<div class="sb-morebody"></div>', 'More');
 
-// When the bar runs out of room (a narrow window, or bigger icons), the groups that have a rank move into the ··· menu,
-// the highest rank first and the leftmost first among equals, and then the label goes. The side panels paint over the
-// board, so a bar wider than the room between them would lose its last buttons under one.
-export function foldSelbar(bar: HTMLElement, room: number) {
-  const body = bar.querySelector('.sb-morebody'),
-    wrap = htmlIn(bar, '[data-popw="more"]')[0],
-    label = oneIn(bar, '.sb-label');
-  if (body && wrap) {
-    const groups = htmlIn(bar, '.sb-g[data-fold]').sort((a, b) => +(b.dataset.fold ?? 0) - +(a.dataset.fold ?? 0));
-    // ··· takes room only once something folds into it
-    wrap.hidden = true;
-    for (const g of groups) {
-      if (bar.scrollWidth <= room) break;
-      wrap.hidden = false;
-      body.appendChild(g);
-    }
-    wrap.hidden = !body.children.length;
-  }
-  if (label) label.hidden = bar.scrollWidth > room;
-}
-
 // pixel-snap: nudge each toolbar icon by the fraction of a screen pixel it sits off-grid, so its lines stay razor sharp
 function snapIcons(root: HTMLElement) {
   const d = devicePixelRatio || 1;
@@ -254,7 +233,8 @@ export function initPops() {
       setPopOpen(w, true);
       // a dropdown inside the ··· menu opens to its side
       const p = oneIn(w, ':scope > .sb-pop');
-      if (p && !w.closest('.sb-morebody')) w.classList.toggle('down', !opensUp($('selbar'), p.offsetHeight + 14));
+      if (p && !w.closest('.sb-morebody'))
+        w.classList.toggle('down', !opensUp($('selbar'), p.offsetHeight + 14, oneIn(w, ':scope > [data-pop]')));
     },
     true,
   );

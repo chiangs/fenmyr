@@ -43,11 +43,14 @@ async function pointedAt(select: () => Promise<unknown>) {
   const placed = await page.evaluate(() => {
     const r = document.getElementById('selbar')?.getBoundingClientRect();
     if (!r) throw new Error('no selection bar');
-    return { x: r.x, y: r.y, w: r.width, h: r.height };
+    // a bar of rows is the panels of its rows, so the pointer goes on the widest one, and not beside a short row
+    const rows = [...document.querySelectorAll('#selbar > .sb-row')].map(row => row.getBoundingClientRect());
+    const on = rows.sort((a, b) => b.width - a.width)[0];
+    return { x: r.x, y: r.y, on: on?.width ? on : r };
   });
   // four fifths of the way along, so a bar that jumped sideways by less than that is still under the pointer and stays
   // there to be measured, rather than leave the pointer and come straight back
-  const at = { x: placed.x + (placed.w * 4) / 5, y: placed.y + placed.h / 2 };
+  const at = { x: placed.on.x + (placed.on.width * 4) / 5, y: placed.on.y + placed.on.height / 2 };
   await page.mouse.move(at.x, at.y);
   await page.mouse.move(at.x + 2, at.y);
   await quiet(page);
@@ -87,6 +90,75 @@ try {
   await c.check("a wire's bar stays where it is when the pointer comes onto it and leaves", async () => {
     stays(await pointedAt(() => page.evaluate(() => window.__fenmyr.selectWire('w1'))));
   });
+
+  // When a held bar takes another row (its room has narrowed) or gives one back, the edge nearest its card stays where it
+  // is, so the control the pointer is on stays under it: the bottom of a bar above its card, the top of one below it
+  for (const [side, y] of [
+    ['above', 350],
+    ['below', -190],
+  ] as const)
+    await c.check(`a held bar ${side} its card keeps the edge by the card when its rows change`, async () => {
+      const setSize = (width: number, height: number) =>
+        l.app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0]?.setSize(s.width, s.height), {
+          width,
+          height,
+        });
+      const rows = () =>
+        page.evaluate(() => {
+          const bar = document.getElementById('selbar');
+          const r = bar?.getBoundingClientRect();
+          return {
+            rows: bar?.querySelectorAll(':scope > .sb-row').length ?? 0,
+            side: bar?.dataset.side,
+            top: r?.top ?? NaN,
+            bottom: r?.bottom ?? NaN,
+            left: r?.left ?? NaN,
+          };
+        });
+      await page.keyboard.press('Escape');
+      await setSize(1440, 900);
+      await page.waitForFunction(() => innerWidth === 1440);
+      await page.evaluate(
+        view => {
+          Object.assign(window.__fenmyr.view, view);
+          window.__fenmyr.applyView();
+          window.__fenmyr.selectOnly(['n']);
+        },
+        { x: 300, y, z: 0.6 },
+      );
+      await quiet(page);
+      const first = await rows();
+      assert.strictEqual(first.side, side, `the bar is ${side} the note`);
+      await page.mouse.move(first.left + 24, (first.top + first.bottom) / 2);
+      await page.mouse.move(first.left + 26, (first.top + first.bottom) / 2);
+      await quiet(page);
+      assert.ok(
+        await page.evaluate(() => !!document.getElementById('selbar')?.matches(':hover')),
+        'the pointer is on it',
+      );
+      await setSize(1100, 800);
+      await page.waitForFunction(() => innerWidth === 1100);
+      await quiet(page);
+      const narrow = await rows();
+      assert.ok(narrow.rows > first.rows, `the narrower window gives the bar more rows: ${first.rows}, ${narrow.rows}`);
+      assert.strictEqual(
+        side === 'above' ? Math.round(narrow.bottom) : Math.round(narrow.top),
+        side === 'above' ? Math.round(first.bottom) : Math.round(first.top),
+        `the edge by the card stays: ${JSON.stringify([first, narrow])}`,
+      );
+      await setSize(1440, 900);
+      await page.waitForFunction(() => innerWidth === 1440);
+      await quiet(page);
+      const wide = await rows();
+      assert.strictEqual(wide.rows, first.rows, 'and the room coming back gives the rows back');
+      assert.strictEqual(
+        side === 'above' ? Math.round(wide.bottom) : Math.round(wide.top),
+        side === 'above' ? Math.round(first.bottom) : Math.round(first.top),
+        'to the same edge',
+      );
+      await page.mouse.move(1, 450);
+      await quiet(page);
+    });
 
   await page.keyboard.press('Escape');
   await page.evaluate(() => window.__fenmyr.selectWire('w1'));

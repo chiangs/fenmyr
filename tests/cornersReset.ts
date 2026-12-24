@@ -57,6 +57,12 @@ for (const look of LOOKS) {
     // a screen opens the Pieces picker, which leaves the bar too little room in Clear's wider buttons
     await page.evaluate(() => document.querySelector<HTMLElement>('#piecePick:not([hidden]) [data-pk-close]')?.click());
     await quiet(page);
+    // closing it hands the keyboard to the bar's Pieces button, and a bar the keyboard is on keeps the rows it was placed with
+    // beside the picker, two in Clear, whose dropdown then reaches under the toolbar, until the keyboard leaves it
+    await page.evaluate(() =>
+      document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined,
+    );
+    await quiet(page);
     await page.click('#selbar [data-pop="corners"]');
     await still(page);
   };
@@ -134,6 +140,12 @@ for (const look of LOOKS) {
     await page.evaluate(id => window.__fenmyr.selectOnly([id]), id);
     await quiet(page);
     await page.evaluate(() => document.querySelector<HTMLElement>('#piecePick:not([hidden]) [data-pk-close]')?.click());
+    await quiet(page);
+    // closing it hands the keyboard to the bar's Pieces button, and a bar the keyboard is on keeps the rows it was placed with
+    // beside the picker, two in Clear, whose dropdown then reaches under the toolbar, until the keyboard leaves it
+    await page.evaluate(() =>
+      document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined,
+    );
     await quiet(page);
     await page.click('#selbar [data-pop="corners"]');
     await still(page);

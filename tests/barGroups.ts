@@ -68,11 +68,14 @@ const record = () =>
         kind = e.classList.contains('sb-typing') ? ' typing' : '';
       return `${set}/${at?.bar} ${rank}${kind}: ${[...e.children].map(part).join(' ')}`;
     };
-    const lines = [...bar.children].flatMap(top =>
-      top.matches('.sb-set')
-        ? [...top.children].map(e => inSet(top instanceof HTMLElement ? (top.dataset.set ?? '?') : '?', e))
-        : [`bar: ${part(top)}`],
-    );
+    // the sets are in one row or more, and the crop bar's buttons are in the row beside them
+    const lines = [...bar.querySelectorAll(':scope > .sb-row')]
+      .flatMap(row => [...row.children])
+      .flatMap(top =>
+        top.matches('.sb-set')
+          ? [...top.children].map(e => inSet(top instanceof HTMLElement ? (top.dataset.set ?? '?') : '?', e))
+          : [`bar: ${part(top)}`],
+      );
     const folded = bar.querySelectorAll('.sb-morebody > *').length;
     return folded ? [...lines, `(${folded} folded into ···)`] : lines;
   });

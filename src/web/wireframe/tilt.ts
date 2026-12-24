@@ -51,7 +51,7 @@ export function openTiltPop(c: Card, btn: Element) {
   const r = btn.getBoundingClientRect();
   pop.classList.add('on');
   pop.style.left = `${Math.min(innerWidth - pop.offsetWidth - 10, Math.max(10, r.left + r.width / 2 - pop.offsetWidth / 2))}px`;
-  const top = opensUp($('selbar'), pop.offsetHeight + 10) ? r.top - pop.offsetHeight - 10 : r.bottom + 10;
+  const top = opensUp($('selbar'), pop.offsetHeight + 10, btn) ? r.top - pop.offsetHeight - 10 : r.bottom + 10;
   pop.style.top = `${top}px`;
   const inp = pop.querySelector('input');
   if (!inp) return;
