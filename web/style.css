@@ -2223,7 +2223,7 @@ body.phone .clash-review { top: auto; bottom: calc(150px + env(safe-area-inset-b
 
 /* a font picked for board text: everything inside the card wears it (icons keep theirs) */
 .card.has-font, .card.has-font *:not(svg):not(svg *) { font-family: var(--cf), var(--font), system-ui !important; }
-.sb-font { display: inline-flex; flex: none; align-items: center; gap: 6px; max-width: 150px; }   /* never shrunk, so the bar's rows are measured at its width */
+.sb-font { display: inline-flex; align-items: center; gap: 6px; max-width: 150px; }
 .sb-font span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board-font { z-index: 60; }
 body.dark .board-font { background: var(--clean-bg-2); color: var(--clean-ink); }
