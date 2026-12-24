@@ -11,7 +11,7 @@ import { initPiecePick, syncPicker } from '../wireframe/piecePick.ts';
 import { initScreenHints } from '../wireframe/screenHint.ts';
 import { arrange, pieceAlign } from './arrange.ts';
 import { initBarKeys, keepFocus } from './barKeys.ts';
-import { closeSbPops, endVisit, foldSelbar, initIcons, initPops, snapSoon } from './barKit.ts';
+import { closeSbPops, endVisit, initIcons, initPops, snapSoon } from './barKit.ts';
 import { collectionHeader, colour } from './colours.ts';
 import { type BarContext, barContext, barPaused, type SelBarContext } from './context.ts';
 import { corners } from './corners.ts';
@@ -26,7 +26,8 @@ import {
   tilt,
 } from './end.ts';
 import { fill, iconColour, textColour } from './fill.ts';
-import { barRoom, floatBar, floatModeBar, floatModeCard } from './float.ts';
+import { fitSelbar, rowsIn, unfit } from './fit.ts';
+import { floatBar, floatModeBar, floatModeCard } from './float.ts';
 import { initFontPop } from './fontPop.ts';
 import { type BarGroup, group } from './group.ts';
 import { lineStyle } from './lineStyle.ts';
@@ -184,8 +185,9 @@ const GROUPS: Record<BarKey, BarGroup> = {
   wireMoreAndDelete,
 };
 
-// Each set is one element around its groups, in the table's order and left out when none of them shows. The crop bar
-// is no part of the table: its three buttons follow the name on the bar itself.
+// Each set is one element around its groups, in the table's order and left out when none of them shows, and the sets
+// are in a row, which fit.ts divides into more when the bar is too long for the room. The crop bar is no part of the
+// table: its three buttons follow the name in the row.
 const SET_GROUPS = SETS.map(set => ({ set, groups: ORDER.filter(r => r.set === set).map(r => GROUPS[r.key]) }));
 
 const barHtml = (ctx: SelBarContext) => {
@@ -193,7 +195,8 @@ const barHtml = (ctx: SelBarContext) => {
     const inside = groups.map(g => g.html(ctx)).join('');
     return inside && `<span class="sb-set" data-set="${set}">${inside}</span>`;
   });
-  return sets.join('') + cropBar.html(ctx);
+  const inRow = sets.join('') + cropBar.html(ctx);
+  return `<span class="sb-row">${inRow}</span>`;
 };
 
 function drawCards(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'selection' }>) {
@@ -202,8 +205,7 @@ function drawCards(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'selection
     bar.classList.toggle('typing', ctx.typing);
     syncTypingFormats();
   }
-  const key =
-    (document.body.classList.contains('dark') ? 'd' : 'l') + Math.round(innerWidth / 30) + cs.map(cardKey).join();
+  const key = (document.body.classList.contains('dark') ? 'd' : 'l') + cs.map(cardKey).join();
   // never rebuild under an open dropdown for the SAME things (it would yank the slider out from under you); a new selection always gets a fresh bar
   const ids = cs.map(c => c.id).join();
   if (bar.dataset.ids !== ids) {
@@ -219,7 +221,7 @@ function drawCards(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'selection
   bar.dataset.key = key;
   keepFocus(bar, () => {
     bar.innerHTML = barHtml(ctx);
-    foldSelbar(bar, barRoom(bar, ctx));
+    unfit();
     placeSegs(bar);
   });
   snapSoon();
@@ -231,7 +233,7 @@ function drawWire(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'wire' }>) 
   bar.dataset.key = key;
   keepFocus(bar, () => {
     bar.innerHTML = barHtml(ctx);
-    foldSelbar(bar, barRoom(bar, ctx));
+    unfit();
     placeSegs(bar);
   });
 }
@@ -274,7 +276,7 @@ export function placeSelbar() {
   floatModeCard();
   floatModeBar();
   drawBar(bar, ctx);
-  floatBar(bar, ctx, barPaused());
+  floatBar(bar, ctx, barPaused(), { rows: room => rowsIn(bar, room), apply: room => fitSelbar(bar, room) });
 }
 
 export function initSelbar() {

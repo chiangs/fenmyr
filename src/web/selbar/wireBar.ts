@@ -73,12 +73,11 @@ const aline = (a: Arrow) => {
   return `<svg class="sb-wl" width="26" height="14" viewBox="0 0 26 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="7" x2="23" y2="7"/>${tail}${head}</svg>`;
 };
 
-// what the bar shows depends on all of these and the window's width; the bar is rebuilt only when this changes
+// what the bar shows depends on all of these; the bar is rebuilt only when this changes
 export const wireKey = (lw: Wire) => {
-  const room = Math.round(innerWidth / 30),
-    ends = !!(lw.pa || lw.pb),
+  const ends = !!(lw.pa || lw.pb),
     words = cleanLabel(lw.label);
-  return `w${room}${lw.id}${lw.bend}${lw.angled}${lw.turn}${lw.dash}${kindOf(lw)}${arrowOf(lw)}${ends}${lw.w}${lw.color}${words}`;
+  return `w${lw.id}${lw.bend}${lw.angled}${lw.turn}${lw.dash}${kindOf(lw)}${arrowOf(lw)}${ends}${lw.w}${lw.color}${words}`;
 };
 
 const colourHtml = (lw: Wire) => {

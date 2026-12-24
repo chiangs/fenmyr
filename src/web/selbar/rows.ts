@@ -9,7 +9,7 @@ export const MAX_ROWS = 3;
  *  tests/support/barSelections.ts broken into two, rounded up to the next 10 px, in the default look. It is a fixed
  *  number, not worked out from the bars, so a bar with more controls takes another row and its rows stay this wide.
  *  tests/barManyRows.ts measures it. */
-export const MOST = 790;
+export const MOST = 850;
 
 /** The name's key. It has no rank, and hides when nothing is left to tuck and the bar still doesn't fit. */
 const NAME = 'name';
