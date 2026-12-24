@@ -132,7 +132,7 @@ await c.check('the hold-ups are a table of at most five: what, what happened and
     {
       what: 'Manager approves took longer than usual',
       happened: 'Priya took 4 days, not the usual 1 day.',
-      saves: '−3 days',
+      saves: '−4 days',
     },
   ]);
 });

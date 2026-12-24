@@ -18,8 +18,6 @@ export type Item = {
   visit: number;
   work: Hours;
   since: Hours;
-  // for one held for its step's own time on the clock (flow.ts `asTimed`), those hours, in place of its work
-  timed?: Hours;
   began?: Hours;
   done?: Hours;
 };
@@ -162,7 +160,7 @@ export function release(role: Role, at: Hours): Item[] {
     const who = limit.free.indexOf(Math.min(...limit.free));
     if (one) {
       take.push(one);
-      one.done = one.timed === undefined ? workEnd(role.clock, at, one.work) : at + one.timed;
+      one.done = workEnd(role.clock, at, one.work);
       limit.free[who] = one.done;
     }
   } else {

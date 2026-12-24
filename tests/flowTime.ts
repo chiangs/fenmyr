@@ -259,8 +259,10 @@ await c.check('a case the adjudicator sent back once is held up by the questionn
 });
 
 await c.check('a step the case gave more hours than usual is a hold-up when its usual hours would save some', () => {
+  // with the usual 24 hours, Pay begins on the Tuesday and ends in 48, where after 96 it begins on the Friday and its day of
+  // work, done in Jo's hours, ends on the Monday, 72 hours on: the 72 hours of approve and the 24 of the weekend
   assert.deepEqual(holdups(expense, caseOf(expense, 'Hotel, Priya away')), [
-    { kind: 'slow', step: 'approve', usual: 24, took: 96, saves: 72 },
+    { kind: 'slow', step: 'approve', usual: 24, took: 96, saves: 96 },
   ]);
   // a referee who takes longer is not what holds the case up when the records checks take longer still
   assert.deepEqual(holdups(clearance, caseOf(clearance, 'Ravi, SC, one referee slow')), []);

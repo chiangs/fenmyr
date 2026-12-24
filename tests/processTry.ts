@@ -222,7 +222,7 @@ try {
   assert.deepStrictEqual(await texts(tries), ['Finance checks over £5,000 Undo Was over £1,000']);
   assert.strictEqual(
     await text(scorecard),
-    'Typical case takes 3 days 6 min as before Handovers per case 1.8 → 1.7 Longest Sam hears nothing 6 days as before Rule breaks 1 as before Cases that stop short 0 → 1',
+    'Typical case takes 3 days 6 min as before Handovers per case 1.8 → 1.7 Longest Sam hears nothing 7 days as before Rule breaks 1 as before Cases that stop short 0 → 1',
     'with only the move over £1,000 changed, Conference has nowhere to go: what did not change says so once',
   );
   assert.strictEqual(await conflict.count(), 0, 'and nothing goes against a rule');
@@ -342,7 +342,7 @@ try {
     'Reject or Approve',
     'Approve expenses',
     'None',
-    '1 day 8 h 3 days',
+    '1 day 8 h 3 days 4 h',
     '1',
   ]);
   assert.deepStrictEqual(

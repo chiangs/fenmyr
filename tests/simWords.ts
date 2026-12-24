@@ -39,7 +39,7 @@ await c.check('two lines that keep growing are named in the order a case meets t
   assert.equal(say.headline, 'Ideas pile up in front of Legal, then Governance board');
   assert.equal(
     say.line,
-    `Legal gets about 3.4 ideas a week and handles 3. Governance board gets about 2.9 ideas a week and handles 2.5. ${AGAIN}`,
+    `Legal gets about 3.2 ideas a week and handles 3. Governance board gets about 3 ideas a week and handles 2.5. ${AGAIN}`,
   );
   assert.equal(say.count, COUNT);
 });
@@ -53,7 +53,7 @@ await c.check('one line that keeps growing is the headline alone', () => {
     }),
   );
   assert.equal(say.headline, 'Ideas pile up in front of Legal');
-  assert.equal(say.line, `Legal gets about 3.5 ideas a week and handles 3. ${AGAIN}`);
+  assert.equal(say.line, `Legal gets about 3.4 ideas a week and handles 3. ${AGAIN}`);
 });
 
 await c.check('with no line growing, the person waited for a tenth of the time or more is named with how long', () => {
@@ -66,7 +66,7 @@ await c.check('with no line growing, the person waited for a tenth of the time o
   assert.equal(say.headline, 'Ideas wait longest for Governance board');
   assert.equal(
     say.line,
-    'An idea that reaches Governance board waits 2.1 weeks on average before it starts, a tenth or more of what a typical idea takes.',
+    'An idea that reaches Governance board waits 2.2 weeks on average before it starts, a tenth or more of what a typical idea takes.',
   );
 });
 
@@ -344,7 +344,7 @@ await c.check('a flow with no loop says nothing of cases cut off, and its figure
   const figures = figuresOf(done, end);
   assert.equal(
     figures?.cards[0]?.dots?.words,
-    '20 dots, each 1 in 20 cases of the 100 runs: from 2 to 5.8 days, half of them within 3 days.',
+    '20 dots, each 1 in 20 cases of the 100 runs: from 2 to 6 days, half of them within 3 days.',
   );
   const before = figures && {
     unit: figures.unit,
@@ -364,10 +364,10 @@ await c.check('a flow with no loop says nothing of cases cut off, and its figure
       {
         id: 'slow',
         label: 'The slowest tenth take over',
-        range: '4 to 4.9 days',
+        range: '5 days',
         note: '',
         red: false,
-        middle: '4.8 days in the middle run',
+        middle: '',
       },
     ],
   });

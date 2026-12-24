@@ -49,7 +49,9 @@ await c.check('the office day is a row of its own, and tried, for people whose s
     guessesOf(flow).some(t => t.key === 'hours:' && t.lower && t.higher),
     'the panel tries it',
   );
-  const wide: Flow = { ...flow, office: { from: 8, to: 18, cards: [], source: 'control' } };
+  // most of leave's steps take more than a day and run on the clock after a day's work of them, so a longer office day moves
+  // the typical case less than it did: 49.1 to 45.9 hours with 07:00 to 19:00, where it was 41.8 to 33.5 hours
+  const wide: Flow = { ...flow, office: { from: 7, to: 19, cards: [], source: 'control' } };
   const [was, now] = [flow, wide].map(f => must(doneAll(f)?.over.finished.typical?.middle));
   assert.ok(Math.abs(must(was) - must(now)) > 1, `a longer office day moves the typical case: ${was} to ${now}`);
 });
