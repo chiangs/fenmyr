@@ -62,7 +62,7 @@ const cluster: Stage = (l, x, y) => {
     '2 · Cluster',
     [timing, finding, groups, bog],
     'Is this one problem or several? Group by what people struggle with, not by who said it.',
-    'Ask Myra to sort Unsorted into these groups (Myra thinks). Two of the notes waiting there belong in On the bog.',
+    'Ask Myra to sort Unsorted into these groups (Myra thinks). Three of the notes waiting there belong in On the bog.',
   );
 };
 

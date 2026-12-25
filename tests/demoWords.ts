@@ -150,6 +150,24 @@ await c.check('a brief’s box leaves out the board of explaining beside it', ()
   }
 });
 
+await c.check(
+  'Grow an idea says how many of the notes waiting in Unsorted belong in On the bog, and that many do',
+  () => {
+    const grow = board('grow-an-idea'),
+      tip = grow.cards.find(x => x.type === 'note' && x.title === 'Try it' && String(x.body).includes('On the bog'));
+    const said = /\b(one|two|three|four|five) of the notes waiting there belong in On the bog/i.exec(String(tip?.body));
+    assert.ok(said?.[1], 'its Cluster Try it says how many of the waiting notes belong in On the bog');
+    const COUNT = ['one', 'two', 'three', 'four', 'five'];
+    // what puts a waiting note on the bog itself, rather than in Timing, Finding us or Groups
+    const onTheBog = grow.tray.filter(x => /boardwalk|duckboards|wellies/i.test(String(x.type === 'note' && x.body)));
+    assert.strictEqual(
+      COUNT.indexOf(said[1].toLowerCase()) + 1,
+      onTheBog.length,
+      `${onTheBog.length} are about the bog`,
+    );
+  },
+);
+
 await c.check('the boards of explaining say to type /tour once and /learn on the prototype board once', () => {
   const said = [board('how-process'), board('how-screens')].map(b => b.words).join('\n');
   const times = (words: string) => said.split(words).length - 1;
