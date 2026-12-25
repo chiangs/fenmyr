@@ -1,5 +1,5 @@
 // Board 3 of the demo project, Colours: the board palette and Colour cards. Three stages, left to right. Pull: the bog
-// picture, the colours taken from it as Colour cards, and two of them given to shapes and a wire. Mean: a key of one card
+// picture, the colours taken from it as Colour cards, and two of them given to shapes and a wire. Meaning: a key of one card
 // colour for each person of the booking flow, and the same colours on a small copy of its main path. Check: two notes that
 // break the key. The palette is saved on the board too, so the colour picker offers the bog's colours first.
 import type { Card, StoredBoard } from '../../../src/shared/model.ts';
@@ -74,7 +74,7 @@ const mean = (l: Lay, x: number, y: number) => {
   );
   return stage(
     l,
-    'Mean',
+    'Meaning',
     [...key, ...path, said],
     'Does each colour mean one thing everywhere? Give each person, or each state, one colour, and keep to it on every board.',
   );
