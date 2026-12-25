@@ -2,7 +2,7 @@
 // the themes that tilt cards, and Clear and Lantern tilt theirs only where it was on and Straight cards was off. It holds
 // on a second load, once Straight cards is gone from what is saved. No window: localStorage is a stand-in.
 import assert from 'node:assert';
-import { initSettings, keepSettings, settings } from '../src/web/settings/settings.ts';
+import { keepSettings, loadSettings, settings } from '../src/web/settings/settings.ts';
 import { checks } from './support/checks.ts';
 
 const KEY = 'fenmyr:settings';
@@ -18,11 +18,11 @@ Object.defineProperty(globalThis, 'localStorage', {
 function loads(saved: Record<string, unknown> | null) {
   store.clear();
   if (saved) store.set(KEY, JSON.stringify(saved));
-  initSettings('linux');
+  loadSettings('linux');
   const first = [settings.tilt, settings.tiltClear];
   keepSettings();
   const kept: unknown = JSON.parse(store.get(KEY) ?? '{}');
-  initSettings('linux');
+  loadSettings('linux');
   return { first, second: [settings.tilt, settings.tiltClear], kept };
 }
 

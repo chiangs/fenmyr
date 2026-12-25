@@ -232,7 +232,9 @@ export function keepSettings() {
   } catch {}
 }
 
-export function initSettings(platform: string) {
+export const initSettings = () => loadSettings(Fenmyr.platform);
+/** Reads the saved settings, for the system the page is on. */
+export function loadSettings(platform: string) {
   let raw: unknown = {};
   try {
     raw = JSON.parse(localStorage.getItem('fenmyr:settings') || '{}');
