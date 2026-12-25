@@ -1,0 +1,72 @@
+name: Windows
+# Builds Fenmyr on Windows, opens it from the checkout and as a packaged app, and runs the tests that start no window.
+# Only when the installer or host files change. A runner is an administrator with no Smart App Control, so what a person's
+# own computer allows is checked by hand.
+on:
+  pull_request:
+    paths:
+      - 'install.*'
+      - 'uninstall.*'
+      - 'src/host/**'
+      - 'src/shared/**'
+      - 'tools/windows*'
+      - 'tools/windows/**'
+      - tools/build.ts
+      - package.json
+      - .gitattributes
+      - .github/workflows/windows.yml
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+
+jobs:
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [clone, package]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Dependencies
+        run: sh tools/retry.sh npm ci --no-audit --no-fund && sh tools/retry.sh node node_modules/electron/install.js
+      - name: Build
+        run: npm run build
+      - name: Package
+        if: matrix.from == 'package'
+        run: npx electron-builder --win dir --publish never
+      - name: Open it, and save a board
+        run: node tools/windows-check.ts "${{ matrix.from == 'clone' && 'clone' || 'build/release/win-unpacked/Fenmyr.exe' }}"
+      - name: What Windows makes of the window
+        if: matrix.from == 'package'
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/window.ps1 build/release/win-unpacked/Fenmyr.exe
+      - uses: actions/upload-artifact@v7
+        if: matrix.from == 'package'
+        with:
+          name: windows-window
+          path: window.png
+          retention-days: 7
+
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Dependencies
+        run: sh tools/retry.sh npm ci --no-audit --no-fund
+      - name: Tests that start no window
+        run: node tools/windows-tests.ts
