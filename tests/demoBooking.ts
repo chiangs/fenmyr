@@ -1,13 +1,18 @@
 // The demo's booking flow runs as its board says, with no app: in the ripe weeks the cabin dinner's line grows while the walk's
 // doesn't, the waits Simulate names are the guide's evenings and the cabin, a third take the dinner and a quarter go to the
 // Office, and a second sitting stops the line growing with nobody over 80% busy. The board's numbers follow this test.
+// The case the board of explaining follows is one of the flow's, and goes where that board says.
 import assert from 'node:assert';
+import fs from 'node:fs';
 import { assumptions } from '../src/kit/process/engine/assumptions.ts';
+import { runCase } from '../src/kit/process/engine/run.ts';
 import { guessLine } from '../src/kit/process/views/guessLine.ts';
 import type { Done } from '../src/kit/process/views/simDone.ts';
 import { splitOf } from '../src/kit/process/views/simSplit.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
+import { demoBoards } from './support/demoBoards.ts';
+import { readFlow } from './support/readFlow.ts';
 import { bookingDone, secondSitting, shareThrough, waitsByWeek } from './support/simBooking.ts';
 
 const c = checks();
@@ -74,5 +79,26 @@ await c.check('with a second sitting the cabin’s wait stops growing and nobody
   for (const p of two.over.people)
     assert.ok((p.busy?.middle ?? 0) <= 0.8, `${p.person} is ${Math.round((p.busy?.middle ?? 0) * 100)}% busy`);
 });
+
+await c.check(
+  'the case How process prototypes work follows is one of the flow’s, and goes where the board says',
+  () => {
+    const flow = readFlow(JSON.parse(fs.readFileSync('tests/fixtures/flow/booking.flow.json', 'utf8')));
+    const explainer = demoBoards().find(b => b.id === 'how-process');
+    assert.ok(explainer, 'the demo has the board of explaining a process prototype');
+    const said = explainer.words.split('\n').find(line => line.includes('A group of 11'));
+    assert.ok(said, 'the board follows a group of 11');
+    const kase = flow.cases.find(k => k.name === 'A group of 11');
+    assert.ok(kase, 'the flow has a case called A group of 11, as the board calls it');
+    const { path } = runCase(flow, kase);
+    assert.ok(
+      path.includes('second') && path.includes('pay'),
+      `it goes through a second guide and the deposit: ${path}`,
+    );
+    assert.ok(!path.includes('dinner'), 'it never reaches the cabin dinner');
+    const sentence = said.split(/(?<=\.) /).find(s => s.includes('A group of 11')) ?? '';
+    assert.doesNotMatch(sentence, /full day|cabin/i, `so the sentence names neither: ${sentence}`);
+  },
+);
 
 c.done();

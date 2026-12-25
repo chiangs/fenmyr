@@ -5,7 +5,8 @@
 // screens. The read-me, the Canvas card to How screen prototypes work and the questions sit either side of it.
 import type { Card, StoredBoard } from '../../../src/shared/model.ts';
 import { board, column, type Lay, row, sectionAround, stored } from '../lay.ts';
-import { aside, boxStroke, doc, note, nth, picture, scribble, stroke } from './kit.ts';
+import { calendarSketch, listSketch, roughSketch } from './bookingSketches.ts';
+import { aside, doc, note, nth, picture } from './kit.ts';
 import { hexOf } from './palette.ts';
 import { screen } from './screens.ts';
 
@@ -124,91 +125,6 @@ Short and warm, as the guide would say them.
 ## Pictures
 
 Drawn, in the palette’s colours.`;
-
-// a sketch: a dashed outline named for what it is, round its strokes
-const sketch = (l: Lay, name: string, strokes: Card[], pad = 20) => {
-  const s = sectionAround(l, name, strokes, pad);
-  if (s.type === 'section') s.look = 'sketch';
-  return s;
-};
-
-// the list sketch of Pick a date, with its three named parts, started a little in from its corner
-function listSketch(l: Lay, x: number, y: number) {
-  const phone = boxStroke(l, x, y, 240, 400);
-  const tabs = [boxStroke(l, x + 24, y + 30, 90, 34, 4), boxStroke(l, x + 126, y + 30, 90, 34, 4)];
-  const rows = [0, 1, 2, 3].flatMap(i => {
-    const top = y + 96 + i * 56;
-    return [
-      boxStroke(l, x + 24, top, 192, 44, 4),
-      scribble(l, x + 36, top + 22, 100),
-      scribble(l, x + 168, top + 22, 34),
-    ];
-  });
-  const weather = [scribble(l, x + 28, y + 336, 180), scribble(l, x + 28, y + 356, 120)];
-  const button = boxStroke(l, x + 60, y + 376, 120, 14, 4);
-  sketch(l, 'Walk or Full day', tabs, 12);
-  sketch(l, 'Date rows', rows, 12);
-  sketch(l, 'Weather line', weather, 12);
-  return sketch(l, 'Pick a date · list', [phone, ...tabs, ...rows, ...weather, button], 28);
-}
-
-// the calendar sketch: a month of small boxes, which needs more taps and hides the spaces left
-function calendarSketch(l: Lay, x: number, y: number) {
-  const phone = boxStroke(l, x, y, 240, 400);
-  const lines = [
-    ...[0, 1, 2, 3, 4, 5].map(i =>
-      stroke(
-        l,
-        [
-          [x + 20, y + 80 + i * 44],
-          [x + 220, y + 81 + i * 44],
-        ],
-        4,
-      ),
-    ),
-    ...[0, 1, 2, 3, 4, 5, 6, 7].map(i =>
-      stroke(
-        l,
-        [
-          [x + 20 + i * 28.5, y + 80],
-          [x + 21 + i * 28.5, y + 300],
-        ],
-        4,
-      ),
-    ),
-  ];
-  const head = scribble(l, x + 60, y + 40, 120);
-  return sketch(l, 'Pick a date · calendar', [phone, head, ...lines], 28);
-}
-
-// what to bring, drawn roughly and named nothing: boots, a tub and a raincoat
-function roughSketch(l: Lay, x: number, y: number) {
-  return [
-    stroke(l, [
-      [x, y],
-      [x, y + 60],
-      [x + 40, y + 62],
-      [x + 42, y + 48],
-      [x + 18, y + 40],
-      [x + 18, y],
-    ]),
-    stroke(l, [
-      [x + 70, y + 20],
-      [x + 78, y + 62],
-      [x + 122, y + 62],
-      [x + 130, y + 20],
-      [x + 70, y + 20],
-    ]),
-    stroke(l, [
-      [x + 170, y],
-      [x + 156, y + 62],
-      [x + 214, y + 62],
-      [x + 200, y],
-      [x + 185, y + 10],
-      [x + 170, y],
-    ]),
-  ];
-}
 
 const QUESTIONS: [string, string][] = [
   ['Decide', 'What does a person need to know to choose? Show it before you ask for anything.'],

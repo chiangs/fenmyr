@@ -81,6 +81,7 @@ const EVERYDAY: [query: string, name: string][] = [
   ['hotkeys', 'Keyboard shortcuts'],
   ['upgrade', 'Updates'],
   ['onboarding', 'New here, or need a refresher?'],
+  ['demo', 'New here, or need a refresher?'],
   ['bug report', 'Tell me what you think'],
   ['legal', 'Open-source licences'],
   ['sidebar', 'Left side as a rail'],

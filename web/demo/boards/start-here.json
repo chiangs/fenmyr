@@ -58,10 +58,10 @@
       "x": 0,
       "y": 836,
       "w": 340,
-      "h": 150,
+      "h": 169,
       "r": 0,
       "color": "white",
-      "body": "To add the demo again, open Home and choose Add the demo project. To delete it, right-click Demo project in the sidebar and choose Delete.",
+      "body": "Home offers Add the demo project again once the demo is deleted. Settings → About → Add the demo project adds another copy at any time. To delete it, right-click Demo project in the sidebar and choose Delete.",
       "tags": ["ignore"]
     },
     {

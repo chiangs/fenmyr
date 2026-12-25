@@ -232,7 +232,7 @@ Open Settings with **Ctrl+,** or the ⚙ in the Boards panel. **Ctrl+F** there s
 | **Board** | Snapping to the grid, the new note colour, double-click for a new note, tilted cards, moving stamps and wiggles, and every keyboard shortcut |
 | **Myra** | Her thinking on or off, plans and web search; how chatty she is, emojis and whether she says hi when you open the app; how chats are kept; and her name, colour, character and how lively she is |
 | **Connections** | Claude usage, Myra's helpers, Git and GitHub, Obsidian vaults, and whisper.cpp |
-| **About** | The version and **Copy details**, updates and the channel, the tour and the example board, feedback and **Copy diagnostics**, and licences |
+| **About** | The version and **Copy details**, updates and the channel, the tour and the demo project, feedback and **Copy diagnostics**, and licences |
 
 ## Your data
 
