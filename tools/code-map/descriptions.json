@@ -1739,6 +1739,7 @@
     "tools/demo/art.ts": "Draws each svg in a folder at the size it states as a WebP in another, in the app's own page.",
     "tools/demo/boards/bookingFlow.ts": "Board 4 of the demo project, Booking flow: the brief for a process prototype, five people's lanes with the work and the waits, the numbers, its three Docs and the questions to ask.",
     "tools/demo/boards/bookingScreen.ts": "Board 6 of the demo project, Booking screen: the brief for a screen prototype, six wireframes wired in order, sketches with parts and without a name, references and its Docs.",
+    "tools/demo/boards/bookingSketches.ts": "The Booking screen's sketches of the demo project drawn from strokes with an id each: the list sketch of Pick a date with three named parts, the calendar sketch and a rough one with no name.",
     "tools/demo/boards/colours.ts": "Board 3 of the demo project, Colours: pulling a palette from a picture, giving each person of the booking flow one colour, and checking that the colours keep to it.",
     "tools/demo/boards/explain.ts": "The reading path the two how-it-works boards of the demo share: numbered sections, each an idea, the idea in the brief and where to look for it in the app.",
     "tools/demo/boards/feeling.ts": "Board 8 of the demo project, The feeling of the ripe week: a moodboard of pictures, words, colours, a song and a sketch for /vibe to read into a landing page.",
