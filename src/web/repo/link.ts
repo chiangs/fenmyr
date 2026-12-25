@@ -14,6 +14,7 @@ import { showDialog } from '../ui/popover.ts';
 import { wholeRepo } from './codeFolder.ts';
 import { renderGitBar } from './gitbar.ts';
 import { installCommand } from './install.ts';
+import { showLinkingOff } from './linkingOff.ts';
 import { type GitHubLink, type GitHubStep, type PickStep, type Repo, type Step, screen } from './linkScreens.ts';
 import { adoptPrototypes, newPrototypingFolder } from './prototypes.ts';
 import { activeAccount, markWarned, visibility, wasWarned } from './publicRepo.ts';
@@ -42,8 +43,9 @@ function unlink(p: Project) {
 // commits named, and linked. Saving reloads the library, so the project is looked up by id each time rather than kept.
 // then: what comes next once it's linked, such as naming a new prototype; Done goes on to it.
 export function linkRepo(first: Project, then?: () => unknown) {
-  const live = () => appState.projects.find(x => x.id === first.id) ?? first;
   const title = esc(`Repo for “${first.name}”`);
+  if (Fenmyr.platform === 'windows') return showLinkingOff(title);
+  const live = () => appState.projects.find(x => x.id === first.id) ?? first;
   const d = showDialog(`<div class="tdlg rl" role="dialog"><h3>${title}</h3><div class="rl-body"></div></div>`);
   const body = child(d, '.rl-body');
   let step: Step = { kind: 'start', suggested: NONE, boards: 0 },
