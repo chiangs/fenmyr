@@ -10,10 +10,10 @@ $env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
 # Where Windows holds scripts back, only commands work: no .NET, so none of what follows
 if ("$($ExecutionContext.SessionState.LanguageMode)" -ne 'FullLanguage') {
   Write-Host "  Windows doesn't let this script run in full on this computer, so nothing was removed. Smart App Control or a policy can cause that."
-  Write-Host '  Fenmyr can still be run from this folder, with Node.js 22.18 or newer:'
-  Write-Host '    npm ci'
-  Write-Host '    node node_modules/electron/install.js'
-  Write-Host '    npm start'
+  Write-Host '    Fenmyr can still be run from this folder, with Node.js 22.18 or newer:'
+  Write-Host '      npm ci'
+  Write-Host '      node node_modules/electron/install.js'
+  Write-Host '      npm start'
   exit 1
 }
 $ErrorActionPreference = 'Stop'

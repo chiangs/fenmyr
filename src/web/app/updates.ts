@@ -24,7 +24,9 @@ const howLong = () => (OS === 'mac' || OS === 'windows' ? 'in a few minutes' : '
 // The installer runs apart from this copy and closes it when the update works, so this only settles when it stopped
 // early, and then what it said takes the place of "Updating…". Until then the step it is on shows, asked for every 2 s,
 // so a wait of minutes is seen to move; `then` is what follows the step.
+// The bar and Settings each have the button, and a second installer would build over the first.
 function updateNow(show: (words: string) => void, then: string) {
+  if (updating) return Promise.reject(new Error('Fenmyr is already updating.'));
   updating = true;
   return Fenmyr.updateNow(currentChannel())
     .then(

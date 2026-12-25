@@ -246,7 +246,9 @@ jobs:
             foreach ($script in 'install.cmd', 'uninstall.cmd') {
               $said = (& ".\$script" -Yes 2>&1) -join "`n"
               if ($LASTEXITCODE -ne 1) { throw "$script gave ${LASTEXITCODE}: $said" }
-              if ($said -notmatch "^  Windows doesn't let this script run in full" -or $said -notmatch '    npm start$') { throw "$script said: $said" }
+              if ($said -notmatch "^  Windows doesn't let this script run in full" -or $said -notmatch '\n      npm start$') { throw "$script said: $said" }
+              # Update now shows the last line two spaces in
+              if (($said -split "`n" -match '^  \S')[-1] -notmatch "^  Windows doesn't let") { throw "${script}: the reason is not the last line that Update now would show" }
               "${script}:`n$said"
             }
           } finally { [Environment]::SetEnvironmentVariable('__PSLockdownPolicy', $null, 'Machine') }

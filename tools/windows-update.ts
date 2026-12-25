@@ -33,11 +33,15 @@ await page.waitForFunction(() => document.getElementById('suCheck')?.onclick);
 const unlinked = await page.evaluate(async () => {
   const check = Fenmyr.updateCheck;
   const line = document.getElementById('suSub');
+  // every line is kept, as Fenmyr's own check can answer just after this one and write over it
+  const said: string[] = [];
+  if (line) new MutationObserver(() => said.push(line.textContent ?? '')).observe(line, { childList: true });
   Fenmyr.updateCheck = async () => ({});
   document.getElementById('suCheck')?.click();
-  while (!line?.textContent?.startsWith('To get updates')) await new Promise(done => setTimeout(done, 50));
+  const names = () => said.find(words => words.startsWith('To get updates'));
+  for (let i = 0; i < 200 && !names(); i++) await new Promise(done => setTimeout(done, 50));
   Fenmyr.updateCheck = check;
-  return line.textContent;
+  return names() ?? `nothing about it, only: ${said.join(' | ')}`;
 });
 console.log(unlinked);
 assert.match(unlinked, /^To get updates, run \.\\install\.cmd -Update once in a terminal/, 'the command for Windows');
