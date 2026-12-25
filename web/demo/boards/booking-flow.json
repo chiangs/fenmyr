@@ -67,7 +67,7 @@
       "w": 200,
       "h": 173,
       "r": 0,
-      "color": "mint",
+      "color": "sky",
       "title": "Start",
       "body": "A walker asks for a walk, in a moment: the date, how many are coming, a name and a phone number."
     },
@@ -103,7 +103,7 @@
       "w": 200,
       "h": 129,
       "r": 0,
-      "color": "mint",
+      "color": "sky",
       "title": "End: Lapsed",
       "body": "The walker never paid, so the date is free again."
     },
@@ -115,7 +115,7 @@
       "w": 200,
       "h": 149,
       "r": 0,
-      "color": "mint",
+      "color": "sky",
       "title": "End: Cancelled, no refund",
       "body": "Cancelled inside 48 hours, so the deposit is kept."
     },
@@ -163,7 +163,7 @@
       "w": 200,
       "h": 107,
       "r": 0,
-      "color": "mint",
+      "color": "butter",
       "title": "End: No booking",
       "body": "The walker took none of the other dates."
     },
@@ -272,7 +272,7 @@
       "w": 200,
       "h": 107,
       "r": 0,
-      "color": "mint",
+      "color": "lilac",
       "title": "End: Refunded",
       "body": "The deposit is back with the walker."
     },

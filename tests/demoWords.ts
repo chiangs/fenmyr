@@ -9,7 +9,7 @@ import assert from 'node:assert';
 import { nameOf } from '../src/shared/cardTypes.ts';
 import { isIgnored } from '../src/shared/ignoreTag.ts';
 import type { Card } from '../src/shared/model.ts';
-import { looksLikeProcess } from '../src/shared/processSeed.ts';
+import { looksLikeProcess, sitsIn } from '../src/shared/processSeed.ts';
 import { withHeld } from '../src/shared/sectionHolds.ts';
 import { type Box, sketchesOf } from '../src/shared/sketches.ts';
 import { vibeRead } from '../src/shared/vibe.ts';
@@ -121,6 +121,21 @@ await c.check('the booking flow’s cards inside its lanes read as a process', (
   assert.ok(lanes.length >= 3, 'its people are lanes');
   assert.strictEqual(looksLikeProcess(taken(flow, x => x.type === 'section')), true, 'the lanes');
   assert.strictEqual(looksLikeProcess(taken(flow, x => inBox(flow, x))), true, 'the brief, in its box');
+});
+
+await c.check('no step of the booking flow wears the colour of another person’s lane', () => {
+  const flow = board('booking-flow'),
+    lanes = flow.cards.filter(x => x.type === 'section'),
+    steps = flow.cards.filter(x => x.type === 'note' && lanes.some(l => sitsIn(l, x)));
+  assert.ok(steps.length >= 15, 'its lanes hold the steps');
+  // a step may be white, which is no one's colour, or in its lane's own
+  for (const step of steps) {
+    const lane = lanes.find(l => sitsIn(l, step));
+    assert.ok(
+      step.color === 'white' || step.color === lane?.color,
+      `“${step.title}” is ${step.color}, and sits in ${nameOf(lane ?? step)}, which is ${lane?.color}`,
+    );
+  }
 });
 
 await c.check('a brief’s box leaves out the board of explaining beside it', () => {
