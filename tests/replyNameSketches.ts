@@ -12,10 +12,10 @@ import { parseReply } from '../src/shared/myraReply.ts';
 import { initSession } from '../src/web/core/base.ts';
 import { session } from '../src/web/core/state.ts';
 import { replyLine } from '../src/web/myra/replyLine.ts';
-import { initSettings } from '../src/web/settings/settings.ts';
+import { loadSettings } from '../src/web/settings/settings.ts';
 import { checks } from './support/checks.ts';
 
-initSettings();
+loadSettings('linux');
 initSession();
 
 const c = checks();
