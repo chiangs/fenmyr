@@ -1,5 +1,5 @@
 # What Windows makes of Fenmyr's frameless window, for .github/workflows/windows.yml: whether its edges answer as ones to
-# drag, and whether Win+Left snaps it. Prints what it found and never fails, since a runner's desktop is not a person's.
+# drag, and whether Win+Left snaps it. Fails when no window opens or an edge doesn't answer as one.
 #   powershell -File tools/windows/window.ps1 <path of the exe> [arguments for it]
 param([string]$Exe, [string]$AppArgs = '')
 Add-Type @'
@@ -20,7 +20,7 @@ if ($AppArgs) { $start.ArgumentList = $AppArgs }
 $p = Start-Process @start
 $h = [IntPtr]::Zero
 for ($i = 0; $i -lt 60 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 500; $p.Refresh(); $h = $p.MainWindowHandle }
-if ($h -eq [IntPtr]::Zero) { Write-Output 'no window opened in 30 s'; exit 0 }
+if ($h -eq [IntPtr]::Zero) { Write-Output 'no window opened in 30 s'; exit 1 }
 Start-Sleep -Seconds 2
 function Box { $r = New-Object Win+Rect; [void][Win]::GetWindowRect($h, [ref]$r); $r }
 $r = Box
@@ -28,9 +28,12 @@ $style = [Win]::GetWindowLongPtr($h, -16).ToInt64()
 Write-Output ("window {0},{1} to {2},{3}; WS_THICKFRAME {4}; WS_MAXIMIZEBOX {5}" -f $r.L, $r.T, $r.R, $r.B, (($style -band 0x40000) -ne 0), (($style -band 0x10000) -ne 0))
 $midX = [int](($r.L + $r.R) / 2); $midY = [int](($r.T + $r.B) / 2)
 # WM_NCHITTEST answers 10 left, 11 right, 12 top, 15 bottom, 17 bottom right for an edge to drag, 2 for a title bar, 1 for the page
-foreach ($at in @(@('left', ($r.L + 1), $midY), @('right', ($r.R - 2), $midY), @('top', $midX, ($r.T + 1)), @('bottom', $midX, ($r.B - 2)), @('corner', ($r.R - 2), ($r.B - 2)), @('drag strip', ($r.L + 120), ($r.T + 18)), @('middle', $midX, $midY))) {
+$wrong = 0
+foreach ($at in @(@('left', ($r.L + 1), $midY, 10), @('right', ($r.R - 2), $midY, 11), @('top', $midX, ($r.T + 1), 12), @('bottom', $midX, ($r.B - 2), 15), @('corner', ($r.R - 2), ($r.B - 2), 17), @('drag strip', ($r.L + 120), ($r.T + 18), 2), @('middle', $midX, $midY, 1))) {
   $point = [IntPtr]((($at[2] -band 0xffff) -shl 16) -bor ($at[1] -band 0xffff))
-  Write-Output ("{0}: {1}" -f $at[0], [Win]::SendMessage($h, 0x84, [IntPtr]::Zero, $point))
+  $code = [Win]::SendMessage($h, 0x84, [IntPtr]::Zero, $point).ToInt64()
+  Write-Output ("{0}: {1}, wanted {2}" -f $at[0], $code, $at[3])
+  if ($code -ne $at[3]) { $wrong++ }
 }
 [void][Win]::SetForegroundWindow($h)
 Start-Sleep -Milliseconds 500
@@ -44,4 +47,4 @@ $shot = New-Object System.Drawing.Bitmap $b.Width, $b.Height
 [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
 $shot.Save((Join-Path (Get-Location) 'window.png'))
 taskkill /PID $p.Id /T /F | Out-Null
-exit 0
+exit $wrong

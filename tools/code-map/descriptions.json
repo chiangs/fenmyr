@@ -1836,6 +1836,7 @@
     "tools/visual-project.ts": "A linked project away from its prototype as visual states: the git bar on an ordinary board and on Home, and the mark on the project’s row.",
     "tools/visual-proto.ts": "The prototype board’s states for the visual diff: a fresh repo’s board at three widths and in dark, its chat at its narrowest, and its git bar’s More menu open.",
     "tools/windows-check.ts": "Opens Fenmyr on Windows, from a checkout or packaged, saves and reads back a board, and prints what the host finds on the computer.",
+    "tools/windows-tests.ts": "Runs the tests that start no window on Windows, and fails unless exactly the ones in tools/windows-fails.json do.",
     "web/boot.js": "Sets the native class before the page paints, so the desktop app makes room for its window buttons.",
     "web/sw.js": "Keeps a copy of the app so the website version opens offline.",
     "tests/cardInk.ts": "The words on every colour of note, and on a doc, read on the card in every theme, so a light Snow card in Lantern has dark text.",
