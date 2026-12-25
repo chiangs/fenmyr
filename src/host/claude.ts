@@ -23,7 +23,7 @@ import {
   writeFiles,
 } from './askFiles.ts';
 import { thrownFields } from './callLog.ts';
-import { claudePath } from './claudePath.ts';
+import { claudePath, onlyNpmClaude } from './claudePath.ts';
 import { type Offer, offerArgs } from './connectors.ts';
 import { log } from './log.ts';
 import { modelArgs, noteDefaultWindow, parseChoice } from './models.ts';
@@ -122,7 +122,7 @@ async function runClaude(
   { need = 'I need Claude Code to do that.', cwd, model, signal, ephemeral }: RunOptions = {},
 ) {
   const claude = await claudePath();
-  if (!claude) throw new HostError('no-claude', need);
+  if (!claude) throw onlyNpmClaude() ?? new HostError('no-claude', need);
   const { args, settings } = offerArgs(offer);
   // the prompt goes on stdin: one command-line argument can't pass 128 KiB on Linux
   const r = await run(

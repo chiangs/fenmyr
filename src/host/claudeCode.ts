@@ -1,7 +1,7 @@
 import type { ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import { FOLDER_ONLY, hookArgs, noteUsage } from './claude.ts';
-import { claudePath } from './claudePath.ts';
+import { claudePath, onlyNpmClaude } from './claudePath.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { modelArgs, noteDefaultWindow } from './models.ts';
 import { env, isRecord, spawnTracked, stopGroup, text } from './util.ts';
@@ -69,8 +69,11 @@ export const quitting = () => stopped;
 export const claudeCode: CodeAgent = async ({ cwd, prompt, readable, access, model, signal }, edited) => {
   const claude = await claudePath();
   if (!claude)
-    throw new Error(
-      `I need Claude Code to ${access === 'read' ? 'read' : 'write'} code. Settings → Connections shows how to set it up.`,
+    throw (
+      onlyNpmClaude() ??
+      new Error(
+        `I need Claude Code to ${access === 'read' ? 'read' : 'write'} code. Settings → Connections shows how to set it up.`,
+      )
     );
   const args = [
     '-p',
