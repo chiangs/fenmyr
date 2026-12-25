@@ -23,7 +23,7 @@ const IDEAS: Idea[] = [
   {
     name: 'One case at a time',
     idea: 'Follow one case before you trust many. A case that goes the wrong way once goes the wrong way in every run.',
-    here: 'A group of 11 who want the full day meets every exception at once: a second guide, the deposit, the cabin. Follow it, then change one detail and follow it again.',
+    here: 'A group of 11 needs a second guide before the walk is accepted, then pays the deposit. Follow it, then change one detail and follow it again.',
     look: 'Walk through and Cases.',
   },
   {
