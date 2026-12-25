@@ -11,6 +11,7 @@
     "tests/homeAtStart.ts",
     "tests/kitPlan.ts",
     "tests/lostWork.ts",
+    "tests/modelArgs.ts",
     "tests/ownCasesStore.ts",
     "tests/processAccess.ts",
     "tests/processBuild.ts",

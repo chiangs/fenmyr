@@ -1243,7 +1243,7 @@
     "tests/duplicateCode.ts": "Duplicating a prototype board, or a prototyping folder, gives each copy its own folder of code in the repo, and a copy that can't be made leaves no board behind.",
     "tests/lostWork.ts": "Checks, with no window, that Take GitHub's version keeps work that isn't committed or stops, and that Bring it back finds a prototype's code after its removal was committed.",
     "tests/link.ts": "Tests linking a project to a repo, who commits, and unlinking.",
-    "tests/linkWindows.ts": "Tests with a window that linking a repo is refused when the page is on Windows, from the project menu and from New prototype, and that the dialog closes by button, Enter and Escape.",
+    "tests/linkWindows.ts": "Tests with a window that linking a repo is refused when the page is on Windows, from Link a repo… and from New prototyping folder, and that the dialog closes by button, Enter and Escape.",
     "tests/linkHost.ts": "Tests with no window that the host refuses to make, clone, use or create a repo on Windows, and still does on Linux and a Mac.",
     "tests/claudePlaces.ts": "Tests with no window where Claude Code is looked for on each platform, and what is said when Windows has only npm’s claude.cmd.",
     "tests/winget.ts": "Tests with no window that Windows is given the winget command for git and gh, and none for whisper.cpp.",
