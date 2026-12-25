@@ -136,7 +136,7 @@ the same on the pull request, and a test that passes once on this machine can st
 
 Things that are true of the sandbox a Claude Code session runs in, not of the code:
 
-- **The real `claude` hides the test stand-in.** `findClaude()` in `src/host/claude.ts` falls back to a login shell,
+- **The real `claude` hides the test stand-in.** `findClaude()` in `src/host/claudePath.ts` falls back to a login shell,
   which here finds the real binary on `~/.local/bin`. Prototype states in `visual`, `tests/buildBlock.ts`, `tests/build.ts`
   and `tests/richIntegration.ts` then fail with "the stand-in never wrote App.tsx". Run them with `SHELL` set to a script
   that execs `bash --noprofile --norc` with `-l` and `-i` dropped, and `PATH` without `~/.local/bin`:

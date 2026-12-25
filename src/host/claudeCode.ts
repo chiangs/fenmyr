@@ -1,6 +1,7 @@
 import type { ChildProcess } from 'node:child_process';
 import path from 'node:path';
-import { claudePath, FOLDER_ONLY, hookArgs, noteUsage } from './claude.ts';
+import { FOLDER_ONLY, hookArgs, noteUsage } from './claude.ts';
+import { claudePath } from './claudePath.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { modelArgs, noteDefaultWindow } from './models.ts';
 import { env, isRecord, spawnTracked, stopGroup, text } from './util.ts';
