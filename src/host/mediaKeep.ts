@@ -7,6 +7,7 @@ import { HostError } from '../shared/hostError.ts';
 import { findMedia } from './boardPlaces.ts';
 import { EXT_OF } from './mediaTypes.ts';
 import P from './paths.ts';
+import { renameOver } from './util.ts';
 
 const DATA_URL = /^data:([a-z]+\/[a-z0-9.+-]+)((?:;[^;,]*)*),/i;
 
@@ -58,7 +59,7 @@ export function adoptMedia(name: string, old: string, hash: string): { name: str
     fs.rmSync(from);
     return { name: old, isNew: false };
   }
-  fs.renameSync(from, path.join(P.mediaDir, old));
+  renameOver(from, path.join(P.mediaDir, old));
   return { name: old, isNew: true };
 }
 
@@ -79,7 +80,7 @@ export function keepMedia(data: string): string {
       fs.rmSync(tmp, { force: true });
       throw new Error("Couldn't save that picture.");
     }
-    fs.renameSync(tmp, file);
+    renameOver(tmp, file);
   }
   return `fenmyrmedia://media/${name}`;
 }

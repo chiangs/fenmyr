@@ -232,5 +232,6 @@ app.on('window-all-closed', () => app.quit());
 app.on('before-quit', saveBounds);
 // not in before-quit, which runs before the windows close: the page can cancel the close, and the quit with it
 app.on('will-quit', update.onQuit);
-app.on('will-quit', stopCodeAgents);
+// first, since on Windows it waits until everything has ended, and stopCodeAgents doesn't
 app.on('will-quit', stopChildren);
+app.on('will-quit', stopCodeAgents);
