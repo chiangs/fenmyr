@@ -7,7 +7,6 @@ import { IGNORE_TAG } from '../../../src/shared/ignoreTag.ts';
 import type { StoredBoard } from '../../../src/shared/model.ts';
 import { board, column, type Join, type Lay, lanes, row, type Step, stored } from '../lay.ts';
 import { aside, doc, note, noteH, nth } from './kit.ts';
-import { colourOf, type Person } from './palette.ts';
 
 const W = 200;
 // a step with its details: what happens, how long it takes and how much of that is work
@@ -17,27 +16,21 @@ const step = (title: string, body: string, more: { color?: string; tags?: string
   h: noteH(W, body, title, !!more.tags),
   ...more,
 });
-// an end is in the colour of the person whose lane it sits in, so a colour means one person on every board
-const end = (who: Person, what: string, body: string) => step(`End: ${what}`, body, { color: colourOf(who) });
+// steps are white: the lane carries the person and the title says it is an end, so no colour means two things
+const end = (what: string, body: string) => step(`End: ${what}`, body);
 
 const PEOPLE: { name: string; steps: Step[] }[] = [
   {
     name: 'Walker',
     steps: [
-      step(
-        'Start',
-        'A walker asks for a walk, in a moment: the date, how many are coming, a name and a phone number.',
-        {
-          color: colourOf('Walker'),
-        },
-      ),
+      step('Start', 'A walker asks for a walk, in a moment: the date, how many are coming, a name and a phone number.'),
       step(
         'Pay the deposit',
         'The walker pays £10 a walker. No work for us while they decide. A reminder goes after 24 hours.',
       ),
       step('Cancel', 'The walker cancels, at once, any time before the walk.'),
-      end('Walker', 'Lapsed', 'The walker never paid, so the date is free again.'),
-      end('Walker', 'Cancelled, no refund', 'Cancelled inside 48 hours, so the deposit is kept.'),
+      end('Lapsed', 'The walker never paid, so the date is free again.'),
+      end('Cancelled, no refund', 'Cancelled inside 48 hours, so the deposit is kept.'),
     ],
   },
   {
@@ -49,7 +42,7 @@ const PEOPLE: { name: string; steps: Step[] }[] = [
         'Sends the nearest dates with room. The walker has a day to pick one, with no work for us.',
       ),
       step('Confirm', 'Takes the deposit and sends the confirmation, at once.'),
-      end('Booking site', 'No booking', 'The walker took none of the other dates.'),
+      end('No booking', 'The walker took none of the other dates.'),
     ],
   },
   {
@@ -62,7 +55,7 @@ const PEOPLE: { name: string; steps: Step[] }[] = [
       step('Send a photo after the walk (later)', 'Tagged #ignore, so a build leaves it out until we want it.', {
         tags: [IGNORE_TAG],
       }),
-      end('Guide', 'Walked', 'The walk went ahead.'),
+      end('Walked', 'The walk went ahead.'),
     ],
   },
   {
@@ -73,7 +66,7 @@ const PEOPLE: { name: string; steps: Step[] }[] = [
         'For a group over 8, the Office finds a second guide. Takes a day, with an hour of work, weekdays only.',
       ),
       step('Refund', 'Refunds the deposit. Takes 3 days, with 15 minutes of work, weekdays only.'),
-      end('Office', 'Refunded', 'The deposit is back with the walker.'),
+      end('Refunded', 'The deposit is back with the walker.'),
     ],
   },
   {

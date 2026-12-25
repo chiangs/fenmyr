@@ -225,7 +225,7 @@ function freeArea(r: DOMRect): Rect {
 export type Bounds = { x: number; y: number; w: number; h: number };
 
 // the view that fits these cards, without moving to it; a small free area gets a smaller margin
-function fitted(cards: readonly Bounds[], pad: number, maxZ: number): View {
+function fitted(cards: readonly Bounds[], pad: number, maxZ: number, fromCorner = false): View {
   const r = stage.getBoundingClientRect();
   const x0 = Math.min(...cards.map(c => c.x)),
     y0 = Math.min(...cards.map(c => c.y)),
@@ -240,10 +240,19 @@ function fitted(cards: readonly Bounds[], pad: number, maxZ: number): View {
       0.2,
       maxZ,
     );
-  return {
+  const view = {
     z,
     x: f.l + (fw - (x1 - x0) * z) / 2 - x0 * z,
     y: f.t + (fh - (ph ? 90 : 0) - (y1 - y0) * z) / 2 - y0 * z + (ph ? 20 : 0),
+  };
+  // cards too wide or tall to fit even at the farthest zoom: centred, their top left corner, where a board's title and
+  // read-me sit, would be under a panel or off the screen
+  if (!fromCorner) return view;
+  const edge = Math.min(pad, fw / 4) / 2;
+  return {
+    z,
+    x: (x1 - x0) * z > fw - 2 * edge ? f.l + edge - x0 * z : view.x,
+    y: (y1 - y0) * z > fh - 2 * edge ? f.t + edge - y0 * z : view.y,
   };
 }
 
@@ -259,11 +268,12 @@ function glideTo(v: View) {
   }, 520);
 }
 
-/** The view that fits these cards in this window, as `fit` glides to it, for a board that is not open. */
-export const viewFitting = (cards: readonly Bounds[], pad = 120, maxZ = 1.4) => fitted(cards, pad, maxZ);
+/** The view that fits these cards in this window, as `fit` glides to it, for a board that is not open. When they are too
+ *  big to fit, it shows their top left corner rather than their middle. */
+export const viewFitting = (cards: readonly Bounds[], pad = 120, maxZ = 1.4) => fitted(cards, pad, maxZ, true);
 
-export function fit(cards: readonly Bounds[], pad?: number, maxZ?: number) {
-  if (cards.length) glideTo(viewFitting(cards, pad, maxZ));
+export function fit(cards: readonly Bounds[], pad = 120, maxZ = 1.4) {
+  if (cards.length) glideTo(fitted(cards, pad, maxZ));
 }
 // the middle of the part of the view that panels don't cover, in board coordinates
 export function openCentre() {

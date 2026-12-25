@@ -70,41 +70,49 @@ await c.check('the demo as it ships lands as a project of its own, with its one 
 });
 
 await c.check(
-  'a board of the demo opens fitted to the window, its title and read-me clear of the sidebar',
+  'every board of the demo opens with its title and read-me in view and clear of the sidebar, even one too big to fit',
   async () => {
-    await page
-      .locator('#boards .board-row', { hasText: /^Booking screen$/ })
-      .first()
-      .click();
-    await quiet(page);
-    const seen = await page.evaluate(() => {
-      const board = window.__fenmyr.curBoard(),
-        edges = (id: string | undefined) => {
-          const r = id ? document.querySelector(`#cards [data-id="${id}"]`)?.getBoundingClientRect() : undefined;
-          return r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
+    const names: string[] = JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'web', 'demo', 'manifest.json'), 'utf8'),
+    ).boards.map(
+      (id: string) => JSON.parse(fs.readFileSync(path.join(ROOT, 'web', 'demo', 'boards', `${id}.json`), 'utf8')).name,
+    );
+    for (const name of names) {
+      await page
+        .locator('#boards .board-row', { hasText: new RegExp(`^${name}$`) })
+        .first()
+        .click();
+      await quiet(page);
+      const seen = await page.evaluate(() => {
+        const board = window.__fenmyr.curBoard(),
+          edges = (id: string | undefined) => {
+            const r = id ? document.querySelector(`#cards [data-id="${id}"]`)?.getBoundingClientRect() : undefined;
+            return r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
+          };
+        return {
+          name: board.name,
+          side: document.querySelector('#side')?.getBoundingClientRect().right ?? 0,
+          window: { w: window.innerWidth, h: window.innerHeight },
+          title: edges(board.cards.find(x => x.type === 'bigTitle')?.id),
+          readMe: edges(board.cards.find(x => x.type === 'note' && x.title === 'Read me')?.id),
         };
-      return {
-        name: board.name,
-        side: document.querySelector('#side')?.getBoundingClientRect().right ?? 0,
-        window: { w: window.innerWidth, h: window.innerHeight },
-        title: edges(board.cards.find(x => x.type === 'bigTitle')?.id),
-        readMe: edges(board.cards.find(x => x.type === 'note' && x.title === 'Read me')?.id),
-      };
-    });
-    assert.strictEqual(seen.name, 'Booking screen');
-    for (const [what, r] of [
-      ['its title', seen.title],
-      ['its Read me', seen.readMe],
-    ] as const) {
-      assert.ok(r, `${what} is drawn`);
-      assert.ok(
-        r.left >= seen.side,
-        `${what} is under the sidebar: it starts at ${r.left}, the sidebar ends at ${seen.side}`,
-      );
-      assert.ok(
-        r.top >= 0 && r.bottom <= seen.window.h && r.right <= seen.window.w,
-        `${what} is in view: ${JSON.stringify(r)} in ${seen.window.w} by ${seen.window.h}`,
-      );
+      });
+      assert.strictEqual(seen.name, name);
+      assert.ok(seen.title, `${name}: its title is drawn`);
+      for (const [what, r] of [
+        ['its title', seen.title],
+        ['its Read me', seen.readMe],
+      ] as const) {
+        if (!r) continue;
+        assert.ok(
+          r.left >= seen.side,
+          `${name}: ${what} is under the sidebar: it starts at ${r.left}, the sidebar ends at ${seen.side}`,
+        );
+        assert.ok(
+          r.top >= 0 && r.bottom <= seen.window.h && r.right <= seen.window.w,
+          `${name}: ${what} is in view: ${JSON.stringify(r)} in ${seen.window.w} by ${seen.window.h}`,
+        );
+      }
     }
   },
 );
