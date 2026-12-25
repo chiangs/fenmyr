@@ -5,6 +5,7 @@
 import { IGNORE_TAG } from '../../../src/shared/ignoreTag.ts';
 import type { StoredBoard } from '../../../src/shared/model.ts';
 import { board, column, stored } from '../lay.ts';
+import { noteH } from './kit.ts';
 
 // the words of Myra's how-to note on the My first board template (src/web/model/boards.ts)
 const HOW_TO =
@@ -62,10 +63,9 @@ export function startHere(): StoredBoard {
     'Prototype this on a brief asks to link a repo to this project. Every board of a linked project then lives in that repo. To keep your own repo clean, link a new one for trying the demo, or copy the brief into a project of your own first.',
     230,
   );
-  const again = aside(
-    'To add the demo again, open Home and choose Add the demo project. To delete it, right-click Demo project in the sidebar and choose Delete.',
-    150,
-  );
+  const againWords =
+    'Home offers Add the demo project again once the demo is deleted. Settings → About → Add the demo project adds another copy at any time. To delete it, right-click Demo project in the sidebar and choose Delete.';
+  const again = aside(againWords, noteH(340, againWords));
   column([intro, howTo, repo, again], LEFT, 90, 32);
   l.card('stamp', { x: LEFT + 290, y: howTo.y + 20, src: 'stamps/myra-love.png', mv: 'pulse', r: 6 });
 

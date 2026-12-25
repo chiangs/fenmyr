@@ -14,12 +14,17 @@ const FRAMEWORKS = 'src/web/content/frameworks.ts';
 
 /** What the boards of the demo project name (web/demo/boards/), for tests/demoNames.ts: the tools, buttons, views, templates,
  *  slash commands, shortcuts and menu items a sentence on a board sends a person to, and the words it uses for a card or a
- *  part of one. "Add the demo project", which Home offers, is held once Home has it. */
+ *  part of one. "Add the demo project" is Home's button and Settings → About's. */
 export const DEMO_NAMES: readonly Named[] = [
   // where a person finds things
   { name: 'Unsorted', file: PAGE, code: '<span class="label">Unsorted</span>' },
   { name: 'Home', file: PAGE, code: 'data-tip="Home: all projects"' },
   { name: 'Add the demo project', file: PAGE, code: 'hidden>Add the demo project</button>' },
+  {
+    name: 'Settings → About → Add the demo project',
+    file: PAGE,
+    code: 'id="addExample">Add the demo project</button>',
+  },
   { name: 'Delete', file: 'src/web/library/rowMenu.ts', code: 'class="danger">Delete</button>' },
   { name: 'selection bar', file: 'tools/shortcuts-doc.ts', code: '## The selection bar' },
   { name: 'Myra’s chat', file: 'src/web/library/homeTiles.ts', code: 'or type /board in Myra’s chat.' },
