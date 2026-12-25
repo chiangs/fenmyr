@@ -5,25 +5,20 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { claudeStandIn } from './support/claudeStandIn.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-big-prompt-')));
-// read as the host modules load: the stand-in is found at ~/.local/bin/claude, and usage is kept under XDG_DATA_HOME
-process.env.HOME = work;
-process.env.XDG_DATA_HOME = work;
 const log = path.join(work, 'sent.jsonl'),
   whole = path.join(work, 'prompt.txt');
-fs.mkdirSync(path.join(work, '.local/bin'), { recursive: true });
 // one result line answers both `--output-format json` and `stream-json`
-fs.writeFileSync(
-  path.join(work, '.local/bin/claude'),
-  `#!${process.execPath}
-const fs = require('node:fs');
+claudeStandIn(
+  work,
+  `const fs = require('node:fs');
 const prompt = fs.readFileSync(0, 'utf8');
 fs.writeFileSync(${JSON.stringify(whole)}, prompt);
 fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ bytes: Buffer.byteLength(prompt), tail: prompt.slice(-200) }) + '\\n');
 console.log(JSON.stringify({ type: 'result', is_error: false, result: JSON.stringify({ say: 'ok' }) }));
 `,
-  { mode: 0o755 },
 );
 const { ask } = await import('../src/host/claude.ts');
 const { claudeCode } = await import('../src/host/claudeCode.ts');

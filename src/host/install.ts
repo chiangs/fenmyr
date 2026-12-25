@@ -10,8 +10,9 @@ const FAMILIES: [RegExp, PackageManager][] = [
   [/\b(suse|opensuse)\b/, 'zypper'],
 ];
 
-export function packageManager(): PackageManager | null {
-  if (process.platform === 'darwin') return 'brew';
+export function packageManager(platform = process.platform): PackageManager | null {
+  if (platform === 'darwin') return 'brew';
+  if (platform === 'win32') return 'winget';
   let release = '';
   try {
     release = fs.readFileSync('/etc/os-release', 'utf8');

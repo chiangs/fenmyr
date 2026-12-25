@@ -16,21 +16,16 @@ import {
   type ProviderModels,
   readModelChoice,
 } from '../src/shared/models.ts';
+import { claudeStandIn } from './support/claudeStandIn.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-model-args-')));
-// read as the host modules load: the stand-in is found at ~/.local/bin/claude, and usage is kept under XDG_DATA_HOME
-process.env.HOME = work;
-process.env.XDG_DATA_HOME = work;
 const log = path.join(work, 'argv.jsonl');
-fs.mkdirSync(path.join(work, '.local/bin'), { recursive: true });
 // one result line answers both `--output-format json` and `stream-json`
-fs.writeFileSync(
-  path.join(work, '.local/bin/claude'),
-  `#!${process.execPath}
-require('node:fs').appendFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2)) + '\\n');
+claudeStandIn(
+  work,
+  `require('node:fs').appendFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2)) + '\\n');
 console.log(JSON.stringify({ type: 'result', is_error: false, result: 'ok' }));
 `,
-  { mode: 0o755 },
 );
 const claude = await import('../src/host/claude.ts');
 const { claudeCode } = await import('../src/host/claudeCode.ts');
