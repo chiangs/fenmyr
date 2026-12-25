@@ -1,1 +1,2 @@
-@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0uninstall.ps1" %* && exit /b 0 || exit /b 1
+@rem install.cmd says why this is one line, and what the end of it waits for
+@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0uninstall.ps1" %* && exit /b 0 || powershell.exe -NoProfile -Command "$ErrorActionPreference = 'SilentlyContinue'; $me = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $PID); $cmd = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $me.ParentProcessId); if ($cmd.CommandLine -match '/c .*install\.cmd' -and (Get-Process -Id $cmd.ParentProcessId).Name -eq 'explorer') { [void](Read-Host '  Press Enter to close this window') }" & exit /b 1

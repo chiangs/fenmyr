@@ -44,7 +44,10 @@ jobs:
         run: npm run build
       - name: Package
         if: matrix.from == 'package'
-        run: npx electron-builder --win dir --publish never
+        run: |
+          npm run dist:win -- --publish never
+          cmp node_modules/electron/dist/electron.exe build/release/win-unpacked/Fenmyr.exe
+          echo "Fenmyr.exe is Electron's own file"
       - name: Open it, and save a board
         run: node tools/windows-check.ts "${{ matrix.from == 'clone' && 'clone' || 'build/release/win-unpacked/Fenmyr.exe' }}"
       - name: What Windows makes of the window
@@ -108,19 +111,26 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $json = "$env:APP\resources\install.json"
           if ([IO.File]::ReadAllBytes($json)[0] -ne 0x7B) { throw 'install.json does not start with {' }
-          $install = Get-Content -Raw $json | ConvertFrom-Json
+          $install = Get-Content -Raw -LiteralPath $json | ConvertFrom-Json
           if ($install.repo -ne $PWD.Path) { throw "install.json says the clone is $($install.repo)" }
           if ($install.commit -ne $Commit) { throw "install.json says $($install.commit), wanted $Commit" }
           $menu = [Environment]::GetFolderPath('Programs')
-          $link = (New-Object -ComObject WScript.Shell).CreateShortcut("$menu\Fenmyr.lnk")
-          if ($link.TargetPath -ne "$env:APP\Fenmyr.exe") { throw "the shortcut opens $($link.TargetPath)" }
-          if ($link.IconLocation -ne "$env:APP\icon.ico,0") { throw "the shortcut's icon is $($link.IconLocation)" }
-          foreach ($file in $link.TargetPath, "$env:APP\icon.ico") { if (-not (Test-Path $file)) { throw "$file is not there" } }
-          $id = (New-Object -ComObject Shell.Application).NameSpace($menu).ParseName('Fenmyr.lnk').ExtendedProperty('System.AppUserModel.ID')
+          $entry = (New-Object -ComObject Shell.Application).NameSpace($menu).ParseName('Fenmyr.lnk')
+          $link = $entry.GetLink
+          $icon = ''
+          [void]$link.GetIconLocation([ref]$icon)
+          if ($link.Path -ne "$env:APP\Fenmyr.exe") { throw "the shortcut opens $($link.Path)" }
+          if ($icon -ne "$env:APP\icon.ico") { throw "the shortcut's icon is $icon" }
+          if ($link.WorkingDirectory -ne $env:USERPROFILE) { throw "the shortcut starts in $($link.WorkingDirectory)" }
+          foreach ($file in $link.Path, $icon) { if (-not (Test-Path -LiteralPath $file)) { throw "$file is not there" } }
+          $id = $entry.ExtendedProperty('System.AppUserModel.ID')
           if ($id -ne 'io.github.chiangs.fenmyr') { throw "the shortcut's app id is '$id'" }
           $left = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Filter 'Fenmyr*' | Where-Object Name -NotIn 'Fenmyr', 'Fenmyr-node'
           if ($left) { throw "left behind: $left" }
-          "installed: $($install.commit) from $($install.repo); the shortcut opens $($link.TargetPath) as $id"
+          "installed: $($install.commit) from $($install.repo); the shortcut opens $($link.Path) as $id"
+          # Windows' objects for the shortcut hold the app's folder open, which would keep the next step from moving it
+          $entry = $link = $null
+          [GC]::Collect(); [GC]::WaitForPendingFinalizers()
           '@ > "$env:RUNNER_TEMP\installed.ps1"
           @'
           for ($i = 0; $i -lt 60; $i++) {
@@ -130,6 +140,53 @@ jobs:
           }
           throw 'no Fenmyr window opened in 30 s'
           '@ > "$env:RUNNER_TEMP\opened.ps1"
+          @'
+          param([string]$Script, [string[]]$Options)
+          $ErrorActionPreference = 'Stop'
+          $origin = "$env:RUNNER_TEMP\origin.git"
+          $real = $env:LOCALAPPDATA
+          function Refuses([string]$What, [string]$From, [string]$At) {
+            $said = (& "$From\$Script" @Options) -join "`n"
+            $code = $LASTEXITCODE
+            if (-not (Test-Path "$At\.git\HEAD") -or (Get-Content "$At\mine.txt") -ne 'mine') { throw "$What was not left alone: $said" }
+            if ((git -C $At status --porcelain) -ne '?? mine.txt') { throw "$What was changed: $(git -C $At status --porcelain)" }
+            if (Test-Path "$At\build") { throw "$What was written to" }
+            if ($code -ne 1 -or $said -notmatch '^  This clone is .+ nothing was (changed|removed)\. Move the clone') { throw "$What gave ${code}: $said" }
+            "${What}: $($said.Trim())"
+          }
+          function New-Clone([string]$At) {
+            if (Test-Path $At) { Remove-Item $At -Recurse -Force }
+            git clone --quiet $origin $At
+            'mine' > "$At\mine.txt"
+          }
+          $at = "$real\Programs\fenmyr"
+          New-Clone $at
+          Refuses 'a clone where the app goes' $at $at
+          $short = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($at).ShortPath
+          if ($short -eq $at) { throw 'there is no short name to try' }
+          Refuses 'the same by its short name' $short $at
+          $link = "$env:RUNNER_TEMP\link"
+          New-Item -ItemType Junction $link -Target $at | Out-Null
+          Refuses 'the same through a link' $link $at
+          [IO.Directory]::Delete($link)
+          subst X: "$real\Programs"
+          Refuses 'the same through a stand-in drive' 'X:\fenmyr' $at
+          subst X: /d
+          Remove-Item $at -Recurse -Force
+          New-Clone "$real\Programs\Fenmyr-node.old\deep"
+          Refuses 'a clone inside a folder that is cleared' "$real\Programs\Fenmyr-node.old\deep" "$real\Programs\Fenmyr-node.old\deep"
+          Remove-Item "$real\Programs\Fenmyr-node.old" -Recurse -Force
+          New-Clone "$real\fenmyr"
+          Refuses 'a clone where the boards go' "$real\fenmyr" "$real\fenmyr"
+          Remove-Item "$real\fenmyr" -Recurse -Force
+          $above = "$env:RUNNER_TEMP\above"
+          New-Clone $above
+          $env:LOCALAPPDATA = $above
+          Refuses 'a clone above where the app goes' $above $above
+          $env:LOCALAPPDATA = $real
+          Remove-Item $above -Recurse -Force
+          exit 0
+          '@ > "$env:RUNNER_TEMP\refused.ps1"
       - name: What is refused changes nothing
         run: |
           if (Get-Command node -ErrorAction SilentlyContinue) { throw 'Node.js is still on the PATH' }
@@ -144,12 +201,74 @@ jobs:
           $said = .\install.cmd -Yes -NoOpen -Purge
           if ($LASTEXITCODE -eq 0) { throw "-Purge was taken: $said" }
           "$said"
-          $env:LOCALAPPDATA = ''
-          .\install.cmd --update --no-open
+          $said = .\install.cmd --update --no-open
+          if ($LASTEXITCODE -eq 0) { throw "--update was taken: $said" }
+          $folder = $env:LOCALAPPDATA
+          foreach ($bad in '', 'AppData\Local') {
+            $env:LOCALAPPDATA = $bad
+            $said = .\install.cmd -Yes -NoOpen
+            if ($LASTEXITCODE -ne 1) { throw "with LOCALAPPDATA '$bad' it gave ${LASTEXITCODE}: $said" }
+            if ("$said" -notmatch "LOCALAPPDATA isn't a folder\), so nothing was changed") { throw "with LOCALAPPDATA '$bad' it said: $said" }
+            "$said"
+          }
+          $env:LOCALAPPDATA = $folder
           if ((git symbolic-ref --short HEAD) -ne 'main' -or (git rev-parse HEAD) -ne $head) { throw 'the clone moved' }
           if (git status --porcelain) { throw 'the clone changed' }
           if (Test-Path "$env:APP*") { throw 'something was installed' }
           exit 0
+      # the policy Windows applies, set the way it can be tried out: every new Windows PowerShell then runs only commands
+      - name: Where Windows holds scripts back, both say so
+        run: |
+          [Environment]::SetEnvironmentVariable('__PSLockdownPolicy', '4', 'Machine')
+          try {
+            $mode = powershell.exe -NoProfile -Command '"$($ExecutionContext.SessionState.LanguageMode)"'
+            if ($mode -ne 'ConstrainedLanguage') { throw "the policy gives $mode" }
+            foreach ($script in 'install.cmd', 'uninstall.cmd') {
+              $said = (& ".\$script" -Yes 2>&1) -join "`n"
+              if ($LASTEXITCODE -ne 1) { throw "$script gave ${LASTEXITCODE}: $said" }
+              if ($said -notmatch "^  Windows doesn't let this script run in full" -or $said -notmatch '    npm start$') { throw "$script said: $said" }
+              "${script}:`n$said"
+            }
+          } finally { [Environment]::SetEnvironmentVariable('__PSLockdownPolicy', $null, 'Machine') }
+          if (git status --porcelain) { throw 'the clone changed' }
+          exit 0
+      - name: install.cmd refuses a clone in a folder it replaces
+        run: '& "$env:RUNNER_TEMP\refused.ps1" install.cmd "-Yes", "-NoOpen"'
+      - name: and before an update touches that clone
+        run: '& "$env:RUNNER_TEMP\refused.ps1" install.cmd "-Update", "-Yes", "-NoOpen"'
+      - name: uninstall.cmd refuses a clone in a folder it removes
+        run: |
+          & "$env:RUNNER_TEMP\refused.ps1" uninstall.cmd -Yes
+          & "$env:RUNNER_TEMP\refused.ps1" uninstall.cmd -Purge
+      - name: A clone beside those folders is not refused
+        run: |
+          $at = "$env:LOCALAPPDATA\Programs\Fenmyr-old-clone"
+          git clone --quiet "$env:RUNNER_TEMP\origin.git" $at
+          $said = & "$at\install.cmd" -To v0.0.1 -Yes -NoOpen
+          "$said"
+          if ("$said" -notmatch 'There is no release v0.0.1') { throw 'it stopped for another reason' }
+          Remove-Item $at -Recurse -Force
+          exit 0
+      # opened by Explorer as a double-click does. Every other step starts it from a shell or a program, and would hang if it waited
+      - name: A double-clicked one that fails keeps its window open
+        run: |
+          $at = "$env:LOCALAPPDATA\Programs\fenmyr"
+          git clone --quiet "$env:RUNNER_TEMP\origin.git" $at
+          foreach ($script in 'install.cmd', 'uninstall.cmd') {
+            explorer.exe "$at\$script"
+            function Waiting { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object CommandLine -Match 'Press Enter to close' }
+            for ($i = 0; $i -lt 60 -and -not (Waiting); $i++) { Start-Sleep -Milliseconds 500 }
+            Start-Sleep 5
+            $waits = Waiting
+            if (-not $waits) {
+              Get-CimInstance Win32_Process | Where-Object Name -In 'explorer.exe', 'cmd.exe', 'powershell.exe' | Format-Table ProcessId, ParentProcessId, CommandLine | Out-String -Width 300
+              throw "$script did not wait"
+            }
+            $cmd = Get-CimInstance Win32_Process -Filter "ProcessId=$($waits.ParentProcessId)"
+            "$script waits 5 s on, started by $((Get-Process -Id $cmd.ParentProcessId).Name) as $($cmd.CommandLine)"
+            Stop-Process -Id $waits.ProcessId, $cmd.ProcessId -Force
+          }
+          Remove-Item $at -Recurse -Force
       - name: install.sh says to use install.cmd
         shell: bash
         run: |
@@ -183,6 +302,62 @@ jobs:
           if (-not (Select-String 'closed by itself' build\install-windows.log)) { throw 'the old copy had to be ended' }
           "closed $old, opened $(& "$env:RUNNER_TEMP\opened.ps1" $old)"
           & "$env:RUNNER_TEMP\installed.ps1" (git rev-parse HEAD)
+      - name: A build that fails keeps the old copy, and puts it back when only Fenmyr.old was left
+        run: |
+          function OnlyOld {
+            for ($try = 1; ; $try++) {
+              try { Rename-Item $env:APP Fenmyr.old -ErrorAction Stop; return }
+              catch { if ($try -ge 20) { throw }; Start-Sleep -Milliseconds 500 }
+            }
+          }
+          $head = git rev-parse HEAD
+          $open = & "$env:RUNNER_TEMP\opened.ps1"
+          Add-Content src/host/main.ts 'this is not TypeScript ('
+          $said = .\install.cmd -Yes
+          if ($LASTEXITCODE -ne 1) { throw "it gave ${LASTEXITCODE}: $said" }
+          if ("$said" -notmatch "The build didn't work") { throw "it said: $said" }
+          if (-not (Get-Process -Id $open -ErrorAction SilentlyContinue)) { throw 'it closed Fenmyr for a build that failed' }
+          & "$env:RUNNER_TEMP\installed.ps1" $head
+          Get-Process Fenmyr | Stop-Process -Force
+          OnlyOld
+          $said = .\install.cmd -Yes -NoOpen
+          if ($LASTEXITCODE -ne 1) { throw "with only Fenmyr.old it gave ${LASTEXITCODE}: $said" }
+          & "$env:RUNNER_TEMP\installed.ps1" $head
+          git checkout --quiet src/host/main.ts
+          OnlyOld
+          .\install.cmd -Yes -NoOpen
+          if ($LASTEXITCODE) { throw 'with only Fenmyr.old, a good build failed' }
+          & "$env:RUNNER_TEMP\installed.ps1" $head
+      - name: A step that fails after Fenmyr was closed opens it again
+        run: |
+          Start-Process "$env:APP\Fenmyr.exe"
+          $old = & "$env:RUNNER_TEMP\opened.ps1"
+          # a file held open keeps its folder from being renamed
+          $held = [IO.File]::Open("$env:APP\icon.ico", 'Open', 'Read', 'Read')
+          try {
+            $said = .\install.cmd -Yes
+            $code = $LASTEXITCODE
+            $new = & "$env:RUNNER_TEMP\opened.ps1" $old
+          } finally { $held.Close() }
+          if ($code -ne 1 -or "$said" -notmatch "Replacing the installed Fenmyr didn't work") { throw "it gave ${code}: $said" }
+          if (Get-Process -Id $old -ErrorAction SilentlyContinue) { throw 'it never closed Fenmyr, so this shows nothing' }
+          "$said"
+          "closed $old, failed, and opened $new"
+          exit 0
+      - name: A shortcut that can't be made doesn't fail the install
+        run: |
+          $old = & "$env:RUNNER_TEMP\opened.ps1"
+          $lnk = "$([Environment]::GetFolderPath('Programs'))\Fenmyr.lnk"
+          Remove-Item $lnk
+          New-Item -ItemType Directory $lnk | Out-Null
+          $said = .\install.cmd -Yes
+          $code = $LASTEXITCODE
+          "$said"
+          if ($code) { throw "it gave $code" }
+          if (@($said -match "couldn't be added to the Start Menu").Count -ne 1) { throw 'it did not say so' }
+          "opened $(& "$env:RUNNER_TEMP\opened.ps1" $old) all the same"
+          Remove-Item $lnk
+          exit 0
       # started the way Update now will: hidden, with nobody to ask and a file for what it says, by a program that ends
       # when Fenmyr is closed. Ending it ends the first PowerShell too, and the second one, which that started, goes on.
       # Not detached: PowerShell with no console at all ends at once, with 0. The clone is off main, as a release leaves it.
@@ -226,12 +401,36 @@ jobs:
           if ((git symbolic-ref --short HEAD) -ne 'main') { throw 'the clone is not back on main' }
           & "$env:RUNNER_TEMP\installed.ps1" $new
           "closed $old, opened $(& "$env:RUNNER_TEMP\opened.ps1" $old)"
+      # cmd reads a .cmd as it goes. What the new one holds would be run by a cmd that went on reading at its old place in the file
+      - name: Update through an install.cmd that the update replaces
+        run: |
+          $before = (Get-Item install.cmd).Length
+          $old = git rev-parse HEAD
+          $trap = "@echo cmd read on & exit /b 9`r`n" * 200
+          [IO.File]::WriteAllText("$PWD\install.cmd", "@goto run`r`n$trap`:run`r`n$(Get-Content -Raw install.cmd)")
+          git commit --quiet -am 'A longer install.cmd'
+          git push --quiet origin main
+          $new = git rev-parse HEAD
+          git reset --quiet --hard $old
+          if ((Get-Item install.cmd).Length -ne $before) { throw 'install.cmd is not the old one' }
+          $said = .\install.cmd -Update -Yes
+          $code = $LASTEXITCODE
+          $said
+          if ($code) { throw "it gave $code" }
+          if ("$said" -match 'cmd read on') { throw 'cmd went on in the new file' }
+          if ((git rev-parse HEAD) -ne $new) { throw 'the clone did not move' }
+          & "$env:RUNNER_TEMP\installed.ps1" $new
+          "install.cmd went from $before to $((Get-Item install.cmd).Length) bytes under the run, which gave $code"
       - name: Move to a release
         run: |
+          $release = git rev-parse 'origin/main~1'
+          $was = (Get-Content -Raw "$env:APP\resources\install.json" | ConvertFrom-Json).commit
+          if ($was -eq $release) { throw 'the release is what is installed' }
           .\install.cmd -To v99.0.0 -Yes
           if ($LASTEXITCODE) { throw 'it failed' }
           if (git branch --show-current) { throw 'the clone is still on a branch' }
-          & "$env:RUNNER_TEMP\installed.ps1" (git rev-parse 'v99.0.0^{commit}')
+          & "$env:RUNNER_TEMP\installed.ps1" $release
+          "moved from $was to $release"
       - name: Uninstall, with the boards kept unless the person says so
         run: |
           [void](& "$env:RUNNER_TEMP\opened.ps1")
@@ -260,6 +459,23 @@ jobs:
           'y' | .\uninstall.cmd
           if ($LASTEXITCODE -or (Test-Path $board) -or (Test-Path "$env:APPDATA\Fenmyr")) { throw 'answering y did not delete them' }
           'and gone after answering y'
+      # letters outside the runner's code page, spaces, and brackets, which PowerShell reads as a pattern
+      - name: Install and remove it in folders with spaces and other letters
+        run: |
+          $clone = "$env:RUNNER_TEMP\Łukasz 漢字\my clone [1]"
+          git clone --quiet --branch main "$env:RUNNER_TEMP\origin.git" $clone
+          $env:LOCALAPPDATA = "$env:RUNNER_TEMP\Łukasz 漢字\App Data"
+          $env:APP = "$env:LOCALAPPDATA\Programs\Fenmyr"
+          Set-Location -LiteralPath $clone
+          .\install.cmd -Yes
+          $code = $LASTEXITCODE
+          if ($code) { Get-Content -LiteralPath build\install-windows.log -Tail 200; throw "it gave $code" }
+          & "$env:RUNNER_TEMP\installed.ps1" (git rev-parse HEAD)
+          "opened $(& "$env:RUNNER_TEMP\opened.ps1")"
+          if (Select-String 'WScript' -LiteralPath build\install-windows.log) { throw 'the shortcut needed the fallback' }
+          .\uninstall.cmd -Yes
+          if ($LASTEXITCODE -or (Test-Path -LiteralPath $env:APP)) { throw 'it was not removed' }
+          Set-Location $env:RUNNER_TEMP
       - name: Installer log
         if: failure()
         run: Get-Content build\install-windows.log -Tail 200 -ErrorAction SilentlyContinue

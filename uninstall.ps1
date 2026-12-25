@@ -5,6 +5,17 @@
 #   uninstall.cmd -Yes      remove the app, keep your boards and settings, no questions
 # Windows PowerShell 5.1 runs it and reads it in the system's code page, so this file is ASCII only.
 param([switch]$Purge, [switch]$Yes)
+# Started from PowerShell 7, Windows PowerShell inherits its module folders and can't load its own commands from them
+$env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
+# Where Windows holds scripts back, only commands work: no .NET, so none of what follows
+if ("$($ExecutionContext.SessionState.LanguageMode)" -ne 'FullLanguage') {
+  Write-Host "  Windows doesn't let this script run in full on this computer, so nothing was removed. Smart App Control or a policy can cause that."
+  Write-Host '  Fenmyr can still be run from this folder, with Node.js 22.18 or newer:'
+  Write-Host '    npm ci'
+  Write-Host '    node node_modules/electron/install.js'
+  Write-Host '    npm start'
+  exit 1
+}
 $ErrorActionPreference = 'Stop'
 function Stop-Here([string]$Words) { Write-Host "  $Words"; exit 1 }
 trap { Stop-Here "The uninstaller stopped: $($_.Exception.Message)" }
@@ -19,13 +30,53 @@ foreach ($name in 'LOCALAPPDATA', 'APPDATA') {
 if ($env:XDG_DATA_HOME -and $env:XDG_DATA_HOME -notmatch '^([A-Za-z]:[\\/]|\\\\)[^\\/]') {
   Stop-Here "XDG_DATA_HOME isn't a full path, so nothing was removed."
 }
-# Started from PowerShell 7, Windows PowerShell inherits its module folders and can't load its own commands from them
-$env:PSModulePath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\Modules'
 $App = Join-Path $env:LOCALAPPDATA 'Programs\Fenmyr'
 $OwnNode = Join-Path $env:LOCALAPPDATA 'Programs\Fenmyr-node'
 $Exe = Join-Path $App 'Fenmyr.exe'
 $Data = if ($env:XDG_DATA_HOME) { Join-Path $env:XDG_DATA_HOME 'fenmyr' } else { Join-Path $env:LOCALAPPDATA 'Fenmyr' }
 $Conf = Join-Path $env:APPDATA 'Fenmyr'   # Electron keeps the app's settings here (name, theme, the tour...)
+
+# install.ps1 has the same check. The boards and settings count even with -Yes, which keeps them, so the answer is known
+# before anything is removed.
+# Windows ignores case, so a clone made in Programs is the very folder the app goes in. Links, short names and stand-in drives
+# are followed to where they lead. When that can't be found out, the paths are compared as they are written.
+$Follows = @'
+using System; using System.IO; using System.Runtime.InteropServices; using System.Text; using Microsoft.Win32.SafeHandles;
+public static class FenmyrPath {
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+  static extern SafeFileHandle CreateFileW(string path, uint access, uint share, IntPtr security, uint how, uint flags, IntPtr like);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+  static extern uint GetFinalPathNameByHandleW(SafeFileHandle file, StringBuilder path, uint size, uint flags);
+  public static string Real(string path) {
+    using (SafeFileHandle file = CreateFileW(path, 0, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero)) {
+      StringBuilder real = new StringBuilder(32768);
+      if (file.IsInvalid || GetFinalPathNameByHandleW(file, real, 32768, 0) == 0) throw new IOException(path);
+      string full = real.ToString();
+      return full.StartsWith(@"\\?\UNC\") ? @"\\" + full.Substring(8) : full.Substring(4);
+    }
+  }
+}
+'@
+try { Add-Type -TypeDefinition $Follows } catch { }
+# the folder as it is written and as it really is, each ending in \ so Fenmyr-old isn't taken as inside Fenmyr
+function Get-Paths([string]$Folder) {
+  $at = [IO.Path]::GetFullPath($Folder).TrimEnd('\')
+  "$at\"
+  # what isn't there yet is where its nearest folder leads
+  for ($rest = '\'; $at; $at = [IO.Path]::GetDirectoryName($at)) {
+    try { return [FenmyrPath]::Real($at.TrimEnd('\') + '\').TrimEnd('\') + $rest } catch { $rest = "\$([IO.Path]::GetFileName($at))$rest" }
+  }
+}
+$Clone = Get-Paths $PSScriptRoot
+foreach ($folder in @($App, $OwnNode | ForEach-Object { $_, "$_.new", "$_.old", "$_.zip", "$_.unzipped" }) + $Data + $Conf) {
+  foreach ($theirs in Get-Paths $folder) {
+    foreach ($ours in $Clone) {
+      if ($ours.StartsWith($theirs, 'OrdinalIgnoreCase') -or $theirs.StartsWith($ours, 'OrdinalIgnoreCase')) {
+        Stop-Here "This clone is $PSScriptRoot, but $folder is Fenmyr's own, so nothing was removed. Move the clone somewhere else, such as $env:USERPROFILE\fenmyr, then run uninstall.cmd there."
+      }
+    }
+  }
+}
 
 Write-Host ''
 Write-Host "  Removing Fenmyr$([char]0x2026)"
@@ -54,7 +105,7 @@ if ((Test-Path -LiteralPath $Data) -or (Test-Path -LiteralPath $Conf)) {
   $answer = 'n'
   if ($Purge) { $answer = 'y' }
   elseif (-not $Yes) {
-    $boards = @(Get-ChildItem -Path (Join-Path $Data 'boards') -Filter '*.json' -File -ErrorAction SilentlyContinue).Count
+    $boards = @(Get-ChildItem -LiteralPath (Join-Path $Data 'boards') -Filter '*.json' -File -ErrorAction SilentlyContinue).Count
     Write-Host '  Linked project folders, and the boards in them, stay where they are.'
     Write-Host "  Also delete your $boards board(s) and settings? This can't be undone. [y/N]: " -NoNewline
     $answer = [Console]::In.ReadLine()
