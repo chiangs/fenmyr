@@ -36,7 +36,7 @@ function windowsHome(home: string) {
   const [first = '', ...rest] = parts,
     letter = /^([a-z]):$/i.exec(first)?.[1],
     start = letter ? String.raw`(?:${eitherWay(first)}|(?<![\p{L}\p{N}])/${letter}(?=/))` : eitherWay(first),
-    onServer = /^[\\/]/.test(home) ? String.raw`(?<![\\/])${slash}` : '',
+    onServer = /^[\\/]/.test(home) ? String.raw`(?<![\\/]|%5C|%2F)${slash}` : '',
     above = [start, ...rest.map(eitherWay)].map(p => p + slash).join('');
   return new RegExp(`${onServer}${above}(?:${eitherWay(last)}|${short})(?!${longer})`, 'giu');
 }

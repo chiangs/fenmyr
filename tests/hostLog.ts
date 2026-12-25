@@ -190,7 +190,7 @@ await c.check('a short name goes whatever is in it, and so does the way Git writ
 
 await c.check('a long run of slashes is read once', () => {
   const began = performance.now();
-  withoutHome('\\'.repeat(60_000), '\\\\srv\\home\\Ada');
+  for (const slash of ['\\', '%5C']) withoutHome(slash.repeat(60_000), '\\\\srv\\home\\Ada');
   assert.ok(performance.now() - began < 1000, `${Math.round(performance.now() - began)} ms`);
 });
 
