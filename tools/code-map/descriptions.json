@@ -784,7 +784,7 @@
     "tests/demoLandFails.ts": "When adding the demo project fails (a file, a picture, the library or a save): no project, board or picture is left, the id stays, and Myra says so.",
     "tests/demoArt.ts": "The demo's art tool: each svg comes out at the size it states as a WebP of the same name, drawn by the app's page, and the size is read from the svg's root.",
     "tests/demoNames.ts": "Tests with no app that each tool, button, view and shortcut the demo's boards name is still made under that name, Start here names the boards as the library lists them, and the README's About row.",
-    "tests/demoWords.ts": "Tests with no app that the demo's explaining notes are tagged #ignore, no board says tour for a walk, each sketch part holds its own strokes, lanes keep their colours, /tour and /learn are said once",
+    "tests/demoWords.ts": "Tests with no app that the demo's explaining notes are tagged #ignore, no board says tour for a walk, each sketch part holds its own strokes, lanes keep their colours, /tour and /learn are said once.",
     "tests/eventually.ts": "eventually(read, expected) reads again until the whole state is the expected one, treats a read that throws as not yet, and fails with the last state set against the expected one.",
     "tests/flowEngine.ts": "Tests with no app that each expense case takes its path and ends where it should, reminders and day waits follow the clock, and acting or advancing leaves the old state as it was.",
     "tests/flowChecks.ts": "Tests with no app that the expense and clearance flows give the faults they should, and that each role's steps, choices, hours, messages and hand-offs add up over the cases.",
