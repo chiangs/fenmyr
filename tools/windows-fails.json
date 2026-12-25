@@ -28,15 +28,6 @@
     "tests/unlinkMove.ts",
     "tests/vibeBuild.ts"
   ],
-  "Claude Code isn't found on Windows yet, and the tests' stand-in for it is a shell script (part 3)": [
-    "tests/askTools.ts",
-    "tests/bigPrompt.ts",
-    "tests/defaultWindow.ts",
-    "tests/lyricPrompt.ts",
-    "tests/modelArgs.ts",
-    "tests/vibePalettes.ts",
-    "tests/vibeReading.ts"
-  ],
   "The test itself, or the tool it tests, is for Linux: a shell script git runs, or a path cut at /": [
     "tests/buildStamp.ts",
     "tests/colourCompare.ts",
