@@ -8,6 +8,7 @@ import { need } from '../util.ts';
 import type { Handlers } from './types.ts';
 
 type LinkHandlers = Pick<Handlers, 'gitInit' | 'ghRepoClone' | 'ghRepoUse' | 'ghRepoCreate'>;
+type PullHandlers = Pick<Handlers, 'gitPull' | 'gitTakeTheirs'>;
 
 const handlers: LinkHandlers = {
   gitInit: a => {
@@ -40,6 +41,16 @@ const refuse = () => {
   throw new HostError('refused', NO_LINKING);
 };
 
-/** The operations that make or get a repo for a project. On Windows each one refuses. */
-export const linkHandlers = (platform: NodeJS.Platform): LinkHandlers =>
-  platform === 'win32' ? { gitInit: refuse, ghRepoClone: refuse, ghRepoUse: refuse, ghRepoCreate: refuse } : handlers;
+const refused: LinkHandlers & PullHandlers = {
+  gitInit: refuse,
+  ghRepoClone: refuse,
+  ghRepoUse: refuse,
+  ghRepoCreate: refuse,
+  gitPull: refuse,
+  gitTakeTheirs: refuse,
+};
+
+/** The operations that make or get a repo for a project. On Windows each one refuses, and so does each that brings
+ *  GitHub's boards in, for a project linked on another computer. */
+export const linkHandlers = (platform: NodeJS.Platform): LinkHandlers & Partial<PullHandlers> =>
+  platform === 'win32' ? refused : handlers;

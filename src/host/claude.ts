@@ -3,7 +3,6 @@ import { HostError } from '../shared/hostError.ts';
 import type { ModelChoice } from '../shared/models.ts';
 import type {
   Chattiness,
-  Connections,
   MyraStyle,
   Ops,
   PlanAsk,
@@ -315,9 +314,12 @@ export const drawFill = async (a: Untrusted<Ops['drawFill']['args']>) =>
     model: await parseChoice(a.myraModel),
   });
 
-export async function connections(): Promise<Connections> {
+export async function connections(): Promise<Ops['connections']['result']> {
   const claude = await claudePath();
-  if (!claude) return { claude: false, mobbin: false, higgsfield: false };
+  if (!claude) {
+    const why = onlyNpmClaude()?.message;
+    return { claude: false, mobbin: false, higgsfield: false, ...(why ? { claudeWhy: why } : {}) };
+  }
   const r = await run(claude, ['mcp', 'list'], 60);
   const lines = r.out.toString('utf8').toLowerCase().split('\n');
   const ok = (name: string) => lines.some(l => l.includes(name) && l.includes('connected') && !l.includes('needs'));

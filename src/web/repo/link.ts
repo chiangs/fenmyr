@@ -44,7 +44,8 @@ function unlink(p: Project) {
 // then: what comes next once it's linked, such as naming a new prototype; Done goes on to it.
 export function linkRepo(first: Project, then?: () => unknown) {
   const title = esc(`Repo for “${first.name}”`);
-  if (Fenmyr.platform === 'windows') return showLinkingOff(title);
+  const off = Fenmyr.platform === 'windows';
+  if (off && !first.repo) return showLinkingOff(title);
   const live = () => appState.projects.find(x => x.id === first.id) ?? first;
   const d = showDialog(`<div class="tdlg rl" role="dialog"><h3>${title}</h3><div class="rl-body"></div></div>`);
   const body = child(d, '.rl-body');
@@ -340,6 +341,7 @@ export function linkRepo(first: Project, then?: () => unknown) {
         $('gearBtn').click();
         return setTab('connections');
       case 'back': {
+        if (off) return d.remove();
         if (step.kind === 'public') return show(before);
         if (step.kind === 'pickGitHub') return show(step.from);
         if (step.kind === 'useRefused') return show(step.list);
@@ -386,6 +388,8 @@ export function linkRepo(first: Project, then?: () => unknown) {
     if (e.key === 'Escape') d.remove();
   };
   const linked = live().repo;
-  if (linked) check(linked.path).catch(fail);
+  // a project linked on another computer: the one thing to do with its repo here is let go of it
+  if (linked && off) show({ kind: 'unlink', path: linked.path, off });
+  else if (linked) check(linked.path).catch(fail);
   else start().catch(fail);
 }
