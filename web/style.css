@@ -303,10 +303,17 @@ button.zoom { font-family: inherit; font-size: 12px; font-variant-numeric: tabul
 .m-draft { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; font: 600 14px/1.2 var(--font); }
 .m-draft::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--pink-deep); }
 .m-ask[hidden], .m-draft[hidden] { display: none; }
-.m-bubble { max-width: 460px; margin-bottom: 12px; padding: 12px 16px 14px; border-radius: 27px; corner-shape: var(--corner, squircle); font-size: 14px; line-height: 1.5; box-shadow: 0 12px 30px rgb(from var(--chat-shadow) r g b / .25); opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .35s cubic-bezier(.2, .8, .3, 1); pointer-events: none; }
+.m-bubble { position: relative; max-width: 460px; margin-bottom: 12px; padding: 12px 16px 14px; border-radius: 27px; corner-shape: var(--corner, squircle); font-size: 14px; line-height: 1.5; box-shadow: 0 12px 30px rgb(from var(--chat-shadow) r g b / .25); opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .35s cubic-bezier(.2, .8, .3, 1); pointer-events: none; }
 .m-bubble.on { opacity: 1; transform: none; pointer-events: auto; }
 .m-bubble small { display: block; margin-bottom: 6px; font: 700 10px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--on-myra-light); }
 .m-bubble p { margin: 0; white-space: pre-wrap; }
+.m-close { display: none; position: absolute; top: 4px; right: 8px; width: 24px; height: 24px; padding: 0; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--on-myra-light); cursor: pointer; visibility: hidden; transition: visibility 0s .3s; }   /* hidden with the bubble's fade, not before it, so a closed bubble holds no tab stop */
+.m-close svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.m-bubble.waits .m-close { display: grid; }
+.m-bubble.on .m-close { visibility: visible; transition-delay: 0s; }
+.m-close:hover { background: color-mix(in oklab, var(--on-myra-light) 8%, var(--myra-light)); }
+.m-close:focus-visible { outline: 2px solid var(--select); outline-offset: 1px; }
+.m-bubble.waits small { padding-right: 32px; }   /* room for the close button on the label's line, so a short bubble doesn't draw it over the label */
 
 /* ---------- quick capture, marquee, focus ---------- */
 .capture { position: absolute; left: 50%; top: 22%; transform: translateX(-50%) scale(.96); width: 560px; padding: 8px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); box-shadow: var(--float-shadow, 0 24px 60px rgba(var(--sh), calc(.25 * var(--sh-k)))); z-index: 30; opacity: 0; pointer-events: none; transition: opacity .2s, transform .25s cubic-bezier(.2, .8, .3, 1); }
