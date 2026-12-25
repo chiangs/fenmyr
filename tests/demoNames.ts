@@ -3,7 +3,7 @@
 // makes each and with what code: this fails when the file no longer holds it, which is a rename the words must follow, and
 // when no board says it any more, which is a line to remove. Start here names the other boards as the library lists them,
 // in its order, and the boards that sit inside a brief; a Canvas card is called what its board is; and Myra's how-to on Start
-// here is the one the example board's template has.
+// here is the one the example board's template has. The README's About row says what Settings → About offers.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { readManifest } from '../src/shared/fenmyrZip.ts';
@@ -82,5 +82,17 @@ await c.check('Myra’s how-to on Start here is the one the example board has, w
     'src/web/model/boards.ts has no note with these words, so the example board says it another way now',
   );
 });
+
+await c.check(
+  'the README’s About row says the demo project, which Settings → About offers, and not the example board',
+  () => {
+    const row = fs
+      .readFileSync('README.md', 'utf8')
+      .split('\n')
+      .find(line => line.startsWith('| **About** |'));
+    assert.ok(row, 'the README has a row for the About tab');
+    assert.ok(row.includes('the tour and the demo project'), `the row says: ${row}`);
+  },
+);
 
 c.done();
