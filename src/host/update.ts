@@ -1,6 +1,7 @@
 // Updates, three ways depending on how Fenmyr was installed:
 //   from a git clone with install.sh:  check GitHub for a new release tag (Stable, Beta) or new commits (Every change);
-//                                      "Update now" runs ./install.sh --update (pull or check out the tag, build, reinstall, reopen)
+//                                      "Update now" runs ./install.sh --update (pull or check out the tag, build, reinstall, reopen),
+//                                      and install.ps1 on Windows
 //   the AppImage:                      check GitHub Releases; download the new AppImage and swap it in when Fenmyr quits
 //   anything else (a distro package):  nothing to do here, the package manager updates it
 import { spawn } from 'node:child_process';
@@ -8,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { app } from 'electron';
-import type { AppInstall } from '../shared/buildStamp.ts';
+import { type AppInstall, updateCommand } from '../shared/buildStamp.ts';
 import type { UpdateInfo } from '../shared/ops.ts';
 import { channelFor, isUpdateChannel, type UpdateChannel } from '../shared/updateChannel.ts';
 import { compareVersions } from '../shared/version.ts';
@@ -16,10 +17,12 @@ import { runGit } from './git.ts';
 import { download as fetchTo, getBytes } from './net.ts';
 import P from './paths.ts';
 import { newestTag } from './updateTags.ts';
+import { windowsInstaller } from './updateWindows.ts';
 import { isRecord, readJSON, run, text, which } from './util.ts';
 
 type Release = { tag_name: string; body: string; assets: { name: string; url: string }[] };
 
+const WINDOWS = process.platform === 'win32';
 const REPO = 'chiangs/fenmyr';
 // the override is only for testing updates
 const releaseAPI = process.env.FENMYR_RELEASE_API || `https://api.github.com/repos/${REPO}/releases/latest`;
@@ -30,8 +33,8 @@ export const appVersion = () => app.getVersion();
 // the page says which channel it is on; a call without a usable one gets what someone who never chose would
 export const channelOf = (x: unknown): UpdateChannel => (isUpdateChannel(x) ? x : channelFor(undefined, appVersion()));
 
-// install.sh writes install.json next to the app on Linux, and into Fenmyr.app/Contents/Resources on a Mac,
-// because there the app itself is packed into an archive
+// install.sh writes install.json next to the app on Linux, and into Fenmyr.app/Contents/Resources on a Mac
+// (install.ps1 into resources on Windows), because there the app itself is packed into an archive
 function installInfo() {
   for (const dir of [app.getAppPath(), process.resourcesPath]) {
     const install = readJSON(path.join(dir, 'install.json'));
@@ -217,7 +220,7 @@ export async function prepare() {
 async function refuseUnsafe(dir: string, tags: boolean) {
   if ((await git(['status', '--porcelain', '--untracked-files=no'], dir)).out)
     throw new Error(
-      "Your Fenmyr folder has its own changes, so it wasn't updated. Run ./install.sh --update in a terminal to see them.",
+      `Your Fenmyr folder has its own changes, so it wasn't updated. Run ${updateCommand(WINDOWS)} in a terminal to see them.`,
     );
   if (!tags) {
     if (!(await git(['merge-base', '--is-ancestor', 'HEAD', await upstream(dir)], dir)).ok)
@@ -283,6 +286,29 @@ async function wontStart(name: string, label: string, searchPath: string[]) {
   return `${label} is installed but won't start, so nothing was changed${cause}. Reinstall or update Node.js with your package manager, then try again.`;
 }
 
+// install.sh, once Node.js and npm are known to start. The tag goes in as an argument, never inside the script. An app
+// opened from the desktop has a short PATH, so it gets the folders npm was found in.
+async function shellInstaller(dir: string, to: string | null) {
+  const searchPath = [
+    ...(process.env.PATH || '').split(':'),
+    path.join(os.homedir(), '.local/bin'),
+    '/opt/homebrew/bin',
+    '/usr/local/bin',
+    '/usr/bin',
+  ];
+  const getNode = process.platform === 'darwin' ? 'brew install node' : 'sudo pacman -S nodejs npm';
+  if (!which('npm', searchPath))
+    throw new Error(`Updating needs Node.js and npm. Install them (${getNode}), then try again.`);
+  const broken = (await wontStart('node', 'Node.js', searchPath)) ?? (await wontStart('npm', 'npm', searchPath));
+  if (broken) throw new Error(broken);
+  const script = to ? 'cd "$0" && exec ./install.sh --update --to "$1"' : 'cd "$0" && exec ./install.sh --update';
+  return {
+    program: '/bin/bash',
+    args: ['-c', script, dir, ...(to ? [to] : [])],
+    options: { detached: true, env: { ...process.env, PATH: searchPath.join(':') } },
+  };
+}
+
 export async function now(channel: UpdateChannel): Promise<'updating'> {
   if (preview()) throw new Error('This is a preview, so nothing changed.');
   const dir = repoDir();
@@ -296,28 +322,11 @@ export async function now(channel: UpdateChannel): Promise<'updating'> {
       to = found.update;
       if (!to) throw new Error('There is no newer release to update to.');
     }
-    const searchPath = [
-      ...(process.env.PATH || '').split(':'),
-      path.join(os.homedir(), '.local/bin'),
-      '/opt/homebrew/bin',
-      '/usr/local/bin',
-      '/usr/bin',
-    ];
-    const getNode = process.platform === 'darwin' ? 'brew install node' : 'sudo pacman -S nodejs npm';
-    if (!which('npm', searchPath))
-      throw new Error(`Updating needs Node.js and npm. Install them (${getNode}), then try again.`);
-    const broken = (await wontStart('node', 'Node.js', searchPath)) ?? (await wontStart('npm', 'npm', searchPath));
-    if (broken) throw new Error(broken);
     // The installer pulls (or checks out the tag), builds, reinstalls and reopens the app; it runs on its own so it can
-    // close this one. The tag goes in as an argument, never inside the script. An app opened from the desktop has a
-    // short PATH, so it gets the folders npm was found in.
+    // close this one.
+    const installer = WINDOWS ? windowsInstaller(dir, to, process.env) : await shellInstaller(dir, to);
     const log = fs.openSync(P.updateLog, 'w');
-    const script = to ? 'cd "$0" && exec ./install.sh --update --to "$1"' : 'cd "$0" && exec ./install.sh --update';
-    const child = spawn('/bin/bash', ['-c', script, dir, ...(to ? [to] : [])], {
-      detached: true,
-      stdio: ['ignore', log, log],
-      env: { ...process.env, PATH: searchPath.join(':') },
-    });
+    const child = spawn(installer.program, installer.args, { ...installer.options, stdio: ['ignore', log, log] });
     child.unref();
     const run: { stopped?: string } = {};
     started = run;

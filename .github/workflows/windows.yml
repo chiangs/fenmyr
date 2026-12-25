@@ -141,6 +141,26 @@ jobs:
           throw 'no Fenmyr window opened in 30 s'
           '@ > "$env:RUNNER_TEMP\opened.ps1"
           @'
+          # in the app's own folder, which an update then has to move
+          Get-Process Fenmyr -ErrorAction SilentlyContinue | Stop-Process -Force -PassThru | Wait-Process
+          Start-Process "$env:APP\Fenmyr.exe" '--remote-debugging-port=9333' -WorkingDirectory $env:APP
+          & "$env:RUNNER_TEMP\opened.ps1"
+          '@ > "$env:RUNNER_TEMP\driven.ps1"
+          @'
+          param([string]$File, [string]$Line)
+          $ErrorActionPreference = 'Stop'
+          # someone else's clone, so the one Fenmyr was installed from is behind until it updates
+          $theirs = "$env:RUNNER_TEMP\theirs"
+          if (-not (Test-Path $theirs)) { git clone --quiet --branch main "$env:RUNNER_TEMP\origin.git" $theirs }
+          if ($File) {
+            Add-Content "$theirs\$File" $Line
+            git -C $theirs -c user.name=CI -c user.email=ci@example.invalid commit --quiet -am "Add to $File"
+          } else { git -C $theirs -c user.name=CI -c user.email=ci@example.invalid revert --no-edit HEAD | Out-Null }
+          git -C $theirs push --quiet origin main
+          if ($LASTEXITCODE) { throw 'nothing was pushed' }
+          git -C $theirs rev-parse HEAD
+          '@ > "$env:RUNNER_TEMP\push.ps1"
+          @'
           param([string]$Script, [string[]]$Options)
           $ErrorActionPreference = 'Stop'
           $origin = "$env:RUNNER_TEMP\origin.git"
@@ -449,6 +469,35 @@ jobs:
           if (git branch --show-current) { throw 'the clone is still on a branch' }
           & "$env:RUNNER_TEMP\installed.ps1" $release
           "moved from $was to $release"
+      # pressed in the page of the installed Fenmyr, which starts the installer itself. The clone is at a release, off main
+      - name: Update now, which closes Fenmyr and opens the new one
+        run: |
+          $new = & "$env:RUNNER_TEMP\push.ps1" WHATSNEW.md '- A new thing'
+          $old = & "$env:RUNNER_TEMP\driven.ps1"
+          Add-Content install.sh '# mine'
+          & $env:OWN_NODE tools/windows-update.ts 9333 refused
+          if ($LASTEXITCODE) { throw 'a clone with changes was not refused as it should be' }
+          git checkout --quiet install.sh
+          & $env:OWN_NODE tools/windows-update.ts 9333 updates
+          if ($LASTEXITCODE) { throw 'Update now did not go as it should' }
+          $opened = & "$env:RUNNER_TEMP\opened.ps1" $old
+          Get-Content -Encoding utf8 "$env:LOCALAPPDATA\Fenmyr\update.log"
+          if (Get-Process -Id $old -ErrorAction SilentlyContinue) { throw 'the old copy is still running' }
+          if (-not (Select-String 'closed by itself' build\install-windows.log)) { throw 'the old copy had to be ended' }
+          & "$env:RUNNER_TEMP\installed.ps1" $new
+          "closed $old, opened $opened"
+      - name: Update now with a build that fails says why, and leaves Fenmyr open
+        run: |
+          $was = (Get-Content -Raw "$env:APP\resources\install.json" | ConvertFrom-Json).commit
+          [void](& "$env:RUNNER_TEMP\push.ps1" src/host/main.ts 'this is not TypeScript (')
+          $open = & "$env:RUNNER_TEMP\driven.ps1"
+          & $env:OWN_NODE tools/windows-update.ts 9333 stops
+          if ($LASTEXITCODE) { throw 'Update now did not go as it should' }
+          Get-Content -Encoding utf8 "$env:LOCALAPPDATA\Fenmyr\update.log"
+          if (-not (Get-Process -Id $open -ErrorAction SilentlyContinue)) { throw 'it closed Fenmyr for a build that failed' }
+          & "$env:RUNNER_TEMP\installed.ps1" $was
+          # the steps after this one install from origin
+          [void](& "$env:RUNNER_TEMP\push.ps1")
       - name: Uninstall, with the boards kept unless the person says so
         run: |
           [void](& "$env:RUNNER_TEMP\opened.ps1")

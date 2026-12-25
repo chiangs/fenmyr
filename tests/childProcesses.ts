@@ -17,7 +17,7 @@ const UNTRACKED = [
   },
   {
     file: 'update.ts',
-    has: "spawn('/bin/bash'",
+    has: 'spawn(installer.program',
     why: 'the installer Update now starts: it closes this Fenmyr itself, builds the new one and reopens it',
   },
   {
