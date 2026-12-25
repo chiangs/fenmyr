@@ -28,6 +28,7 @@ import { findMedia } from './boardPlaces.ts';
 import { adoptMedia } from './mediaKeep.ts';
 import { mediaBegin, mediaEnd } from './mediaServe.ts';
 import P from './paths.ts';
+import { suggestedName } from './suggestedName.ts';
 import { isRecord, jsonSafe, text, type Untrusted } from './util.ts';
 
 // zip's sizes and offsets are 32 bits, and fflate writes no more
@@ -51,7 +52,6 @@ const isFile = (f: string) => {
     return false;
   }
 };
-const clean = (s: unknown) => (text(s) || 'Fenmyr').replace(/[/\0]/g, '-');
 
 async function writeZip(file: string, json: [name: string, data: () => Uint8Array][], media: string[]) {
   const out = await fs.promises.open(file, 'w');
@@ -125,7 +125,7 @@ export async function zipExport(saveTo: (name: string) => Promise<string>, a: Un
   };
   const size = media.reduce((n, m) => n + fs.statSync(findMedia(m) ?? '').size, 0);
   if (size > ZIP_LIMIT) throw new Error(TOO_BIG);
-  const file = await saveTo(`${clean(a.name)}.fenmyr.zip`);
+  const file = await saveTo(`${suggestedName(a.name, 'Fenmyr')}.fenmyr.zip`);
   if (!file) return null;
   // one board at a time, so none of them waits in memory beside the others
   const json: [string, () => Uint8Array][] = [['fenmyr.json', () => jsonBytes(made)]];
