@@ -23,7 +23,11 @@ await c.check('names in other scripts, read from UTF-8 bytes', () => {
 await c.check('a source that is a path and a name gives the name', () => {
   const out = 'file:///C:/Users/Ana/Fonts/#Brand Sans\r\nC:\\Fonts\\brand.ttf#Brand Serif\r\n./#Brand Mono\r\n#Brand';
   assert.deepStrictEqual(parseWinFonts(out), ['Brand Sans', 'Brand Serif', 'Brand Mono', 'Brand']);
-  assert.deepStrictEqual(parseWinFonts('Music #1'), ['Music #1'], 'a name with a # of its own stays whole');
+  assert.deepStrictEqual(
+    parseWinFonts('Music %231\r\nPure 100%25\r\nBlack,, White\r\nOdd %2523'),
+    ['Music #1', 'Pure 100%', 'Black, White', 'Odd %23'],
+    'a #, a % and a comma of its own are as the font has them',
+  );
 });
 
 await c.check('the four made-up families and empty lines are left out', () => {
@@ -43,6 +47,7 @@ await c.check('a failure and an empty answer are no answer, so the next ask trie
 await c.check('PowerShell is started by its full path, with no profile', () => {
   assert.match(powershell(), /^[A-Z]:\\.+\\System32\\WindowsPowerShell\\v1\.0\\powershell\.exe$/i);
   assert.deepStrictEqual(FONT_ARGS.slice(0, 2), ['-NoProfile', '-NonInteractive']);
+  assert.ok(FONT_ARGS[3]?.startsWith('$env:PSModulePath = $PSHOME + '), 'it loads only its own modules');
   // Node escapes a double quote on Windows and PowerShell reads that escape its own way, so the script has none
   assert.ok(!FONT_ARGS.join(' ').includes('"'), 'the script has no double quote');
 });

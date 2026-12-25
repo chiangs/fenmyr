@@ -15,7 +15,7 @@ const DRAWN = [
   '.win-ctl .wc-close svg',
   '.win-drag',
   '.win-only',
-  '.side',
+  '#side',
   '.tools',
   '#sideR',
 ];
@@ -49,7 +49,8 @@ for (const [look, theme] of [
           return {
             selector,
             box: { x, y, width, height },
-            css: Object.fromEntries([...css].map(name => [name, css.getPropertyValue(name)])),
+            // and where the columns start, which a folded one places its panels by
+            css: Object.fromEntries([...css, '--tools-t'].map(name => [name, css.getPropertyValue(name)])),
           };
         }),
       DRAWN,
@@ -77,6 +78,20 @@ for (const [look, theme] of [
       const linux = await drawn('linux', false);
       assert.strictEqual(display(linux, '.win-ctl'), 'none');
       assert.deepStrictEqual(await drawn('windows', false), linux);
+    });
+    await c.check(`${look}: in the phone layout the board's name sits beside the dots`, async () => {
+      await page.setViewportSize({ width: 640, height: 800 });
+      await page.waitForFunction(() => document.body.classList.contains('phone'));
+      for (const system of ['linux', 'windows'] as const) {
+        await drawn(system);
+        const dots = await rect(page, '.win-ctl'),
+          bar = await rect(page, '.top');
+        assert.ok(bar.x >= dots.x + dots.width, `${system}: the bar starts at ${bar.x}, under the dots`);
+        await drawn(system, false);
+        assert.strictEqual((await rect(page, '.top')).x, 14, `${system}: with no dots it has the whole width`);
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.waitForFunction(() => !document.body.classList.contains('phone'));
     });
     await c.check(`${look}: a Mac keeps its strip and gets no dots`, async () => {
       const mac = await drawn('mac');

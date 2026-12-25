@@ -176,7 +176,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   version: LOCAL,
   appBuild: LOCAL,
   assistiveTech: LOCAL,
-  fonts: after(30), // fc-list, or system_profiler on a Mac
+  fonts: after(30), // fc-list, system_profiler on a Mac, or PowerShell on Windows
   reveal: LOCAL,
   openURL: LOCAL,
   log: LOCAL, // one line appended to the log file

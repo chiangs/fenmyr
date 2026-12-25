@@ -3,7 +3,9 @@ import type { RunResult } from './util.ts';
 
 // .NET lists families, where the registry lists faces ("Arial Bold"). The answer is written as UTF-8 bytes: Windows
 // PowerShell writes text in the console's code page, and a program started without a console has none to set.
-const SCRIPT = `$ErrorActionPreference = 'Stop'
+// Started from PowerShell 7, it inherits module folders it can't load Add-Type from, so it is given its own.
+const SCRIPT = `$env:PSModulePath = $PSHOME + '\\Modules'
+$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationCore
 $names = [Windows.Media.Fonts]::SystemFontFamilies | ForEach-Object { $_.Source }
 $bytes = [Text.Encoding]::UTF8.GetBytes(($names -join [Environment]::NewLine))
@@ -20,8 +22,15 @@ export const powershell = () =>
 // .NET's own fallback lists, which are not fonts
 const MADE_UP = new Set(['Global Monospace', 'Global Sans Serif', 'Global Serif', 'Global User Interface']);
 
-// a family can come as the place it was read from and its name: file:///C:/Fonts/#Name
-const familyOf = (source: string) => source.replace(/^(?:.*[\\/].*)?#/, '').trim();
+// A family can come as the place it was read from and its name: file:///C:/Fonts/#Name. A comma, a # or a % in the name
+// itself is escaped, and the % is turned back last, or a name with %23 in it would change.
+const familyOf = (source: string) =>
+  source
+    .replace(/^(?:.*[\\/].*)?#/, '')
+    .replaceAll(',,', ',')
+    .replaceAll('%23', '#')
+    .replaceAll('%25', '%')
+    .trim();
 
 export const parseWinFonts = (out: string): string[] =>
   out

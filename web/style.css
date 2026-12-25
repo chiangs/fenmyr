@@ -1829,6 +1829,7 @@ body.phone .side, body.phone .keys, body.phone .capture, body.phone #rh::before 
 body.phone .tray:not(.in-sheet) { display: none !important; }
 /* the top: board name, small and out of the way */
 body.phone .top { left: 14px; right: 14px; top: 12px; max-width: none; padding: 8px 12px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: rgb(from var(--snow) r g b / .86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 6px 18px rgba(var(--sh), calc(.1 * var(--sh-k))); }
+html:is(.linux, .windows):not(.no-win-buttons) body.phone .top { left: 76px; }   /* beside the window buttons, not under them */
 body.phone .top .crumbs { display: none; }
 body.phone .place-hint { top: 68px; width: max-content; max-width: calc(100vw - 28px); }   /* under the board's title bar, on one line where it fits */
 body.phone .board-name { font-size: 20px; width: 100%; }
