@@ -1245,6 +1245,7 @@
     "tests/link.ts": "Tests linking a project to a repo, who commits, and unlinking.",
     "tests/linkWindows.ts": "Tests with a window that linking a repo is refused when the page is on Windows, from the project menu and from New prototype, and that the dialog closes by button, Enter and Escape.",
     "tests/linkHost.ts": "Tests with no window that the host refuses to make, clone, use or create a repo on Windows, and still does on Linux and a Mac.",
+    "tests/winget.ts": "Tests with no window that Windows is given the winget command for git and gh, and none for whisper.cpp.",
     "tests/linkSuggest.ts": "The Repo… dialog's first screen: Use this folder, Choose another folder, the public-repo question asked once, Get it from GitHub, and the gone screen getting a project's repo back.",
     "tests/mac.ts": "Tests the Mac font-list reading.",
     "tests/menuKeys.ts": "Tests menus by keyboard and screen reader: the git bar’s More and the zoom menu, their keys, roles and where focus goes.",

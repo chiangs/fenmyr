@@ -43,7 +43,7 @@ export type GhState =
   | { kind: 'missing' }
   | { kind: 'old'; version: string; needs: string; path: string }
   | { kind: 'ready'; accounts: GhAccount[] };
-export type PackageManager = 'pacman' | 'apt' | 'dnf' | 'zypper' | 'brew';
+export type PackageManager = 'pacman' | 'apt' | 'dnf' | 'zypper' | 'brew' | 'winget';
 export type GitIdentity = { name: string; email: string };
 // ghForGit: git pushes to GitHub with gh's sign-in
 export type GitSetup = { git: boolean; identity: GitIdentity; ghForGit: boolean };
