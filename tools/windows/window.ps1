@@ -1,0 +1,47 @@
+# What Windows makes of Fenmyr's frameless window, for .github/workflows/windows.yml: whether its edges answer as ones to
+# drag, and whether Win+Left snaps it. Prints what it found and never fails, since a runner's desktop is not a person's.
+#   powershell -File tools/windows/window.ps1 <path of the exe> [arguments for it]
+param([string]$Exe, [string]$AppArgs = '')
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class Win {
+  public struct Rect { public int L, T, R, B; }
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
+  [DllImport("user32.dll", EntryPoint="GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+}
+'@
+[void][Win]::SetProcessDPIAware()
+$start = @{ FilePath = $Exe; PassThru = $true }
+if ($AppArgs) { $start.ArgumentList = $AppArgs }
+$p = Start-Process @start
+$h = [IntPtr]::Zero
+for ($i = 0; $i -lt 60 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 500; $p.Refresh(); $h = $p.MainWindowHandle }
+if ($h -eq [IntPtr]::Zero) { Write-Output 'no window opened in 30 s'; exit 0 }
+Start-Sleep -Seconds 2
+function Box { $r = New-Object Win+Rect; [void][Win]::GetWindowRect($h, [ref]$r); $r }
+$r = Box
+$style = [Win]::GetWindowLongPtr($h, -16).ToInt64()
+Write-Output ("window {0},{1} to {2},{3}; WS_THICKFRAME {4}; WS_MAXIMIZEBOX {5}" -f $r.L, $r.T, $r.R, $r.B, (($style -band 0x40000) -ne 0), (($style -band 0x10000) -ne 0))
+$midX = [int](($r.L + $r.R) / 2); $midY = [int](($r.T + $r.B) / 2)
+# WM_NCHITTEST answers 10 left, 11 right, 12 top, 15 bottom, 17 bottom right for an edge to drag, 2 for a title bar, 1 for the page
+foreach ($at in @(@('left', ($r.L + 1), $midY), @('right', ($r.R - 2), $midY), @('top', $midX, ($r.T + 1)), @('bottom', $midX, ($r.B - 2)), @('corner', ($r.R - 2), ($r.B - 2)), @('drag strip', ($r.L + 120), ($r.T + 18)), @('middle', $midX, $midY))) {
+  $point = [IntPtr]((($at[2] -band 0xffff) -shl 16) -bor ($at[1] -band 0xffff))
+  Write-Output ("{0}: {1}" -f $at[0], [Win]::SendMessage($h, 0x84, [IntPtr]::Zero, $point))
+}
+[void][Win]::SetForegroundWindow($h)
+Start-Sleep -Milliseconds 500
+foreach ($key in @(@(0x5B, 0), @(0x25, 0), @(0x25, 2), @(0x5B, 2))) { [Win]::keybd_event($key[0], 0, ($key[1] -bor 1), [UIntPtr]::Zero) }
+Start-Sleep -Seconds 2
+$s = Box
+Write-Output ("after Win+Left {0},{1} to {2},{3}" -f $s.L, $s.T, $s.R, $s.B)
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+$shot = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+[System.Drawing.Graphics]::FromImage($shot).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+$shot.Save((Join-Path (Get-Location) 'window.png'))
+taskkill /PID $p.Id /T /F | Out-Null
+exit 0

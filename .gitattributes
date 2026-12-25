@@ -1,0 +1,4 @@
+# Every file is checked out as it is stored, with \n, whatever Git for Windows is set to: the lint, the licence check and
+# the editor's stamp read the bytes. cmd.exe is the one reader that needs \r\n.
+* -text
+*.cmd text eol=crlf

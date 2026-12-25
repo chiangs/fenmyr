@@ -1,0 +1,122 @@
+name: Windows
+# Builds Fenmyr on Windows, opens it from the checkout and as a packaged app, and runs the tests that start no window.
+# Only when the installer or host files change. A runner is an administrator with no Smart App Control, so what a person's
+# own computer allows is checked by hand.
+on:
+  pull_request:
+    paths:
+      - 'install.*'
+      - 'uninstall.*'
+      - 'src/host/**'
+      - 'tools/windows*'
+      - 'tools/windows/**'
+      - tools/build.ts
+      - package.json
+      - .gitattributes
+      - .github/workflows/windows.yml
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+
+jobs:
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [clone, package]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Dependencies
+        run: sh tools/retry.sh npm ci --no-audit --no-fund && sh tools/retry.sh node node_modules/electron/install.js
+      - name: Build
+        run: npm run build
+      - name: Package
+        if: matrix.from == 'package'
+        run: npx electron-builder --win dir --publish never
+      - name: Open it, and save a board
+        run: node tools/windows-check.ts "${{ matrix.from == 'clone' && 'clone' || 'build/release/win-unpacked/Fenmyr.exe' }}"
+      - name: What Windows makes of the window
+        if: matrix.from == 'package'
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/window.ps1 build/release/win-unpacked/Fenmyr.exe
+      - uses: actions/upload-artifact@v7
+        if: matrix.from == 'package'
+        with:
+          name: windows-window
+          path: window.png
+          retention-days: 7
+
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Dependencies
+        run: sh tools/retry.sh npm ci --no-audit --no-fund
+      - name: Tests that start no window
+        run: node tools/run-tests.ts --affected HEAD --with-node --jobs 4
+
+  # what the later parts are built on, answered by Windows itself; goes once they are
+  facts:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Fonts, as families from PowerShell and as faces from the registry
+        shell: powershell
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          Add-Type -AssemblyName PresentationCore
+          $t = Measure-Command { $f = [Windows.Media.Fonts]::SystemFontFamilies | ForEach-Object Source | Sort-Object }
+          "$($f.Count) families in $($t.TotalMilliseconds) ms"; $f -join ', '
+          (Get-Item 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts').Property | Select-Object -First 25
+      - name: Starting npm, and stopping a program with its child
+        run: |
+          where npm git node
+          cat > facts.mjs <<'JS'
+          import { spawn, spawnSync } from 'node:child_process';
+          import fs from 'node:fs';
+          import os from 'node:os';
+          import path from 'node:path';
+          const npm = path.join(path.dirname(process.execPath), 'npm.cmd');
+          const r = spawnSync(npm, ['--version']);
+          console.log('npm.cmd started directly:', r.error?.code ?? r.status);
+          const cli = path.join(path.dirname(npm), 'node_modules/npm/bin/npm-cli.js');
+          console.log('npm through node:', spawnSync(process.execPath, [cli, '--version'], { encoding: 'utf8' }).stdout.trim());
+          console.log('uid:', os.userInfo().uid, 'tmp:', os.tmpdir(), 'git top:', spawnSync('git', ['--version'], { encoding: 'utf8' }).stdout.trim());
+          const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
+          const p = spawn(process.execPath, ['-e', "const c=require('child_process').spawn(process.execPath,['-e','setInterval(()=>{},1e3)']);console.log(c.pid);setInterval(()=>{},1e3)"], { windowsHide: true });
+          const child = Number(await new Promise(done => p.stdout.once('data', d => done(String(d)))));
+          const t = performance.now();
+          console.log('taskkill:', spawnSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { encoding: 'utf8' }).status, Math.round(performance.now() - t), 'ms');
+          await new Promise(done => setTimeout(done, 300));
+          console.log('alive after it:', alive(p.pid), alive(child));
+          fs.writeFileSync('a', '1'); fs.writeFileSync('b', '2');
+          const fd = fs.openSync('b', 'r');
+          try { fs.renameSync('a', 'b'); console.log('rename over a file node holds open: worked'); } catch (e) { console.log('rename over a file node holds open:', e.code); }
+          fs.closeSync(fd);
+          JS
+          node facts.mjs
+      - name: Rename over a file another program has open
+        shell: powershell
+        run: |
+          'old' | Set-Content held.txt; 'new' | Set-Content new.txt
+          $f = [IO.File]::Open("$pwd\held.txt", 'Open', 'Read', 'Read')
+          node -e "try { require('fs').renameSync('new.txt', 'held.txt'); console.log('worked') } catch (e) { console.log(e.code) }"
+          $f.Close()
