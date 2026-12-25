@@ -10,9 +10,38 @@ export const LOG_LINES = 200;
 // An issue's body can't pass 65,536 characters and the form has other fields, so the oldest lines go first
 const MAX_LOG_CHARS = 30_000;
 
-/** `text` with the folder `home` written as `~`, so a name in a path (`/home/ada/…`) never leaves the computer. A folder
- *  of one character is the root, which no path is written under. */
-export const withoutHome = (text: string, home: string) => (home.length > 1 ? text.split(home).join('~') : text);
+// A character as a path or a file address may hold it: itself, or its bytes as %XX, in either case
+const inAddress = (c: string) =>
+  [...new Set([c, c.toLowerCase(), c.toUpperCase()])].map(x =>
+    x > '\x7f' ? encodeURIComponent(x.toWellFormed()) : `%${x.charCodeAt(0).toString(16)}`,
+  );
+const eitherWay = (name: string) =>
+  [...name].map(c => `(?:\\u{${(c.codePointAt(0) ?? 0).toString(16)}}|${inAddress(c).join('|')})`).join('');
+
+// Windows writes one folder in many ways: with either slash, in any case, as an address, and in the log with each \
+// doubled by JSON. Its old short name (C:\Users\ADASMI~1) still holds part of the person's, so any short name in the
+// same place goes too. A space ends the name, since the words of an error may follow it: what comes after is then left as
+// it was, which is better than a name left in.
+function windowsHome(home: string) {
+  const parts = home.split(/[\\/]+/).filter(Boolean),
+    last = parts.pop();
+  if (!last || !parts.length) return null;
+  const slash = String.raw`(?:[\\/]|%5C|%2F)+`,
+    short = String.raw`[^\\/\s"']{1,8}(?:~|%7E)\d+(?:\.[^\\/\s"']{1,3})?`,
+    longer = String.raw`[\p{L}\p{N}\p{M}_]|[.\-]+[\p{L}\p{N}_]|%(?:20|[C-F][0-9A-F])`;
+  const above = parts.map(p => eitherWay(p) + slash).join('');
+  return new RegExp(`${/^[\\/]/.test(home) ? slash : ''}${above}(?:${eitherWay(last)}|${short})(?!${longer})`, 'giu');
+}
+
+/** `text` with the folder `home` written as `~`, so a name in a path (`/home/ada/…`) never leaves the computer. A home
+ *  that is only a root or a drive is left, since no name is in it. */
+export function withoutHome(text: string, home: string) {
+  if (/^(?:[A-Za-z]:|\\\\)/.test(home)) {
+    const written = windowsHome(home);
+    return written ? text.replace(written, '~') : text;
+  }
+  return home.length > 1 ? text.split(home).join('~') : text;
+}
 
 // a fence longer than any run of backticks inside it, so a line that holds ``` can't end the block early
 function fenced(lines: string[]) {

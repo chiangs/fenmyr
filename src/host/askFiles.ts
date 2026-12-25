@@ -21,7 +21,15 @@ import { isRecord, strings, text } from './util.ts';
 // The files a person added to one message, checked by their bytes and written where only that request's Claude Code
 // can read them. Every request runs in the same folder, so Claude Code keeps one project for Myra rather than one per
 // question.
-export const ASK_ROOT = path.join(os.tmpdir(), `fenmyr-ask-${os.userInfo().uid}`);
+export const ASK_ROOT = path.join(os.tmpdir(), askFolder(os.userInfo()));
+
+/** The name of that folder, one for each person on the computer. Windows gives everyone the uid -1, so there it is the
+ *  user name, with each character a folder's name may not take written as a dot and its code, so no two names meet. */
+export function askFolder({ uid, username }: { uid: number; username: string }) {
+  if (uid !== -1) return `fenmyr-ask-${uid}`;
+  const safe = username.replace(/[^A-Za-z0-9_-]/g, c => `.${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+  return `fenmyr-ask-${safe}`;
+}
 
 export type Added = { name: string; kind: FileKind; ext: string; bytes: Buffer };
 /** A picture of a card on the board, with the card's id. */
