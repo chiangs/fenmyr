@@ -37,9 +37,6 @@
     "tests/vibePalettes.ts",
     "tests/vibeReading.ts"
   ],
-  "Programs are started and stopped as process groups, which Windows doesn't have (part 1)": [
-    "tests/childProcesses.ts"
-  ],
   "The test itself, or the tool it tests, is for Linux: a shell script git runs, or a path cut at /": [
     "tests/buildStamp.ts",
     "tests/colourCompare.ts",

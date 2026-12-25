@@ -1,4 +1,4 @@
-import { type ChildProcess, type ChildProcessByStdio, spawn } from 'node:child_process';
+import { type ChildProcess, type ChildProcessByStdio, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -6,6 +6,7 @@ import type { Readable, Writable } from 'node:stream';
 import { HostError } from '../shared/hostError.ts';
 import type { KeptAside } from '../shared/ops.ts';
 import P from './paths.ts';
+import { candidates, type Machine, pathEntries, programDirs, programEnv, startOptions, taskkill } from './programs.ts';
 
 export type Untrusted<T> = { readonly [K in keyof T]?: unknown };
 
@@ -152,13 +153,40 @@ export function readJSONKeeping(f: string): unknown {
   return r.kind === 'ok' ? r.value : undefined;
 }
 
+// Windows refuses to rename over a file while something has it open (a virus scanner, the search index, a backup), which
+// mostly lasts a moment. The waits come to half a second, and they block, because a save has to be done when it returns.
+const RENAME_WAITS_MS = [10, 20, 40, 80, 150, 200];
+const HELD = new Set<unknown>(['EPERM', 'EACCES', 'EBUSY']);
+const block = (ms: number) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** Renames `from` over `to`. On Windows a file that is held is tried again for about half a second, then it throws. */
+export function renameOver(
+  from: string,
+  to: string,
+  platform: NodeJS.Platform = process.platform,
+  { rename, wait }: { rename: (from: string, to: string) => void; wait: (ms: number) => void } = {
+    rename: fs.renameSync,
+    wait: block,
+  },
+) {
+  for (const ms of platform === 'win32' ? RENAME_WAITS_MS : []) {
+    try {
+      return rename(from, to);
+    } catch (e) {
+      if (!isRecord(e) || !HELD.has(e.code)) throw e;
+      wait(ms);
+    }
+  }
+  rename(from, to);
+}
+
 // a temporary file swapped in, so a crash mid-save never leaves half a file
 export function writeAtomic(f: string, data: string | Iterable<string>) {
   fs.mkdirSync(path.dirname(f), { recursive: true });
   const tmp = `${f}.tmp`;
   if (typeof data === 'string') fs.writeFileSync(tmp, data);
   else writeParts(tmp, data);
-  fs.renameSync(tmp, f);
+  renameOver(tmp, f);
 }
 
 // a file from its pieces, written as they come in runs of about 64 KB
@@ -186,9 +214,13 @@ function writeParts(f: string, parts: Iterable<string>) {
 export const jsonSafe = (v: unknown) =>
   JSON.stringify(v, (_k, x) => (typeof x === 'number' && !Number.isFinite(x) ? 0 : x));
 
-export function which(name: string, dirs = (process.env.PATH || '').split(':')): string | null {
-  for (const d of dirs) {
-    const f = path.join(d, name);
+const WINDOWS = process.platform === 'win32';
+const home = os.homedir();
+const machine = (): Machine => ({ platform: process.platform, env: process.env, home });
+
+/** The full path of a program, or null. On Windows it can be a `.cmd`, which Node won't start without a shell. */
+export function which(name: string, dirs = pathEntries(machine())): string | null {
+  for (const f of candidates(name, dirs, machine())) {
     try {
       fs.accessSync(f, fs.constants.X_OK);
       return f;
@@ -197,23 +229,12 @@ export function which(name: string, dirs = (process.env.PATH || '').split(':')):
   }
   return null;
 }
+export const pathDirs = () => programDirs(machine());
+export const env = () => programEnv(machine());
 
 export type RunResult = { code: number | null; out: Buffer; err: Buffer };
 
-const home = os.homedir();
-// An app opened from the desktop gets a short PATH, so the usual install spots are added.
-export const pathDirs = () =>
-  [
-    ...(process.env.PATH || '').split(':'),
-    `${home}/.local/bin`,
-    '/opt/homebrew/bin',
-    '/usr/local/bin',
-    '/usr/bin',
-  ].filter(Boolean);
-export const env = () => ({ ...process.env, PATH: pathDirs().join(':') });
-
-// Every program the host starts, still running. Each is its own process group, so one signal reaches what it started in
-// turn (an MCP server, an npm script) and not just the program itself.
+// Every program the host starts, still running.
 const tracked = new Set<ChildProcess>();
 
 type Piped<I extends 'pipe' | 'ignore'> = { cwd?: string; env?: NodeJS.ProcessEnv; stdio: [I, 'pipe', 'pipe'] };
@@ -229,10 +250,11 @@ export function spawnTracked(
   options: Piped<'ignore'>,
 ): ChildProcessByStdio<null, Readable, Readable>;
 export function spawnTracked(cmd: string, args: string[], options: Piped<'pipe'> | Piped<'ignore'>) {
+  const how = startOptions(process.platform);
   const p =
     options.stdio[0] === 'pipe'
-      ? spawn(cmd, args, { ...options, detached: true, stdio: ['pipe', 'pipe', 'pipe'] })
-      : spawn(cmd, args, { ...options, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      ? spawn(cmd, args, { ...options, ...how, stdio: ['pipe', 'pipe', 'pipe'] })
+      : spawn(cmd, args, { ...options, ...how, stdio: ['ignore', 'pipe', 'pipe'] });
   if (p.pid !== undefined) {
     tracked.add(p);
     p.once('exit', () => tracked.delete(p));
@@ -248,9 +270,18 @@ function signalGroup(p: ChildProcess, signal: NodeJS.Signals) {
   } catch {}
 }
 
+function endTree(p: ChildProcess) {
+  // once it has exited, Windows may have given its number to another program
+  if (p.pid === undefined || p.exitCode !== null || p.signalCode !== null) return;
+  const { file, args } = taskkill([p.pid], process.env);
+  spawn(file, args, { windowsHide: true, stdio: 'ignore' }).on('error', () => p.kill());
+}
+
 const KILL_AFTER_MS = 5000;
-/** Stops a program and what it started, then kills them if the program is still there five seconds later. */
+/** Stops a program and what it started, then kills them if the program is still there five seconds later. Windows has no
+ *  polite stop for a program without a window, so there they are ended at once. */
 export function stopGroup(p: ChildProcess) {
+  if (WINDOWS) return endTree(p);
   signalGroup(p, 'SIGTERM');
   const late = setTimeout(() => {
     if (p.exitCode === null && p.signalCode === null) signalGroup(p, 'SIGKILL');
@@ -259,8 +290,16 @@ export function stopGroup(p: ChildProcess) {
   p.once('exit', () => clearTimeout(late));
 }
 
-/** Asks every program the host started to stop, as Fenmyr quits. */
+const QUIT_WAIT_MS = 5000;
+/** Stops every program the host started, as Fenmyr quits. On Windows it waits until they have ended: Windows ends
+ *  Fenmyr's own children with it, which would take a `taskkill` still at work and leave what the programs started. */
 export function stopChildren() {
+  if (WINDOWS) {
+    const pids = [...tracked].flatMap(p => p.pid ?? []);
+    const { file, args } = taskkill(pids, process.env);
+    if (pids.length) spawnSync(file, args, { windowsHide: true, stdio: 'ignore', timeout: QUIT_WAIT_MS });
+    return;
+  }
   for (const p of tracked) signalGroup(p, 'SIGTERM');
 }
 
