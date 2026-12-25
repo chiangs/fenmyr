@@ -21,6 +21,9 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const c = checks();
 const l = await launch();
 const { page } = l;
+// the feeling board's Spotify player is a page from Spotify, and what it logs (a React error at times) would count as this
+// page's, so Spotify is answered with an empty page, as tests/partsCalled.ts does
+await l.app.context().route(/open\.spotify\.com/, r => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
 const { media, pictures, pixel, SUM, add, remembered, names, idsOf, noneShared } = await demoPage(l);
 // the shipped demo's pictures, each kept as a file named by what is in it, beside the fixture's
 const SHIPPED = fs.readdirSync(path.join(ROOT, 'web', 'demo', 'media')).map(f => {
