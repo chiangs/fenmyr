@@ -68,13 +68,20 @@ function Get-Paths([string]$Folder) {
   }
 }
 $Clone = Get-Paths $PSScriptRoot
-foreach ($folder in @($App, $OwnNode | ForEach-Object { $_, "$_.new", "$_.old", "$_.zip", "$_.unzipped" }) + $Data + $Conf) {
+$Replaced = @($App, $OwnNode | ForEach-Object { $_, "$_.new", "$_.old", "$_.zip", "$_.unzipped" })
+foreach ($folder in $Replaced + $Data + $Conf) {
   foreach ($theirs in Get-Paths $folder) {
     foreach ($ours in $Clone) {
       if ($ours.StartsWith($theirs, 'OrdinalIgnoreCase') -or $theirs.StartsWith($ours, 'OrdinalIgnoreCase')) {
         Stop-Here "This clone is $PSScriptRoot, but $folder is Fenmyr's own, so nothing was removed. Move the clone somewhere else, such as $env:USERPROFILE\fenmyr, then run uninstall.cmd there."
       }
     }
+  }
+}
+# nor is any other clone cleared, such as one left there when this refused it and Fenmyr was cloned again somewhere else
+foreach ($folder in $Replaced) {
+  if (Test-Path -LiteralPath (Join-Path $folder '.git')) {
+    Stop-Here "There is a git clone in $folder, which is Fenmyr's own folder, so nothing was removed. Move that clone somewhere else, then run uninstall.cmd again."
   }
 }
 
@@ -111,8 +118,15 @@ if ((Test-Path -LiteralPath $Data) -or (Test-Path -LiteralPath $Conf)) {
     $answer = [Console]::In.ReadLine()
   }
   if ($answer -match '^\s*[Yy]') {
-    foreach ($path in $Data, $Conf) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force } }
-    Write-Host '  Boards and settings deleted. Linked project folders stay where they are.'
+    $kept = $false
+    foreach ($path in $Data, $Conf) {
+      if (-not (Test-Path -LiteralPath $path)) { continue }
+      if (Test-Path -LiteralPath (Join-Path $path '.git')) {
+        Write-Host "  $path stays, since there is a git repository in it. Delete it yourself if nothing in it is needed."
+        $kept = $true
+      } else { Remove-Item -LiteralPath $path -Recurse -Force }
+    }
+    if (-not $kept) { Write-Host '  Boards and settings deleted. Linked project folders stay where they are.' }
   } else {
     Write-Host "  Your boards are still in $Data (reinstall any time and they'll be right there)."
   }

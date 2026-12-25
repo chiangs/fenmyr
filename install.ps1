@@ -163,13 +163,20 @@ function Get-Paths([string]$Folder) {
   }
 }
 $Clone = Get-Paths $PSScriptRoot
-foreach ($folder in @($App, $OwnNode | ForEach-Object { $_, "$_.new", "$_.old", "$_.zip", "$_.unzipped" }) + $Data + $Conf) {
+$Replaced = @($App, $OwnNode | ForEach-Object { $_, "$_.new", "$_.old", "$_.zip", "$_.unzipped" })
+foreach ($folder in $Replaced + $Data + $Conf) {
   foreach ($theirs in Get-Paths $folder) {
     foreach ($ours in $Clone) {
       if ($ours.StartsWith($theirs, 'OrdinalIgnoreCase') -or $theirs.StartsWith($ours, 'OrdinalIgnoreCase')) {
         Stop-Here "This clone is $PSScriptRoot, but $folder is Fenmyr's own, so nothing was changed. Move the clone somewhere else, such as $env:USERPROFILE\fenmyr, then run install.cmd there."
       }
     }
+  }
+}
+# nor is any other clone cleared, such as one left there when this refused it and Fenmyr was cloned again somewhere else
+foreach ($folder in $Replaced) {
+  if (Test-Path -LiteralPath (Join-Path $folder '.git')) {
+    Stop-Here "There is a git clone in $folder, which is Fenmyr's own folder, so nothing was changed. Move that clone somewhere else, then run install.cmd again."
   }
 }
 

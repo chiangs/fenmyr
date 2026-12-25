@@ -240,6 +240,24 @@ jobs:
         run: |
           & "$env:RUNNER_TEMP\refused.ps1" uninstall.cmd -Yes
           & "$env:RUNNER_TEMP\refused.ps1" uninstall.cmd -Purge
+      # refused once, cloned again somewhere else, and run from there: the first clone still holds someone's work
+      - name: Another clone in a folder that is replaced is left alone
+        run: |
+          foreach ($name in 'fenmyr', 'Fenmyr.old', 'Fenmyr-node') {
+            $at = "$env:LOCALAPPDATA\Programs\$name"
+            git clone --quiet "$env:RUNNER_TEMP\origin.git" $at
+            'mine' > "$at\mine.txt"
+            foreach ($run in @('install.cmd', '-Yes', '-NoOpen'), @('uninstall.cmd', '-Yes'), @('uninstall.cmd', '-Purge')) {
+              $options = $run[1..9]
+              $said = (& ".\$($run[0])" @options) -join "`n"
+              $code = $LASTEXITCODE
+              if (-not (Test-Path "$at\.git\HEAD") -or (Get-Content "$at\mine.txt") -ne 'mine') { throw "$run did not leave $at alone: $said" }
+              if ($code -ne 1 -or $said -notmatch '^  There is a git clone in .+ nothing was (changed|removed)\.') { throw "$run gave ${code}: $said" }
+              "${run}: $($said.Trim())"
+            }
+            Remove-Item $at -Recurse -Force
+          }
+          exit 0
       - name: A clone beside those folders is not refused
         run: |
           $at = "$env:LOCALAPPDATA\Programs\Fenmyr-old-clone"
@@ -456,6 +474,12 @@ jobs:
           Kept '-Yes'
           'n' | .\uninstall.cmd
           Kept 'answering n'
+          git init --quiet "$env:LOCALAPPDATA\Fenmyr"
+          .\uninstall.cmd -Purge
+          if ($LASTEXITCODE -or (Get-Content $board) -ne '{"id":"kept"}') { throw 'boards someone keeps in git were deleted' }
+          if (Test-Path "$env:APPDATA\Fenmyr") { throw 'and the settings were not' }
+          New-Item -ItemType Directory "$env:APPDATA\Fenmyr" | Out-Null
+          Remove-Item "$env:LOCALAPPDATA\Fenmyr\.git" -Recurse -Force
           'y' | .\uninstall.cmd
           if ($LASTEXITCODE -or (Test-Path $board) -or (Test-Path "$env:APPDATA\Fenmyr")) { throw 'answering y did not delete them' }
           'and gone after answering y'
