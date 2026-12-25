@@ -4,7 +4,8 @@
 // is remembered while a project has it. Anything that fails, reading the files or part of the way through, leaves no
 // project, board or picture behind and Myra says so. A picture is kept as a file named by what is in it, and is named by a
 // saved board, so the media sweep leaves it. Stood-up files (tests/fixtures/demo/) stand in for web/demo/ for what the one
-// board it ships can't show: more boards, a picture, a board inside another, Unsorted and its wires.
+// board it ships can't show: more boards, a picture, a board inside another, Unsorted and its wires. Each board lands with a
+// view that fits its cards in the window, so it opens with its title and read-me in view and not under the sidebar.
 import assert from 'node:assert';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -13,6 +14,7 @@ import { checks } from './support/checks.ts';
 import { demoPage } from './support/demoPage.ts';
 import { launch } from './support/launch.ts';
 import { stored } from './support/library.ts';
+import { quiet } from './support/settled.ts';
 import { rec } from './support/zipKit.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -66,6 +68,46 @@ await c.check('the demo as it ships lands as a project of its own, with its one 
     'every card is made, in the order of the file',
   );
 });
+
+await c.check(
+  'a board of the demo opens fitted to the window, its title and read-me clear of the sidebar',
+  async () => {
+    await page
+      .locator('#boards .board-row', { hasText: /^Booking screen$/ })
+      .first()
+      .click();
+    await quiet(page);
+    const seen = await page.evaluate(() => {
+      const board = window.__fenmyr.curBoard(),
+        edges = (id: string | undefined) => {
+          const r = id ? document.querySelector(`#cards [data-id="${id}"]`)?.getBoundingClientRect() : undefined;
+          return r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
+        };
+      return {
+        name: board.name,
+        side: document.querySelector('#side')?.getBoundingClientRect().right ?? 0,
+        window: { w: window.innerWidth, h: window.innerHeight },
+        title: edges(board.cards.find(x => x.type === 'bigTitle')?.id),
+        readMe: edges(board.cards.find(x => x.type === 'note' && x.title === 'Read me')?.id),
+      };
+    });
+    assert.strictEqual(seen.name, 'Booking screen');
+    for (const [what, r] of [
+      ['its title', seen.title],
+      ['its Read me', seen.readMe],
+    ] as const) {
+      assert.ok(r, `${what} is drawn`);
+      assert.ok(
+        r.left >= seen.side,
+        `${what} is under the sidebar: it starts at ${r.left}, the sidebar ends at ${seen.side}`,
+      );
+      assert.ok(
+        r.top >= 0 && r.bottom <= seen.window.h && r.right <= seen.window.w,
+        `${what} is in view: ${JSON.stringify(r)} in ${seen.window.w} by ${seen.window.h}`,
+      );
+    }
+  },
+);
 
 await c.check('a second add makes Demo project 2, sharing no project, folder, board, card or wire id', async () => {
   const id = await add();

@@ -259,8 +259,11 @@ function glideTo(v: View) {
   }, 520);
 }
 
-export function fit(cards: readonly Bounds[], pad = 120, maxZ = 1.4) {
-  if (cards.length) glideTo(fitted(cards, pad, maxZ));
+/** The view that fits these cards in this window, as `fit` glides to it, for a board that is not open. */
+export const viewFitting = (cards: readonly Bounds[], pad = 120, maxZ = 1.4) => fitted(cards, pad, maxZ);
+
+export function fit(cards: readonly Bounds[], pad?: number, maxZ?: number) {
+  if (cards.length) glideTo(viewFitting(cards, pad, maxZ));
 }
 // the middle of the part of the view that panels don't cover, in board coordinates
 export function openCentre() {

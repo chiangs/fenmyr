@@ -2,6 +2,7 @@ import { mediaNameIn } from '../../shared/fenmyrStrip.ts';
 import { type ImportResult, readImport, readManifest, relinkMedia } from '../../shared/fenmyrZip.ts';
 import { renewAll } from '../../shared/freshIds.ts';
 import type { StoredBoard } from '../../shared/model.ts';
+import { viewFitting } from '../canvas/handles.ts';
 import { uid } from '../core/base.ts';
 import { appState } from '../core/state.ts';
 import { dataOf } from '../media/keep.ts';
@@ -84,13 +85,16 @@ async function keep(pictures: readonly (readonly [string, string])[]) {
   return copies;
 }
 
-// The board with an id of its own for every card and wire, Unsorted and its wires too, and each pointing at the new ones.
+// The board with an id of its own for every card and wire, Unsorted and its wires too, and each pointing at the new ones. A
+// board with cards opens fitted to them, in this window, as Start here does, where a board with no view of its own opens at
+// 100% with its corner under the sidebar. The view is per computer, so it is the one of the computer that adds the demo.
 function renewedBoard(b: StoredBoard): StoredBoard {
   const wires = b.wires ?? [],
     loose = b.trayWires ?? [],
     all = renewAll({ cards: b.cards ?? [], wires: [...wires, ...loose], tray: b.tray ?? [] }, uid);
   return {
     ...b,
+    ...(all.cards.length ? { view: viewFitting(all.cards) } : {}),
     cards: all.cards,
     tray: all.tray,
     wires: all.wires.slice(0, wires.length),

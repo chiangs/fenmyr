@@ -446,7 +446,7 @@
     "src/web/library/create.ts": "Makes projects, folders and boards in a place you give it, saved and shown. Project and folder names are made unique. Says where the person is looking, on a board or on Home.",
     "src/web/library/crumbs.ts": "Breadcrumbs inside a canvas, to climb back out.",
     "src/web/library/demoPort.ts": "What Home and setup ask of the demo project, handed over by main.ts so they don't import it and join its cycle: the id it was last added as, and adding it.",
-    "src/web/library/demoProject.ts": "Adds the demo project from the files in web/demo/: pictures kept as files, landed as a zip's project lands with new card and wire ids, and taken back when it fails.",
+    "src/web/library/demoProject.ts": "Adds the demo project from the files in web/demo/: pictures kept as files, landed as a zip's project lands with new card and wire ids and a view fitted to the window, and taken back when it fails.",
     "src/web/library/folderWalk.ts": "Walks a folder, its boards and the folders inside it once, handing each the one made above: what Duplicate and a zip’s export and import share.",
     "src/web/library/duplicate.ts": "Duplicate for a board, folder or project: copies with new ids, the canvases and boards inside them, by the walk the zip’s export and import share.",
     "src/web/library/home.ts": "Home: zoom out to see projects, then a project’s folders, then a folder’s boards.",
