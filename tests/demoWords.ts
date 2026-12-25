@@ -17,6 +17,8 @@ import { checks } from './support/checks.ts';
 import { type DemoBoard, demoBoards } from './support/demoBoards.ts';
 
 const c = checks();
+// the notes among some cards, typed as notes
+const notesOf = (cards: Card[]) => cards.flatMap(x => (x.type === 'note' ? [x] : []));
 const boards = demoBoards();
 const board = (id: string): DemoBoard => {
   const found = boards.find(b => b.id === id);
@@ -126,7 +128,7 @@ await c.check('the booking flow’s cards inside its lanes read as a process', (
 await c.check('no step of the booking flow wears the colour of another person’s lane', () => {
   const flow = board('booking-flow'),
     lanes = flow.cards.filter(x => x.type === 'section'),
-    steps = flow.cards.filter(x => x.type === 'note' && lanes.some(l => sitsIn(l, x)));
+    steps = notesOf(flow.cards).filter(x => lanes.some(l => sitsIn(l, x)));
   assert.ok(steps.length >= 15, 'its lanes hold the steps');
   // a step may be white, which is no one's colour, or in its lane's own
   for (const step of steps) {
@@ -154,12 +156,12 @@ await c.check(
   'Grow an idea says how many of the notes waiting in Unsorted belong in On the bog, and that many do',
   () => {
     const grow = board('grow-an-idea'),
-      tip = grow.cards.find(x => x.type === 'note' && x.title === 'Try it' && String(x.body).includes('On the bog'));
+      tip = notesOf(grow.cards).find(x => x.title === 'Try it' && String(x.body).includes('On the bog'));
     const said = /\b(one|two|three|four|five) of the notes waiting there belong in On the bog/i.exec(String(tip?.body));
     assert.ok(said?.[1], 'its Cluster Try it says how many of the waiting notes belong in On the bog');
     const COUNT = ['one', 'two', 'three', 'four', 'five'];
     // what puts a waiting note on the bog itself, rather than in Timing, Finding us or Groups
-    const onTheBog = grow.tray.filter(x => /boardwalk|duckboards|wellies/i.test(String(x.type === 'note' && x.body)));
+    const onTheBog = notesOf(grow.tray).filter(x => /boardwalk|duckboards|wellies/i.test(String(x.body)));
     assert.strictEqual(
       COUNT.indexOf(said[1].toLowerCase()) + 1,
       onTheBog.length,
