@@ -6,8 +6,9 @@ import { registerHooks } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { suggestedName } from '../src/host/suggestedName.ts';
+import { appBuildOf } from '../src/shared/buildStamp.ts';
+import { makeManifest } from '../src/shared/fenmyrZip.ts';
 import { checks } from './support/checks.ts';
-import { board, manifestFor } from './support/zipKit.ts';
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-names-'));
 process.on('exit', () => fs.rmSync(work, { recursive: true, force: true }));
@@ -58,7 +59,13 @@ await c.check('a name Windows keeps for a device is made another', () => {
 
 const win = new BrowserWindow();
 const rect = { x: 0, y: 0, w: 10, h: 10, scale: 1 };
-const manifest = manifestFor(['one']);
+// not from support/zipKit.ts, which names Playwright: tools/windows-tests.ts would then take this for a test with a window
+const where = { install: 'checkout', platform: 'win32', arch: 'x64', electron: '45.7.0', chrome: '156.0.1' } as const;
+const manifest = makeManifest(
+  { kind: 'board', id: 'one' },
+  { boards: ['one'], media: [], left: { videos: 0, chats: false, vaultText: 0, missingCanvases: 0 } },
+  appBuildOf('1.1.0', { commit: 'a'.repeat(40), changes: false, builtAt: '2026-12-25T10:00:00Z' }, where),
+);
 const zip = async (name: string) => {
   let asked = '';
   await zipExport(
@@ -66,7 +73,7 @@ const zip = async (name: string) => {
       asked = file;
       return '';
     },
-    { name, manifest, boards: [board('one')] },
+    { name, manifest, boards: [{ id: 'one', name: 'one', cards: [], tray: [] }] },
   );
   return asked;
 };
