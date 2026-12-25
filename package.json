@@ -27,7 +27,7 @@
     "metrics": "node tools/metrics.ts",
     "code-map": "node tools/code-map/build.ts site",
     "dist:mac": "npm run build && electron-builder --mac dir",
-    "dist:win": "npm run build && electron-builder --win dir"
+    "dist:win": "npm run build && electron-builder --win dir --config.disableAsarIntegrity=true"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
