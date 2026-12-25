@@ -4,7 +4,7 @@
 // a stand-in that writes down what it was given. One that stops early, as a failed build on a Mac does, puts what it
 // said in place of "Updating…" with where its log is, and Update now can be pressed again; one that ends without
 // closing the app says to reopen it. While it runs, the step it is on shows, without its picture or its asides, and
-// a check for a new version leaves it alone.
+// a check for a new version leaves it alone, and the bar's own Update now starts no second installer.
 // A Node.js that is installed but won't start is refused the same way, with the loader's line.
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -181,6 +181,10 @@ try {
     assert.ok(
       during.startsWith('Building Fenmyr'),
       `a check while the update runs leaves its progress alone (got: ${during})`,
+    );
+    await l.page.evaluate(() => document.getElementById('ubGo')?.click());
+    await l.page.waitForFunction(
+      () => document.getElementById('ubText')?.textContent === 'Fenmyr is already updating.',
     );
     assert.match(
       (await l.page.textContent('#suSub')) ?? '',

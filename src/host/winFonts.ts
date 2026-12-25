@@ -16,8 +16,8 @@ $out.Flush()`;
 export const FONT_ARGS = ['-NoProfile', '-NonInteractive', '-Command', SCRIPT];
 
 // by its full path, so nothing else called powershell.exe on the PATH is started
-export const powershell = () =>
-  path.win32.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+export const powershell = (env = process.env) =>
+  path.win32.join(env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 
 // .NET's own fallback lists, which are not fonts
 const MADE_UP = new Set(['Global Monospace', 'Global Sans Serif', 'Global Serif', 'Global User Interface']);
