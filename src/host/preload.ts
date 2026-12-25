@@ -43,8 +43,11 @@ async function toWav16k(dataURL: string) {
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
 
+// web/boot.js puts this on the html element as a class
+const PLATFORMS: Partial<Record<NodeJS.Platform, string>> = { darwin: 'mac', win32: 'windows' };
+
 contextBridge.exposeInMainWorld('fenmyrHost', {
-  platform: process.platform === 'darwin' ? 'mac' : 'linux',
+  platform: PLATFORMS[process.platform] ?? 'linux',
   // set by the host from its own command line, and copied: the page can't change what its start-up code read
   test: process.argv.includes('--fenmyr-test'),
   // where a dropped file is on this computer; the page can't read that from the file itself

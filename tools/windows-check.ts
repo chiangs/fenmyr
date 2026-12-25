@@ -1,8 +1,9 @@
 // Opens Fenmyr on Windows the way a person would have it and says what works, for .github/workflows/windows.yml.
 //   node tools/windows-check.ts clone               this checkout, on the Electron in node_modules
 //   node tools/windows-check.ts <path to an exe>    a packaged app
-// What must work (the page loads, and a board is made, saved and read back from the disk) fails the run. What the host
-// finds on the computer is printed, for a person to read.
+// What must work (the page loads, a board is made, saved and read back from the disk, the page is told which system it is
+// on, and the computer's fonts are listed) fails the run. What else the host finds on the computer is printed, for a
+// person to read.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -58,7 +59,17 @@ const found = await page.evaluate(async () => {
   };
 });
 console.log(JSON.stringify(found, null, 2));
+// the host's log has how long each ask took; the page's first is the one that asks the system
+const logs = path.join(data, 'fenmyr', 'logs');
+for (const name of fs.readdirSync(logs))
+  for (const line of fs.readFileSync(path.join(logs, name), 'utf8').split('\n'))
+    if (line.includes('"fonts"')) console.log(line);
 await app.close();
 fs.rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 assert.deepStrictEqual(errors, [], 'the page raised no error');
+const system = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
+assert.strictEqual(found.platform, system, 'the page is told which system it is on');
+assert.ok(found.page.split(' ').includes(system), `and has it as a class, for its CSS: "${found.page}"`);
+// the app lists its own two whatever the system answers
+assert.ok(Number(found.fonts) > 2, `the computer's fonts are listed, not only Fenmyr's own two: ${found.fonts}`);
 console.log(`${what}: opened, saved and read back a board, and closed`);
