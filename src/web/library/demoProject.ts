@@ -7,6 +7,7 @@ import { appState } from '../core/state.ts';
 import { dataOf } from '../media/keep.ts';
 import { say } from '../myra/say.ts';
 import { uniqueName } from './create.ts';
+import { offerDemo } from './demoPort.ts';
 import { loadLib } from './nesting.ts';
 import { destroy, refreshBoards } from './rowMenu.ts';
 import { boardsIn, saveLib } from './tree.ts';
@@ -175,3 +176,7 @@ async function add(source: string): Promise<string | null> {
  *  project's id. Each call makes another, numbered, that shares nothing with the others but the pictures. Anything that
  *  fails, in the reading or part of the way through, leaves no project behind, and Myra says so; the answer is then null. */
 export const addDemoProject = (source = HERE): Promise<string | null> => queue(() => add(source));
+
+/** Hands Home and setup what they ask of the demo project. They sit in a cycle of imports that this module's own would join,
+ *  so they reach it through demoPort.ts, which main.ts fills at start. */
+export const initDemoProject = () => offerDemo({ id: demoProjectId, add: addDemoProject });

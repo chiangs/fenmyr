@@ -2,7 +2,7 @@
 // finished, the tour ended, I'll explore on my own, Skip setup), in a Beta project and without opening it: a second exit
 // makes none, a deleted board does not come back and a release build makes none. Myra's closing line after the finished
 // tour offers it first, and after the other exits she says she made it. The beta's news card opens it, or makes it first.
-// The stable 1.1.0's news card has no button, so it never offers the board.
+// The stable 1.1.0's news card offers the demo project, so it never offers the board.
 // Templates → Plan → Beta testing adds it on any build, with the This build note filled in. Every board has ids of its own,
 // and one exported as a zip comes back with every card.
 // The beta and the release are each the real app run from a copy of this folder whose package.json says so
@@ -262,7 +262,7 @@ await check('the beta’s news card opens the board, making it in the Beta proje
   });
 });
 
-await check('the stable 1.1.0’s news card has no button, so it never offers the beta’s board', async () => {
+await check('the stable 1.1.0’s news card offers the demo project, so it never offers the beta’s board', async () => {
   await app('1.1.0', async ({ page }) => {
     const card = (seen: string) =>
       page.evaluate(async s => {
@@ -273,16 +273,16 @@ await check('the stable 1.1.0’s news card has no button, so it never offers th
           panel = document.querySelector('#news .ob-panel')?.getBoundingClientRect();
         return {
           on: document.getElementById('news')?.classList.contains('on'),
-          button: document.getElementById('newsTry')?.hidden,
+          button: [document.getElementById('newsTry')?.hidden, document.getElementById('newsTry')?.textContent],
           okOnRight: !!ok && !!panel && panel.right - ok.right < ok.left - panel.left,
         };
       }, seen);
     assert.deepStrictEqual(
       await card('1.0.0'),
-      { on: true, button: true, okOnRight: true },
-      'coming from 1.0.0 the card shows the beta’s news, with Love it alone on the right',
+      { on: true, button: [false, 'Add the demo project'], okOnRight: true },
+      'coming from 1.0.0 the card shows the beta’s news, with the demo project’s button and Love it on the right',
     );
-    assert.strictEqual((await card('1.1.0-beta.4')).on, false, 'coming from the last beta there is nothing new');
+    assert.strictEqual((await card('1.1.0-beta.4')).on, true, 'coming from the last beta the demo project is new');
   });
 });
 

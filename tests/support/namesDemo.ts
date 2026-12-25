@@ -19,6 +19,7 @@ export const DEMO_NAMES: readonly Named[] = [
   // where a person finds things
   { name: 'Unsorted', file: PAGE, code: '<span class="label">Unsorted</span>' },
   { name: 'Home', file: PAGE, code: 'data-tip="Home: all projects"' },
+  { name: 'Add the demo project', file: PAGE, code: 'hidden>Add the demo project</button>' },
   { name: 'Delete', file: 'src/web/library/rowMenu.ts', code: 'class="danger">Delete</button>' },
   { name: 'selection bar', file: 'tools/shortcuts-doc.ts', code: '## The selection bar' },
   { name: 'Myra’s chat', file: 'src/web/library/homeTiles.ts', code: 'or type /board in Myra’s chat.' },
