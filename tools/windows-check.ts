@@ -70,6 +70,8 @@ assert.deepStrictEqual(errors, [], 'the page raised no error');
 const system = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
 assert.strictEqual(found.platform, system, 'the page is told which system it is on');
 assert.ok(found.page.split(' ').includes(system), `and has it as a class, for its CSS: "${found.page}"`);
+if (system === 'windows')
+  assert.ok(!found.page.split(' ').includes('no-win-buttons'), 'a new install has buttons to close the window with');
 // the app lists its own two whatever the system answers
 assert.ok(Number(found.fonts) > 2, `the computer's fonts are listed, not only Fenmyr's own two: ${found.fonts}`);
 console.log(`${what}: opened, saved and read back a board, and closed`);

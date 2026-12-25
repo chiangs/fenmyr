@@ -1702,6 +1702,7 @@
     "tests/wireStarters.ts": "Tests with no app that the Org chart and Flow chart starters have Hierarchy and Flow wires as their notes say, clear of the cards, and that every control a note names is on the wire bar.",
     "tests/wireReading.ts": "Tests, in Node, the check after a process build over a wire's kind, arrowheads and dash: flow, hierarchy, plain and dashed wires, each read right and each read wrongly.",
     "tests/wireTurn.ts": "The dot in the middle of an angled wire's bar: it puts the bar on the pointer, wires that share an end follow, a cancel puts every turn back, a reload keeps them, and an L has no dot.",
+    "tests/windowButtonsStart.ts": "Tests with no app that the window’s buttons start on with Windows and off elsewhere, and that a saved choice stands on every system.",
     "tests/windowDots.ts": "The window’s dots, drag strip and Settings row are drawn on Windows exactly as on Linux, in a flat and a raised look, with the buttons on and off, and a Mac gets no dots.",
     "tests/winFonts.ts": "Tests with no app how the font families PowerShell lists on Windows are read: spaces, other scripts, a path with #Name, and the four made-up families left out.",
     "tests/wireWords.ts": "A wire’s words are drawn at the middle of its line, bent or not, in the board’s colour and ink and a note name’s font, cut short with … and whole on hover or select, under the bend handle.",

@@ -44,6 +44,7 @@ export const DEFAULTS = {
   // whether the panels are glass, which lets the board show through, blurred, in place of the theme's own surface: raised for
   // Default, Midsummer, Polar Night and Fog, solid for Clear and Lantern
   glassPanels: false,
+  // off, since a tiling compositor closes and places the window itself; on where Windows does neither (readSettings)
   winButtons: false,
   webAccess: false,
   caelestia: true,
@@ -146,7 +147,7 @@ function heightsIn(x: unknown) {
 }
 
 // What's saved is read back field by field: one of the wrong type falls back to its default rather than reaching the app.
-function readSettings(raw: unknown): Settings {
+export function readSettings(raw: unknown, platform: string): Settings {
   const saved = isRecord(raw) ? raw : {};
   const known: Record<string, unknown> = { ...DEFAULTS };
   for (const [k, v] of Object.entries(DEFAULTS)) if (typeof saved[k] === typeof v) known[k] = saved[k];
@@ -163,6 +164,7 @@ function readSettings(raw: unknown): Settings {
   out.gridShape = saved.grid === false ? 'none' : isGridShape(saved.gridShape) ? saved.gridShape : DEFAULTS.gridShape;
   out.gridSize = nearestGridSize(saved.gridSize);
   out.cardStyle = isCardStyle(saved.cardStyle) ? saved.cardStyle : DEFAULTS.cardStyle;
+  if (typeof saved.winButtons !== 'boolean') out.winButtons = platform === 'windows';
   // Icon size had a Large, which no rule draws now: it opens as Default, with Default chosen
   if (saved.tbSize === 'l') out.tbSize = 'm';
   // Solid panels, off, was how Clear and Lantern got their glass; the choice that replaced it is Glass
@@ -236,5 +238,5 @@ export function initSettings() {
     raw = JSON.parse(localStorage.getItem('fenmyr:settings') || '{}');
     // ignores on purpose: storage can be blocked or hold something unreadable; the settings start at their defaults
   } catch {}
-  settings = readSettings(raw);
+  settings = readSettings(raw, Fenmyr.platform);
 }
