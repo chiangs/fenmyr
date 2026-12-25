@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-rename-'));
 process.env.XDG_DATA_HOME = dir;
-const { renameOver, writeAtomic } = await import('../src/host/util.ts');
+const { readJSONKeeping, renameOver, writeAtomic } = await import('../src/host/util.ts');
 
 /** Renames with one that is refused `times` times, and says how it went. */
 function tried(platform: NodeJS.Platform, code: string, times: number) {
@@ -78,6 +78,17 @@ if (process.platform === 'win32') {
   writeAtomic(file, 'newest');
   assert.strictEqual(fs.readFileSync(file, 'utf8'), 'newest', 'a save waits for a file another program lets go of');
   holder.kill();
+
+  // a damaged file held the same way is still moved aside, so the next save can't replace it
+  const damaged = path.join(dir, 'folders.json');
+  fs.writeFileSync(damaged, '{ not json');
+  fs.utimesSync(damaged, new Date(0), new Date(0));
+  const again = spawn(process.execPath, ['-e', HOLDS, damaged], { stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise(res => again.stdout.once('data', res));
+  assert.strictEqual(readJSONKeeping(damaged), undefined, 'a damaged file reads as missing');
+  const aside = fs.readdirSync(dir).filter(f => f.startsWith('folders.json.bad-'));
+  assert.strictEqual(aside.length, 1, 'a damaged file that was held is kept aside');
+  again.kill();
 }
 
 fs.rmSync(dir, { recursive: true, force: true });

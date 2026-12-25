@@ -152,6 +152,21 @@ assert.ok(child > 0 && grandchild > 0, 'the Fenmyr that quits started nothing');
 assert.strictEqual(await quit, 0, 'the Fenmyr that quits ended badly');
 await bothGo(child, grandchild, 'Fenmyr quit');
 
+// a program that ends while what it started still holds its output is not waited for past the time limit. On
+// Windows that one is detached, or it would end with the program.
+const LEAVES = `
+  const { spawn } = require('node:child_process');
+  const left = spawn(process.execPath, ['-e', ${JSON.stringify(WAITS)}], { stdio: ['ignore', 'inherit', 'inherit'], detached: process.platform === 'win32' });
+  console.log(left.pid);
+  left.unref();`;
+const leftFrom = Date.now();
+const leaves = await run(process.execPath, ['-e', LEAVES], 1);
+const left = Number(leaves.out.toString('utf8').trim());
+try {
+  process.kill(left, 'SIGKILL');
+} catch {}
+assert.ok(Date.now() - leftFrom < 5000, 'a program that has ended is still waited for, for its output');
+
 // a program that ignores the polite stop is killed, and on Windows, which has none, one that runs too long is ended
 const [cmd, ...args] =
   process.platform === 'win32' ? [process.execPath, '-e', WAITS] : ['sh', '-c', 'trap "" TERM; sleep 60'];

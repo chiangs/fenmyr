@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { LinkPreview } from '../shared/ops.ts';
+import { renameOver } from './util.ts';
 
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Myra';
 
@@ -167,7 +168,7 @@ export async function download(
       },
     });
     await pipeline(Readable.from(r.body), count, fs.createWriteStream(part));
-    fs.renameSync(part, file);
+    renameOver(part, file);
   } catch (e) {
     fs.rmSync(part, { force: true });
     throw e;

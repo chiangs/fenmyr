@@ -51,7 +51,7 @@ export const need = {
     if (typeof x !== 'string') throw refuse(`${what} must be a full path, not ${describe(x)}.`);
     if (!x) throw refuse(`${what} must be a full path, but it is empty.`);
     if (x.includes('\0')) throw refuse(`${what} can't have a null character in it.`);
-    if (!path.isAbsolute(x)) throw refuse(`${what} must be a full path, starting with /.`);
+    if (!path.isAbsolute(x)) throw refuse(`${what} must be a full path.`);
     return x;
   },
   /** A place inside a folder, by its path from there. Whether it stays inside is for the module that opens it. */
@@ -100,11 +100,12 @@ export const readJSON = (f: string): unknown => {
 };
 
 // Moves a file the app can't parse out of the way, so a later save can't overwrite what a person may still repair.
-// If the move fails the folder can't be written either, so the save that would have overwritten it fails too.
+// If the move fails the folder can't be written either, so the save that would have overwritten it fails too. On Windows
+// it also fails while something has the file open, which can be over by the time of that save, so it is tried again.
 function keepAside(f: string): string | null {
   const kept = `${f}.bad-${Date.now()}`;
   try {
-    fs.renameSync(f, kept);
+    renameOver(f, kept);
     return kept;
   } catch {
     return null;
@@ -271,8 +272,13 @@ function signalGroup(p: ChildProcess, signal: NodeJS.Signals) {
 }
 
 function endTree(p: ChildProcess) {
-  // once it has exited, Windows may have given its number to another program
-  if (p.pid === undefined || p.exitCode !== null || p.signalCode !== null) return;
+  // Once it has exited, Windows may have given its number to another program. What it started can still hold its output
+  // open, and whoever waits for that to close would wait on, so it is closed here.
+  if (p.pid === undefined || p.exitCode !== null || p.signalCode !== null) {
+    p.stdout?.destroy();
+    p.stderr?.destroy();
+    return;
+  }
   const { file, args } = taskkill([p.pid], process.env);
   spawn(file, args, { windowsHide: true, stdio: 'ignore' }).on('error', () => p.kill());
 }
