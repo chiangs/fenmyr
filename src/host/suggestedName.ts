@@ -9,5 +9,6 @@ export function suggestedName(called: unknown, fallback: string) {
   const name = text(called)
     .replace(/[\\/:*?"<>|\p{Cc}]/gu, '-')
     .replace(/[. ]+$/, '');
-  return (name || fallback).replace(DEVICE, '$&_');
+  // a title of nothing but refused characters is no name either
+  return (/[^-]/.test(name) ? name : fallback).replace(DEVICE, '$&_');
 }

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,12 +23,11 @@ import { isRecord, strings, text } from './util.ts';
 // question.
 export const ASK_ROOT = path.join(os.tmpdir(), askFolder(os.userInfo()));
 
-/** The name of that folder, one for each person on the computer. Windows gives everyone the uid -1, so there it is the
- *  user name, with each character a folder's name may not take written as a dot and its code, so no two names meet. */
+/** The name of that folder, one for each person on the computer. Windows gives everyone the uid -1, so there it comes from
+ *  the user name, as a sum and not as it is, since the path can end up in the log that goes with a bug report. */
 export function askFolder({ uid, username }: { uid: number; username: string }) {
   if (uid !== -1) return `fenmyr-ask-${uid}`;
-  const safe = username.replace(/[^A-Za-z0-9_-]/g, c => `.${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
-  return `fenmyr-ask-${safe}`;
+  return `fenmyr-ask-${createHash('sha256').update(username).digest('hex').slice(0, 16)}`;
 }
 
 export type Added = { name: string; kind: FileKind; ext: string; bytes: Buffer };

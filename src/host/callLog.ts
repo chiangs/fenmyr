@@ -69,8 +69,8 @@ export const scrub = (words: string, max = 300) =>
  *  kept, which hides more and not less. */
 export const fileName = (where: string) => {
   const query = /[?#].*$/;
-  // an address ends at its query, which can hold slashes; in a plain path a # is part of a folder's name
-  const bare = where.includes('://') ? where.replace(query, '') : where;
+  // what follows a ? can hold slashes, and so can what follows a # in an address; in a plain path a # is part of a name
+  const bare = where.replace(where.includes('://') ? query : /\?.*$/, '');
   return (bare.split(/[\\/]/).at(-1) ?? '').replace(query, '');
 };
 

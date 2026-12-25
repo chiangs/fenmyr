@@ -37,31 +37,19 @@ await c.check('the app uses the folder of the system it runs on', () => {
   assert.strictEqual(P.boardsDir, path.join(P.support, 'boards'));
 });
 
-await c.check('Myra’s files wait in a folder named by the uid, or by the user name where every uid is -1', () => {
+await c.check('Myra’s files wait in a folder named by the uid, or for the user name where every uid is -1', () => {
   assert.strictEqual(askFolder({ uid: 1000, username: 'ada' }), 'fenmyr-ask-1000');
   assert.strictEqual(askFolder({ uid: 0, username: 'root' }), 'fenmyr-ask-0');
-  assert.strictEqual(askFolder({ uid: -1, username: 'Ada_L-2' }), 'fenmyr-ask-Ada_L-2');
+  const ada = askFolder({ uid: -1, username: 'Ada' });
+  assert.strictEqual(ada, askFolder({ uid: -1, username: 'Ada' }), 'the same one each time');
+  assert.doesNotMatch(ada, /ada$/i, 'and the name can’t be read from it');
   assert.strictEqual(ASK_ROOT, path.join(os.tmpdir(), askFolder(os.userInfo())));
 });
 
 await c.check('a user name with anything else in it is made safe, and no two names share a folder', () => {
-  const names = [
-    'Ada L',
-    'Ada.L',
-    'Ada_L',
-    'Ada-L',
-    'AdaL',
-    'Ada.0020L',
-    'Zoë',
-    'Zoe',
-    '王芳',
-    '李娜',
-    '..\\up',
-    '../up',
-  ];
+  const names = ['Ada L', 'Ada.L', 'Ada_L', 'Ada-L', 'AdaL', 'Zoë', 'Zoe', '王芳', '李娜', '..\\up', '../up'];
   const folders = names.map(username => askFolder({ uid: -1, username }));
-  for (const f of folders) assert.match(f, /^fenmyr-ask-[A-Za-z0-9_.-]*[A-Za-z0-9_-]$/);
-  for (const f of folders) assert(!f.includes('..'), f);
+  for (const f of folders) assert.match(f, /^fenmyr-ask-[0-9a-f]{16}$/);
   assert.strictEqual(new Set(folders).size, names.length, folders.join(' '));
 });
 

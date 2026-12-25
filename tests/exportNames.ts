@@ -43,7 +43,7 @@ await c.check('a character Windows refuses, or a control character, becomes a da
 await c.check('dots and spaces at the end go, and a name with nothing left is the fallback', () => {
   assert.strictEqual(suggestedName('Plans for J. ', 'x'), 'Plans for J');
   assert.strictEqual(suggestedName('Soon. . .', 'x'), 'Soon');
-  for (const none of ['', ' ', '...', ' . ', undefined, 7])
+  for (const none of ['', ' ', '...', ' . ', '???', '/', undefined, 7])
     assert.strictEqual(suggestedName(none, 'Document'), 'Document', JSON.stringify(none));
 });
 

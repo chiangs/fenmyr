@@ -26,11 +26,19 @@ function windowsHome(home: string) {
   const parts = home.split(/[\\/]+/).filter(Boolean),
     last = parts.pop();
   if (!last || !parts.length) return null;
+  // eight characters and three, each up to nine long in an address
   const slash = String.raw`(?:[\\/]|%5C|%2F)+`,
-    short = String.raw`[^\\/\s"']{1,8}(?:~|%7E)\d+(?:\.[^\\/\s"']{1,3})?`,
+    inShort = String.raw`(?:[^\\/\s"%]|%(?!5C|2F|20))`,
+    short = String.raw`${inShort}{1,72}(?:~|%7E)\d+(?:\.${inShort}{1,27})?`,
     longer = String.raw`[\p{L}\p{N}\p{M}_]|[.\-]+[\p{L}\p{N}_]|%(?:20|[C-F][0-9A-F])`;
-  const above = parts.map(p => eitherWay(p) + slash).join('');
-  return new RegExp(`${/^[\\/]/.test(home) ? slash : ''}${above}(?:${eitherWay(last)}|${short})(?!${longer})`, 'giu');
+  // Git for Windows' own programs write C:\Users as /c/Users. A server's slashes are read from their first one only, or a
+  // long run of them would be read again from each.
+  const [first = '', ...rest] = parts,
+    letter = /^([a-z]):$/i.exec(first)?.[1],
+    start = letter ? String.raw`(?:${eitherWay(first)}|(?<![\p{L}\p{N}])/${letter}(?=/))` : eitherWay(first),
+    onServer = /^[\\/]/.test(home) ? String.raw`(?<![\\/])${slash}` : '',
+    above = [start, ...rest.map(eitherWay)].map(p => p + slash).join('');
+  return new RegExp(`${onServer}${above}(?:${eitherWay(last)}|${short})(?!${longer})`, 'giu');
 }
 
 /** `text` with the folder `home` written as `~`, so a name in a path (`/home/ada/…`) never leaves the computer. A home
