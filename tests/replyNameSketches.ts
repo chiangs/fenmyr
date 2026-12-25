@@ -15,7 +15,7 @@ import { replyLine } from '../src/web/myra/replyLine.ts';
 import { initSettings } from '../src/web/settings/settings.ts';
 import { checks } from './support/checks.ts';
 
-initSettings();
+initSettings('linux');
 initSession();
 
 const c = checks();

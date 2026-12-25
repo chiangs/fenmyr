@@ -18,11 +18,11 @@ Object.defineProperty(globalThis, 'localStorage', {
 function loads(saved: Record<string, unknown> | null) {
   store.clear();
   if (saved) store.set(KEY, JSON.stringify(saved));
-  initSettings();
+  initSettings('linux');
   const first = [settings.tilt, settings.tiltClear];
   keepSettings();
   const kept: unknown = JSON.parse(store.get(KEY) ?? '{}');
-  initSettings();
+  initSettings('linux');
   return { first, second: [settings.tilt, settings.tiltClear], kept };
 }
 

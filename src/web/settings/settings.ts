@@ -232,11 +232,11 @@ export function keepSettings() {
   } catch {}
 }
 
-export function initSettings() {
+export function initSettings(platform: string) {
   let raw: unknown = {};
   try {
     raw = JSON.parse(localStorage.getItem('fenmyr:settings') || '{}');
     // ignores on purpose: storage can be blocked or hold something unreadable; the settings start at their defaults
   } catch {}
-  settings = readSettings(raw, Fenmyr.platform);
+  settings = readSettings(raw, platform);
 }

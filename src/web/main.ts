@@ -166,7 +166,7 @@ const STEPS: Step[] = [
   ['clipboard', initClipboard],
   ['paste and drop', initDrop],
   ['Myra on the board', initGoos],
-  ['settings', initSettings],
+  ['settings', () => initSettings(Fenmyr.platform)],
   ['widgets', initWidgets],
   ['grid shape', initGridShape],
   ['cursor', initCursor],
