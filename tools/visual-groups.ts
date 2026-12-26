@@ -24,6 +24,7 @@ import { PROCESS_GROUPS } from './visual-process.ts';
 import { PROJECT_GROUPS } from './visual-project.ts';
 import { PROTO_GROUPS } from './visual-proto.ts';
 import { PROTO_NEEDS_GROUPS } from './visual-protoNeeds.ts';
+import { RAIL_GROUPS } from './visual-rails.ts';
 import { RECORDING_GROUPS } from './visual-recording.ts';
 import { SKETCH_GROUPS } from './visual-sketch.ts';
 import { TOO_BIG_GROUPS } from './visual-tooBig.ts';
@@ -123,6 +124,16 @@ fs.copyFileSync(
   path.join(import.meta.dirname, '../tests/fixtures/caelestia/dark.json'),
   path.join(caelestiaState, 'caelestia', 'scheme.json'),
 );
+// Settings open with the search field focused and these words in it; the reference may have neither yet
+const searchFor =
+  (words: string): Step =>
+  async page => {
+    if (!(await page.locator('#settings.on').count())) await page.click('#gearBtn');
+    const field = page.locator('#setSearch');
+    if (!(await field.count())) return;
+    await field.focus();
+    await field.fill(words);
+  };
 export const GROUPS: Record<string, Group> = {
   light: { states: board },
   ...PROTO_GROUPS,
@@ -188,6 +199,19 @@ export const GROUPS: Record<string, Group> = {
       },
     ]),
   },
+  // the search field open in the title row, then its results and nothing found, in light, dark and Clear
+  'settings-search': {
+    states: [
+      ['open', searchFor('')],
+      ['results', searchFor('colour')],
+      ['none', searchFor('zzz')],
+    ],
+  },
+  'settings-search-dark': { settings: { theme: 'dark' }, states: [['results', searchFor('colour')]] },
+  'settings-search-clear': {
+    settings: { theme: 'light', lightTheme: 'clear' },
+    states: [['results', searchFor('myra')]],
+  },
   ...MYRA_GROUPS,
   ...WIREFRAME_GROUPS,
   ...CHANNEL_GROUPS,
@@ -206,6 +230,7 @@ export const GROUPS: Record<string, Group> = {
   ...WHISPER_GROUPS,
   ...CLASH_GROUPS,
   ...PANELS_GROUPS,
+  ...RAIL_GROUPS,
   ...CARD_GROUPS,
   ...TOO_BIG_GROUPS,
   ...LINK_GROUPS,

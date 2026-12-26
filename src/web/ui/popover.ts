@@ -1,7 +1,7 @@
 // Popups and menus: the one place that knows whether one is open, so a press that closes one isn't also taken as
 // a click on what lies under it, and where the tools' popups open.
 import { $ } from '../core/dom.ts';
-import { place } from '../selbar/place.ts';
+import { GAP, place } from '../selbar/place.ts';
 
 type Dismissal = { inside: string; isOpen: () => boolean; close: () => void };
 
@@ -10,6 +10,8 @@ const dismissals: Dismissal[] = [];
 const others: (() => boolean)[] = [];
 // popups that a press anywhere outside them removes
 const transient = new Set<Element>();
+// the button that opened a popup, when a second press on it is to close the popup and not open it again
+const openedBy = new Map<Element, Element>();
 
 type Press = { id: number; x: number; y: number; travel: number; release: (travel: number) => void };
 const watchers: ((e: PointerEvent) => ((travel: number) => void) | null)[] = [];
@@ -35,6 +37,9 @@ function listen() {
       for (const d of dismissals) if (d.isOpen() && !target?.closest(d.inside)) d.close();
       for (const p of transient)
         if (!p.isConnected || !target || !p.contains(target)) {
+          // a press of the main button on what opened it leaves it for the click to close, which a removal here would
+          // answer by opening it again
+          if (p.isConnected && e.button === 0 && target && openedBy.get(p)?.contains(target)) continue;
           p.remove();
           transient.delete(p);
         }
@@ -78,13 +83,29 @@ export function countAsMenu(isOpen: () => boolean) {
   others.push(isOpen);
 }
 
-/** Removes a popup that was just opened at the next press outside it. */
-export function removeOnOutsidePress(popup: Element) {
+/** Removes a popup that was just opened at the next press outside it. Given its `opener`, a press of the main button on
+ *  that button leaves the popup alone, so the button's click can close it with `closeMenuOf`. */
+export function removeOnOutsidePress(popup: Element, opener?: Element) {
   listen();
+  for (const p of openedBy.keys()) if (!p.isConnected) openedBy.delete(p);
+  if (opener) openedBy.set(popup, opener);
   // the press that opened it is still on its way
   setTimeout(() => {
     if (popup.isConnected) transient.add(popup);
   });
+}
+
+/** Removes the menu that `opener` opened, and says whether there was one: the click that finds it closes it and goes no
+ *  further, so a second press on the button shuts its menu where the first opened it. */
+export function closeMenuOf(opener: Element) {
+  let closed = false;
+  for (const [popup, by] of openedBy)
+    if (by === opener && popup.isConnected) {
+      popup.remove();
+      transient.delete(popup);
+      closed = true;
+    }
+  return closed;
 }
 
 /** Calls `watch` on every press, before any popup closes for it. When it returns a function, that runs at the
@@ -103,12 +124,21 @@ export function keepOnScreen(popup: HTMLElement) {
   if (r.right > innerWidth - EDGE) popup.style.left = `${innerWidth - r.width - EDGE}px`;
 }
 
+// Where a button rests: a tool on its way to a new place as its side folds (ui/sideFold.ts) is drawn off it by `translate`
+function restingBox(el: Element) {
+  const r = el.getBoundingClientRect(),
+    [x = 0, y = 0] = getComputedStyle(el)
+      .translate.split(' ')
+      .map(v => Number.parseFloat(v) || 0);
+  return new DOMRect(r.x - x, r.y - y, r.width, r.height);
+}
+
 /** Opens a popup to the left of the tools panel, level with `button`, or with ··· while the button is tucked in it.
  *  It takes another side only when the window has no room on the left. The mode card waits under it, as CSS says. */
 export function openLeftOfPanel(popup: HTMLElement, button: Element) {
   popup.classList.add('left-of-panel');
   const panel = $('tools').getBoundingClientRect(),
-    b = (button.classList.contains('tb-over') ? $('tbMore') : button).getBoundingClientRect(),
+    b = restingBox(button.classList.contains('tb-over') ? $('tbMore') : button),
     at = place(
       { box: { l: panel.left, t: b.top, r: panel.right, b: b.bottom }, prefer: 'left' },
       { l: EDGE, t: EDGE, r: innerWidth - EDGE, b: innerHeight - EDGE },
@@ -116,6 +146,16 @@ export function openLeftOfPanel(popup: HTMLElement, button: Element) {
     );
   popup.style.left = `${Math.round(at.x)}px`;
   popup.style.top = `${Math.round(at.y)}px`;
+}
+
+/** Opens a popup on one side of `panel`, its top level with `button`. It is held by the edge nearest the panel, so words that
+ *  grow once it is shown (see openBelow) grow away from it. */
+export function openBeside(popup: HTMLElement, panel: Element, button: Element, side: 'left' | 'right') {
+  const p = panel.getBoundingClientRect(),
+    top = button.getBoundingClientRect().top;
+  popup.style.left = side === 'left' ? 'auto' : `${Math.round(p.right + GAP)}px`;
+  popup.style.right = side === 'left' ? `${Math.round(innerWidth - p.left + GAP)}px` : 'auto';
+  popup.style.top = `${Math.round(Math.max(EDGE, Math.min(top, innerHeight - EDGE - popup.offsetHeight)))}px`;
 }
 
 /** Opens a popup under `button` with their right edges level, or above it when the window has no room below. It is

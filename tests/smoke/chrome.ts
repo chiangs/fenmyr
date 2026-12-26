@@ -27,7 +27,9 @@ export async function shortcutLabels(t: Smoke) {
   await until(t, () => !window.__t.el('#settings').classList.contains('on'));
   await page.evaluate(() => document.getElementById('tmpTyping')?.remove());
   t.checkAll('keysMac', {
-    read: /Ctrl\+K/.test(keys) && /Ctrl\+F/.test(keys) && /Ctrl\+\\/.test(keys),
+    read: /Ctrl\+K/.test(keys) && /Ctrl\+\\/.test(keys),
+    // the hints at the bottom left name the key that folds both sides, and Find's is in Settings and the shortcuts page
+    foldHint: /Alt\+B/.test(keys) && !/Ctrl\+F/.test(keys),
     sourceMac: !/<kbd>Ctrl/.test(src) && /<kbd>⌘K<\/kbd>/.test(src),
     settingsKey: opened,
   });

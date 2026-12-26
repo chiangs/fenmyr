@@ -1,6 +1,6 @@
 import type { Card, CardOf } from '../../shared/model.ts';
 import { pickerFor, toggleSwap } from '../wireframe/piecePick.ts';
-import { caret, closeSbPops, FOLD_PIECE, G } from './barKit.ts';
+import { caret, closeSbPops, G } from './barKit.ts';
 import { cards, group, onBar } from './group.ts';
 
 const isIcon = (c: Card): c is CardOf<'icon'> => c.type === 'icon';
@@ -21,8 +21,8 @@ export const changeIcon = group({
       read = `Change icon, ${(icons[0].icon ?? 'star').replace(/-/g, ' ')}`,
       CARET = caret();
     return G(
-      FOLD_PIECE,
-      `<button class="sb-txt sb-chicon" data-chicon="${ids}" title="Change icon" aria-label="${read}" aria-haspopup="dialog" aria-expanded="${open}">${glyph}${CARET}</button>`,
+      'changeIcon',
+      `<button class="sb-txt sb-chicon" data-chicon="${ids}" data-tip="Change icon" aria-label="${read}" aria-haspopup="dialog" aria-expanded="${open}">${glyph}${CARET}</button>`,
     );
   },
   init: () =>

@@ -60,7 +60,8 @@ function strokeHtml(stk: Card[], f: Card) {
   const dots = [...new Set(SK.map(v => v.toLowerCase()))]
       .map(v => {
         const cls = w && col.toLowerCase() === v ? 'on' : '';
-        return `<button data-skc="${v}" title="${v}" style="background:${v}" class="${cls}"></button>`;
+        return `<button data-skc="${v}" data-tip="${v}" aria-label="${v}"
+          style="background:${v}" class="${cls}"></button>`;
       })
       .join(''),
     dash = noDash ? '' : dashHtml(f, w),
@@ -69,12 +70,12 @@ function strokeHtml(stk: Card[], f: Card) {
     noneOn = w ? '' : 'on',
     trig = colourTrig('pen', `<i class="sb-cur sb-skcur${none}" style="--c:${col}"></i>`);
   return G(
-    2,
+    'stroke',
     pop(
       'stroke',
       trig,
       `<div class="sb-corners sb-stroke"><div class="sbc-top"><span>Stroke</span>${slide}<input type="number" min="0" max="${max}" step="0.5" value="${w}" data-skn aria-label="Stroke width"><b class="sb-unit">px</b></div>
-          <div class="sb-dots sb-fills"><button data-skc="none" title="No stroke" class="sb-nofill ${noneOn}"></button>${dots}<button class="sb-anycolor" data-skwheel="1" title="Any colour"></button></div>
+          <div class="sb-dots sb-fills"><button data-skc="none" data-tip="No stroke" aria-label="No stroke" class="sb-nofill ${noneOn}"></button>${dots}<button class="sb-anycolor" data-skwheel="1" data-tip="Any colour" aria-label="Any colour"></button></div>
           ${dash}</div>`,
       'Stroke',
     ),

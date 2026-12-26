@@ -11,9 +11,10 @@ import { guessesOf } from '../src/kit/process/engine/guesses.ts';
 import { numberLines } from '../src/kit/process/engine/numberWords.ts';
 import { parseFlow } from '../src/kit/process/engine/parse.ts';
 import { guessFacts } from '../src/kit/process/views/guessFacts.ts';
+import { guessLine } from '../src/kit/process/views/guessLine.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { matterLine } from '../src/kit/process/views/guessWords.ts';
-import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
+import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { guessItem, readGuesses } from '../src/shared/guessAsk.ts';
 import { checks } from './support/checks.ts';
@@ -52,7 +53,14 @@ const raw = (desk: Raw, check: Raw): Raw => ({
     { id: 'm2', from: 'check', to: 'no', choice: 'Reject', share: { of: 0.5, cards: ['s'] } },
   ],
   cases: [{ id: 'k', name: 'K' }],
-  volume: { perWeek: 12, weeks: 10, one: 'request', many: 'requests', cards: ['v'] },
+  volume: {
+    perWeek: 12,
+    weeks: 10,
+    one: 'request',
+    many: 'requests',
+    cards: ['v'],
+    arrive: { at: 'office', cards: ['v'] },
+  },
 });
 const one = { people: { count: 1, cards: ['p'] } };
 const requests = (desk: Raw, check: Raw = {}): Flow => readFlow(raw(desk, check));
@@ -157,10 +165,10 @@ await c.check('Assumptions has a row for each, counted among the guesses, and th
       ['Ana', 'has 2 people', 'No card says how many people they are', true],
     ],
   );
-  assert.strictEqual(top, '3 of these 8 are guesses. The results are only as good as they are.');
+  assert.strictEqual(top, '3 of these 9 are guesses. The results are only as good as they are.');
   assert.strictEqual(
     guessLine(flow),
-    'This rests on 3 guesses of 8 numbers, such as how much of Check is work (all of its 8 hours). A different number could change it.',
+    'This rests on 3 guesses of 9 numbers, such as how much of Check is work (all of its 8 hours). A different number could change it.',
   );
   const wait = requests(one, { work: 0, workSaid: { cards: ['w'] } });
   assert.deepStrictEqual(
@@ -169,14 +177,11 @@ await c.check('Assumptions has a row for each, counted among the guesses, and th
   );
   assert.deepStrictEqual(numberLines(flow).slice(-3), [
     'Ana has 2 people (a guess).',
-    'Check is 8 h of work (a guess).',
+    'Check is 1 day of work (a guess).',
     'Ana works 09:00 to 17:00 (a guess).',
   ]);
-  assert.deepStrictEqual(numberLines(wait).slice(-3), [
-    'Ana has 1 person.',
-    'Check is no work.',
-    'Ana works 09:00 to 17:00 (a guess).',
-  ]);
+  // Ana's only step is a wait, which begins at once and runs on the clock, so her hours are no number of this flow
+  assert.deepStrictEqual(numberLines(wait).slice(-2), ['Ana has 1 person.', 'Check is no work.']);
 });
 
 await c.check('the guesses are tried: work at half and no more than the time, people at half and double', () => {

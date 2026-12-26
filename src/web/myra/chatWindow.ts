@@ -4,6 +4,7 @@ import { heightGrip } from '../settings/panelHeights.ts';
 import { settings } from '../settings/settings.ts';
 import { textField } from '../ui/dom.ts';
 import { menuOpen, watchPresses } from '../ui/popover.ts';
+import { onFold } from '../ui/sideFold.ts';
 import { toolInHand } from '../ui/toolbar.ts';
 import { expanded, setExpanded } from './chatExpand.ts';
 import { renderChat } from './chatLog.ts';
@@ -123,11 +124,13 @@ export function relayout() {
 
 // While the open chat sits over the board below the right column, the column ends 12 px above it, so Unsorted
 // shrinks and scrolls its list instead of running under the chat. Below Unsorted's least height the chat covers it.
+// Folded into a rail, the column has nothing to shrink: a widget open from the rail is a popup, drawn over the chat at its
+// full height.
 function clearSide() {
   const side = $('sideR');
   side.style.bottom = '';
   const chat = chatOverBoard();
-  if (!chat) return;
+  if (!chat || document.body.classList.contains('rail-r')) return;
   const r = side.getBoundingClientRect(),
     css = getComputedStyle(side),
     l = r.left + parseFloat(css.paddingLeft),
@@ -283,6 +286,8 @@ export function initChatWindow() {
   watch.observe($('dock'));
   watch.observe($('tools'));
   watch.observe($('modeCard'));
+  // the right column's end under the open chat is set before a fold measures where the column goes
+  onFold(relayout);
 
   initSees();
   ['pointerup', 'pointercancel', 'keyup'].forEach(ev => {

@@ -164,10 +164,12 @@ await c.check('a visit’s work keeps its share of the time drawn', () => {
   assert.equal(all.work, all.takes, 'work that is all of the time is all of the time drawn');
 });
 
+// the fixer is a system, who works every hour, so that a step takes the time it is given on the clock and not as a person's short
+// step does, in their hours (tests/shortStepHours.ts)
 const FLOW: Flow = readFlow({
   v: 1,
   name: 'Fixes',
-  people: [{ id: 'p', name: 'Fixer', role: 'Fixer' }],
+  people: [{ id: 'p', name: 'Fixer', role: 'Fixer', system: true }],
   steps: [
     { id: 'look', name: 'Look at it', by: 'p', takes: 4 },
     { id: 'fix', name: 'Fix it', by: 'p', takes: 10 },

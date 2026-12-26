@@ -46,11 +46,10 @@ const select = async (id: string) => {
   }, id);
   await still(page);
 };
-// the shared tooltip moves a button's title to data-tt once it has seen it
 const barTip = () =>
   page.evaluate(() => {
     const b = document.querySelector('#selbar [data-sb="label"]');
-    return b?.getAttribute('data-tt') ?? b?.getAttribute('title') ?? null;
+    return b?.getAttribute('data-tip') ?? null;
   });
 const blur = () =>
   page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
@@ -171,7 +170,7 @@ try {
     .waitForFunction(
       () => {
         const b = document.querySelector('#selbar [data-sb="label"]');
-        return (b?.getAttribute('data-tt') ?? b?.getAttribute('title')) === 'Remove the label';
+        return b?.getAttribute('data-tip') === 'Remove the label';
       },
       undefined,
       { timeout: 3000 },

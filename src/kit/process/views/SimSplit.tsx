@@ -1,15 +1,20 @@
 import { heading, muted } from './look.ts';
 import type { Done } from './simDone.ts';
-import { type SplitRow, splitOf } from './simSplit.ts';
+import { type SplitRow, splitOf, totalOf } from './simSplit.ts';
 
-// The parts of a step's time, each with the look of its piece of a bar. Blue and orange are the pair checked for readers who
-// can't tell red from green, the waiting is the blue made pale with an edge of it, and a step that doesn't say is grey; the
-// words under each bar say the same, so the colours are never all there is.
+// The parts of a step's time, each with the look of its piece of a bar, in the order the time goes. Blue and orange are the pair
+// checked for readers who can't tell red from green, the time paused outside its person's hours is the work's blue lighter and
+// with no edge, so work, its pauses and the waiting after it read in that order, the waiting with nobody busy is the blue made
+// pale with an edge of it and the wait for a day to begin the orange made pale with an edge of it, as the Time chart draws a
+// pale wait, and a step that doesn't say is grey, which comes before its pause since that step is done in its person's hours
+// too; the words under each bar say the same, so the colours are never all there is.
 const PARTS = [
   { key: 'work', look: 'bg-[#2563eb]', name: 'Work' },
-  { key: 'line', look: 'bg-[#c2410c]', name: 'Waiting for someone free' },
-  { key: 'rest', look: 'border border-[#2563eb] bg-[#2563eb]/15', name: 'Waiting, nobody busy' },
   { key: 'untold', look: 'bg-slate-400', name: 'Work not said' },
+  { key: 'paused', look: 'bg-[#2563eb]/40', name: 'Paused outside working hours' },
+  { key: 'line', look: 'bg-[#c2410c]', name: 'Waiting for someone free' },
+  { key: 'day', look: 'border border-[#c2410c] bg-[#c2410c]/15', name: 'Waiting for the day to begin' },
+  { key: 'rest', look: 'border border-[#2563eb] bg-[#2563eb]/15', name: 'Waiting, nobody busy' },
 ] as const;
 
 const swatch = 'inline-block h-2.5 w-3 flex-none rounded-[3px]';
@@ -40,7 +45,7 @@ export function SimSplit({ done, end }: { done: Done; end: string | null }) {
 }
 
 function Row({ row, most }: { row: SplitRow; most: number }) {
-  const total = row.work + row.line + row.rest + row.untold;
+  const total = totalOf(row);
   const width = `${most > 0 ? (total / most) * 100 : 0}%`;
   const pieces = PARTS.filter(p => row[p.key] > 0).map(p => (
     <span

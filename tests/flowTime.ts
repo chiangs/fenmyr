@@ -32,44 +32,49 @@ const where = (list: Span[]) => list.map(s => [s.step, s.visit, s.start, s.end])
 const documented = caseOf(onboarding, 'As documented');
 const stale = caseOf(onboarding, 'With stale docs');
 const sentBack = caseOf(clearance, 'Questionnaire sent back once');
+// the onboarding flow with the order for the hardware started with the request: with it, the weekend no longer takes what
+// the stale case's send-backs would save, so they are hold-ups too
+const hardwareSooner = applyTries(onboarding, [{ kind: 'sooner', step: 'hardware', after: 'request' }]).flow;
 
 const c = checks();
 
-await c.check('a case takes 7.3 days as documented and 14.3 days with stale docs', () => {
-  assert.equal(days(run(onboarding, documented).hours), 7.3);
-  assert.equal(days(run(onboarding, stale).hours), 14.3);
+await c.check('a case takes 11.2 days as documented and 15.2 days with stale docs', () => {
+  assert.equal(days(run(onboarding, documented).hours), 11.2);
+  assert.equal(days(run(onboarding, stale).hours), 15.2);
 });
 
 await c.check('the spans of a case are its steps in the order they started, with the hours each ran', () => {
   assert.deepEqual(where(spans(onboarding, documented)), [
     ['request', 1, 0, 4],
     ['account', 1, 4, 28],
-    ['list', 1, 28, 36],
-    ['portal-a', 1, 36, 44],
-    ['account-b', 1, 44, 68],
-    ['portal-b', 1, 68, 76],
-    ['hardware', 1, 76, 148],
-    // the order was done at the weekend, so access waits for Monday
-    ['access', 1, 168, 176],
+    // the list takes the host a working day, which they do in their hours: begun at 13:00, it ends the next day at 13:00
+    ['list', 1, 28, 52],
+    ['portal-a', 1, 52, 76],
+    ['account-b', 1, 76, 100],
+    // the training takes the client a working day too, begun on Friday afternoon and ended on the Monday, when the order starts
+    ['portal-b', 1, 100, 172],
+    ['hardware', 1, 172, 244],
+    ['access', 1, 244, 268],
   ]);
   assert.deepEqual(where(spans(onboarding, stale)), [
     ['request', 1, 0, 4],
     ['account', 1, 4, 28],
     ['details', 1, 28, 52],
     ['account', 2, 52, 76],
-    ['list', 1, 76, 84],
-    ['portal-a', 1, 84, 92],
-    ['link', 1, 92, 116],
-    ['portal-a', 2, 168, 176],
-    ['account-b', 1, 176, 200],
-    ['portal-b', 1, 200, 208],
-    ['hardware', 1, 208, 280],
-    ['access', 1, 336, 344],
+    ['list', 1, 76, 100],
+    ['portal-a', 1, 100, 172],
+    ['link', 1, 172, 196],
+    ['portal-a', 2, 196, 220],
+    ['account-b', 1, 220, 244],
+    ['portal-b', 1, 244, 268],
+    ['hardware', 1, 268, 340],
+    ['access', 1, 340, 364],
   ]);
 });
 
 await c.check('a step that is active twice at once is paired with its own finish, the earlier start first', () => {
-  // X is reached by B at hour 2 and by C at hour 4, and takes 5 hours each time
+  // X is reached by B at hour 2 and by C at hour 4, and takes 5 hours each time, which P does in their hours, so the second
+  // go, begun with 4 of them left in the day, ends the next morning
   const flow = tiny({
     steps: [step('a', 1), step('b', 1), step('c', 3), step('x', 5)],
     moves: [move('a', ['b', 'c']), move('b', 'x'), move('c', 'x')],
@@ -79,7 +84,7 @@ await c.check('a step that is active twice at once is paired with its own finish
     ['b', 1, 1, 2],
     ['c', 1, 1, 4],
     ['x', 1, 2, 7],
-    ['x', 2, 4, 9],
+    ['x', 2, 4, 25],
   ]);
   assert.deepEqual(again(flow, first(flow)), [], 'two branches reaching a step is not going round');
 });
@@ -138,19 +143,30 @@ await c.check(
 );
 
 await c.check(
-  'a case with stale docs is held up most by Details missing, then the hardware, then the stale link',
+  'a case with stale docs is held up most by the hardware, then once that starts sooner, by Details missing and the stale link',
   () => {
-    const found = holdups(onboarding, stale);
-    assert.deepEqual(found.slice(0, 3), [
-      { kind: 'back', move: 'account-details', saves: 156 },
-      { kind: 'sooner', step: 'hardware', after: 'request', saves: 128 },
-      { kind: 'back', move: 'portal-a-link', saves: 88 },
+    // the order started with the request saves a day, and each send-back, and each step that could start with the request,
+    // 20 hours: the steps of people with no limit are done in their hours, and stand still outside them. The account for
+    // portal B saves the very same 20 hours as the list does (the third row), so it says so
+    assert.deepEqual(holdups(onboarding, stale), [
+      { kind: 'sooner', step: 'hardware', after: 'request', saves: 24 },
+      { kind: 'back', move: 'account-details', saves: 20 },
+      { kind: 'sooner', step: 'list', after: 'request', saves: 20 },
+      { kind: 'back', move: 'portal-a-link', saves: 20 },
+      { kind: 'sooner', step: 'account-b', after: 'request', saves: 20, shares: 2 },
+      { kind: 'sooner', step: 'portal-b', after: 'request', saves: 20 },
+    ]);
+    assert.equal(days(24), 1.0);
+    const found = holdups(hardwareSooner, stale);
+    assert.deepEqual(found.slice(0, 2), [
+      { kind: 'back', move: 'account-details', saves: 96 },
+      { kind: 'back', move: 'portal-a-link', saves: 96 },
     ]);
     assert.deepEqual(
-      found.slice(0, 3).map(h => days(h.saves)),
-      [6.5, 5.3, 3.7],
+      found.slice(0, 2).map(h => days(h.saves)),
+      [4.0, 4.0],
     );
-    assert.ok(found.slice(3).every(h => h.kind === 'sooner'));
+    assert.ok(found.slice(2).every(h => h.kind === 'sooner'));
     assert.deepEqual(
       found.map(h => h.saves),
       found.map(h => h.saves).toSorted((x, y) => y - x),
@@ -162,12 +178,22 @@ await c.check(
   },
 );
 
-await c.check('the case as documented is held up only by the hardware, which could start with the request', () => {
-  assert.deepEqual(holdups(onboarding, documented), [
-    { kind: 'sooner', step: 'hardware', after: 'request', saves: 92 },
-  ]);
-  assert.equal(days(92), 3.8);
-});
+await c.check(
+  'the case as documented is held up only by steps that could start with the request, which save a weekend',
+  () => {
+    assert.deepEqual(
+      holdups(onboarding, documented).map(h => [h.kind, h.kind === 'sooner' ? h.step : '', h.saves]),
+      [
+        ['sooner', 'list', 72],
+        ['sooner', 'account-b', 72],
+        ['sooner', 'portal-b', 72],
+        ['sooner', 'hardware', 72],
+      ],
+      'the training on portal B begins on a Friday afternoon and ends on the Monday after, which each of them saves',
+    );
+    assert.equal(days(72), 3.0);
+  },
+);
 
 await c.check('the hold-ups are the hours of the case run again without them', () => {
   const sooner: Try = { kind: 'sooner', step: 'hardware', after: 'request' };
@@ -177,15 +203,15 @@ await c.check('the hold-ups are the hours of the case run again without them', (
     assert.deepEqual(ignored, []);
     return days(run(flow, caseOf(flow, 'With stale docs')).hours);
   };
-  assert.equal(hours(sooner), 9.0);
-  assert.equal(hours(missing), 7.8);
-  assert.equal(hours(sooner, missing), 4.8);
+  assert.equal(hours(sooner), 14.2);
+  assert.equal(hours(missing), 14.3, 'Details missing saves 20 hours, and 4 days once the order goes sooner');
+  assert.equal(hours(sooner, missing), 10.2);
 });
 
 await c.check('a step is started sooner after the earliest step that saves the most', () => {
   // with nothing between, starting after the account saves the same as after the request, so the earlier one is offered
   const found = holdups(onboarding, stale).filter(h => h.kind === 'sooner' && h.step === 'hardware');
-  assert.deepEqual(found, [{ kind: 'sooner', step: 'hardware', after: 'request', saves: 128 }]);
+  assert.deepEqual(found, [{ kind: 'sooner', step: 'hardware', after: 'request', saves: 24 }]);
   // a step between that sets what the hardware needs would be skipped over, so it starts after that step instead
   const needs: Flow = {
     ...onboarding,
@@ -195,7 +221,7 @@ await c.check('a step is started sooner after the earliest step that saves the m
   };
   assert.deepEqual(
     holdups(needs, stale).filter(h => h.kind === 'sooner' && h.step === 'hardware'),
-    [{ kind: 'sooner', step: 'hardware', after: 'account', saves: 128 }],
+    [{ kind: 'sooner', step: 'hardware', after: 'account', saves: 24 }],
   );
 });
 
@@ -233,8 +259,10 @@ await c.check('a case the adjudicator sent back once is held up by the questionn
 });
 
 await c.check('a step the case gave more hours than usual is a hold-up when its usual hours would save some', () => {
+  // with the usual 24 hours, Pay begins on the Tuesday and ends in 48, where after 96 it begins on the Friday and its day of
+  // work, done in Jo's hours, ends on the Monday, 72 hours on: the 72 hours of approve and the 24 of the weekend
   assert.deepEqual(holdups(expense, caseOf(expense, 'Hotel, Priya away')), [
-    { kind: 'slow', step: 'approve', usual: 24, took: 96, saves: 72 },
+    { kind: 'slow', step: 'approve', usual: 24, took: 96, saves: 96 },
   ]);
   // a referee who takes longer is not what holds the case up when the records checks take longer still
   assert.deepEqual(holdups(clearance, caseOf(clearance, 'Ravi, SC, one referee slow')), []);
@@ -281,17 +309,19 @@ await c.check('a hold-up is left out when the case breaks a rule without it that
       },
     ],
   };
-  assert.deepEqual(run(flow, caseOf(flow, 'With stale docs')).broken, []);
-  const found = holdups(flow, caseOf(flow, 'With stale docs'));
-  // only starting the order once the account for portal B is done, which is as the training on portal B is reached, keeps it
+  assert.deepEqual(run(flow, documented).broken, []);
+  const found = holdups(flow, documented);
+  // only starting the order once the account for portal B is done, which is as the training on portal B is reached, keeps it,
+  // and those days are the very ones that starting the training with the request saves, the third row
   assert.deepEqual(
     found.filter(h => h.kind === 'sooner' && h.step === 'hardware'),
-    [{ kind: 'sooner', step: 'hardware', after: 'account-b', saves: 64 }],
+    [{ kind: 'sooner', step: 'hardware', after: 'account-b', saves: 72, shares: 2 }],
   );
-  assert.deepEqual(found.slice(0, 2), [
-    { kind: 'back', move: 'account-details', saves: 156 },
-    { kind: 'back', move: 'portal-a-link', saves: 88 },
-  ]);
+  assert.deepEqual(
+    found.flatMap(h => (h.kind === 'sooner' && h.step !== 'hardware' ? [h.step] : [])),
+    ['list', 'account-b', 'portal-b'],
+    'the others that could start with the request are not touched by the rule',
+  );
 });
 
 await c.check('a case that reaches no end has no hold-ups', () => {
@@ -304,8 +334,9 @@ await c.check('a case that reaches no end has no hold-ups', () => {
 await c.check(
   'the longest span is the longest a step ran, the earliest on a tie, and none when there are no spans',
   () => {
-    const hardware = longest(spans(onboarding, documented));
-    assert.deepEqual([hardware?.step, hardware?.end], ['hardware', 148]);
+    // the training on portal B, over a weekend, ran 72 hours as the order did, and the earlier of the two is the longest
+    const training = longest(spans(onboarding, documented));
+    assert.deepEqual([training?.step, training?.end], ['portal-b', 172]);
     const tied: Span[] = [
       { step: 'a', visit: 1, start: 0, end: 5, again: false },
       { step: 'b', visit: 1, start: 5, end: 10, again: false },

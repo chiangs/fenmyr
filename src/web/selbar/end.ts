@@ -1,14 +1,12 @@
 import { TILTS } from '../canvas/render.ts';
-import { COLOR_NAMES, COLORS } from '../core/base.ts';
 import { remember } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { removeSelected } from '../myra/helpers.ts';
 import { prototypeThis, readsAsProcess } from '../repo/start.ts';
-import { allStrokes, makeSection, nameSketch, renameSection } from '../wireframe/sections.ts';
+import { allStrokes, makeSection, nameSketch, renameSection as startRename } from '../wireframe/sections.ts';
 import { groupSel } from '../wireframe/stack.ts';
-import { openTiltPop, removeSection } from '../wireframe/tilt.ts';
-import { btn, G, moreHtml, redraw, SEP } from './barKit.ts';
-import { colorDot, colorPop } from './colours.ts';
+import { openTiltPop, removeSection as unsection } from '../wireframe/tilt.ts';
+import { btn, G, moreHtml } from './barKit.ts';
 import type { SelBarContext } from './context.ts';
 import { cards, group, many, onBar, one, only } from './group.ts';
 
@@ -23,8 +21,8 @@ export const tilt = group({
       off = one.locked ? ' disabled' : '',
       icon = Icon('refresh');
     return G(
-      3,
-      `${SEP}<button class="sb-tilt" data-sb="tiltpop" title="Tilt"${off}>${icon}<span class="sb-deg">${seen}°</span></button>`,
+      'tilt',
+      `<button class="sb-tilt" data-sb="tiltpop" data-tip="Tilt" aria-label="Tilt"${off}>${icon}<span class="sb-deg">${seen}°</span></button>`,
     );
   },
   init: () =>
@@ -43,8 +41,8 @@ export const newSection = group({
   on: ctx => (strokes(ctx) ? null : many(ctx)),
   html: () =>
     G(
-      9,
-      `${SEP}<button class="sb-txt sb-glass" data-sb="section" title="Create section · ⌥⌘G">Create section</button>`,
+      'newSection',
+      `<button class="sb-txt sb-glass" data-sb="section" data-tip="Create section · ⌥⌘G">Create section</button>`,
     ),
   init: () =>
     onBar('sb', (a, cs) => {
@@ -56,8 +54,8 @@ export const newSketch = group({
   on: strokes,
   html: () =>
     G(
-      9,
-      `${SEP}<button class="sb-txt sb-glass" data-sb="sketch" title="Name these strokes as one sketch">Name sketch</button>`,
+      'newSketch',
+      `<button class="sb-txt sb-glass" data-sb="sketch" data-tip="Name these strokes as one sketch">Name sketch</button>`,
     ),
   init: () =>
     onBar('sb', (a, cs) => {
@@ -79,39 +77,31 @@ export const prototype = group({
       : null;
   },
   html: ({ title }) =>
-    G(9, `${SEP}<button class="sb-txt sb-glass" data-sb="prototype" title="${title}">Prototype this</button>`),
+    G('prototype', `<button class="sb-txt sb-glass" data-sb="prototype" data-tip="${title}">Prototype this</button>`),
   init: () =>
     onBar('sb', (a, cs) => {
       if (a === 'prototype') prototypeThis(cs);
     }),
 });
 
-// A section's colour comes first on its bar, ahead of its label and its words, as it is what most changes how one looks
-export const sectionColour = group({
-  on: ctx => only(ctx, 'section'),
-  html: one => {
-    const dots = COLOR_NAMES.map(n => colorDot('sc', n, COLORS[n] ?? '', (one.color || 'white') === n)).join('');
-    return G(2, colorPop(COLORS[one.color ?? ''] || '#fff', dots) + SEP);
-  },
+const sections = (ctx: SelBarContext) => only(ctx, 'section');
+
+export const renameSection = group({
+  on: sections,
+  html: () => G('renameSection', `<button class="sb-txt" data-sb="rensection" data-tip="Rename">Rename</button>`),
   init: () =>
-    onBar('sc', (sc, [one]) => {
-      if (one.type !== 'section') return;
-      remember();
-      one.color = sc;
-      redraw([one]);
+    onBar('sb', (a, [one]) => {
+      if (a === 'rensection') startRename(one);
     }),
 });
 
-export const section = group({
-  on: ctx => only(ctx, 'section'),
+export const removeSection = group({
+  on: sections,
   html: () =>
-    `<button class="sb-txt" data-sb="rensection" title="Rename">Rename</button>` +
-    `<button class="sb-txt" data-sb="unsection" title="Remove section">Remove section</button>`,
+    G('removeSection', `<button class="sb-txt" data-sb="unsection" data-tip="Remove section">Remove section</button>`),
   init: () =>
     onBar('sb', (a, cs) => {
-      const [one] = cs;
-      if (a === 'unsection') removeSection(cs.filter(c => c.type === 'section'));
-      if (a === 'rensection') renameSection(one);
+      if (a === 'unsection') unsection(cs.filter(c => c.type === 'section'));
     }),
 });
 
@@ -122,7 +112,7 @@ export const grouping = group({
       act = grouped ? 'ungroup' : 'group',
       tip = grouped ? 'Ungroup · ⇧⌘G' : 'Group · ⌘G',
       label = grouped ? 'Ungroup' : 'Group';
-    return G(8, `${SEP}<button class="sb-txt" data-sb="${act}" title="${tip}">${label}</button>`);
+    return G('grouping', `<button class="sb-txt" data-sb="${act}" data-tip="${tip}">${label}</button>`);
   },
   init: () =>
     onBar('sb', a => {
@@ -134,7 +124,7 @@ export const grouping = group({
 
 export const moreAndDelete = group({
   on: cards,
-  html: () => moreHtml() + SEP + btn('del', 'del', 'Delete'),
+  html: () => G('moreAndDelete', moreHtml() + btn('del', 'del', 'Delete')),
   init: () =>
     onBar('sb', a => {
       if (a === 'del') removeSelected();

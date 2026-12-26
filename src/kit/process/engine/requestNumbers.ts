@@ -123,10 +123,14 @@ const countOf = (said: string): number => {
 
 /** Every length of time the text says, in hours, each way it could be meant: "2 days" is 48, "half an hour" 0.5, "two to
  *  three weeks" both 336 and 504, and a number of working days is also that many days with the weekends the clock runs
- *  through, so "5 working days" is 120 and 168 hours. */
-export function timesIn(text: string): number[] {
+ *  through, so "5 working days" is 120 and 168 hours. With `units`, a role's working day and week in hours, a day and a
+ *  week are also those, as a step's work is told in them: "2 days of work" is 16 hours on an office day as well as 48. */
+export function timesIn(text: string, units?: { day: number; week: number }): number[] {
   return [...text.toLowerCase().matchAll(SPAN)].flatMap(m => {
-    const hours = UNIT_HOURS.find(([unit]) => unit.test(m[4] ?? ''))?.[1] ?? [];
+    const unit = m[4] ?? '';
+    const clock = UNIT_HOURS.find(([u]) => u.test(unit))?.[1] ?? [];
+    const own = units && /^day/.test(unit) ? [units.day] : units && /^week/.test(unit) ? [units.week] : [];
+    const hours = [...clock, ...own];
     const counts = [m[1], m[2]].flatMap(c => (c === undefined ? [] : [countOf(c)]));
     const days = m[3] === undefined ? [1] : [1, 7 / 5];
     return counts.flatMap(n => hours.flatMap(h => days.map(d => n * h * d)));

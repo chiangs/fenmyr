@@ -39,7 +39,6 @@
   --shade: #000000;
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
-  --straight: 1;
   --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
@@ -173,7 +172,6 @@ body.dark {
   --shade: #000000;
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
-  --straight: 1;
   --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
@@ -305,7 +303,6 @@ body.theme-fog {
   --shade: #000000;
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
-  --straight: 1;
   --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
@@ -437,7 +434,6 @@ body.dark.theme-fog {
   --shade: #000000;
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
-  --straight: 1;
   --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
@@ -569,7 +565,6 @@ body.theme-midsummer {
   --shade: #000000;
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
-  --straight: 1;
   --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
@@ -701,7 +696,6 @@ body.theme-clear {
   --shade: #000000;
   --colour-label: block;
   --card-edge: inset 0 0 0 1.5px var(--border);
-  --straight: 1;
   --surface-kind: solid;
   --vitre-tint: 62%;
   --vitre-sheen-1: 24%;
@@ -834,7 +828,6 @@ body.dark.theme-polar-night {
   --shade: #000000;
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
-  --straight: 1;
   --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
@@ -966,7 +959,6 @@ body.dark.theme-lantern {
   --shade: #000000;
   --colour-label: block;
   --card-edge: inset 0 0 0 1.5px var(--border);
-  --straight: 1;
   --surface-kind: solid;
   --vitre-tint: 62%;
   --vitre-sheen-1: 4%;
@@ -1646,10 +1638,6 @@ body.theme-clear:not(.no-thick-focus) .card.sel::after,
 body.dark.theme-lantern:not(.no-thick-focus) .card.sel::after {
   border-width: 3px;
 }
-body.theme-clear:not(.no-straight),
-body.dark.theme-lantern:not(.no-straight) {
-  --straight: 0;
-}
 body.theme-clear:not(.glass-panels),
 body.dark.theme-lantern:not(.glass-panels) {
   --vitre-tint: 100%;
@@ -1967,9 +1955,6 @@ body.dark.theme-lantern.glass-panels {
   .tgl:checked {
     --well-fill: var(--pink-deep);
   }
-  .rail .rl-zoom[aria-expanded="true"] {
-    --well-fill: var(--lit-bg);
-  }
   #drawbar .db-colors button.on {
     --well-fill: var(--sw);
   }
@@ -1979,7 +1964,6 @@ body.dark.theme-lantern.glass-panels {
   body .card.section:not(.look-sketch, .c-white) .sec-glass,
   body .m-chat :is(.mc-list, .mc-form),
   .tgl:checked,
-  .rail .rl-zoom[aria-expanded="true"],
   #drawbar .db-colors button.on,
   .sb-pop .sb-dots button.on {
     --sink-hi: oklch(from var(--well-fill) calc(l + .062) calc(sqrt(c) * .2) h);
@@ -1990,7 +1974,6 @@ body.dark.theme-lantern.glass-panels {
   body.dark .card.section:not(.look-sketch, .c-white) .sec-glass,
   body.dark .m-chat :is(.mc-list, .mc-form),
   body.dark .tgl:checked,
-  body.dark .rail .rl-zoom[aria-expanded="true"],
   body.dark #drawbar .db-colors button.on,
   body.dark .sb-pop .sb-dots button.on {
     --sink-hi: oklch(from var(--well-fill) calc(l + .06) calc(sqrt(c) * .26) h);
@@ -2103,12 +2086,6 @@ body:not(.dark).theme-fog:not(.glass-panels) .capture,
 body.dark.theme-fog:not(.glass-panels) .capture,
 body:not(.dark).theme-midsummer:not(.glass-panels) .capture,
 body.dark.theme-polar-night:not(.glass-panels) .capture,
-body:not(.dark):not(.theme-clear):not(.glass-panels) .coach-card,
-body.dark:not(.theme-lantern):not(.glass-panels) .coach-card,
-body:not(.dark).theme-fog:not(.glass-panels) .coach-card,
-body.dark.theme-fog:not(.glass-panels) .coach-card,
-body:not(.dark).theme-midsummer:not(.glass-panels) .coach-card,
-body.dark.theme-polar-night:not(.glass-panels) .coach-card,
 body:not(.dark):not(.theme-clear):not(.glass-panels) .ob-panel,
 body.dark:not(.theme-lantern):not(.glass-panels) .ob-panel,
 body:not(.dark).theme-fog:not(.glass-panels) .ob-panel,
@@ -2123,5 +2100,23 @@ body:not(.dark).theme-midsummer:not(.glass-panels) .clash-review,
 body.dark.theme-polar-night:not(.glass-panels) .clash-review {
   outline: 1px solid var(--border);
   outline-offset: -1px;
+}
+body:not(.dark):not(.theme-clear):not(.glass-panels):not(.phone) .sb-edge,
+body.dark:not(.theme-lantern):not(.glass-panels):not(.phone) .sb-edge,
+body:not(.dark).theme-fog:not(.glass-panels):not(.phone) .sb-edge,
+body.dark.theme-fog:not(.glass-panels):not(.phone) .sb-edge,
+body:not(.dark).theme-midsummer:not(.glass-panels):not(.phone) .sb-edge,
+body.dark.theme-polar-night:not(.glass-panels):not(.phone) .sb-edge {
+  stroke: var(--border);
+}
+}
+@media (forced-colors: active) {
+body:not(.dark):not(.theme-clear):not(.glass-panels):not(.phone) .sb-edge,
+body.dark:not(.theme-lantern):not(.glass-panels):not(.phone) .sb-edge,
+body:not(.dark).theme-fog:not(.glass-panels):not(.phone) .sb-edge,
+body.dark.theme-fog:not(.glass-panels):not(.phone) .sb-edge,
+body:not(.dark).theme-midsummer:not(.glass-panels):not(.phone) .sb-edge,
+body.dark.theme-polar-night:not(.glass-panels):not(.phone) .sb-edge {
+  stroke: CanvasText;
 }
 }

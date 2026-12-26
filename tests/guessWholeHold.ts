@@ -1,12 +1,11 @@
-// The guess that a step of a role with people, with no work said, holds one of them for all of its time is tried at less by
-// holding them for half of it (`hold`), the step's own time as it was, so the lower side is never slower than the guess it
-// tries. Written as `work` it was done in working hours instead and could end the step later: a 2 day review of Legal gave a
-// typical contract 1.3 to 7 weeks against the guess's 2.7 to 5.5 days. `hold` is the guess's alone: flow.json can't set it.
+// The guess that a step of a role with people, with no work said, keeps one of them busy for all of the hours they work in
+// its time is tried at less by holding them for half of those (`hold`), the step's own time as it was, so the lower side is
+// never slower than the guess it tries. `hold` is the guess's alone: flow.json can't set it.
 import assert from 'node:assert';
+import { arrivalClock } from '../src/kit/process/engine/arriveHours.ts';
 import type { Flow, Step } from '../src/kit/process/engine/flow.ts';
 import { guessesOf, withGuess } from '../src/kit/process/engine/guesses.ts';
 import { parseFlow } from '../src/kit/process/engine/parse.ts';
-import { busyFor } from '../src/kit/process/engine/queues.ts';
 import { workIn } from '../src/kit/process/engine/work.ts';
 import type { Joint, Tried } from '../src/kit/process/views/guessMoves.ts';
 import { jointLine } from '../src/kit/process/views/guessWords.ts';
@@ -82,7 +81,11 @@ await c.check('it holds Legal for half of the step, and the step and the rest of
     was.map(({ hold, ...s }) => s),
     'nothing else of the steps changes',
   );
-  assert.deepStrictEqual({ ...side.flow, steps: [] }, { ...flow, steps: [] }, 'nor the rest of the flow');
+  assert.deepStrictEqual(
+    { ...side.flow, steps: [] },
+    { ...flow, arriving: arrivalClock(flow), steps: [] },
+    'nor the rest of the flow, whose cases come in at the hours they did',
+  );
   assert.strictEqual(
     guessesOf(flow).find(t => t.key === 'work:review')?.higher,
     undefined,
@@ -91,16 +94,14 @@ await c.check('it holds Legal for half of the step, and the step and the rest of
 });
 
 await c.check(
-  'hold is the share of its time a step with no work holds a person for, and work, when written, rules',
+  'hold is the share of its working hours a step with no work holds a person for, and work, when written, rules',
   () => {
     const review = must(contracts(48).steps.find(s => s.id === 'review'));
-    assert.strictEqual(busyFor(review, 48), 48, 'left out, all of it');
-    assert.strictEqual(busyFor({ ...review, hold: 0.5 }, 48), 24);
-    assert.strictEqual(busyFor({ ...review, hold: 0.5, work: 6 }, 48), 6, 'a step with work is held for its work');
     const flow = contracts(48);
     const held = (step: Step) => workIn(flow, step, 48)?.hours;
-    assert.strictEqual(held(review), 48);
-    assert.strictEqual(held({ ...review, hold: 0.5 }), 24, 'the work the figures count is the hold too');
+    assert.strictEqual(held(review), 16, 'left out, all of its working hours');
+    assert.strictEqual(held({ ...review, hold: 0.5 }), 8);
+    assert.strictEqual(held({ ...review, hold: 0.5, work: 6 }), 6, 'a step with work is held for its work');
   },
 );
 
@@ -128,8 +129,12 @@ await c.check('the words for the guesses together say the half of the time the f
     guessesOf(unsaid).some(t => t.key === 'takes:review'),
     'the time of the review is a guess too',
   );
-  const [time, work] = ['“Legal review” took 24 hours', '“Legal review” kept Legal busy for half of its 24 hours'];
-  // whichever is set first, the flow they run holds Legal for half of the 24 hours the time is tried at, not of the 48 it was
+  const [time, work] = [
+    '“Legal review” took 24 hours',
+    '“Legal review” kept Legal busy for half of the 8 hours Legal works in its 24 hours',
+  ];
+  // whichever is set first, the flow they run holds Legal for half of the 8 hours it works in the 24 the time is tried at, not
+  // of the 16 it works in the 48 it was
   const orders = [
     { keys: ['takes:review', 'work:review'], words: `If ${time} and ${work}, ` },
     { keys: ['work:review', 'takes:review'], words: `If ${work} and ${time}, ` },
@@ -137,7 +142,11 @@ await c.check('the words for the guesses together say the half of the time the f
   for (const { keys, words } of orders) {
     const { joint, flow } = together(unsaid, keys);
     const review = must(flow.steps.find(s => s.id === 'review'));
-    assert.deepStrictEqual([review.takes, busyFor(review, review.takes)], [24, 12], `the flow of ${keys.join(', ')}`);
+    assert.deepStrictEqual(
+      [review.takes, workIn(flow, review, review.takes)?.hours],
+      [24, 4],
+      `the flow of ${keys.join(', ')}`,
+    );
     assert.strictEqual(jointLine(unsaid, joint), `${words}a typical contract would take 24 hours less.`);
   }
 });

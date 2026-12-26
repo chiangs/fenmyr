@@ -9,6 +9,17 @@ import { DAYS, type Flow, type Hours, type Person, type Step } from './flow.ts';
 /** The weekdays a role works (Monday 0, in order) and the hours of the day it works on each, `from` to `to`. */
 export type Clock = { days: readonly number[]; from: Hours; to: Hours };
 
+/** The names of the weekdays, Monday 0, in the order of `DAYS`, as a person says them. */
+export const DAY_NAMES: readonly string[] = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
 /** The hours a person works when nobody said: an office day. */
 export const OFFICE_HOURS = { from: 9, to: 17 } as const;
 const ROUND_THE_CLOCK = { from: 0, to: 24 } as const;
@@ -77,6 +88,10 @@ function hourAt(clock: Clock, hours: Hours, edge: 'start' | 'end'): Hours {
   return day * 24 + clock.from - 9 + (hours - k * length);
 }
 
+/** The hour at which `hours` of the working hours of `clock` have gone by, counted from the Monday midnight before the first
+ *  week, as `worked` counts them: where one day's hours end and the next's start, the start. */
+export const hourOf = (clock: Clock, hours: Hours): Hours => tick(hourAt(clock, hours, 'start'));
+
 /** The first hour from `at` on that is in the working hours of `clock`: `at` itself when it is, and the start of the next
  *  day's hours when not. The end of a day's hours is not in them. */
 export const openAt = (clock: Clock, at: Hours): Hours => tick(hourAt(clock, worked(clock, at), 'start'));
@@ -95,6 +110,48 @@ export const workingIn = (clock: Clock, takes: Hours): Hours => {
   const open = openAt(clock, 0);
   return tick(workedBetween(clock, open, open + takes));
 };
+
+/** The clock hours `work` hours of work take when begun at each quarter of an hour of a week that `clock` works in, from the
+ *  quickest: begun late in a day it runs on into the next. Just `work` for a clock with no working hour. */
+export function spansOf(clock: Clock, work: Hours): Hours[] {
+  const spans: Hours[] = [];
+  for (let q = 0; q < 7 * 24 * 4; q++) {
+    const at = q / 4 - 9;
+    if (openAt(clock, at) === at) spans.push(tick(workEnd(clock, at, work) - at));
+  }
+  return spans.length === 0 ? [work] : spans.toSorted((a, b) => a - b);
+}
+
+/** How long, on average over `spans`, a step that takes `takes` waits after its work is done: none for a visit whose work
+ *  runs past its time. */
+export const waitAfter = (spans: readonly Hours[], takes: Hours): Hours =>
+  spans.length === 0 ? 0 : tick(spans.reduce((sum, s) => sum + Math.max(0, takes - s), 0) / spans.length);
+
+/** The time a step must take for its visits to wait `wait` after their work on average, as `waitAfter` counts it. It is the
+ *  quickest span for a wait of none, since a step that takes less than that leaves no visit waiting. */
+export function takesFor(spans: readonly Hours[], wait: Hours): Hours {
+  // only the spans below the answer wait, so with the quickest `i + 1` of them its time is what makes their waits add up to
+  // `wait` in all, and it is the one that comes in under the next span
+  let sum = 0;
+  for (const [i, span] of spans.entries()) {
+    sum += span;
+    const takes = (spans.length * wait + sum) / (i + 1);
+    if (takes <= (spans[i + 1] ?? Number.POSITIVE_INFINITY)) return tick(Math.max(takes, spans[0] ?? 0));
+  }
+  return wait;
+}
+
+/** How many hours make a day and a week of a step's work: its role's working day, and that many times the days they work.
+ *  A system's are 24 and 168, as on the clock, and so are those of a step nobody does. */
+export function workUnits(flow: Flow, step: string): { day: Hours; week: Hours } {
+  const by = flow.steps.find(s => s.id === step)?.by;
+  const clock = by === undefined ? undefined : clockOf(flow, by);
+  const day = clock ? clock.to - clock.from : 0;
+  // a role that never works has no day to count by
+  return day > 0 && clock && clock.days.length > 0
+    ? { day: tick(day), week: tick(day * clock.days.length) }
+    : { day: 24, week: 168 };
+}
 
 /** The pieces of time, in order, that `work` hours begun at `at` are done in: one for each working day it runs into. */
 export function workPieces(clock: Clock, at: Hours, work: Hours): [Hours, Hours][] {
@@ -115,9 +172,13 @@ export const stepEnd = (clock: Clock, start: Hours, takes: Hours, work: Hours | 
     ? tick(start + takes)
     : Math.max(tick(start + takes), workEnd(clock, start, Math.min(work, takes)));
 
-/** The hour a step reached at `at` starts when nobody holds it: at once on a day it may start, or else at the start of its
- *  person's hours on the next such day. Its work, if it says it has some, is done in their hours (stepEnd). */
-export function startsAt(step: Step, clock: Clock, at: Hours): Hours {
+/** The hour a step reached at `at` starts when nobody holds it. One that someone does, which takes time and is not a wait
+ *  (`busy`), starts in its person's hours on a day it may start: at once when it is reached in them, or else as their next
+ *  day's hours begin. Any other starts at once on a day it may start, or else at the start of its person's hours on the next
+ *  such day. Its work, if it says it has some, is done in their hours (stepEnd). */
+export function startsAt(step: Step, clock: Clock, at: Hours, busy = false): Hours {
+  const open = busy ? firstAllowed(clock, step, at) : Number.POSITIVE_INFINITY;
+  if (open < Number.POSITIVE_INFINITY) return open;
   const today = dayOf(at);
   if (mayStartOn(step, today)) return at;
   for (let day = today + 1; day <= today + 7; day++) if (mayStartOn(step, day)) return day * 24 + clock.from - 9;
@@ -133,4 +194,17 @@ export function firstAllowed(clock: Clock, step: Step, at: Hours): Hours {
     t = openAt(clock, (dayOf(t) + 1) * 24 - 9);
   }
   return Number.POSITIVE_INFINITY;
+}
+
+/** The two parts of a wait from `since` to `start` for `step` to begin: `until`, the part after the first hour its person works
+ *  at or after `since`, which is a wait for the step's own days, and `day`, the rest, which is a wait for their hours. A person's
+ *  hours are counted on Monday to Friday and the days their clock works, so a step that may start only on Mondays waits for
+ *  Monday even when its person works on no other day. A step that names no days has no day of its own to wait for. */
+export function dayWait(clock: Clock, step: Step, since: Hours, start: Hours): { day: Hours; until: Hours } {
+  const wait = tick(start - since);
+  if (step.days.length === 0 || wait <= 0) return { day: wait, until: 0 };
+  const days = [...new Set([0, 1, 2, 3, 4, ...clock.days])].toSorted((a, b) => a - b);
+  const first = openAt({ ...clock, days }, since);
+  const until = first < start ? tick(start - first) : 0;
+  return { day: tick(wait - until), until };
 }

@@ -144,6 +144,12 @@ function refreshPreview() {
   return drawn;
 }
 
+// a draw's reader, which stops once a newer draw has begun: a process has over 150 files, and that one reads them too
+const untilOvertaken = <T>(gen: number, read: (file: string) => Promise<T>) => {
+  return (file: string) =>
+    gen === renders ? read(file) : Promise.reject(new Error('A newer preview is being drawn.'));
+};
+
 // A render a newer one has overtaken stops at its next step, so it can't draw over the newer one's frame.
 async function draw(gen: number): Promise<Drawn | null> {
   if (!board || !root) return null;
@@ -161,8 +167,8 @@ async function draw(gen: number): Promise<Drawn | null> {
     await buildPreview(
       stack,
       files,
-      file => (then ? Promise.resolve(then[file] ?? '') : Fenmyr.protoRead({ root, dir, file })),
-      file => Fenmyr.protoModule({ root, file }),
+      untilOvertaken(gen, file => (then ? Promise.resolve(then[file] ?? '') : Fenmyr.protoRead({ root, dir, file }))),
+      untilOvertaken(gen, file => Fenmyr.protoModule({ root, file })),
     ),
   );
   if (gen !== renders) return null;
@@ -347,14 +353,14 @@ export async function renderPreview(b: Board) {
   const camera = Icon('camera', { size: 15 });
   const spec =
     b.proto.kind === 'process'
-      ? `<button class="pv-btn" data-pv="spec" title="${SPEC_TIP}">Put spec on board</button>`
+      ? `<button class="pv-btn" data-pv="spec" data-tip="${SPEC_TIP}">Put spec on board</button>`
       : '';
   // Pointing names an element of the page's own code, which a process's builder doesn't change: its view is the kit's
   const point =
-    b.proto.kind === 'process' ? '' : `<button class="pv-btn" data-pv="point" title="${POINT_TIP}">Point</button>`;
+    b.proto.kind === 'process' ? '' : `<button class="pv-btn" data-pv="point" data-tip="${POINT_TIP}">Point</button>`;
   const compare = compareHtml(b),
     waits = waitsButton(b);
-  el.innerHTML = `<div class="pv-bar">${devices}<span class="pv-w"></span>${compare}<button class="pv-btn pv-ic" data-pv="capture" title="Put a capture of the preview on the board">${camera}</button>${point}${spec}${waits}<button class="pv-btn" data-pv="refresh">Refresh</button><button class="pv-btn" data-pv="open">Open in browser</button></div><div class="pv-then" hidden><span></span><button class="pv-btn" data-pv="latest">Back to latest</button></div><div class="pv-knobs" hidden></div><div class="pv-stage"><div class="pv-frame"><iframe sandbox="allow-scripts allow-forms" title="Prototype preview"></iframe><div class="pv-handle" title="Drag to any width"></div></div><p class="pv-error" hidden></p></div><div class="pv-log"></div>`;
+  el.innerHTML = `<div class="pv-bar">${devices}<span class="pv-w"></span>${compare}<button class="pv-btn pv-ic" data-pv="capture" data-tip="Put a capture of the preview on the board" aria-label="Put a capture of the preview on the board">${camera}</button>${point}${spec}${waits}<button class="pv-btn" data-pv="refresh">Refresh</button><button class="pv-btn" data-pv="open">Open in browser</button></div><div class="pv-then" hidden><span></span><button class="pv-btn" data-pv="latest">Back to latest</button></div><div class="pv-knobs" hidden></div><div class="pv-stage"><div class="pv-frame"><iframe sandbox="allow-scripts allow-forms" title="Prototype preview"></iframe><div class="pv-handle" data-tip="Drag to any width"></div></div><p class="pv-error" hidden></p></div><div class="pv-log"></div>`;
   el.onclick = e => {
     const dev = closestTo(e.target, '[data-pv-dev] [data-v]')?.dataset.v,
       act = closestTo(e.target, '[data-pv]')?.dataset.pv;

@@ -5,6 +5,7 @@ import { dockReset, gooFrom, hopFrom, wonderIfEmpty } from '../myra/perch.ts';
 import { heightGrip } from '../settings/panelHeights.ts';
 import { applyLayout } from '../settings/widgets.ts';
 import { applyBoxes } from '../ui/boxes.ts';
+import { applyRails } from '../ui/rails.ts';
 import { checkNewest } from './buildCheck.ts';
 import { watchCaptures } from './capture.ts';
 import { initChatPictures } from './chatPictures.ts';
@@ -89,9 +90,9 @@ function build() {
       side = FOLD_TO[p],
       shut = side ? Icon(`caret-${side}`, { size: 14 }) : '',
       open = side ? Icon(side === 'left' ? 'caret-right' : 'caret-left', { size: 14 }) : '',
-      fold = side ? `<button class="pr-fold" data-fold="${p}" title="Fold">${shut}</button>` : '',
+      fold = side ? `<button class="pr-fold" data-fold="${p}" data-tip="Fold" aria-label="Fold">${shut}</button>` : '',
       strip = side
-        ? `<button class="pr-strip" data-open="${p}" title="Open">${open}<span>${label}</span></button>`
+        ? `<button class="pr-strip" data-open="${p}" data-tip="Open">${open}<span>${label}</span></button>`
         : '';
     return `${divider}<section class="pr-pane" data-p="${p}"><header class="pr-head"><b>${label}</b>${fold}</header><div class="pr-body" id="pr-${p}"></div>${strip}</section>`;
   }).join('');
@@ -280,7 +281,12 @@ export async function openForAWhile(p: Foldable): Promise<() => void> {
   if (makeRoom) foldColumn(other);
   await openColumn(p);
   return () => {
-    if (boardId !== board) return;
+    if (boardId !== board) {
+      // another board shows by now, so only the first one's saved columns go back
+      const open = l.closed.filter(x => !(chosen && x === p) && !(makeRoom && x === other));
+      l.closed = chosen ? [...open, p] : open;
+      return remember();
+    }
     if (chosen) foldColumn(p);
     if (makeRoom) void openColumn(other);
   };
@@ -304,6 +310,7 @@ export function showProto(b: Board) {
   // a widget open from one prototype's rail is not left open over the next board
   closeRail();
   document.body.classList.toggle('proto', on);
+  applyRails();
   applyLayout();
   applyBoxes();
   dockChat(on);

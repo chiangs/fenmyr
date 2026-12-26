@@ -1,6 +1,6 @@
 // With Snap to the grid on, a note made by a double-click lands on the grid: both corners are a whole number of grid
 // spacings from the board's origin, wherever it is clicked and at any zoom, so cards sit on the same tiles the grid draws.
-// That holds at the default size and at the smallest and largest in Settings → Appearance → On the board → Grid size, and
+// That holds at the default size and at the smallest and largest in Settings → Appearance → Cards and grid → Grid size, and
 // changing the size leaves the cards already on the board where they were.
 import assert from 'node:assert';
 import type { Page } from 'playwright';

@@ -20,7 +20,7 @@ const now = () =>
     const on = (sel: string) => !!document.querySelector(sel)?.classList.contains('on');
     return {
       picker: on('#tplPick'),
-      lit: on('#tools [data-add="tpl"]'),
+      lit: document.querySelector('#tools [data-add="tpl"]')?.getAttribute('aria-expanded') === 'true',
       title: on('#tools [data-add="title"]'),
       drawing: !!document.getElementById('stage')?.classList.contains('drawing'),
     };

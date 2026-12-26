@@ -96,7 +96,8 @@ try {
     'the flow’s cases',
   );
   assert.strictEqual(await picker.inputValue(), 'lunch', 'the first is open');
-  assert.strictEqual(await frame.getByRole('button', { name: '+1 week' }).count(), 0, 'no case runs past a week');
+  // Hotel, Priya away, begins Pay on the Friday, whose day of work ends on the Monday 6 minutes past the week
+  assert.strictEqual(await frame.getByRole('button', { name: '+1 week' }).count(), 1, 'one case runs past a week');
   assert.strictEqual(
     await frame
       .getByRole('heading', { level: 2 })

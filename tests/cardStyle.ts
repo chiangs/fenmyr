@@ -1,6 +1,6 @@
-// Settings, Appearance, On the board, Card style: how a note, a list, a section and a kanban's cards sit on the board. Flat is
+// Settings, Appearance, Cards and grid, Card style: how a note, a list, a section and a kanban's cards sit on the board. Flat is
 // how cards have always been drawn, Raised lifts each in its own colour, and Grey lifts it in the panel's colour with its own
-// colour a dot at the top right. Clear and Lantern keep their outlined, straight cards and have no row, and a picture of the
+// colour a dot at the top right. Clear and Lantern keep their outlined cards and have no row, and a picture of the
 // board is always drawn Flat. A doc is one of the cards: a pill that is always Snow. The cards are read as they paint: the paper's
 // fill and shadows, the dot's box, and every part of a note's, a list's and a doc's words against what is behind it.
 import assert from 'node:assert';
@@ -50,9 +50,9 @@ await c.check('Card style is a row of Flat, Raised and Grey, with Flat chosen to
     assert.deepStrictEqual(await group.locator('button').allInnerTexts(), ['Flat', 'Raised', 'Grey'], 'its options');
     assert.deepStrictEqual(await group.locator('button.on').allInnerTexts(), ['Flat'], 'Flat is chosen');
     const after = await page.evaluate(
-      () => document.querySelector('#settings .set-row:has(.tgl[data-set="tilt"])')?.nextElementSibling?.id,
+      () => document.querySelector('#defaultFontBtn')?.closest('.set-row')?.nextElementSibling?.id,
     );
-    assert.strictEqual(after, 'cardStyleRow', 'it follows Loose, tilted cards');
+    assert.strictEqual(after, 'cardStyleRow', 'it follows Default font');
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {
     await l.close();

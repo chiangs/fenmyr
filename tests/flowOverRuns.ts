@@ -166,6 +166,7 @@ await c.check(
         person: 'legal',
         wait: spread(25, 5, 45),
         inLine: spread(25, 5, 45),
+        day: spread(0, 0, 0),
         waitingAtLast: spread(4, 0, 8),
         growing: true,
       },
@@ -179,6 +180,28 @@ await c.check(
     );
   },
 );
+
+await c.check('a person’s wait is split into the part before they could have begun and the part in line', () => {
+  const runs = all(10, i =>
+    run(
+      [
+        kase(1, 'a', 100, { waited: { legal: 10 + i }, closed: { legal: 4 } }),
+        kase(2, 'a', 100, { waited: { legal: 10 + i }, closed: { legal: 4 } }),
+        // one who meets has none before, and so all of its wait in line
+        kase(3, 'a', 100, { waited: { board: 30 } }),
+      ],
+      [queue('legal'), queue('board')],
+    ),
+  );
+  const [legal, board] = overRuns(runs)?.people ?? [];
+  assert.deepEqual(
+    [legal?.wait, legal?.inLine, legal?.day],
+    [spread(14, 10, 18), spread(10, 6, 14), spread(4, 4, 4)],
+    'in line plus before is the whole wait',
+  );
+  assert.deepEqual([board?.wait, board?.inLine, board?.day], [spread(30, 30, 30), spread(30, 30, 30), spread(0, 0, 0)]);
+  assert.equal(overRuns([run([kase(1, 'a', 1)], [queue('legal')])])?.people[0]?.day, undefined, 'nobody reached them');
+});
 
 await c.check(
   'a case cut off at a step is counted on its own, with the runs that had one, its share and the step most were cut at',

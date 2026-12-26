@@ -69,11 +69,10 @@ const select = async (id: string) => {
   }, id);
   await still(page);
 };
-// the shared tooltip moves a button's title to data-tt once it has seen it
 const labelTip = () =>
   page.evaluate(() => {
     const b = document.querySelector('#selbar [data-sb="label"]');
-    return b?.getAttribute('data-tt') ?? b?.getAttribute('title') ?? null;
+    return b?.getAttribute('data-tip') ?? null;
   });
 
 try {

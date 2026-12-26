@@ -7,7 +7,8 @@ import { remember, save } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { cardEl, closestTo } from '../ui/dom.ts';
 import { screenOf } from '../wireframe/screenScope.ts';
-import { caret, FOLD_PIECE, G, inVisit, pop } from './barKit.ts';
+import { caret, G, inVisit, pop } from './barKit.ts';
+import type { SelBarContext } from './context.ts';
 import { cards, group } from './group.ts';
 import { selCards } from './selected.ts';
 
@@ -54,30 +55,23 @@ function buttonsHtml(n: number, onScreen: boolean, locked: boolean) {
     const gap = i === 3 || i === 6 ? '<i class="sb-gap"></i>' : '',
       tip = onScreen ? s : t,
       svg = Icon(icon);
-    return `${gap}<button data-arr="${k}" title="${tip}"${off}>${svg}</button>`;
+    return `${gap}<button data-arr="${k}" data-tip="${tip}" aria-label="${tip}"${off}>${svg}</button>`;
   });
   const list = buttons.join('');
   return `<div class="sb-sizes sb-style sb-arrange">${list}</div>`;
 }
 
-function arrangeHtml(a: Arrange) {
-  switch (a.ref) {
-    case 'each other':
-      return G(0, buttonsHtml(a.units.length, false, false));
-    case 'screen': {
-      const buttons = buttonsHtml(
-          1,
-          true,
-          a.unit.some(c => c.locked),
-        ),
-        CARET = caret();
-      return G(FOLD_PIECE, pop('align', `<b>Align</b>${CARET}`, buttons, 'Align on its screen'));
-    }
-    default: {
-      const unknown: never = a;
-      return unknown;
-    }
-  }
+const alignmentOf = (a: Arrange) => (a.ref === 'each other' ? a : null);
+const onScreenOf = (a: Arrange) => (a.ref === 'screen' ? a : null);
+
+function pieceAlignHtml(a: Extract<Arrange, { ref: 'screen' }>) {
+  const buttons = buttonsHtml(
+      1,
+      true,
+      a.unit.some(c => c.locked),
+    ),
+    CARET = caret();
+  return G('pieceAlign', pop('align', `<b>Align</b>${CARET}`, buttons, 'Align on its screen'));
 }
 
 // What to move and the box to line it up in: the unlocked units and the space they fill, or one unit and its screen.
@@ -236,11 +230,26 @@ function initArrange() {
   );
 }
 
+const arranged = (ctx: SelBarContext) => {
+  const cs = cards(ctx);
+  return cs && arrangeOf(cs);
+};
+
+// the align and space buttons for cards lined up with each other
 export const arrange = group({
   on: ctx => {
-    const cs = cards(ctx);
-    return cs && arrangeOf(cs);
+    const a = arranged(ctx);
+    return a && alignmentOf(a);
   },
-  html: arrangeHtml,
+  html: a => G('arrange', buttonsHtml(a.units.length, false, false)),
   init: initArrange,
+});
+
+// Align ▾, for one card on a screen, which lines it up with that screen
+export const pieceAlign = group({
+  on: ctx => {
+    const a = arranged(ctx);
+    return a && onScreenOf(a);
+  },
+  html: pieceAlignHtml,
 });

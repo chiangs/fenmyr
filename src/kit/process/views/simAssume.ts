@@ -1,8 +1,11 @@
+import { arrivalClock } from '../engine/arriveHours.ts';
 import { type Assumption, assumptions, keyOf } from '../engine/assumptions.ts';
 import type { CardNames } from '../engine/cardNames.ts';
+import { DAY_NAMES, officeOf } from '../engine/clock.ts';
 import type { Flow } from '../engine/flow.ts';
 import { spanOfDay } from '../engine/hours.ts';
 import {
+  arriveText,
   busyRate,
   busyWeeks,
   handlesWords,
@@ -16,27 +19,28 @@ import {
 } from '../engine/numberWords.ts';
 import { sharesAt } from '../engine/shares.ts';
 import { personName, stepName } from '../engine/words.ts';
-import type { Guessed } from './guessMoves.ts';
 import { andList } from './roleWords.ts';
-import { namesOf } from './simDone.ts';
 import { fromWords } from './simFrom.ts';
-import { spanText, timeText } from './simTime.ts';
+import { spanText, timeText, workScale } from './simTime.ts';
+import { workedIn } from './workedWords.ts';
 
 // What Simulate assumes, in words: each number the runs are made from, its value, where it came from (the card by the name the
 // board gives it when Fenmyr has said, or else that a card said it, never a made-up name) and, for a number nobody said, why
 // it is a guess. A number the person set says so and what it was, and the boxes that change it are named here for the panel to
-// draw. The line beside the headline that says how much rests on guesses is made here too. Pure.
+// draw. Pure.
 
 /** What a row can be changed with, by the boxes the panel draws for it. A share is changed through the control of one of
  *  the moves that make its choice (`key`), and the others at its step follow (engine/shareMoves.ts). Someone with no limit
- *  is given one. A step's work is set in hours, none being shown while all of it is work, and a role's people by how many. How far a step's time varies is set by its
- *  two ends in hours, and the hours a role works, or with no `person` ('') the office day, by the hours of the day. */
+ *  is given one. A step's work is set in hours, or in its role's working days and weeks, none being shown while all of it is
+ *  work, and a role's people by how many. How far a step's time varies is set by its
+ *  two ends in hours, and the hours a role works, or with no `person` ('') the office day, by the hours of the day, the
+ *  office day being no one's work (`office`) when only the cases coming in follow it. */
 export type Edit =
   | { kind: 'volume'; one: string; many: string; perWeek: number; weeks: number }
   | { kind: 'takes'; step: string; name: string; hours: number }
   | { kind: 'work'; step: string; name: string; hours: number | undefined }
   | { kind: 'spread'; step: string; name: string; from: number; to: number }
-  | { kind: 'hours'; person: string; name: string; from: number; to: number }
+  | { kind: 'hours'; person: string; name: string; from: number; to: number; office?: true }
   | { kind: 'people'; person: string; name: string; count: number }
   | { kind: 'share'; key: string; step: string; choice: string; of: number }
   | { kind: 'nolimit'; person: string; name: string }
@@ -62,8 +66,47 @@ export type Assumed = { top: string; rows: Row[]; nolimit: string | null; free: 
  *  flow as the controls set it with nothing being tried, to tell a number a change being tried sets. */
 export type Context = { names?: CardNames | null; written?: Flow; base?: Flow };
 
+type ArriveRow = Extract<Assumption, { kind: 'arrive' }>;
+
+// days of the week, Monday 0, in order, as a person says them: "every day", else each run of three or more in a row as
+// "Monday to Friday", and the others by name, as a list
+function daysText(days: readonly number[]): string {
+  if (days.length === 7) return 'every day';
+  const said: string[] = [];
+  for (let i = 0; i < days.length; ) {
+    let end = i;
+    while (days[end + 1] === (days[end] ?? 0) + 1) end++;
+    const names = days.slice(i, end + 1).map(d => DAY_NAMES[d] ?? '');
+    said.push(...(names.length > 2 ? [`${names[0]} to ${names.at(-1)}`] : names));
+    i = end + 1;
+  }
+  return andList(said);
+}
+
+/** The hours and days cases of `flow` come in in, as a row says them after whose hours they are: "07:00 to 19:00, Monday to
+ *  Friday". */
+export function arriveHoursText(flow: Flow): string {
+  const { days, from, to } = arrivalClock(flow);
+  return `${spanOfDay({ from, to })}, ${daysText(days)}`;
+}
+
+// when cases come in, as a row says it: the office day or any hour as a card says it, or else whose hours, which, and on which
+// days when they are the first person's, and with the hours of the office day when nobody's hours matter, which the row sets
+function arriveWords(flow: Flow, a: ArriveRow): string {
+  if (a.office === true) return `in the office day, ${arriveHoursText(flow)}`;
+  if (a.who === undefined || a.value === 'always') return arriveText(a.value);
+  return `in ${personName(flow, a.who)}’s hours, ${arriveHoursText(flow)}`;
+}
+
+// why when cases come in is a guess: whose hours they follow, or the office day, or any hour
+function arriveWhy(flow: Flow, a: ArriveRow): string {
+  const unsaid = 'No card says when they come in, so';
+  if (a.who !== undefined) return `${unsaid} when ${personName(flow, a.who)} works`;
+  return `${unsaid} ${a.value === 'always' ? 'at any hour' : 'in the office day'}`;
+}
+
 // what a number nobody said is called, and why it is a guess
-function guessWhy(a: Assumption): string {
+function guessWhy(flow: Flow, a: Assumption): string {
   switch (a.kind) {
     case 'volume':
       return 'No card says how many come in';
@@ -71,14 +114,16 @@ function guessWhy(a: Assumption): string {
       return 'No card says how many come in then';
     case 'inProgress':
       return 'No card says how many are in progress';
+    case 'arrive':
+      return arriveWhy(flow, a);
     case 'takes':
       return 'No card says how long it takes';
     case 'spread':
       return a.given ? 'No card says how much it varies' : 'No card says how much it varies, so it varies a little';
-    case 'work':
-      return a.whole
-        ? `No card says how much of it is work, so someone is busy for all of its ${timeText(a.value)}`
-        : 'No card says how much of it is work';
+    case 'work': {
+      if (!a.whole) return 'No card says how much of it is work';
+      return `No card says how much of it is work, so someone is busy for ${workedIn(flow, a.id, a.value).busyFor}`;
+    }
     case 'field':
       return 'No card says how it varies, so the example cases are used';
     case 'choice':
@@ -92,7 +137,9 @@ function guessWhy(a: Assumption): string {
     case 'nolimit':
       return 'No card says what they can take on, so nothing waits for them';
     case 'hours':
-      return 'No card says when they work, so an office day';
+      return a.people.length === 0
+        ? 'No card says what hours the office day is'
+        : 'No card says when they work, so an office day';
     default: {
       const unhandled: never = a;
       return unhandled;
@@ -103,7 +150,7 @@ function guessWhy(a: Assumption): string {
 // where a number came from: a control the person moved, one that moved with it, the cards that said it, or the request they
 // gave it in
 function whereFrom(flow: Flow, a: Assumption, names: CardNames | null): string {
-  if (a.guess) return guessWhy(a);
+  if (a.guess) return guessWhy(flow, a);
   if (a.source === 'control') return 'You set this';
   if (a.kind === 'choice' && a.source === 'moved') {
     const set = sharesAt(flow, a.id).flatMap(s => (s.from === 'control' ? [s.choice] : []));
@@ -115,7 +162,7 @@ function whereFrom(flow: Flow, a: Assumption, names: CardNames | null): string {
 }
 
 // a number as it follows "Was"
-function wasWords(a: Assumption | undefined): string {
+function wasWords(flow: Flow, a: Assumption | undefined): string {
   if (!a || a.kind === 'nolimit') return 'no limit';
   switch (a.kind) {
     case 'volume':
@@ -124,10 +171,12 @@ function wasWords(a: Assumption | undefined): string {
       return `${a.value.perWeek} a week`;
     case 'inProgress':
       return String(a.value.count);
+    case 'arrive':
+      return arriveWords(flow, a);
     case 'takes':
       return timeText(a.value);
     case 'work':
-      return a.whole ? 'all of it' : timeText(a.value);
+      return a.whole ? 'all of it' : timeText(a.value, undefined, workScale(flow, a.id));
     case 'spread':
       return spanText(a.value.from, a.value.to);
     case 'field':
@@ -153,7 +202,7 @@ function wasWords(a: Assumption | undefined): string {
 function wasLine(written: Flow, before: Assumption | undefined, names: CardNames | null): string | undefined {
   if (before === undefined) return undefined;
   if (before.kind === 'nolimit') return 'Was no limit';
-  return `Was ${wasWords(before)}. ${whereFrom(written, before, names)}`;
+  return `Was ${wasWords(written, before)}. ${whereFrom(written, before, names)}`;
 }
 
 function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefined {
@@ -174,6 +223,13 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       return flow.volume && row(`How many come in, ${busyWeeks(a.value)}`, busyRate(flow.volume, a.value));
     case 'inProgress':
       return flow.volume && row('Already in progress as it starts', inProgressText(flow.volume, a.value));
+    case 'arrive': {
+      // the office day nobody works by, said here when no card says when they come in, with the control that sets it
+      const { from, to } = officeOf(flow);
+      const edit: Edit | undefined =
+        a.office === true ? { kind: 'hours', person: '', name: 'The office day', from, to, office: true } : undefined;
+      return row('When they come in', arriveWords(flow, a), edit);
+    }
     case 'takes': {
       const name = stepName(flow, a.id);
       return row(name, `takes ${timeText(a.value)}`, { kind: 'takes', step: a.id, name, hours: a.value });
@@ -185,9 +241,9 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
     }
     case 'work': {
       const name = stepName(flow, a.id);
-      // all of a step's time is no figure of work: a number typed in its box says some of it, in hours
+      // all of the hours its role works in a step's time is no figure of work: a number typed in its box says some of them
       if (a.whole) return row(name, 'all of it', { kind: 'work', step: a.id, name, hours: undefined });
-      const value = a.value === 0 ? 'no work' : `${timeText(a.value)} of work`;
+      const value = a.value === 0 ? 'no work' : `${timeText(a.value, undefined, workScale(flow, a.id))} of work`;
       return row(name, value, { kind: 'work', step: a.id, name, hours: a.value });
     }
     case 'field': {
@@ -227,6 +283,15 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       return a.guess ? row(name, 'No limit', { kind: 'nolimit', person: a.id, name }) : undefined;
     }
     case 'hours': {
+      // the office day that nobody works by, listed for the cases that come in in it
+      if (a.people.length === 0)
+        return row('The office day', `from ${spanOfDay(a.value)}`, {
+          kind: 'hours',
+          person: '',
+          name: 'The office day',
+          ...a.value,
+          office: true,
+        });
       const who = andList(a.people.map(p => personName(flow, p)));
       const edit: Edit = { kind: 'hours', person: a.id, name: who, ...a.value };
       return row(who, `${a.id === '' ? 'work' : 'works'} ${spanOfDay(a.value)}`, edit);
@@ -262,8 +327,10 @@ export function assumedOf(flow: Flow, context: Context = {}): Assumed {
       const { edit: _tried, ...rest } = row;
       return [{ ...rest, where: `${row.where}, and a change you are trying moves it` }];
     }
-    // a limit the person took away leaves no limit, which says what it was
-    const set = a.source === 'control' || (a.kind === 'nolimit' && before?.kind !== 'nolimit');
+    // a limit the person took away leaves no limit, which says what it was, and so does the row of when cases come in when a
+    // control set the office day it carries
+    const office = a.kind === 'arrive' && a.office === true && flow.office?.source === 'control';
+    const set = a.source === 'control' || office || (a.kind === 'nolimit' && before?.kind !== 'nolimit');
     // saying all of it to the guess of all of it changes nothing it could say it was: the answer is that the guess is right
     const same = a.kind === 'work' && a.whole && before?.kind === 'work' && before.whole;
     const told = written && set && !same ? wasLine(written, before, names) : undefined;
@@ -276,7 +343,7 @@ export function assumedOf(flow: Flow, context: Context = {}): Assumed {
     const name = personName(flow, a.id);
     const had =
       written && before && before.kind !== 'nolimit'
-        ? `${name} had a limit: ${wasWords(before)}. ${whereFrom(written, before, names)}`
+        ? `${name} had a limit: ${wasWords(written, before)}. ${whereFrom(written, before, names)}`
         : undefined;
     return [{ id: a.id, name, ...(had ? { was: had } : {}) }];
   });
@@ -287,57 +354,8 @@ export function assumedOf(flow: Flow, context: Context = {}): Assumed {
   return { top, rows, nolimit: free.length === 0 ? null : `No limit: ${free.map(f => f.name).join(', ')}`, free };
 }
 
-// what the first guess is of, as a part of a sentence
-function guessOf(flow: Flow, a: Assumption): string {
-  const { many } = namesOf(flow);
-  switch (a.kind) {
-    case 'volume':
-      return `how many ${many} come in (${a.value.perWeek} a week)`;
-    case 'busy':
-      return `how many ${many} come in during ${busyWeeks(a.value)} (${a.value.perWeek} a week)`;
-    case 'inProgress':
-      return `how many ${many} are in progress at once (${a.value.count})`;
-    case 'takes':
-      return `how long ${stepName(flow, a.id)} takes (${timeText(a.value)})`;
-    case 'spread':
-      return `how much ${stepName(flow, a.id)} varies (${spanText(a.value.from, a.value.to)})`;
-    case 'work':
-      return `how much of ${stepName(flow, a.id)} is work (${a.whole ? 'all of its ' : ''}${timeText(a.value)})`;
-    case 'field':
-      return `how ${flow.fields.find(f => f.id === a.id)?.label ?? a.id} varies`;
-    case 'choice':
-      return `how often ${stepName(flow, a.id)} leads to ${a.choice} (${percent(a.value)})`;
-    case 'handles':
-      return `what ${personName(flow, a.id)} can handle (${a.value.cases} a ${a.value.per})`;
-    case 'meets':
-      return `when ${personName(flow, a.id)} meets (every ${a.value.everyWeeks} weeks, up to ${a.value.upTo})`;
-    case 'people':
-      return `how many people ${personName(flow, a.id)} are (${a.value.count})`;
-    case 'nolimit':
-      return `what ${personName(flow, a.id)} can take on (no limit)`;
-    case 'hours':
-      return `when people work (${spanOfDay(a.value)})`;
-    default: {
-      const unhandled: never = a;
-      return unhandled;
-    }
-  }
-}
-
 /** How many of the numbers are guesses, of how many: what Assumptions counts at its top, and every result says beside it. */
-const countOf = (rows: readonly Row[]): { guesses: number; numbers: number } => ({
+export const countOf = (rows: readonly Row[]): { guesses: number; numbers: number } => ({
   guesses: rows.filter(r => r.guess).length,
   numbers: rows.length,
 });
-
-/** The line beside the headline: how many of the numbers are guesses, of how many, and one of them: the one that moves the
- *  result most of those that could change it, once trying them (`guessed`) says, else the first guess a case meets; or that
- *  none is. This is how sure the numbers are, which the ranges, being luck between runs, don't say. None with no numbers. */
-export function guessLine(flow: Flow, guessed?: Guessed): string | undefined {
-  const { guesses, numbers } = countOf(assumedOf(flow).rows);
-  if (numbers === 0) return undefined;
-  const first = guessed?.effects.find(e => e.matters)?.guess ?? assumptions(flow).find(a => a.guess);
-  if (guesses === 0 || !first) return `None of the ${numbers} numbers this rests on is a guess.`;
-  const rests = guesses === 1 ? `1 guess of ${numbers} numbers:` : `${guesses} guesses of ${numbers} numbers, such as`;
-  return `This rests on ${rests} ${guessOf(flow, first)}. A different number could change it.`;
-}

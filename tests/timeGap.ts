@@ -1,5 +1,5 @@
 // The time no card explains and the question that has Myra write what to ask about it, with no app. The kit's side works the
-// facts out of the client onboarding flow with an actual of 14 to 21 days (its slowest case takes 14.3): the numbers, the
+// facts out of the client onboarding flow with an actual of 14 to 21 days (its slowest case takes 15.2): the numbers, the
 // steps of that case with who does each, how long it took, whether it ran again, what sent the case back and what its person
 // can't see, and nothing at all when the map explains the time or none is said. Fenmyr reads them where they enter, all of it
 // or none: malformed, with no step, with too many steps or cards, or too long is refused with a line. The words come
@@ -8,6 +8,7 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Actual, Flow } from '../src/kit/process/engine/flow.ts';
+import { applyTries } from '../src/kit/process/engine/tries.ts';
 import { askMyra, type GapFacts, gapFacts, inFenmyr } from '../src/kit/process/views/gapFacts.ts';
 import { runAll } from '../src/kit/process/views/tryRun.ts';
 import {
@@ -34,6 +35,10 @@ const factsFor = (flow: Flow): GapFacts | null => gapFacts(runAll(flow), flow);
 const onboarding = flowWith(days(14, 21));
 const facts = factsFor(onboarding);
 if (!facts) assert.fail('onboarding with 14 to 21 days has a gap');
+// with the order for the hardware started with the request, the stale case's send-backs hold it up most, and are told as what
+// sent it back
+const soonerFlow = applyTries(onboarding, [{ kind: 'sooner', step: 'hardware', after: 'request' }]).flow;
+const soonerFacts = factsFor(soonerFlow) ?? assert.fail('with the order sooner there is still a gap');
 
 const c = checks();
 
@@ -41,9 +46,9 @@ await c.check('the facts from onboarding say the times and the slowest case, in 
   assert.strictEqual(facts.process, 'Client onboarding');
   assert.strictEqual(facts.target, 168);
   assert.deepStrictEqual(facts.actual, { from: 336, to: 504 });
-  assert.deepStrictEqual(facts.slowest, { name: 'With stale docs', hours: 344 });
-  // 14.3 days is past the 14 people say at least, so it is up to the other 160 hours (6.7 days)
-  assert.deepStrictEqual(facts.gap, { least: 0, most: 160 });
+  assert.deepStrictEqual(facts.slowest, { name: 'With stale docs', hours: 364 });
+  // 15.2 days is past the 14 people say at least, so it is up to the other 140 hours (5.8 days)
+  assert.deepStrictEqual(facts.gap, { least: 0, most: 140 });
 });
 
 await c.check('and each step that case went through, with who does it, its hours and what is known of it', () => {
@@ -53,13 +58,13 @@ await c.check('and each step that case went through, with who does it, its hours
       ['Request onboarding', 'Host manager', 4],
       ['Create account', 'IT service desk', 48],
       ['Answer missing details', 'Host manager', 24],
-      ['Send training list', 'Host manager', 8],
-      ['Training on portal A', 'Client', 16],
+      ['Send training list', 'Host manager', 24],
+      ['Training on portal A', 'Client', 96],
       ['Find the right training link', 'Host manager', 24],
       ['Create account for portal B', 'IT service desk', 24],
-      ['Training on portal B', 'Client', 8],
+      ['Training on portal B', 'Client', 24],
       ['Order hardware', 'Hardware team', 72],
-      ['Switch on access', 'IT service desk', 8],
+      ['Switch on access', 'IT service desk', 24],
     ],
   );
   const by = (name: string) => facts.steps.find(s => s.name === name);
@@ -74,18 +79,34 @@ await c.check('and each step that case went through, with who does it, its hours
       back: { by: 'Create account', choice: 'Details missing' },
       unseen: ['Sponsor'],
     },
-    'it ran twice, because its own choice sent the case round, and IT can’t see Sponsor, which it uses',
+    'it ran twice, its send-back held the case up, and IT can’t see Sponsor, which it uses',
   );
-  assert.deepStrictEqual(by('Training on portal A')?.back, { by: 'Training on portal A', choice: 'Link is stale' });
+  assert.strictEqual(by('Training on portal A')?.again, true);
   assert.strictEqual(by('Request onboarding')?.again, false);
   assert.ok(!('back' in (by('Request onboarding') ?? {})), 'a step the case was not sent back to has no back');
   assert.deepStrictEqual(by('Order hardware')?.unseen, [], 'and nobody is told of a field they can see');
 });
 
+await c.check('a step the case came back to is told what sent it back when that held the case up', () => {
+  const by = (name: string) => soonerFacts.steps.find(s => s.name === name);
+  assert.deepStrictEqual(by('Create account')?.back, { by: 'Create account', choice: 'Details missing' });
+  assert.deepStrictEqual(by('Training on portal A')?.back, { by: 'Training on portal A', choice: 'Link is stale' });
+  assert.ok(!('back' in (by('Request onboarding') ?? {})), 'a step the case was not sent back to has no back');
+  const inside = gapQuestion(soonerFacts, new Set()).sent.split('\n');
+  for (const fact of [
+    'Create account. Done by IT service desk. Took 2 days. Ran again. The case came back to it after "Create account" chose "Details missing". IT service desk can’t see Sponsor, which it uses.',
+    'Training on portal A. Done by Client. Took 4 days. Ran again. The case came back to it after "Training on portal A" chose "Link is stale".',
+  ])
+    assert.ok(
+      inside.some(line => line.endsWith(fact)),
+      `the facts say: ${fact}`,
+    );
+});
+
 await c.check('a gap that starts above the shortest time says at least how much', () => {
   const some = factsFor(flowWith(days(18, 21)));
-  assert.deepStrictEqual(some?.gap, { least: 88, most: 160 }, '18 days is 432 hours, 88 above the 344 of the case');
-  assert.deepStrictEqual(factsFor(flowWith(days(21)))?.gap, { least: 160, most: 160 }, 'one time is both ends');
+  assert.deepStrictEqual(some?.gap, { least: 68, most: 140 }, '18 days is 432 hours, 68 above the 364 of the case');
+  assert.deepStrictEqual(factsFor(flowWith(days(21)))?.gap, { least: 140, most: 140 }, 'one time is both ends');
 });
 
 await c.check('with no gap to ask about there are no facts', () => {
@@ -116,9 +137,12 @@ await c.check('with no target none is sent, and a process of more than 30 steps 
   });
   const sent = factsFor(long);
   assert.strictEqual(sent?.steps.length, MAX_GAP_STEPS);
+  const overnight = [24, 72, 24, 24, 24, 24, 72, 24, 24, 24, 24, 72, 24, 72];
   assert.deepStrictEqual(
     sent?.steps.map(s => s.hours),
-    Array.from({ length: 30 }, (_, i) => i + 11),
+    // a step has a day of its work done in Host's hours, so those of 8 to 20 hours took 24, or 72 when a weekend came
+    // between, and so did the ones of 24 and 32; the others took their own time
+    [...overnight, ...Array.from({ length: 7 }, (_, i) => i + 25), 72, ...Array.from({ length: 8 }, (_, i) => i + 33)],
     'the 10 shortest are left out and the rest are in the order the case reached them',
   );
 });
@@ -261,12 +285,12 @@ await c.check('the facts are inside markers, once, and she is told they are data
     'Process: Client onboarding',
     'It should take at most: 7 days',
     'People say it takes: 14 to 21 days',
-    'The slowest case on the map: With stale docs, 14.3 days',
-    'Not on any card: up to 6.7 days',
+    'The slowest case on the map: With stale docs, 15.2 days',
+    'Not on any card: up to 5.8 days',
     'The steps of that case, in the order it reached them:',
     '1. Request onboarding. Done by Host manager. Took 4 hours.',
     '2. Create account. Done by IT service desk. Took 2 days. Ran again. The case came back to it after "Create account" chose "Details missing". IT service desk can’t see Sponsor, which it uses.',
-    '5. Training on portal A. Done by Client. Took 16 hours. Ran again. The case came back to it after "Training on portal A" chose "Link is stale".',
+    '5. Training on portal A. Done by Client. Took 4 days. Ran again. The case came back to it after "Training on portal A" chose "Link is stale".',
   ])
     assert.ok(inside.split('\n').includes(fact), `the facts say: ${fact}\n${inside}`);
   assert.ok(!told.includes('Create account'), 'none of the process’s words are outside the markers');
@@ -277,7 +301,7 @@ await c.check('a gap that starts above the shortest time, and one time said, are
   if (!some) assert.fail('a gap');
   const inside = gapQuestion(some, new Set()).sent;
   assert.ok(inside.includes('\nPeople say it takes: 18 to 21 days\n'));
-  assert.ok(inside.includes('\nNot on any card: at least 3.7 days and up to 6.7 days\n'));
+  assert.ok(inside.includes('\nNot on any card: at least 2.8 days and up to 5.8 days\n'));
   const one = factsFor(flowWith(days(21), { target: undefined }));
   if (!one) assert.fail('a gap');
   const text = gapQuestion(one, new Set()).sent;

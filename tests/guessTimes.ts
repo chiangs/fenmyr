@@ -2,6 +2,7 @@
 // on the same cases, nothing else of the flow changing, it is marked when it moves the result, said in words as the other
 // guesses are, and sent to Fenmyr as a fact with who to ask. One a card gave is no guess and is not tried.
 import assert from 'node:assert';
+import { arrivalClock } from '../src/kit/process/engine/arriveHours.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
 import { guessFacts } from '../src/kit/process/views/guessFacts.ts';
@@ -41,7 +42,14 @@ const requests = (check: Record<string, unknown>): Flow =>
       { id: 'm2', from: 'check', to: 'no', choice: 'Reject' },
     ],
     cases: [{ id: 'k', name: 'K' }],
-    volume: { perWeek: 3, weeks: 10, one: 'request', many: 'requests', cards: ['v'] },
+    volume: {
+      perWeek: 3,
+      weeks: 10,
+      one: 'request',
+      many: 'requests',
+      cards: ['v'],
+      arrive: { at: 'office', cards: ['v'] },
+    },
   });
 
 const c = checks();
@@ -52,8 +60,12 @@ await c.check('a step time nobody gave is tried at half and double, and only tha
   assert.deepStrictEqual([detail.lower?.value, detail.higher?.value], [24, 96], 'two days: half, and double');
   assert.deepStrictEqual(
     must(detail.higher).flow,
-    { ...flow, steps: flow.steps.map(s => (s.id === 'detail' ? { ...s, takes: 96 } : s)) },
-    'nothing else of the flow changes, so the same cases are made',
+    {
+      ...flow,
+      arriving: arrivalClock(flow),
+      steps: flow.steps.map(s => (s.id === 'detail' ? { ...s, takes: 96 } : s)),
+    },
+    'nothing else of the flow changes, so the same cases are made, at the same hours',
   );
   assert.ok(
     guessesOf(flow).every(t => t.key !== 'takes:triage'),
@@ -73,6 +85,7 @@ await c.check('one that moves the result is marked and said first, and sent with
       ['spread:check', false, [1.83, 11.26]],
       ['choice:check:Accept', false, [0.25, 0.75]],
       ['choice:check:Reject', false, [0.25, 0.75]],
+      ['hours:', false, []],
     ],
     'the check is all a request waits for, so its time decides how long one takes, and nobody waits, so how far it varies moves it a little, not clearly',
   );

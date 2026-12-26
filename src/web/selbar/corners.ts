@@ -59,11 +59,11 @@ function cornersHtml(rnd: [Card, ...Card[]]) {
     icon = Icon('corners'),
     CARET = caret();
   return G(
-    3,
+    'corners',
     pop(
       'corners',
       `${icon}<b>${label}</b>${CARET}`,
-      `<div class="sb-corners"><div class="sbc-top"><span>Corners</span>${slide}<input type="number" min="0" max="999" value="${num}" data-corners-num><button class="pop-reset ${home}" data-corners-reset title="Back to its own corners">${refresh}Reset</button></div>
+      `<div class="sb-corners"><div class="sbc-top"><span>Corners</span>${slide}<input type="number" min="0" max="999" value="${num}" data-corners-num><button class="pop-reset ${home}" data-corners-reset data-tip="Back to its own corners">${refresh}Reset</button></div>
          <div class="sbc-chips">${chips}<button data-corners="999" class="${pill}"><i style="border-top-left-radius:14px"></i>Pill</button></div></div>`,
       'Corners',
     ),

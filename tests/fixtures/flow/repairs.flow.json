@@ -85,5 +85,12 @@
     { "id": "tap", "name": "A dripping tap", "choices": { "visit": ["Fixed"] } },
     { "id": "boiler", "name": "A boiler that needs a part", "choices": { "visit": ["Needs parts", "Fixed"] } }
   ],
-  "volume": { "perWeek": 12, "weeks": 12, "one": "repair", "many": "repairs", "cards": ["intake"] }
+  "volume": {
+    "perWeek": 12,
+    "weeks": 12,
+    "one": "repair",
+    "many": "repairs",
+    "cards": ["intake"],
+    "arrive": { "at": "office", "cards": ["intake"] }
+  }
 }

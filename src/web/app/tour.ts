@@ -1,6 +1,7 @@
 import { $ } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { closeHome, homeAt } from '../library/home.ts';
+import { whenOpened } from '../library/openBoard.ts';
 import { canThink, whatMyraLacks } from '../myra/canThink.ts';
 import { ask } from '../myra/chat.ts';
 import { setChatText } from '../myra/chatInput.ts';
@@ -9,12 +10,13 @@ import { goos, hopMyra } from '../myra/goos.ts';
 import { say } from '../myra/say.ts';
 import type { Foldable } from '../proto/fit.ts';
 import { openForAWhile } from '../proto/layout.ts';
-import { PROTO_TOUR } from '../proto/tourSteps.ts';
+import { protoTourFor } from '../proto/tourSteps.ts';
 import { openSettingsAt } from '../settings/colors.ts';
 import { settings } from '../settings/settings.ts';
 import { onAway } from '../ui/away.ts';
 import { isTyping } from '../ui/dom.ts';
 import { onboardingOver, tourEndOffers } from './afterOnboarding.ts';
+import { drawActs, firstRow, listKeys, type Way } from './coachCard.ts';
 import {
   aimOf,
   type Box,
@@ -25,13 +27,16 @@ import {
   shownSteps,
   type TourContext,
   type TourStep,
-  textOf,
+  wordsOf,
 } from './tourPlan.ts';
 import { TOUR } from './tourSteps.ts';
 
 // Everything one run of the tour needs. Made by startTour and dropped by endTour, so nothing is left running between tours.
 type Run = {
   table: readonly TourStep[];
+  way: Way;
+  // the board it was started on
+  board: string;
   shown: number[];
   at: number;
   // the counts a try-it started from; null while its ready gate is closed
@@ -43,9 +48,10 @@ type Run = {
   ringAt: Box | null;
   // where focus was when the tour started, given back when it ends
   back: HTMLElement | null;
-  // folds back the column the step opened, if it opened one
-  refold: () => void;
+  hold: Hold | null;
 };
+// The column the steps now showing need open. It stays open from one such step to the next.
+type Hold = { column: Foldable; refold: () => void };
 let run: Run | null = null;
 // the core tour is a way out of first-run onboarding; a prototype board's own tour isn't, so it ends with no offers
 const isCore = (r: Run) => r.table === TOUR;
@@ -67,7 +73,11 @@ const seen = (el: Element) => {
 const visibleEl = (sel: string) => [...document.querySelectorAll(sel)].find(seen) ?? null;
 const visible = (sel: string) => visibleEl(sel) !== null;
 
-const context = (): TourContext => ({ lacks: whatMyraLacks(), proto: session.board.kind === 'prototype' });
+const context = (): TourContext => {
+  const b = session.board,
+    proto = b.kind === 'prototype';
+  return { lacks: whatMyraLacks(), proto, controls: proto && b.proto.kind !== 'process' && b.proto.stack === 'react' };
+};
 
 const counts = (): Counts => ({
   cards: session.board.cards.length,
@@ -76,10 +86,14 @@ const counts = (): Counts => ({
   chat: chatOpen(),
 });
 
-/** The tour that fits the open board: a prototype board's own, else the core tour. For /tour and Take the tour ✦. */
-export const startTourHere = () => startTour(session.board?.kind === 'prototype' ? PROTO_TOUR : TOUR);
+/** The tour that fits the open board: a prototype board's own, by what it makes, else the core tour. For /tour and Take
+ *  the tour ✦. */
+export function startTourHere() {
+  const b = session.board;
+  startTour(b?.kind === 'prototype' ? protoTourFor(b.proto.kind) : TOUR);
+}
 
-export function startTour(table: readonly TourStep[]) {
+export function startTour(table: readonly TourStep[], way: Way = { kind: 'tour' }) {
   if (run) endTour();
   if (homeAt) closeHome();
   if (chatOpen()) myraOpen(false);
@@ -87,6 +101,8 @@ export function startTour(table: readonly TourStep[]) {
   $('coach').classList.add('on');
   run = {
     table,
+    way,
+    board: session.board.id,
     shown: [],
     at: -1,
     from: null,
@@ -97,7 +113,7 @@ export function startTour(table: readonly TourStep[]) {
       document.activeElement instanceof HTMLElement && document.activeElement !== document.body
         ? document.activeElement
         : null,
-    refold: () => {},
+    hold: null,
   };
   addEventListener('resize', placeCoach);
   step(1);
@@ -108,7 +124,7 @@ function endTour(how?: 'ended' | 'finished') {
   if (!run) return;
   clearInterval(run.poll);
   removeEventListener('resize', placeCoach);
-  run.refold();
+  run.hold?.refold();
   const back = run.back,
     core = isCore(run);
   run = null;
@@ -143,20 +159,21 @@ function show(i: number) {
   const first = run.at === -1;
   run.at = i;
   run.nice = false;
-  run.refold();
-  run.refold = () => {};
-  if (st.column) void holdOpen(run, i, st.column);
+  if (st.column !== run.hold?.column) {
+    run.hold?.refold();
+    run.hold = null;
+    if (st.column) void holdOpen(run, st.column);
+  }
   // a try-it that opened the chat leaves it open only until the step after
   if (chatOpen()) myraOpen(false);
   $('coachCard').dataset.step = st.id;
   // what a step needs to show, such as the connect step's dot, keys off this in web/style.css
   document.body.dataset.tour = st.id;
   $('coachStep').textContent = counterOf(run.shown, i);
-  $('coachText').textContent = textOf(st, c);
+  $('coachText').textContent = wordsOf(st, c, visible);
   $('coachTry').textContent = st.try?.text ?? '';
   $('coachTry').classList.remove('yay');
-  $('coachNext').textContent = i === run.shown.at(-1) ? 'Done ✦' : 'Continue';
-  $('coachBack').hidden = i === run.shown[0];
+  drawActs(run);
   const now = counts(),
     ready = !!st.try && (!st.try.ready || st.try.ready(now, c));
   run.from = ready ? now : null;
@@ -164,15 +181,19 @@ function show(i: number) {
   placeCoach();
   // the keyboard is on Continue, unless a try-it left you typing, such as in the note you just made. The first step
   // takes it from a prototype board's chat, which keeps her input focused.
-  if (!session.editing && (first || !isTyping(document.activeElement))) $('coachNext').focus({ preventScroll: true });
+  if (!session.editing && (first || !isTyping(document.activeElement)))
+    (firstRow() ?? $('coachNext')).focus({ preventScroll: true });
   goos[6]?.hop();
 }
 
-// The step's column opens; once it has, the ring moves onto it. A step left meanwhile folds it straight back.
-async function holdOpen(r: Run, i: number, column: Foldable) {
+// The step's column opens; once it has, the ring moves onto it. When no step on the card needs it by then, it folds
+// straight back.
+async function holdOpen(r: Run, column: Foldable) {
+  const hold: Hold = { column, refold: () => {} };
+  r.hold = hold;
   const refold = await openForAWhile(column);
-  if (run !== r || r.at !== i) return refold();
-  r.refold = refold;
+  if (run !== r || r.hold !== hold) return refold();
+  hold.refold = refold;
   placeCoach();
 }
 
@@ -202,7 +223,7 @@ function tick() {
   if (shown.join() !== r.shown.join()) {
     r.shown = shown;
     $('coachStep').textContent = counterOf(shown, at);
-    $('coachNext').textContent = at === shown.at(-1) ? 'Done ✦' : 'Continue';
+    drawActs(r);
   }
   placeCoach();
   if (!st.try) return;
@@ -227,7 +248,9 @@ onAway(on => {
 // Her offers at the end: with thinking, two that need it; without, to set thinking up, which is what's missing. Whatever
 // else offers something (the beta's board) goes first.
 function finish() {
-  const core = !!run && isCore(run);
+  const core = !!run && isCore(run),
+    next = run?.way.kind === 'chapter' ? run.way.next : null;
+  if (next) return next();
   endTour();
   if (!core) return;
   const first = tourEndOffers(),
@@ -307,6 +330,7 @@ export function tourKeys(e: KeyboardEvent) {
     $('capture').classList.contains('on')
   )
     return false;
+  if (run.way.kind === 'list' && e.key !== 'Escape') return listKeys(e);
   if (e.key === 'Enter') {
     e.preventDefault();
     $('coachNext').click();
@@ -327,6 +351,11 @@ export function tourKeys(e: KeyboardEvent) {
 export function initTour() {
   $('coachNext').onclick = () => step(1);
   $('coachBack').onclick = () => step(-1);
-  $('coachSkip').onclick = () => endTour('ended');
+  $('coachSkip').onclick = () => (run?.way.kind === 'chapter' ? run.way.list() : endTour('ended'));
+  $('coachX').onclick = () => endTour('ended');
+  // a prototype's tour is about the board it started on; the core tour is about any
+  whenOpened(() => {
+    if (run && !isCore(run) && run.board !== session.board.id) endTour();
+  });
   $('coachCard').addEventListener('pointerdown', e => e.stopPropagation());
 }

@@ -1,7 +1,7 @@
 // The shared tooltip in the real app. Every control with a data-tip (the toolbar, the doc toolbar's Myra, the Settings
 // gear, a video's Flip and Write it out, and the model pill, Expand and Send under Myra's input) looks the same, sits where
-// its data-tip-at puts it, takes its surface's colours, shows after its delay, and is seen whole: inside the window and
-// not cut by anything it sits in, in light and dark, in a 320 px chat, on a phone and in a prototype's chat. A control
+// its data-tip-at puts it, takes its surface's colours, shows after its delay, and is seen whole: inside the window,
+// drawn in the one tooltip layer, in light and dark, in a 320 px chat, on a phone and in a prototype's chat. A control
 // with a data-tip is named by its aria-label, not by the tooltip, and none keeps a title that would show a second one.
 //   TIPS_SHOTS=<folder> node tests/tips.ts    also saves a picture of each tooltip shown
 import assert from 'node:assert';
@@ -121,6 +121,7 @@ const tipped = () =>
     [...document.querySelectorAll<HTMLElement>('[data-tip]')].map(e => ({
       id: e.id || e.className,
       label: e.getAttribute('aria-label'),
+      words: (e.textContent ?? '').trim() !== '',
       title: e.getAttribute('title'),
     })),
   );
@@ -134,12 +135,6 @@ const tools = () =>
         end: b.classList.contains('tb-end'),
         lit: b.classList.contains('on'),
       })),
-  );
-const afterOf = (selector: string, property: 'display' | 'opacity') =>
-  page.evaluate(
-    ([s, p]) =>
-      getComputedStyle(document.querySelector(s ?? 'body') ?? document.body, '::after').getPropertyValue(p ?? ''),
-    [selector, property],
   );
 
 // A live camera card, which has Flip, for as long as a check needs it: its camera rests after a minute.
@@ -183,8 +178,7 @@ for (const mode of ['light', 'dark']) {
     }
     const lit = all.find(t => t.lit);
     assert(lit, 'one tool is in hand');
-    await shown(lit.id, 'toolbar');
-    assert.strictEqual(await afterOf(lit.id, 'display'), 'none', `${mode}: the tool in hand shows no tooltip`);
+    assert.strictEqual((await shown(lit.id, 'toolbar')).opacity, 0, `${mode}: the tool in hand shows no tooltip`);
   });
 
   await check(`${mode}: the Settings gear's tooltip is below it, after a short wait`, async () => {
@@ -317,27 +311,32 @@ await check("the doc toolbar's Myra shows whole, and hides while her popover is 
   await page.click('#dvTools .dt-myra');
   await still(page);
   assert.strictEqual(
-    await afterOf('#dvTools .dt-myra', 'opacity'),
-    '0',
+    (await shown('#dvTools .dt-myra', 'doc')).opacity,
+    0,
     'her name has done its job once her popover is open',
   );
   await page.keyboard.press('Escape');
 });
 
-await check('every control with a data-tip is named by its aria-label, and none has a title as well', async () => {
-  const every = await tipped();
-  assert(every.length > 20, `${every.length} controls have a tip`);
-  assert.deepStrictEqual(
-    every.filter(t => !t.label),
-    [],
-    'each has an aria-label, so the tooltip is never its name',
-  );
-  assert.deepStrictEqual(
-    every.filter(t => t.title !== null),
-    [],
-    'none shows a second tooltip',
-  );
-});
+// The layer is outside every control, so a tooltip's words never join a control's name, as the ::after's once did. A
+// control is named by its own words, or by an aria-label when it shows none.
+await check(
+  'every control with a data-tip is named by its own words or its aria-label, and none has a title as well',
+  async () => {
+    const every = await tipped();
+    assert(every.length > 20, `${every.length} controls have a tip`);
+    assert.deepStrictEqual(
+      every.filter(t => !t.label && !t.words),
+      [],
+      'each shows words of its own or has an aria-label',
+    );
+    assert.deepStrictEqual(
+      every.filter(t => t.title !== null),
+      [],
+      'none shows a second tooltip',
+    );
+  },
+);
 
 await check("a widget's round header buttons show the shared tooltip, never the system's", async () => {
   const titled = await page.evaluate(() =>

@@ -1,7 +1,7 @@
 // The keyboard shortcuts that are not a toolbar tool's, as Settings → Board lists them. A toolbar tool's own key is read
 // from its line in ui/toolbarTable.ts and shown in Settings → Layout, so nothing here repeats it. A key that puts a tool
-// in hand with no toolbar button (R and X, the wireframe Box and Text) is listed here with `tool: true`, in the group of
-// its family.
+// in hand with no toolbar button of its own (R and X, the wireframe Box and Text, and G, a collection from Containers) is
+// listed here with `tool: true`, in the group of its family.
 //
 //   Add a command  One line in SHORTCUTS, naming a group. Write its keys in Mac symbols (⇧⌘G): the watcher in
 //                  platform/osWords.ts spells them out on Windows and Linux. tests/keymap.ts then asks for a check that
@@ -65,10 +65,11 @@ export const SHORTCUTS: readonly Shortcut[] = [
 
   { id: 'group', keys: '⌘G', does: 'Group the selected cards', group: 'arrange' },
   { id: 'ungroup', keys: '⇧⌘G', does: 'Ungroup', group: 'arrange' },
+  { id: 'collection', keys: 'G', does: 'Place a collection', group: 'arrange', tool: true },
   {
     id: 'section',
     keys: '⌥⌘G',
-    does: 'Create a section around the selected cards, or name selected pen strokes as a sketch',
+    does: 'Place a section, create one around the selected cards, or name selected pen strokes as a sketch',
     group: 'arrange',
   },
   { id: 'front', keys: '⇧⌘]', does: 'Bring to front', group: 'arrange' },
@@ -97,13 +98,16 @@ export const SHORTCUTS: readonly Shortcut[] = [
   },
 
   { id: 'capture', keys: '⌘K', does: 'Quick capture', group: 'app' },
-  { id: 'find', keys: '⌘F', does: 'Find on the board', group: 'app' },
+  { id: 'find', keys: '⌘F', does: 'Find on the board, or a setting in Settings', group: 'app' },
   { id: 'findNext', keys: 'Enter', does: 'Next match, in the find bar', group: 'app' },
   { id: 'findPrevious', keys: '⇧Enter', does: 'Previous match, in the find bar', group: 'app' },
   { id: 'settings', keys: '⌘,', does: 'Open Settings', group: 'app' },
   { id: 'clean', keys: '⌘\\', does: 'Just the board: tuck every panel away', group: 'app' },
   { id: 'cardStyle', keys: '⌥S', does: 'Switch the card style: flat, raised or grey', group: 'app' },
   { id: 'theme', keys: '⌥D', does: 'Switch the theme: light, dark or Follow Caelestia', group: 'app' },
+  { id: 'railLeft', keys: '⌥L', does: 'Fold the left side into a rail, or open it again', group: 'app' },
+  { id: 'railRight', keys: '⌥R', does: 'Fold the right side into a rail, or open it again', group: 'app' },
+  { id: 'railBoth', keys: '⌥B', does: 'Fold both sides into rails, or open them again', group: 'app' },
   { id: 'focus', keys: 'F', does: 'Focus on the selected cards', group: 'app' },
   { id: 'myra', keys: 'M', does: 'Ask Myra', group: 'app' },
   { id: 'stop', keys: '⌘.', does: 'Stop Myra while she works', group: 'app' },

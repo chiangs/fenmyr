@@ -16,6 +16,14 @@ let hidden = false;
 const markOf = (id: string): WaitMark | undefined =>
   !hidden && marks && stillOn(marks.board) ? marks.on.get(id) : undefined;
 
+// a line with nothing to say is out of the pill, not an empty one in it
+function fill(pill: HTMLElement, cls: string, words: string) {
+  const line = pill.querySelector<HTMLElement>(`:scope > .${cls}`);
+  if (!line) return;
+  line.textContent = words;
+  line.hidden = words === '';
+}
+
 /** Draws `id`'s mark into its element, which paintCard has just drawn, when it has one. */
 export function waitMark(el: HTMLElement, id: string): HTMLElement {
   const m = markOf(id);
@@ -24,16 +32,13 @@ export function waitMark(el: HTMLElement, id: string): HTMLElement {
   if (!pill) {
     pill = document.createElement('span');
     pill.className = 'wait-mark';
-    pill.innerHTML = '<span></span><span class="wm-more"></span>';
+    pill.innerHTML = '<span></span><span class="wm-day"></span><span class="wm-more"></span>';
     el.append(pill);
   }
-  const shown = pill.querySelector<HTMLElement>(':scope > span:first-child'),
-    more = pill.querySelector<HTMLElement>(':scope > .wm-more');
+  const shown = pill.querySelector<HTMLElement>(':scope > span:first-child');
   if (shown) shown.textContent = m.shown;
-  if (more) {
-    more.textContent = m.more;
-    more.hidden = m.more === '';
-  }
+  fill(pill, 'wm-day', m.day);
+  fill(pill, 'wm-more', m.more);
   pill.classList.toggle('grows', m.growing);
   return el;
 }

@@ -16,7 +16,6 @@ Each tool in the panel at the top right has a key. Settings → Layout → Toolb
 | **D** | **D** | Doc |
 | **C** | **C** | Checklist |
 | **T** | **T** | Big title |
-| **G** | **G** | Collection |
 | **Alt+C** | **⌥C** | Canvas |
 | **W** | **W** | Wireframe |
 | **Alt+T** | **⌥T** | Templates |
@@ -67,7 +66,8 @@ Each tool in the panel at the top right has a key. Settings → Layout → Toolb
 |---|---|---|
 | **Ctrl+G** | **⌘G** | Group the selected cards |
 | **Ctrl+Shift+G** | **⇧⌘G** | Ungroup |
-| **Ctrl+Alt+G** | **⌥⌘G** | Create a section around the selected cards, or name selected pen strokes as a sketch |
+| **G** | **G** | Place a collection |
+| **Ctrl+Alt+G** | **⌥⌘G** | Place a section, create one around the selected cards, or name selected pen strokes as a sketch |
 | **Ctrl+Shift+]** | **⇧⌘]** | Bring to front |
 | **Ctrl+]** | **⌘]** | Bring forward |
 | **Ctrl+[** | **⌘[** | Send backward |
@@ -103,13 +103,16 @@ On the selected cards, or the words selected in a note.
 | Linux | Mac | Does |
 |---|---|---|
 | **Ctrl+K** | **⌘K** | Quick capture |
-| **Ctrl+F** | **⌘F** | Find on the board |
+| **Ctrl+F** | **⌘F** | Find on the board, or a setting in Settings |
 | **Enter** | **Enter** | Next match, in the find bar |
 | **Shift+Enter** | **⇧Enter** | Previous match, in the find bar |
 | **Ctrl+,** | **⌘,** | Open Settings |
 | **Ctrl+\\** | **⌘\\** | Just the board: tuck every panel away |
 | **Alt+S** | **⌥S** | Switch the card style: flat, raised or grey |
 | **Alt+D** | **⌥D** | Switch the theme: light, dark or Follow Caelestia |
+| **Alt+L** | **⌥L** | Fold the left side into a rail, or open it again |
+| **Alt+R** | **⌥R** | Fold the right side into a rail, or open it again |
+| **Alt+B** | **⌥B** | Fold both sides into rails, or open them again |
 | **F** | **F** | Focus on the selected cards |
 | **M** | **M** | Ask Myra |
 | **Ctrl+.** | **⌘.** | Stop Myra while she works |

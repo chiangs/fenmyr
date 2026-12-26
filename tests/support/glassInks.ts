@@ -158,7 +158,7 @@ function read(hostSelector: string): Seen {
     if (text) add(el, 'text', s.color, 1, `"${text.slice(0, 24)}"`);
     for (const pseudo of ['::before', '::after']) {
       const p = getComputedStyle(el, pseudo);
-      // a tooltip's words are drawn by the control's ::after and are hidden until it is hovered
+      // words a control prints with its ::after, such as the phone's tool names
       if (/^"[^"]/.test(p.content) && p.display !== 'none' && p.visibility === 'visible' && Number(p.opacity) > 0)
         add(el, 'text', p.color, 1, p.content.slice(0, 26), pseudo);
     }

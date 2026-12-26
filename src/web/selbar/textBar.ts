@@ -1,19 +1,16 @@
 import type { Card } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
-import { renderWires } from '../canvas/wires.ts';
 import { $ } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { formatOn, isFormat, runFormat } from '../edit/noteKeys.ts';
-import { fitText } from '../edit/text.ts';
 import { closestTo, htmlIn, oneIn } from '../ui/dom.ts';
 import { segHtml, setSeg } from '../ui/seg.ts';
-import { setSlider, sliderHtml } from '../ui/slider.ts';
-import { caret, closeSbPops, G, markOnce, marks, pop, rebuildBar, redraw, syncPair } from './barKit.ts';
+import { caret, closeSbPops, G, markOnce, marks, pop, rebuildBar, redraw } from './barKit.ts';
 import { fontButton, fontTargets } from './fontPop.ts';
-import { cards, group, some } from './group.ts';
+import { group } from './group.ts';
 import { selCards } from './selected.ts';
-import { FS, FS_BASE, fitNote, fsPx, lhOf, lsOf, SIZED, setFsPx, setSpacing, sizedCards } from './textSize.ts';
+import { FS, FS_BASE, fitNote, fsPx, setFsPx, sizedCards, textSel } from './textSize.ts';
 import { backToNote, editedNoteBody } from './typingFocus.ts';
 
 type Style = 'bold' | 'italic' | 'under' | 'strike';
@@ -34,13 +31,6 @@ const ALIGNS = [
   ['right', 'Align right'],
 ] as const;
 const SZ: Record<string, string> = { s: 'Small', m: 'Medium', l: 'Large', xl: 'Extra large' };
-const CASES = [
-  ['', 'Aa', 'As typed'],
-  ['upper', 'AB', 'UPPERCASE'],
-  ['lower', 'ab', 'lowercase'],
-  ['title', 'Ab', 'Title Case'],
-];
-
 // bold is on by default for titles and collection names, off for everything else
 const isOn = (c: Card, k: Style) => c[k] ?? (k === 'bold' && ['bigTitle', 'collection'].includes(c.type));
 const isStyle = (k: string | undefined): k is Style =>
@@ -67,73 +57,8 @@ function sizeHtml(sized: Card[], first: Card) {
   return pop(
     'size',
     `<b>${shown}</b>${CARET}`,
-    `<div class="sb-fsbox"><div class="sbc-top sb-fsrow"><span>Size</span><button class="sb-fsstep" data-fsstep="-1" title="Smaller (⇧ for 10)">−</button><input type="number" min="6" max="400" step="1" value="${px}" placeholder="–" data-fsnum aria-label="Text size in pixels"><span class="sb-fspx">px</span><button class="sb-fsstep" data-fsstep="1" title="Bigger (⇧ for 10)">+</button></div><div class="sb-sizelist">${list}</div></div>`,
+    `<div class="sb-fsbox"><div class="sbc-top sb-fsrow"><span>Size</span><button class="sb-fsstep" data-fsstep="-1" data-tip="Smaller (⇧ for 10)">−</button><input type="number" min="6" max="400" step="1" value="${px}" placeholder="–" data-fsnum aria-label="Text size in pixels"><span class="sb-fspx">px</span><button class="sb-fsstep" data-fsstep="1" data-tip="Bigger (⇧ for 10)">+</button></div><div class="sb-sizelist">${list}</div></div>`,
     'Text size',
-  );
-}
-
-const spRow = (k: string, label: string, v: number, min: number, max: number, step: number, unit: string) => {
-  const attrs = `data-sp="${k}"`,
-    slide = sliderHtml({ label, min, max, step, value: v, unit, attrs });
-  return `<div class="sbc-top"><span>${label}</span>${slide}<input type="number" min="${min}" max="${max}" step="${step}" value="${v}" data-spn="${k}" aria-label="${label}"><b class="sb-unit">${unit}</b></div>`;
-};
-type Spacing = 'lh' | 'ls';
-// Tight, Normal and Airy (or Wide): Normal is the card's own default, the others a value of their own
-const PRESETS: Record<Spacing, { label: string; options: [string, number | 'normal'][] }> = {
-  lh: {
-    label: 'Line height',
-    options: [
-      ['Tight', 1.1],
-      ['Normal', 'normal'],
-      ['Airy', 1.8],
-    ],
-  },
-  ls: {
-    label: 'Letter spacing',
-    options: [
-      ['Tight', -3],
-      ['Normal', 'normal'],
-      ['Wide', 8],
-    ],
-  },
-};
-// the preset a card's spacing is at: Normal when it has none of its own, and none of them at any other value
-const presetOf = (k: Spacing, c: Card) => {
-  const own = c[k] ?? 'normal',
-    at = PRESETS[k].options.find(([, v]) => v === own);
-  return at ? String(at[1]) : null;
-};
-const spChips = (k: Spacing, c: Card) =>
-  segHtml({
-    label: PRESETS[k].label,
-    options: PRESETS[k].options.map(([text, v]) => ({ value: String(v), text })),
-    value: presetOf(k, c),
-    small: true,
-    fill: true,
-    attrs: `data-spq="${k}"`,
-  });
-const syncPreset = (k: Spacing) => {
-  const group = oneIn($('selbar'), `[data-spq="${k}"]`),
-    c = sizedCards()[0];
-  if (group && c) setSeg(group, presetOf(k, c));
-};
-
-function spacingHtml(f: Card) {
-  const lh = spRow('lh', 'Line height', lhOf(f), 0.8, 3, 0.05, '×'),
-    lhChips = spChips('lh', f),
-    ls = spRow('ls', 'Letters', lsOf(f), -10, 30, 0.5, '%'),
-    lsChips = spChips('ls', f),
-    cases = CASES.map(([k, g, t]) => {
-      const cls = (f.tcase || '') === k ? 'on' : '';
-      return `<button data-tcase="${k}" title="${t}" class="${cls}"><b>${g}</b><small>${t}</small></button>`;
-    }).join(''),
-    icon = Icon('spacing', { cls: 'sb-l24' }),
-    CARET = caret();
-  return pop(
-    'spacing',
-    `${icon}${CARET}`,
-    `<div class="sb-corners sb-spacing">${lh}${lhChips}<i class="sb-sprule"></i>${ls}${lsChips}<i class="sb-sprule"></i><div class="sbc-top"><span>Case</span></div><div class="sbc-chips sb-cases">${cases}</div></div>`,
-    'Line height and letter spacing',
   );
 }
 
@@ -153,9 +78,9 @@ function typingFormatsHtml(typing: boolean) {
       pressed = k === 'clear' ? '' : ` aria-pressed="${on}"`,
       name = nameOf(t),
       svg = Icon(icon);
-    return `<button data-fmt="${k}" title="${t}" aria-label="${name}"${pressed} class="${cls}">${svg}</button>`;
+    return `<button data-fmt="${k}" data-tip="${t}" aria-label="${name}"${pressed} class="${cls}">${svg}</button>`;
   }).join('');
-  return `<span class="sb-g sb-typing" data-fold="1"><div class="sb-sizes sb-style sb-align">${buttons}</div></span>`;
+  return G('lists', `<div class="sb-sizes sb-style sb-align">${buttons}</div>`, 'sb-typing');
 }
 
 // left, centre or right: one choice of three, so the segmented control, its pill sliding in the bar it keeps
@@ -176,27 +101,16 @@ export function syncAlign(bar: HTMLElement) {
   if (group && group.querySelector<HTMLElement>('button.on')?.dataset.v !== (al ?? undefined)) setSeg(group, al);
 }
 
-// the text controls for notes, titles, checklists, shapes and collections
-function textBarHtml({ sized, all }: { sized: [Card, ...Card[]]; all: Card[] }) {
-  const first = sized[0],
-    typing = typedIn(sized),
+// B I U S stay together
+function stylesHtml(sized: Card[]) {
+  const typing = typedIn(sized),
     styles = STYLES.map(([k, l, t]) => {
       const on = typing ? formatOn(k) : sized.every(c => isOn(c, k)),
         cls = on ? 'on' : '',
         name = nameOf(t);
-      return `<button data-ts="${k}" title="${t}" aria-label="${name}" aria-pressed="${on}" class="${cls}">${l}</button>`;
-    }).join(''),
-    aligns = alignHtml(sized),
-    font = fontButton(fontTargets(all)),
-    sep = `<span class="sb-sep"></span>`;
-  return (
-    G(1, `${sep}<div class="sb-sizes sb-style">${styles}</div>`) + // B I U S stay together
-    (sized.length === 1 && first.type === 'note' ? typingFormatsHtml(!!typing) : '') +
-    G(1, aligns) +
-    G(5, sep + font) +
-    G(4, sep + sizeHtml(sized, first)) +
-    G(6, spacingHtml(first))
-  );
+      return `<button data-ts="${k}" data-tip="${t}" aria-label="${name}" aria-pressed="${on}" class="${cls}">${l}</button>`;
+    }).join('');
+  return G('styles', `<div class="sb-sizes sb-style">${styles}</div>`);
 }
 
 const stepSize = (from: number, by: number) => String(Math.max(6, Math.min(400, from + by)));
@@ -222,71 +136,6 @@ function initTextBar(place: () => void) {
   $('selbar').addEventListener('mousedown', keepTypingFocus);
   document.addEventListener('selectionchange', () => {
     if (editedNoteBody()) syncTypingFormats();
-  });
-
-  $('selbar').addEventListener('input', e => {
-    const t = e.target;
-    if (t instanceof HTMLInputElement && t.value === '-') return;
-    const p = syncPair(t, 'data-sp', 'data-spn');
-    if (!p || (p.key !== 'lh' && p.key !== 'ls')) return;
-    markOnce('sp');
-    setSpacing(p.key, p.r.value);
-    syncPreset(p.key);
-  });
-
-  $('selbar').addEventListener(
-    'click',
-    e => {
-      const b = closestTo(e.target, '[data-tcase]');
-      if (!b) return;
-      e.stopImmediatePropagation();
-      remember();
-      sizedCards().forEach(c => {
-        if (b.dataset.tcase) c.tcase = b.dataset.tcase;
-        else delete c.tcase;
-        renderCard(c);
-        fitText(c);
-      });
-      htmlIn($('selbar'), '[data-tcase]').forEach(x => {
-        x.classList.toggle('on', x === b);
-      });
-      selectOnly(selCards().map(c => c.id));
-      renderWires();
-      save();
-    },
-    true,
-  );
-
-  $('selbar').addEventListener(
-    'click',
-    e => {
-      const b = closestTo(e.target, '[data-spq] button'),
-        k = b?.closest<HTMLElement>('[data-spq]')?.dataset.spq,
-        v = b?.dataset.v;
-      if (!b) return;
-      e.stopImmediatePropagation();
-      if ((k !== 'lh' && k !== 'ls') || v === undefined) return;
-      remember();
-      setSpacing(k, v);
-      syncPreset(k);
-      const f = sizedCards()[0],
-        rg = $('selbar').querySelector(`[data-sp="${k}"]`),
-        nb = rg?.closest('.sbc-top')?.querySelector('[data-spn]');
-      if (!f || !(rg instanceof HTMLInputElement) || !(nb instanceof HTMLInputElement)) return;
-      const cur = k === 'lh' ? lhOf(f) : lsOf(f);
-      rg.value = nb.value = String(cur);
-      setSlider(rg, cur);
-    },
-    true,
-  );
-
-  $('selbar').addEventListener('keydown', e => {
-    if (!closestTo(e.target, '[data-spn]')) return;
-    e.stopPropagation();
-    if (e.key === 'Enter') {
-      closeSbPops();
-      place();
-    }
   });
 
   $('selbar').addEventListener('input', e => {
@@ -384,13 +233,24 @@ function initTextBar(place: () => void) {
   });
 }
 
-const someSized = some(c => SIZED.includes(c.type));
-// the text controls show for the sized cards, and the Font button acts on every card the selection gives a font
-export const text = group({
-  on: ctx => {
-    const sized = someSized(ctx);
-    return sized && { sized, all: cards(ctx) ?? sized };
-  },
-  html: textBarHtml,
-  init: initTextBar,
+// The Font button acts on every card the selection gives a font, the rest of the text controls on the sized ones.
+export const font = group({
+  on: textSel,
+  html: ({ all }) => G('font', fontButton(fontTargets(all))),
 });
+
+export const styles = group({ on: textSel, html: ({ sized }) => stylesHtml(sized), init: initTextBar });
+
+// Drawn with every note and shown only while it is typed in.
+export const lists = group({
+  on: ctx => {
+    const t = textSel(ctx),
+      one = t?.sized.length === 1 ? t.sized[0] : null;
+    return one?.type === 'note' ? t : null;
+  },
+  html: ({ sized }) => typingFormatsHtml(!!typedIn(sized)),
+});
+
+export const align = group({ on: textSel, html: ({ sized }) => G('align', alignHtml(sized)) });
+
+export const textSize = group({ on: textSel, html: ({ sized }) => G('textSize', sizeHtml(sized, sized[0])) });

@@ -68,11 +68,11 @@ const { wiresNow, ids, select } = wireKit(page);
 await check('the Dashed button says a dash is an optional or maybe path', async () => {
   await select('d4');
   await page.hover('#selbar [data-wb="dash"]');
-  await page.waitForFunction(() => document.querySelector('.sb-tipbub')?.classList.contains('on'));
+  await page.waitForFunction(() => document.getElementById('tipLayer')?.classList.contains('on'));
   assert.strictEqual(
-    await page.locator('.sb-tipbub').innerText(),
+    await page.locator('#tipLayer').innerText(),
     'Dashed wire: an optional or maybe path',
-    'the bubble over the button names what a dash means',
+    'the tooltip over the button names what a dash means',
   );
   await page.evaluate(() => window.__fenmyr.selectOnly([]));
   await still(page);

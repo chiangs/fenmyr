@@ -1,4 +1,4 @@
-// Settings → Connections → whisper.cpp: above Git and GitHub, Not found with Check again beside it, the command for this
+// Settings → Connections → whisper.cpp: after Obsidian vaults, Not found with Check again beside it, the command for this
 // computer with Copy in its box and the project's page behind an icon, then Connected with the program's path and where
 // its speech model is, and no Check again: reopening the tab or Settings looks again. FENMYR_WHISPER_BIN names a program
 // that isn't there until the test writes it, so a whisper.cpp on this computer is never seen. A write-out that has no
@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { PackageManager, SpeechStatus } from '../src/shared/ops.ts';
 import { launch } from './support/launch.ts';
-import { rect, still } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-whisper-'));
 // markup in the folder's name, so a path drawn unescaped would not read as it is
@@ -45,10 +45,23 @@ const opened = async () => {
   await page.evaluate(() => window.Fenmyr.version());
   return l.app.evaluate(() => [...(Reflect.get(globalThis, '__opened') ?? [])].map(String));
 };
-const besideNotFound = async () => {
+// Boxes read in one go: git and the vaults above this section draw when the host answers, and move it between two reads
+const boxes = async (...selectors: string[]) => {
   await still(page);
-  const said = await rect(page, '#whisperSetup .conn'),
-    button = await rect(page, '#whisperSetup [data-w="check"]');
+  return page.evaluate(
+    all =>
+      all.map(s => {
+        const e = document.querySelector(`#whisperSetup ${s}`);
+        if (!e) throw new Error(`nothing on the page matches ${s}`);
+        const { x, y, width, height } = e.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+    selectors,
+  );
+};
+const besideNotFound = async () => {
+  const [said, button] = await boxes('.conn', '[data-w="check"]');
+  assert.ok(said && button);
   assert.ok(
     Math.abs(said.y + said.height / 2 - (button.y + button.height / 2)) < 2,
     `Check again is on the same line as Not found: ${JSON.stringify({ said, button })}`,
@@ -97,19 +110,11 @@ try {
     return box.y;
   };
   await still(page);
-  const [helpers, whisper, git] = [
-    await heading("Myra's helpers"),
-    await heading('whisper.cpp'),
-    await heading('Git and GitHub'),
-  ];
-  assert.ok(
-    helpers < whisper && whisper < git,
-    `whisper.cpp sits between the helpers and Git: ${[helpers, whisper, git]}`,
-  );
+  const [vaults, whisper] = [await heading('Obsidian vaults'), await heading('whisper.cpp')];
+  assert.ok(vaults < whisper, `whisper.cpp comes after Obsidian vaults: ${[vaults, whisper]}`);
 
-  const box = await rect(page, '#whisperSetup .rl-cmd'),
-    words = await rect(page, '#whisperSetup .rl-cmd code'),
-    take = await rect(page, '#whisperSetup [data-w="copy"]');
+  const [box, words, take] = await boxes('.rl-cmd', '.rl-cmd code', '[data-w="copy"]');
+  assert.ok(box && words && take);
   assert.ok(
     take.x >= words.x + words.width && take.x + take.width <= box.x + box.width,
     `Copy is in the command box, right of the command: ${JSON.stringify({ box, words, take })}`,
@@ -126,12 +131,12 @@ try {
   assert.strictEqual(await repo.locator('svg[data-ico="github"]').count(), 1, 'the link is the GitHub icon');
   assert.strictEqual(await repo.innerText(), '', 'with no words of its own');
   await repo.hover();
-  await still(page);
-  const tip = await repo.evaluate(el => {
-    const after = getComputedStyle(el, '::after');
-    return { content: after.content, opacity: after.opacity };
+  await quiet(page);
+  const tip = await page.evaluate(() => {
+    const layer = document.getElementById('tipLayer');
+    return { words: layer?.textContent, shown: layer?.classList.contains('on') };
   });
-  assert.deepStrictEqual(tip, { content: '"whisper.cpp on GitHub"', opacity: '1' }, 'its tooltip says where it goes');
+  assert.deepStrictEqual(tip, { words: 'whisper.cpp on GitHub', shown: true }, 'its tooltip says where it goes');
   await repo.click();
   assert.deepStrictEqual(await opened(), [REPO], 'the project’s page opens');
 
@@ -149,8 +154,8 @@ try {
   assert.deepStrictEqual(await opened(), [REPO, REPO], 'and the same icon opens the project’s page');
 
   await windowWidth(390);
-  const icon = await rect(page, '#whisperSetup [data-w="repo"]'),
-    sentence = await rect(page, '#whisperSetup small');
+  const [icon, sentence] = await boxes('[data-w="repo"]', 'small');
+  assert.ok(icon && sentence);
   assert.ok(sentence.height > icon.height * 1.5, 'on a phone the sentence wraps');
   assert.ok(icon.x - sentence.x > 20, `and the icon is never alone on a line: ${JSON.stringify({ sentence, icon })}`);
   await packagedBy('pacman');

@@ -1,5 +1,5 @@
 // A process prototype's Simulate tab in the preview, between Time and Roles, on the AI pilot ideas flow at 1100 px and at a
-// phone's 375: what it says (headline, line, count, figures, what the model leaves out, bars) is what the engine gives for
+// phone's 375: what it says (headline, line, count, figures, what the model leaves out, how busy its roles are, bars) is what the engine gives for
 // the same 100 runs, the arrow keys reach the tab, the weeks of the chart are read by keyboard and as a table, the end the
 // figures are for can be chosen, nothing is wider than the page or lies over another, and the line about guesses takes the
 // keyboard to what it assumes. With more than 12 guesses the list says only the 12 biggest were tried on all the runs.
@@ -7,11 +7,13 @@
 // tab left, how long the page is held up and a change being tried.) Screenshots go in the folder SIM_SHOTS names.
 import assert from 'node:assert';
 import type { Locator } from 'playwright';
-import { leftOutLine } from '../src/kit/process/engine/leftOut.ts';
+import { leftOutLine, leftOutOf } from '../src/kit/process/engine/leftOut.ts';
+import { guessLine } from '../src/kit/process/views/guessLine.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { capLine } from '../src/kit/process/views/guessWords.ts';
-import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
+import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { barsOf } from '../src/kit/process/views/simBars.ts';
+import { busyOf } from '../src/kit/process/views/simBusy.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { endOptions, figuresOf, reachLine } from '../src/kit/process/views/simFigures.ts';
 import { reading } from '../src/kit/process/views/simLines.ts';
@@ -39,6 +41,7 @@ const guessed = frame.getByRole('button', { name: 'See what it assumes' });
 // SVG text has no innerText
 const svgTexts = (where: Locator) => where.evaluateAll(all => all.map(el => el.textContent?.trim() ?? ''));
 const ends = endOptions(given).map(o => o.name);
+const busy = need(busyOf(given));
 const EVERY = 'Every idea that reaches an end';
 
 try {
@@ -82,7 +85,9 @@ try {
         said.line,
         said.count,
         `${guessLine(pilots, need(guessAll(given)))} See what it assumes`,
-        leftOutLine(),
+        leftOutLine(leftOutOf([pilots])),
+        ...busy.named,
+        busy.line,
         'Point at the chart, or use the arrow keys, to read a week.',
         `The middle one of the ${given.results.length} runs, by how long its ideas take. The first 6 weeks, shaded, are left out of the figures while the queues fill.`,
         bars.said,
@@ -169,6 +174,8 @@ try {
       shown.map(r => r.boxes),
       [
         ['6', '26'],
+        // when they come in has no box: a card says it
+        [],
         ['2', 'hours'],
         ['1.1', '3.7'],
         ['35'],
@@ -193,7 +200,7 @@ try {
         ['4', '10'],
         ['09:00', '17:00'],
       ],
-      'each number is in a box, as the flow has it: how long each step takes and how far it varies, and the hours people work',
+      'each number is in a box, as the flow has it: how long each step takes and how far it varies, and the hours people work, and when they come in has none',
     );
     assert.strictEqual(held.rows[0]?.where, 'From a card no longer on the board');
     assert.strictEqual(await text(assumes.locator('p').last()), held.nolimit);

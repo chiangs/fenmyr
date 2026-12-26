@@ -1,16 +1,15 @@
+import { type Clock, hourOf, worked } from './clock.ts';
 import type { Hours, Volume } from './flow.ts';
 import { draw } from './luck.ts';
 
 // When the cases of a run come in: a Poisson process at the volume's rate, so the count varies from week to week and cases
-// sometimes come close together, as real arrivals do. Cases come in only in the hours they did before arrivals varied, from
-// Monday 09:00 to the end of Friday on the engine's clock, at the week's rate spread over those hours, and the rate of a week
-// is the volume's or that of a busy period it is in. Pure.
+// sometimes come close together, as real arrivals do. Cases come in only in the hours of the clock they are given (which
+// arriveHours.ts says), at the week's rate spread over those hours, and the rate of a week is the volume's or that of a busy
+// period it is in. Pure.
 
-const WEEK = 168;
-/** The hours in a week that cases come in, from Monday 09:00 (hour 0 of the week) to the end of Friday. */
-const WORKING_WEEK = { from: 0, hours: 111 };
-/** The hours of a week, from some hour of it, that cases come in. */
-export type Open = { from: Hours; hours: Hours };
+/** Every hour of every day: when cases come in for a flow whose volume says they come in at any hour, or whose first person
+ *  works every hour of every day. */
+export const ALWAYS: Clock = { days: [0, 1, 2, 3, 4, 5, 6], from: 0, to: 24 };
 
 /** How many cases come in on average in each week of `volume`, from the first: its `perWeek`, or a busy period's. */
 export function weekRates(volume: Pick<Volume, 'perWeek' | 'weeks' | 'busy'>): number[] {
@@ -29,8 +28,11 @@ export const expectedCases = (volume: Pick<Volume, 'perWeek' | 'weeks' | 'busy'>
  *  in cases expected (so at a week's rate it is that many of its open hours), which gives a Poisson count in any stretch of
  *  time; each is on the quarter hour before. Since case n's gap is drawn for it alone, the same run comes in at the same hours
  *  wherever the rates are the same, and a run cut short after some weeks starts the same cases in them. */
-export function arrivals(rates: readonly number[], run: number, open: Open = WORKING_WEEK): Hours[] {
+export function arrivals(rates: readonly number[], run: number, open: Clock): Hours[] {
   const at: Hours[] = [];
+  const hours = (open.to - open.from) * open.days.length;
+  // the open hours before hour 0 of the clock, Monday 09:00, which come in the week after
+  const before = worked(open, 0);
   // `upTo` is how many cases the weeks before `week` expect, and `expected` the sum so far of the gaps drawn
   let [week, upTo, expected] = [0, 0, 0];
   for (let n = 1; ; n++) {
@@ -38,8 +40,8 @@ export function arrivals(rates: readonly number[], run: number, open: Open = WOR
     while (week < rates.length && upTo + (rates[week] ?? 0) <= expected) upTo += rates[week++] ?? 0;
     const rate = rates[week];
     if (rate === undefined) return at;
-    const into = ((expected - upTo) / rate) * open.hours;
-    at.push(week * WEEK + open.from + Math.floor(into * 4) / 4);
+    const into = ((expected - upTo) / rate) * hours;
+    at.push(hourOf(open, before + week * hours + Math.floor(into * 4) / 4));
   }
 }
 

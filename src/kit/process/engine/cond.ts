@@ -103,15 +103,18 @@ export function show(v: Value, money: boolean, currency: string): string {
 }
 
 // "3 days 4 h 30 min": days, hours and minutes, each left out when none, to the nearest minute, so the sum of lengths
-// that don't add up exactly still reads as a whole one; "0 h" for no time at all
-export function hoursText(h: Hours): string {
+// that don't add up exactly still reads as a whole one; "0 h" for no time at all. A day is `day` hours: 24 on the clock, or a
+// role's working day for its work, so the hours and minutes are those left in the day.
+export function hoursText(h: Hours, day: Hours = 24): string {
   const minutes = Math.round(h * 60);
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor((minutes % 1440) / 60);
+  const inDay = Math.round(day * 60);
+  const days = Math.floor(minutes / inDay);
+  const rest = minutes % inDay;
+  const hours = Math.floor(rest / 60);
   const parts = [
     days ? `${days} ${days === 1 ? 'day' : 'days'}` : '',
     hours ? `${hours} h` : '',
-    minutes % 60 ? `${minutes % 60} min` : '',
+    rest % 60 ? `${rest % 60} min` : '',
   ].filter(Boolean);
   return parts.length ? parts.join(' ') : '0 h';
 }

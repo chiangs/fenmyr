@@ -1,9 +1,10 @@
 // The tries and boxes that change a step's work, its waiting and a role's people, with no app: doing a step's work faster and
-// waiting less after it each change their own part and the step's time by as much, are refused where a step doesn't say how
-// much of it is work, are read from outside, said in words, found in a build and offered on the steps that have that part.
-// Adding a person to a role is a limit like the others, and takes the role below 85% busy where one person more is enough.
-// The boxes in What this assumes set a step's work and a role's people as controls, refuse what the flow wouldn't take and
-// put back what the cards said. On the repairs fixture.
+// waiting less after it each change their own part and set the step's time to keep the other, and move a range a card gave
+// for the time in proportion, are refused where a step doesn't say how much of it is work, are read from outside, said in
+// words, found in a build and offered on the steps that have that part. Adding a person to a role is a limit like the others, and takes the
+// role below 85% busy where one person more is enough. The boxes in What this assumes set a step's work and a role's people
+// as controls, refuse what the flow wouldn't take and put back what the cards said. On the repairs fixture, and for the
+// range a contract review's time is given, a review of its own.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
@@ -43,26 +44,110 @@ const control = { cards: [], source: 'control' };
 const boiler = (f: Flow) => runCase(f, f.cases.find(k => k.id === 'boiler') ?? assert.fail('boiler')).hours;
 
 await c.check(
-  'doing the work faster cuts the step’s work and its time by as much, the waiting after it as it was',
+  'doing the work faster cuts the step’s work and sets its time to keep the waiting after it as it was',
   () => {
+    // an hour of work begun in the last three quarters of an hour of Desk's day runs on into the next, so Triage's 4 h wait
+    // 2.7 h on average after it, not 3; half an hour of work runs on from only the last, so the time that keeps that wait is
+    // 3.3 h, not 3.5
     const triage = step(tried({ kind: 'work', step: 'triage', hours: 0.5 }).flow, 'triage');
-    assert.deepEqual([triage.takes, triage.work, triage.workSaid, triage.takesSaid], [3.5, 0.5, control, control]);
+    assert.deepEqual([triage.takes, triage.work, triage.workSaid, triage.takesSaid], [3.3, 0.5, control, control]);
     // Visit and fix has no work of its own: its Fixer has people, so all 6 h are a guess at work
     const visit = step(tried({ kind: 'work', step: 'visit', hours: 2 }).flow, 'visit');
     assert.deepEqual([visit.takes, visit.work, visit.workSaid], [2, 2, control]);
     const twice = boiler(tried({ kind: 'work', step: 'visit', hours: 2 }).flow);
-    assert.equal(twice, boiler(flow) - 8, 'the boiler, visited twice, takes 8 h less');
+    // all 6 h of a visit are the fixer's work, done in their hours, so a visit that ran past 17:00 loses its night too
+    assert.equal(twice, boiler(flow) - 24, 'the boiler, visited twice, takes 24 h less');
   },
 );
 
 await c.check('waiting less cuts the step’s time and leaves its work, still said by whoever said it', () => {
   const triage = step(tried({ kind: 'wait', step: 'triage', hours: 1 }).flow, 'triage');
-  assert.deepEqual([triage.takes, triage.work, triage.workSaid], [2, 1, step(flow, 'triage').workSaid]);
+  assert.deepEqual([triage.takes, triage.work, triage.workSaid], [2.1, 1, step(flow, 'triage').workSaid]);
   const parts = step(tried({ kind: 'wait', step: 'parts', hours: 24 }).flow, 'parts');
   assert.deepEqual([parts.takes, parts.work], [24, 0]);
   assert.equal(boiler(tried({ kind: 'wait', step: 'parts', hours: 24 }).flow), boiler(flow) - 24);
+  // 6 h of a visit's work, begun after 11:00, run on into the next day, so a wait of 2 h after them is a time of 13.1 h
   const guessed = step(tried({ kind: 'wait', step: 'visit', hours: 2 }).flow, 'visit');
-  assert.deepEqual([guessed.takes, guessed.work, guessed.workSaid], [8, 6, undefined], 'a guessed work stays a guess');
+  assert.deepEqual(
+    [guessed.takes, guessed.work, guessed.workSaid],
+    [13.1, 6, undefined],
+    'a guessed work stays a guess',
+  );
+});
+
+// a contract review that takes `takes` hours by Legal's ten people, so nobody queues, with `work` of them work and a range
+// the cards gave, or none
+const reviewRaw = (work: number, takes: number, range?: [number, number]) => ({
+  v: 1,
+  name: 'Contracts',
+  volume: { perWeek: 3, weeks: 26, one: 'contract', many: 'contracts', cards: ['vol'] },
+  people: [
+    { id: 'owner', name: 'Owner' },
+    { id: 'legal', name: 'Legal', people: { count: 10, cards: ['c'] } },
+  ],
+  fields: [],
+  steps: [
+    { id: 'submit', name: 'Submit', by: 'owner', takes: 0, takesSaid: { cards: ['start'] }, days: [] },
+    {
+      id: 'review',
+      name: 'Legal review',
+      by: 'legal',
+      takes,
+      takesSaid: { cards: ['rev'] },
+      ...(range ? { takesRange: { from: range[0], to: range[1], cards: ['rev'] } } : {}),
+      work,
+      workSaid: { cards: ['w'] },
+      days: [],
+    },
+  ],
+  moves: [
+    { id: 'm1', from: 'submit', to: 'review' },
+    { id: 'm2', from: 'review', to: 'done' },
+  ],
+  ends: [{ id: 'done', name: 'Done' }],
+  cases: [{ id: 'k', name: 'K' }],
+});
+const review = (f: Flow) => step(f, 'review');
+const near = (a: number | undefined, b: number, why: string) =>
+  assert.ok(a !== undefined && Math.abs(a - b) < 1e-5, `${why}: ${a} is not ${b}`);
+
+await c.check('a work or wait try moves a range a card gave with the step’s time, in the same ratio', () => {
+  const given = readFlow(reviewRaw(12, 48, [36, 72]));
+  // the review waits 9.6 h after its 12 h of work: halved, that is a time of 39.3 h, and with the work at 6 h, 28 h
+  for (const [t, takes] of [
+    [{ kind: 'wait', step: 'review', hours: 4.8 }, 39.3],
+    [{ kind: 'work', step: 'review', hours: 6 }, 28],
+  ] as const) {
+    const after = review(tried(t, given).flow);
+    near(after.takes, takes, `${t.kind} try's time`);
+    near(after.takesRange?.from, (36 * takes) / 48, `${t.kind} try's quickest of 8 in 10`);
+    near(after.takesRange?.to, (72 * takes) / 48, `${t.kind} try's slowest of 8 in 10`);
+    assert.deepEqual(after.takesRange?.cards, ['rev'], 'the cards that gave the range still do');
+  }
+  assert.equal(review(given).takesRange?.from, 36, 'the flow tried is as it was');
+  const none = readFlow(reviewRaw(12, 48));
+  assert.equal(review(tried({ kind: 'wait', step: 'review', hours: 4.8 }, none).flow).takesRange, undefined);
+  // a step that takes no time has nothing to scale a range by, so it keeps the one it was given
+  const nothing = readFlow(reviewRaw(0, 0, [2, 4]));
+  const filled = review(tried({ kind: 'wait', step: 'review', hours: 5 }, nothing).flow);
+  assert.deepEqual([filled.takes, filled.takesRange?.from, filled.takesRange?.to], [5, 2, 4]);
+});
+
+await c.check('waiting less or working faster never makes the typical case longer than it was', () => {
+  // 16 h of work are two of Legal's days, so a shorter time can't make the review quicker: but a range left at 48 h round
+  // a time of 32 h drew a long tail, which made the typical contract take far longer than it was
+  const given = readFlow(reviewRaw(16, 48, [48, 48]));
+  const typical = (f: Flow) =>
+    (doneAll(f) ?? assert.fail('no runs')).over.finished.typical?.middle ?? assert.fail('no time');
+  const before = typical(given);
+  for (const t of [
+    { kind: 'wait', step: 'review', hours: 0.2 },
+    { kind: 'wait', step: 'review', hours: 0 },
+    { kind: 'work', step: 'review', hours: 8 },
+  ] as const) {
+    const after = typical(tried(t, given).flow);
+    assert.ok(after <= before + 1e-9, `${t.kind} to ${t.hours} h makes it ${after} h, from ${before} h`);
+  }
 });
 
 await c.check(
@@ -85,6 +170,11 @@ await c.check('each try is said with what its part was, read from outside, and f
   assert.deepEqual(tryText({ kind: 'wait', step: 'parts', hours: 24 }, flow), {
     what: 'Wait for parts waits 1 day after its work',
     was: 'Was 2 days',
+  });
+  // the wait is what the visits wait on average after their work, so Triage's 4 h, 1 of them work, wait 2.7 h and not 3
+  assert.deepEqual(tryText({ kind: 'wait', step: 'triage', hours: 1 }, flow), {
+    what: 'Triage the repair waits 1 h after its work',
+    was: 'Was 2 h 43 min',
   });
   const list: Try[] = [
     { kind: 'work', step: 'visit', hours: 3 },
@@ -117,10 +207,10 @@ await c.check('the forms offer the steps that have some of each part, with how l
     ],
   );
   assert.deepEqual(
-    partSteps(flow, 'wait').map(p => [p.value, p.hours]),
+    partSteps(flow, 'wait').map(p => [p.value, p.label, p.hours]),
     [
-      ['triage', 3],
-      ['parts', 48],
+      ['triage', 'Triage the repair, now waits 2 h 43 min', 2.71875],
+      ['parts', 'Wait for parts, now waits 2 days', 48],
     ],
   );
 });
@@ -152,7 +242,7 @@ await c.check(
 );
 
 await c.check('a Fixer over 85% busy is under it with one person more, and repairs take less time', () => {
-  const busy = repairs(6);
+  const busy = repairs(4);
   const fixerOf = (f: Flow) => {
     const done = doneAll(f) ?? assert.fail('no runs');
     const row = busyOf(done)?.rows.find(r => r.person === 'fixer') ?? assert.fail('no Fixer');
@@ -162,7 +252,7 @@ await c.check('a Fixer over 85% busy is under it with one person more, and repai
   const two = fixerOf(tried({ kind: 'limit', person: 'fixer', limit: { kind: 'people', count: 2 } }, busy).flow);
   assert.ok(one.busy > BUSY, `one Fixer is busy ${one.busy}`);
   // one Fixer can't be busier than all the time, so two share more than one could do: a visit's time varies, which takes its
-  // mean above the time the cards give, and two are busy about two thirds as long as one
+  // mean above the time the cards give, and two are busy about half as long as one
   assert.ok(two.busy < BUSY && two.busy < one.busy * 0.7, `two are busy ${two.busy}`);
   assert.ok(two.hours < one.hours, `${two.hours} < ${one.hours}`);
 });

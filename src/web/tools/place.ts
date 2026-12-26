@@ -19,9 +19,11 @@ import { hammerFor } from '../myra/held.ts';
 import { tip } from '../myra/say.ts';
 import { newNoteColor, snapTo } from '../settings/licenses.ts';
 import { openColor } from '../ui/colorPicker.ts';
+import { closePickers } from '../ui/pickers.ts';
 import { toggleSwap } from '../wireframe/piecePick.ts';
 import { PIECES } from '../wireframe/pieces.ts';
 import { placePiece } from '../wireframe/placePiece.ts';
+import { dropSection } from '../wireframe/sections.ts';
 import { fileIntoScreen } from '../wireframe/tilt.ts';
 import { DEVICES, type Device, WF } from '../wireframe/wireframes.ts';
 import { addCard } from './penEdit.ts';
@@ -34,6 +36,9 @@ type PlaceExtra = { shape?: string; piece?: string; name?: string; device?: Devi
 
 const sameTool = (a: PlaceExtra, b: PlaceExtra) =>
   a.shape === b.shape && a.piece === b.piece && a.name === b.name && a.device === b.device && a.stamp === b.stamp;
+
+// a placed section's size, which its ghost shows too: room for a few notes, small enough to drop inside another
+const SECTION: [number, number] = [360, 240];
 
 // the card a tool makes, before it lands
 export function newCard(type: string, more: PlaceExtra): Card | null {
@@ -71,6 +76,8 @@ export function newCard(type: string, more: PlaceExtra): Card | null {
       return card('bigTitle', { text: '' });
     case 'coll':
       return card('collection', { name: '', color: 'pink', kids: [], cols: 1 });
+    case 'section':
+      return card('section', { name: 'Section', color: 'white', r: 0, w: SECTION[0], h: SECTION[1] });
     case 'swatch':
       return card('colour', { hex: '#f6b45e', name: 'Pink' });
     case 'box':
@@ -90,6 +97,7 @@ const PLACE: Record<string, [label: string, size: [number, number]]> = {
   todo: ['Checklist', [240, 170]],
   title: ['Big title', [300, 56]],
   coll: ['Collection', [288, 200]],
+  section: ['Section', SECTION],
   swatch: ['Colour', [120, 150]],
   doc: ['Doc', [240, 52]],
   canvas: ['Canvas', [260, 180]],
@@ -151,15 +159,14 @@ export function startPlacing(type: string, extra: PlaceExtra = {}, quiet = false
     h.textContent = `${type === 'box' ? 'Drag on the board to draw it' : 'Click the board to place it'} · Esc to cancel`;
     h.hidden = false;
   }
-  $('tools').querySelector(`[data-add="${type}"]`)?.classList.add('on');
+  // a section is placed from the Collection tool, so that is the one lit
+  const tool = type === 'section' ? 'coll' : type;
+  $('tools').querySelector(`[data-add="${tool}"]`)?.classList.add('on');
 }
 
 export function stopPlacing() {
   if (placing?.type === 'audio') setTimeout(coolMic, 15000);
-  $('shapePick').classList.remove('on');
-  $('tplPick').classList.remove('on');
-  $('stampWheel').classList.remove('on');
-  $('stampPick').classList.remove('on');
+  closePickers();
   placing = null;
   hammerFor(false);
   $('ghost').className = 'ghost';
@@ -227,6 +234,8 @@ export function placeAt(w: Point) {
     c.board = child.id;
     Fenmyr.save(child).then(refreshBoards);
   }
+  // a section goes among the sections, in front of one that holds it, and opens its name; what lies under it is in it
+  if (c.type === 'section') return dropSection(c);
   addCard(c);
   selectOnly([c.id]);
   if (type === 'note' && session.board.cards.filter(x => x.type === 'note' && !parentOf(x.id)).length === 6)

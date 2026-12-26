@@ -87,7 +87,7 @@ export function drawActs(
     const b = into.appendChild(document.createElement('button'));
     b.textContent = label;
     b.className = cls || (quiet ? 'm-quiet' : '');
-    if (title) b.title = title;
+    if (title) b.dataset.tip = title;
     b.onclick = () => {
       if (held?.()) return;
       // one that stopped applying after it was drawn, such as an offer in her bubble once another board is open, takes

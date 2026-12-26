@@ -1,7 +1,8 @@
 // What would save the most, tried from the Time tab of a process prototype's preview: each row has a button that makes the
 // very change its days were worked out with, so the total falls by the days shown and the row goes. On the client onboarding
-// flow with the cards its parts would come from, and a stand-in Myra. Start it sooner on Order hardware (14.3 days to 9) and
-// Turn this path off on Details missing (4.8) take the rows away, move focus to the headline and say the new total once;
+// flow with the cards its parts would come from, and a stand-in Myra. The order for the hardware, started with the request,
+// saves the most, so Start it sooner on Order hardware (15.2 days to 14.2) comes first, and then Turn this path
+// off on Details missing (10.2) take the rows away, move focus to the headline and say the new total once;
 // Undo brings each row back and says nothing. The Start a step sooner form is used by the keyboard alone and says what it
 // will do. On a phone the button sits under the words, and no column is squeezed. Put these on the board sends Myra what to
 // draw, and her answer takes a wire off and draws two; one Undo puts them back.
@@ -122,21 +123,25 @@ try {
   await click(tab('Time'));
   await headline.waitFor();
   await picker.selectOption({ label: 'With stale docs' });
-  await until(async () => (await text(took)) === 'Took 14.3 days', 'the longest case is shown');
+  await until(async () => (await text(took)) === 'Took 15.2 days', 'the longest case is shown');
 
   await c.check('each row of what would save the most has a button that says which path or step', async () => {
-    assert.deepStrictEqual(await names(), [
-      DETAILS,
-      HARDWARE,
-      'Turn this path off: Training on portal A to Find the right training link',
-      'Start it sooner: Create account for portal B',
-      'Start it sooner: Send training list',
-    ]);
+    assert.deepStrictEqual(
+      await names(),
+      [
+        HARDWARE,
+        DETAILS,
+        'Start it sooner: Send training list',
+        'Turn this path off: Training on portal A to Find the right training link',
+        'Start it sooner: Create account for portal B',
+      ],
+      'the order for the hardware first, which saves a day, and then the four that save 20 hours each',
+    );
     assert.deepStrictEqual(await texts(rows.locator('button:visible')), [
-      'Turn this path off',
       'Start it sooner',
       'Turn this path off',
       'Start it sooner',
+      'Turn this path off',
       'Start it sooner',
     ]);
     assert.strictEqual(await told.count(), 1, 'one place for the new total to be said');
@@ -145,39 +150,62 @@ try {
 
   await c.check('Start it sooner tries the step and the case takes the days the row said less', async () => {
     await click(buttonFor(HARDWARE));
-    await until(async () => (await text(took)) === 'Took 9 days, was 14.3 days', 'the new total is shown');
+    await until(async () => (await text(took)) === 'Took 14.2 days, was 15.2 days', 'the new total is shown');
     assert.deepStrictEqual(await texts(tries.locator('b')), ['Start Order hardware right after Request onboarding']);
     assert.ok(!(await names()).includes(HARDWARE), 'its row has gone');
-    assert.strictEqual((await names())[0], DETAILS, 'and the next saving is first, worked out on what was tried');
-    assert.strictEqual(await text(rows.first().locator('td').nth(1)), '−4.2 days');
+    assert.deepStrictEqual(
+      await names(),
+      [
+        DETAILS,
+        'Turn this path off: Training on portal A to Find the right training link',
+        'Start it sooner: Send training list',
+        'Start it sooner: Create account for portal B',
+        'Start it sooner: Training on portal B',
+      ],
+      'and the next savings are there, worked out on what was tried, a button of each kind',
+    );
+    assert.deepStrictEqual(await texts(rows.locator('button:visible')), [
+      'Turn this path off',
+      'Turn this path off',
+      'Start it sooner',
+      'Start it sooner',
+      'Start it sooner',
+    ]);
+    assert.strictEqual(await text(rows.first().locator('td').nth(1)), '−4 days');
   });
 
   await c.check('focus goes to the headline and the new total is said once', async () => {
     assert.ok(await focusedIsHeadline(), 'the button went with its row, so focus is on the headline');
-    assert.strictEqual(await text(told), 'Took 9 days, was 14.3 days');
+    assert.strictEqual(await text(told), 'Took 14.2 days, was 15.2 days');
     assert.strictEqual(await told.getAttribute('aria-live'), null, 'a status, which a reader says once and politely');
   });
 
-  await c.check('Turn this path off takes Details missing off and the case falls to 4.8 days', async () => {
+  await c.check('Turn this path off takes Details missing off and the case falls to 10.2 days', async () => {
     await click(buttonFor(DETAILS));
-    await until(async () => (await text(took)) === 'Took 4.8 days, was 14.3 days', 'the next total is shown');
+    await until(async () => (await text(took)) === 'Took 10.2 days, was 15.2 days', 'the next total is shown');
     assert.deepStrictEqual(await texts(tries.locator('b')), [
       'Start Order hardware right after Request onboarding',
       'No path from Create account to Answer missing details',
     ]);
     assert.ok(await focusedIsHeadline());
-    assert.strictEqual(await text(told), 'Took 4.8 days, was 14.3 days');
+    assert.strictEqual(await text(told), 'Took 10.2 days, was 15.2 days');
     assert.ok(!(await names()).includes(DETAILS));
   });
 
   await c.check('Undo brings the row back and the total with it, and says nothing', async () => {
     await click(tries.nth(1).getByRole('button', { name: /^Undo/ }));
-    await until(async () => (await text(took)) === 'Took 9 days, was 14.3 days', 'the total is back to 9 days');
+    await until(async () => (await text(took)) === 'Took 14.2 days, was 15.2 days', 'the total is back to 14.2 days');
     assert.strictEqual((await names())[0], DETAILS, 'its row is first again');
     assert.strictEqual(await text(told), '', 'undoing is not announced');
     await click(tries.nth(0).getByRole('button', { name: /^Undo/ }));
-    await until(async () => (await text(took)) === 'Took 14.3 days', 'and the whole case is as it was');
-    assert.deepStrictEqual((await names()).slice(0, 2), [DETAILS, HARDWARE]);
+    await until(async () => (await text(took)) === 'Took 15.2 days', 'and the whole case is as it was');
+    assert.deepStrictEqual(await names(), [
+      HARDWARE,
+      DETAILS,
+      'Start it sooner: Send training list',
+      'Turn this path off: Training on portal A to Find the right training link',
+      'Start it sooner: Create account for portal B',
+    ]);
     assert.strictEqual(await tries.count(), 0);
   });
 
@@ -233,7 +261,10 @@ try {
     );
     await page.keyboard.press('Enter');
     await form.waitFor({ state: 'detached' });
-    await until(async () => (await text(took)) === 'Took 9 days, was 14.3 days', 'the same change as the button made');
+    await until(
+      async () => (await text(took)) === 'Took 14.2 days, was 15.2 days',
+      'the same change as the button made',
+    );
     assert.strictEqual(await text(told), '', 'a form is not announced: the person made it');
   });
 
@@ -259,9 +290,9 @@ try {
     assert.strictEqual(where.heads, 3, 'three columns, not a fourth');
     assert.ok(!where.sideways, 'nothing makes the page wider than the phone');
     await click(buttonFor(DETAILS));
-    await until(async () => (await text(took)) === 'Took 4.8 days, was 14.3 days', 'a phone presses it too');
+    await until(async () => (await text(took)) === 'Took 10.2 days, was 15.2 days', 'a phone presses it too');
     assert.ok(await focusedIsHeadline());
-    assert.strictEqual(await text(told), 'Took 4.8 days, was 14.3 days');
+    assert.strictEqual(await text(told), 'Took 10.2 days, was 15.2 days');
     await widthTo(1100);
   });
 

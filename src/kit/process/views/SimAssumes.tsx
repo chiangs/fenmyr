@@ -60,7 +60,16 @@ function Controls({ row, edit, edits }: { row: Row; edit: Edit; edits: Edits }) 
     case 'spread':
       return <RangeBoxes edits={edits} step={edit.step} name={edit.name} from={edit.from} to={edit.to} />;
     case 'hours':
-      return <DayBoxes edits={edits} person={edit.person} name={edit.name} from={edit.from} to={edit.to} />;
+      return (
+        <DayBoxes
+          edits={edits}
+          person={edit.person}
+          name={edit.name}
+          from={edit.from}
+          to={edit.to}
+          office={edit.office === true}
+        />
+      );
     case 'people':
       return (
         <>
@@ -137,6 +146,7 @@ function Controls({ row, edit, edits }: { row: Row; edit: Edit; edits: Edits }) 
 function putBackLabel(label: string, edit: Edit): string {
   if (edit.kind === 'work') return `Put back the work of ${label}`;
   if (edit.kind === 'spread') return `Put back how much ${label} varies`;
+  if (edit.kind === 'hours' && edit.office === true) return 'Put back the office day';
   if (edit.kind === 'hours') return `Put back when ${label} ${edit.person === '' ? 'work' : 'works'}`;
   return `Put back ${label}`;
 }

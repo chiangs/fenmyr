@@ -146,7 +146,11 @@ try {
 
   // the doc viewer shows the tokens as code blocks
   await page.evaluate(id => window.__fenmyr.selectOnly([id]), after.id);
-  await page.locator('#selbar [data-sb="open"]').click();
+  await still(page);
+  // in a prototype's narrow board column the bar tucks Open into ···, so the press goes through it there
+  const button = page.locator('#selbar [data-sb="open"]');
+  if (!(await button.isVisible())) await page.click('#selbar [data-pop="more"]');
+  await button.click();
   await page.waitForSelector('#docview.on');
   await still(page);
   assert.deepStrictEqual(

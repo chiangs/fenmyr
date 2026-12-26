@@ -8,7 +8,8 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { assumptions } from '../src/kit/process/engine/assumptions.ts';
 import type { CaseResult } from '../src/kit/process/engine/simulate.ts';
-import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
+import { guessLine } from '../src/kit/process/views/guessLine.ts';
+import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { cutSay } from '../src/kit/process/views/simCut.ts';
 import { type Done, doneAll, doneOf } from '../src/kit/process/views/simDone.ts';
 import { defaultEnd, figuresOf, reachLine } from '../src/kit/process/views/simFigures.ts';
@@ -38,7 +39,7 @@ await c.check('two lines that keep growing are named in the order a case meets t
   assert.equal(say.headline, 'Ideas pile up in front of Legal, then Governance board');
   assert.equal(
     say.line,
-    `Legal gets about 3.7 ideas a week and handles 3. Governance board gets about 2.9 ideas a week and handles 2.5. ${AGAIN}`,
+    `Legal gets about 3.2 ideas a week and handles 3. Governance board gets about 3 ideas a week and handles 2.5. ${AGAIN}`,
   );
   assert.equal(say.count, COUNT);
 });
@@ -52,7 +53,7 @@ await c.check('one line that keeps growing is the headline alone', () => {
     }),
   );
   assert.equal(say.headline, 'Ideas pile up in front of Legal');
-  assert.equal(say.line, `Legal gets about 3.3 ideas a week and handles 3. ${AGAIN}`);
+  assert.equal(say.line, `Legal gets about 3.4 ideas a week and handles 3. ${AGAIN}`);
 });
 
 await c.check('with no line growing, the person waited for a tenth of the time or more is named with how long', () => {
@@ -65,7 +66,7 @@ await c.check('with no line growing, the person waited for a tenth of the time o
   assert.equal(say.headline, 'Ideas wait longest for Governance board');
   assert.equal(
     say.line,
-    'An idea that reaches Governance board waits 2.1 weeks on average before it starts, a tenth or more of what a typical idea takes.',
+    'An idea that reaches Governance board waits 2.2 weeks on average before it starts, a tenth or more of what a typical idea takes.',
   );
 });
 
@@ -80,7 +81,77 @@ await c.check('with nobody having a limit it says so and what to write on the bo
   assert.equal(say.headline, 'Nothing piles up');
   assert.equal(
     say.line,
-    'Nobody has a limit, so nothing waits. Say what each person can handle, such as Idea owner handles 3 a week.',
+    'Nobody has a limit, so nothing waits. Say how many people do the work, such as Triage team has 2 people.',
+  );
+});
+
+// two people, the owner submitting and a second doing the work, with who does it and how long each step takes as given
+const contracts = (second: Raw, submit: number, review: number): Done => {
+  const raw: Raw = {
+    v: 1,
+    name: 'Contracts',
+    volume: { perWeek: 6, weeks: 26, one: 'contract', many: 'contracts', cards: ['vol'] },
+    people: [{ id: 'owner', name: 'Owner' }, second],
+    fields: [],
+    steps: [
+      { id: 'submit', name: 'Submit', by: 'owner', takes: submit, takesSaid: { cards: ['s'] }, days: [] },
+      { id: 'review', name: 'Review', by: second.id, takes: review, takesSaid: { cards: ['r'] }, days: [] },
+    ],
+    moves: [
+      { id: 'm1', from: 'submit', to: 'review' },
+      { id: 'm2', from: 'review', to: 'done' },
+    ],
+    ends: [{ id: 'done', name: 'Done' }],
+    cases: [{ id: 'k', name: 'K' }],
+  };
+  return need(doneAll(readFlow(raw)));
+};
+const LEGAL = { id: 'legal', name: 'Legal' };
+
+await c.check('it names someone a case meets who does a step that takes time, not the person at Start', () => {
+  assert.equal(
+    sayOf(contracts(LEGAL, 0, 48)).line,
+    'Nobody has a limit, so nothing waits. Say how many people do the work, such as Legal has 2 people.',
+  );
+  // once the person at Start has a step that takes time, they are the first a case meets
+  assert.match(sayOf(contracts(LEGAL, 1, 48)).line, /, such as Owner has 2 people\.$/);
+});
+
+await c.check('with a step that takes time on no one’s part it says only that nothing waits', () => {
+  const robot = { id: 'robot', name: 'Robot', system: true };
+  assert.equal(sayOf(contracts(LEGAL, 0, 0)).line, 'Nobody has a limit, so nothing waits.');
+  assert.equal(sayOf(contracts(robot, 0, 48)).line, 'Nobody has a limit, so nothing waits.');
+});
+
+await c.check('with the only step that takes time off the main path it names whoever does it', () => {
+  // one case in ten is escalated to the boss, whose step takes a day; no case a typical one meets waits for anyone
+  const raw: Raw = {
+    v: 1,
+    name: 'Contracts',
+    volume: { perWeek: 6, weeks: 26, one: 'contract', many: 'contracts', cards: ['vol'] },
+    people: [LEGAL, { id: 'boss', name: 'Boss' }],
+    fields: [],
+    steps: [
+      { id: 'review', name: 'Review', by: 'legal', takes: 0, days: [] },
+      { id: 'escalate', name: 'Escalate', by: 'boss', takes: 24, takesSaid: { cards: ['e'] }, days: [] },
+    ],
+    moves: [
+      { id: 'pass', from: 'review', to: 'done', choice: 'Pass', share: { of: 0.9, cards: ['s'] } },
+      { id: 'up', from: 'review', to: 'escalate', choice: 'Escalate', share: { of: 0.1, cards: ['s'] } },
+      { id: 'end', from: 'escalate', to: 'done' },
+    ],
+    ends: [{ id: 'done', name: 'Done' }],
+    cases: [{ id: 'k', name: 'K' }],
+  };
+  const flow = readFlow(raw);
+  assert.equal(
+    assumptions(flow).filter(a => a.kind === 'nolimit' && a.guess).length,
+    0,
+    'no one’s having no limit is a guess',
+  );
+  assert.equal(
+    sayOf(need(doneAll(flow))).line,
+    'Nobody has a limit, so nothing waits. Say how many people do the work, such as Boss has 2 people.',
   );
 });
 
@@ -135,22 +206,24 @@ await c.check('a volume that makes fewer than one case on average says so, with 
   });
 });
 
-// the pilots flow with a card saying each person with a limit works 09:00 to 17:00
+// the pilots flow with a card saying each person works 09:00 to 17:00, and one that cases come in at any hour, which follow no
+// office day, so that no hours are left a guess
 const saidHours = (raw: Raw) => {
-  for (const id of ['triage', 'assessors', 'security', 'legal', 'board'])
+  for (const id of ['owner', 'triage', 'assessors', 'security', 'legal', 'board'])
     personOf(raw, id).hours = { from: 9, to: 17, cards: ['said'] };
+  Object.assign(part(raw, 'volume'), { arrive: { at: 'always', cards: ['said'] } });
 };
 
 await c.check(
-  'the line about guesses counts them of all the numbers, names the first a case meets, and says when none is',
+  'the line about guesses counts them of all the numbers, names one on the busiest step, and says when none is',
   () => {
     assert.equal(
       guessLine(pilots()),
-      'This rests on 10 guesses of 24 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
+      'This rests on 10 guesses of 25 numbers, such as how much Review it for legal varies (13.1 to 44 hours). A different number could change it.',
     );
     assert.equal(
       assumedOf(pilots()).top,
-      '10 of these 24 are guesses. The results are only as good as they are.',
+      '10 of these 25 are guesses. The results are only as good as they are.',
       'as What this assumes counts them',
     );
     // with every step's time said to be the same on each visit, how far it varies is no guess
@@ -162,19 +235,23 @@ await c.check(
       if (m.id === 'triage-decline' || m.id === 'assess-decline') m.share = { of: m.share.of, cards: ['said'] };
     assert.equal(
       guessLine(readFlow(raw)),
-      'This rests on 2 guesses of 24 numbers, such as how long Add the missing detail takes (2 days). A different number could change it.',
+      'This rests on 2 guesses of 25 numbers, such as when people work (09:00 to 17:00). A different number could change it.',
+      'of those that are on the longest step, whose people’s hours are a guess',
+    );
+    assert.ok(
+      assumptions(readFlow(raw)).some(a => a.kind === 'takes' && a.id === 'detail' && a.guess),
       'a step time nobody gave is one',
     );
     stepOf(raw, 'detail').takesSaid = { cards: ['said'] };
     assert.equal(
       guessLine(readFlow(raw)),
-      'This rests on 1 guess of 24 numbers: when people work (09:00 to 17:00). A different number could change it.',
+      'This rests on 1 guess of 25 numbers: when people work (09:00 to 17:00). A different number could change it.',
       'and the hours of the people with a limit, as one',
     );
     saidHours(raw);
     assert.equal(
       guessLine(readFlow(raw)),
-      'None of the 28 numbers this rests on is a guess.',
+      'None of the 30 numbers this rests on is a guess.',
       'said, each is a number',
     );
     const empty = pilotsRaw();
@@ -197,7 +274,7 @@ await c.check('one guess says so as one and not as a number of them', () => {
   saidHours(raw);
   assert.equal(
     guessLine(readFlow(raw)),
-    'This rests on 1 guess of 28 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
+    'This rests on 1 guess of 30 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
   );
 });
 
@@ -248,7 +325,7 @@ await c.check('cases cut off are counted, and above 1% of them a warning names t
     /^The figures leave out the 2% of cases that were cut off, most of them at Review\./,
   );
   assert.deepEqual(cutSay(runs([1, ...Array<number>(19).fill(0)])), {
-    count: `Some cases were ${CUT}, in 1 of 20 runs.`,
+    count: `Some cases were ${CUT}, in 1 of 20 runs of this model.`,
   });
   assert.equal(cutSay(runs([0, 0])), undefined, 'none cut off, nothing said');
 });
@@ -261,10 +338,14 @@ await c.check('a flow with no loop says nothing of cases cut off, and its figure
   const end = defaultEnd(done);
   assert.equal(end, 'paid');
   assert.equal(reachLine(done, end), '40 of about 75 cases end at Paid');
-  // as Simulate gave them before cases cut off were counted, with each step taking its one time as it then did, and the runs
-  // one by one under the typical time, which came later
+  // as Simulate gave them before cases cut off were counted, with each step taking its one time as it then did, and the cases
+  // one by one under the typical time, which came later, moved only by the steps now beginning in their people's hours, so a
+  // case that reaches one outside them waits for the morning
   const figures = figuresOf(done, end);
-  assert.equal(figures?.cards[0]?.dots?.words, '20 of 100 runs, one dot each: all 3 days.');
+  assert.equal(
+    figures?.cards[0]?.dots?.words,
+    '20 dots, each 1 in 20 cases of the 100 runs: from 2 to 6 days, half of them within 3 days.',
+  );
   const before = figures && {
     unit: figures.unit,
     cards: figures.cards.map(({ id, label, range, note, red, middle }) => ({ id, label, range, note, red, middle })),
@@ -283,10 +364,10 @@ await c.check('a flow with no loop says nothing of cases cut off, and its figure
       {
         id: 'slow',
         label: 'The slowest tenth take over',
-        range: '3 to 4 days',
+        range: '5 days',
         note: '',
         red: false,
-        middle: '3 days in the middle run',
+        middle: '',
       },
     ],
   });

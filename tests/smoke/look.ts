@@ -36,7 +36,7 @@ export async function look(t: Smoke) {
         missing: [...new Set(drawn.filter(n => !window.iconKnown(n) || n === 'missing'))],
         count: document.querySelectorAll('#tools svg.ico').length,
         pick: window.iconList().length,
-        placeholder: /data-ico="move_horiz"[^>]*><title>move_horiz/.test(window.Icon('move_horiz')),
+        placeholder: /data-ico="move_horiz"[^>]*data-tip="move_horiz"/.test(window.Icon('move_horiz')),
         regular: shown('#tools .ico-r') && !shown('#tools .ico-d'),
         duo: false,
       };
@@ -233,7 +233,7 @@ export async function collectionCount(t: Smoke) {
         id: c?.id ?? '',
         saved: c?.type === 'collection' ? !!c.count : null,
         shown: badge?.textContent ?? null,
-        tip: badge?.getAttribute('title') ?? null,
+        tip: badge?.getAttribute('data-tip') ?? null,
         btn: btn instanceof HTMLButtonElement ? { on: btn.classList.contains('on'), disabled: btn.disabled } : null,
       };
     });

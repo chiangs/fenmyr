@@ -1,5 +1,5 @@
 // A step that says all of it is someone's work (`allWork`, flow.ts), with no app. It is the whole-step guess said by a card, the
-// request or a control: the engine holds one of the role's people for all of the step's time on the clock, exactly as the
+// request or a control: the engine holds one of the role's people for the hours they work in the step's time, exactly as the
 // guess does, so the runs are the same, and it is no guess, so it is not asked, not tried and not counted. It reads from
 // flow.json beside `work` and never with it, and a flow written before it reads as it did. A control says it as "all" in the
 // control for the step's work, which a number replaces and null takes away; a build's `allWork` that no card or request gave
@@ -20,7 +20,7 @@ import { changeLines } from '../src/kit/process/views/compareWords.ts';
 import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { defaultEnd, figuresOf } from '../src/kit/process/views/simFigures.ts';
-import { sayOf } from '../src/kit/process/views/simWords.ts';
+import { type Say, sayOf } from '../src/kit/process/views/simWords.ts';
 import { workAskOf } from '../src/kit/process/views/workAsk.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
@@ -31,6 +31,8 @@ const c = checks();
 
 const ALL: Raw = { allWork: true, workSaid: { cards: ['w'] } };
 const contracts = (review: Raw = {}): Flow => readFlow(contractsRaw(2, review));
+const GUESSED = ' All of “Legal review” counts as Legal’s work, which is a guess.';
+const withoutGuess = (say: Say): Say => ({ ...say, line: say.line.replace(GUESSED, '') });
 const review = (flow: Flow) => flow.steps.find(s => s.id === 'review');
 const rowOf = (flow: Flow) => {
   const row = assumptions(flow).find(a => a.kind === 'work' && a.id === 'review');
@@ -99,7 +101,7 @@ await c.check('what is said of all of a step is no guess, and is not tried or co
   const key = now && keyOf(now);
   assert.strictEqual(key, 'work:review', 'the same row as the guess');
   const step = review(said);
-  assert.deepStrictEqual(step && workIn(said, step, step.takes), { hours: 48, guess: false });
+  assert.deepStrictEqual(step && workIn(said, step, step.takes), { hours: 16, guess: false });
 });
 
 await c.check('a step said to be all work runs exactly as the guess does, with the same middle and range', () => {
@@ -114,7 +116,10 @@ await c.check('a step said to be all work runs exactly as the guess does, with t
       dots,
     }));
   assert.deepStrictEqual(cards(said), cards(guess), 'the same middle and range');
-  assert.deepStrictEqual(sayOf(said), sayOf(guess), 'the same words');
+  // the headline's line says the guess is one, which a step said to be all work is not: the same words but for that sentence
+  const [saidWords, guessWords] = [sayOf(said), sayOf(guess)];
+  assert.ok(guessWords.line.endsWith(GUESSED), 'the guess says it is one');
+  assert.deepStrictEqual(saidWords, withoutGuess(guessWords), 'the same words');
   // all that is left of the guess is that it is one: the work card says so for the guess alone
   const note = (d: ReturnType<typeof run>) => figuresOf(d, defaultEnd(d))?.cards.find(x => x.id === 'working')?.note;
   assert.match(note(guess) ?? '', /Some of that work is a guess/);
@@ -122,7 +127,7 @@ await c.check('a step said to be all work runs exactly as the guess does, with t
   for (const people of [1, 3]) {
     const [g, s] = [doneAll(readFlow(contractsRaw(people, {}))), doneAll(readFlow(contractsRaw(people, ALL)))];
     assert.deepStrictEqual(s?.results, g?.results, `${people} people`);
-    assert.deepStrictEqual(s && sayOf(s), g && sayOf(g), `${people} people, in words`);
+    assert.deepStrictEqual(s && sayOf(s), g && withoutGuess(sayOf(g)), `${people} people, in words`);
   }
 });
 

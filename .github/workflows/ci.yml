@@ -109,7 +109,7 @@ jobs:
           BASE: ${{ github.base_ref }}
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
-          pick="node tools/run-tests.ts --list --affected origin/$BASE --with-node"
+          pick="node tools/run-tests.ts --list --affected origin/$BASE --with-node --jobs 2"
           $pick --why
           tests=$($pick | wc -l)
           parts=$($pick --parts)
@@ -140,7 +140,7 @@ jobs:
       - name: Tests the change can break, and every test that starts no window
         env:
           BASE: ${{ github.base_ref }}
-        run: node tools/run-tests.ts --affected "origin/$BASE" --with-node --shard ${{ matrix.part }}/${{ strategy.job-total }}
+        run: node tools/run-tests.ts --jobs 2 --affected "origin/$BASE" --with-node --shard ${{ matrix.part }}/${{ strategy.job-total }}
 
   # A new test proven only on a fast machine can reach CI with a timing bug. Each test file a pull request adds or
   # changes runs 5 times with every transition starting 50 ms late, so the bug shows here before it flakes elsewhere.

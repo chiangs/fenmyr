@@ -84,7 +84,8 @@ function deskPoint() {
   return { x: Math.round((page.left + room + sheet.left) / 2), y: Math.round(page.top + page.height / 2) };
 }
 
-type Surface = { name: string; host: string; open?: () => Promise<void>; close?: () => Promise<void> };
+// wash: an element whose see-through background lies between the board and the glass
+type Surface = { name: string; host: string; wash?: string; open?: () => Promise<void>; close?: () => Promise<void> };
 type Row = { text: number; icon: number; inks: number; skipped: number };
 type Worst = { ratio: number; ink: Ink; backdrop: string; ground: Rgb; sheen: number };
 
@@ -209,6 +210,31 @@ for (const look of LOOKS) {
       },
       { name: 'the Pieces panel', host: '#piecePick', open: select('signin'), close: nothing },
       { name: 'her chat', host: '#mChat', open: () => page.click('#mPill'), close: () => page.click('#mcClose') },
+      {
+        name: "the tour's card, as /learn's list",
+        host: '#coachCard',
+        wash: '#coach',
+        open: () =>
+          page.evaluate(() =>
+            window.__fenmyr.startTour([{ id: 'made', el: null, text: 'What would you like to learn?' }], {
+              kind: 'list',
+              rows: ['Asking', 'The preview'].map(name => ({ name, note: 'Best after a build', run: () => {} })),
+            }),
+          ),
+        close: putAway,
+      },
+      {
+        name: "the tour's card, on a step",
+        host: '#coachCard',
+        wash: '#coach',
+        open: () =>
+          page.evaluate(() => {
+            const step = (id: string) => ({ id, el: null, text: 'This board is what I build from.' });
+            window.__fenmyr.startTour([step('one'), step('two')], { kind: 'chapter', list: () => {}, next: null });
+            document.getElementById('coachNext')?.click();
+          }),
+        close: putAway,
+      },
       { name: 'the doc viewer', host: '#docview', open: openDoc, close: closeDoc },
       {
         name: "the doc's selection bubble",
@@ -221,6 +247,15 @@ for (const look of LOOKS) {
         close: closeDoc,
       },
     ];
+
+    const washOf = (selector: string) =>
+      page.evaluate(selector => {
+        const el = document.querySelector(selector);
+        if (!el) throw new Error(`no ${selector} on the page`);
+        const [r = 0, g = 0, b = 0, alpha = 0] = window.__paint(getComputedStyle(el).backgroundColor);
+        const rgb: [number, number, number] = [r, g, b];
+        return { rgb, alpha };
+      }, selector);
 
     // a surface's glass over a flat backdrop, as worked out and as painted at a point on it that has nothing of its own: the
     // middle of the toolbar's top padding, and the desk between the doc viewer's side panels and its paper
@@ -285,6 +320,10 @@ for (const look of LOOKS) {
       await s.open?.();
       await shown(s.host);
       const seen = await inksOn(page, s.host);
+      const wash = s.wash ? await washOf(s.wash) : null;
+      const behind = wash
+        ? backs.map(([label, rgb]): [string, Rgb] => [label, over(wash.rgb, wash.alpha, rgb)])
+        : backs;
       await s.close?.();
       await still(page);
 
@@ -299,7 +338,7 @@ for (const look of LOOKS) {
       // the same ink on many controls is one finding
       const found = new Map<string, Worst & { count: number }>();
       for (const ink of seen.inks) {
-        const w = worst(seen.glass, ink, backs);
+        const w = worst(seen.glass, ink, behind);
         const id = `${ink.kind} ${hexOf(ink.rgb)} ${ink.alpha} ${JSON.stringify(ink.plates)}`;
         const was = found.get(id);
         found.set(id, { ...(was && was.ratio <= w.ratio ? was : w), count: (was?.count ?? 0) + 1 });

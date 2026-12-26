@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSaid } from '../checked.ts';
-import type { Flow } from '../engine/flow.ts';
-import { leftOutLine } from '../engine/leftOut.ts';
+import type { Flow, Hours } from '../engine/flow.ts';
+import { leftOutLine, leftOutOf } from '../engine/leftOut.ts';
 import { checkOwn, doubtOf } from '../engine/ownCases.ts';
 import type { Try } from '../engine/tries.ts';
 import { useOwnCases } from '../ownCasesStore.ts';
@@ -25,8 +25,10 @@ import { type Done, namesOf } from './simDone.ts';
 import { scaleOf } from './simDots.ts';
 import type { Edits } from './simEdits.ts';
 import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFigures.ts';
+import { countSaid, type Said } from './simSaid.ts';
 import { emptyOf, sayOf } from './simWords.ts';
 import type { Trying } from './tryRun.ts';
+import { useGuessed } from './useGuesses.ts';
 import { useSimulation } from './useSimulation.ts';
 import { useLanding, WorkAsk } from './WorkAsk.tsx';
 import { useWaitsSent } from './waitFacts.ts';
@@ -127,13 +129,15 @@ function Result(props: { done: Done; working: boolean; onTry: (t: Try) => void; 
   }, [land, landed]);
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const picker = useId();
+  const { guessed } = useGuessed(done.flow);
   const options = endOptions(done);
   const end = picked === null || options.some(o => o.id === picked) ? picked : undefined;
   const which = end === undefined ? defaultEnd(done) : end;
   const say = sayOf(done);
   const figures = figuresOf(done, which);
   const cut = cutSay(done);
-  const leftOut = leftOutLine();
+  const leftOut = leftOutLine(leftOutOf([done.flow]));
+  const going = countSaid(done, guessed?.settles);
   const told = working ? '' : `${say.headline}. ${say.count}`;
   const every = `Every ${namesOf(done.flow).one} that reaches an end`;
   const choices = options.map(o => (
@@ -149,7 +153,8 @@ function Result(props: { done: Done; working: boolean; onTry: (t: Try) => void; 
         </h2>
         <p className={`m-0 text-[13px] ${muted}`}>{say.line}</p>
         <p className={`m-0 text-[13px] ${muted}`}>{say.count}</p>
-        <SimGuess flow={done.flow} />
+        {going && <Gap said={going} />}
+        <SimGuess flow={done.flow} done={done} />
         <GuessLine done={done} working={working} />
         {working && <p className={`m-0 text-[13px] font-semibold ${muted}`}>Working it out again…</p>}
         <p role="status" className="sr-only">
@@ -183,7 +188,7 @@ function Result(props: { done: Done; working: boolean; onTry: (t: Try) => void; 
           </p>
         )}
         {figures ? (
-          <Cards cards={figures.cards} />
+          <Cards cards={figures.cards} target={done.flow.target?.hours} />
         ) : (
           <p className={`m-0 text-[13px] ${muted}`}>
             No {namesOf(done.flow).one} reaches an end in these runs, so there is no time to give.
@@ -200,8 +205,8 @@ function Result(props: { done: Done; working: boolean; onTry: (t: Try) => void; 
   );
 }
 
-// the typical time has the runs one by one over the middle run's figure, on a scale of its own
-function Cards({ cards }: { cards: Card[] }) {
+// the typical time has every case one by one as dots, on a scale of its own that reaches the target
+function Cards({ cards, target }: { cards: Card[]; target: Hours | undefined }) {
   const items = cards.map(c => (
     <li
       key={c.id}
@@ -212,15 +217,31 @@ function Cards({ cards }: { cards: Card[] }) {
       {c.note && <span className={`text-xs ${c.red ? 'font-semibold text-red-900' : muted}`}>{c.note}</span>}
       {c.dots && (
         <div className="min-w-0 pt-1.5">
-          <SimDots dots={c.dots} scale={scaleOf([c.dots.values])} strips={[c.dots.values]} caption={c.dots.caption} />
+          <SimDots
+            dots={c.dots}
+            scale={scaleOf([c.dots.values], target)}
+            strips={[c.dots.values]}
+            caption={c.dots.caption}
+          />
         </div>
       )}
       {c.middle && <span className={`text-xs ${muted}`}>{c.middle}</span>}
+      {c.said && <Gap said={c.said} />}
     </li>
   ));
   return (
     <ul aria-label="Figures" className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-2 p-0">
       {items}
     </ul>
+  );
+}
+
+// what people said beside the model's figure, and how far apart they are when that is far
+function Gap({ said }: { said: Said }) {
+  return (
+    <span className={`text-xs ${muted}`}>
+      {said.line}
+      {said.gap && <span className="font-semibold text-amber-900"> {said.gap}</span>}
+    </span>
   );
 }

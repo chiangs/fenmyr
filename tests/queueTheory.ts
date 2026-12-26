@@ -5,7 +5,7 @@
 // The formula is for a queue open round the clock, so here the role works every day (its step names all seven) at every
 // hour (its hours are 0 to 24, where a person works 09:00 to 17:00 when nobody says), and the cases
 // come in round the clock, through the same arrivals as a run's (engine/arrivals.ts) with every hour of the week open, where
-// a flow's cases come in only from Monday 09:00 to the end of Friday. The formula is also for a queue that has run a long
+// a flow's cases come in only in its office day unless its volume says any hour. The formula is also for a queue that has run a long
 // time: each run starts empty, which shortens the first waits, so the cases that come in in the first 8 weeks are left out
 // (at the highest load the queue forgets how it started in some 5 weeks; leaving out none reads about 1.5% shorter).
 //
@@ -15,7 +15,7 @@
 // exact number each week, as before, wait 30% to 54% less. The draws are a pure function of the run, so the figures are the
 // same every time. No app runs.
 import assert from 'node:assert';
-import { arrivals } from '../src/kit/process/engine/arrivals.ts';
+import { ALWAYS, arrivals } from '../src/kit/process/engine/arrivals.ts';
 import type { Flow, Hours } from '../src/kit/process/engine/flow.ts';
 import type { Made } from '../src/kit/process/engine/madeCases.ts';
 import { simulateCases } from '../src/kit/process/engine/simulate.ts';
@@ -59,7 +59,7 @@ function meanWaits(flow: Flow, rho: number): number[] {
   const perWeek = (rho / S) * WEEK;
   const rates = Array.from({ length: WEEKS }, () => perWeek);
   return Array.from({ length: RUNS }, (_, run) => {
-    const made = arrivals(rates, run, { from: 0, hours: WEEK }).map(
+    const made = arrivals(rates, run, ALWAYS).map(
       (at, i): Made => ({
         at,
         kase: { id: `made-${i + 1}`, name: `Case ${i + 1}`, values: {}, choices: {}, takes: {}, cards: [] },

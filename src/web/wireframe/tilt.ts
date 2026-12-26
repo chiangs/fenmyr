@@ -13,6 +13,7 @@ import { layersSoon } from '../panels/layers.ts';
 import { opensUp } from '../selbar/float.ts';
 import { O } from '../tools/draw.ts';
 import { cardEl, closestTo, htmlIn } from '../ui/dom.ts';
+import { closePickers, PICKER_SEL, pickerOpen } from '../ui/pickers.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
 import { inSection } from './sections.ts';
 import { FONTS } from './wireframes.ts';
@@ -45,12 +46,12 @@ export function openTiltPop(c: Card, btn: Element) {
         return `<button data-deg="${d}" class="${on}">${d}°</button>`;
       })
       .join('');
-  pop.innerHTML = `<div class="tilt-row"><label class="tilt-in"><span>Tilt</span><input type="number" min="-180" max="180" step="1" value="${cur}" aria-label="Tilt in degrees"><b>°</b></label><button class="pop-reset" data-deg="0" title="Straighten it">${refresh}Reset</button></div>
+  pop.innerHTML = `<div class="tilt-row"><label class="tilt-in"><span>Tilt</span><input type="number" min="-180" max="180" step="1" value="${cur}" aria-label="Tilt in degrees"><b>°</b></label><button class="pop-reset" data-deg="0" data-tip="Straighten it">${refresh}Reset</button></div>
       <div class="tilt-chips">${chips}</div>`;
   const r = btn.getBoundingClientRect();
   pop.classList.add('on');
   pop.style.left = `${Math.min(innerWidth - pop.offsetWidth - 10, Math.max(10, r.left + r.width / 2 - pop.offsetWidth / 2))}px`;
-  const top = opensUp($('selbar'), pop.offsetHeight + 10) ? r.top - pop.offsetHeight - 10 : r.bottom + 10;
+  const top = opensUp($('selbar'), pop.offsetHeight + 10, btn) ? r.top - pop.offsetHeight - 10 : r.bottom + 10;
   pop.style.top = `${top}px`;
   const inp = pop.querySelector('input');
   if (!inp) return;
@@ -78,16 +79,9 @@ function closeTiltPop() {
   $('tiltPop').classList.remove('on');
 }
 
-// the pickers that drop out of the toolbar (shapes, stamps, templates) close when you click anywhere else, and a popup menu (zoom, ···, rows) closes on Esc; one listener each, registered once
-const DOCK_PICKS: Record<string, string> = {
-  shapePick: 'shape',
-  tplPick: 'tpl',
-  stampWheel: 'stamp',
-  stampPick: 'stamp',
-};
-const DOCK_PICK_SEL = `${Object.keys(DOCK_PICKS)
-  .map(id => `#${id}`)
-  .join(', ')}, #tools [data-add="shape"], #tools [data-add="stamp"], #tools [data-add="tpl"], #tbMore, #rowMenu`;
+// the pickers that drop out of the toolbar (containers, shapes, stamps, templates) close when you click anywhere else, and a popup menu (zoom, ···, rows) closes on Esc; one listener each, registered once.
+// A press on a picker, on a tool that opens one, on ··· or on a menu is not outside
+const DOCK_PICK_SEL = `${PICKER_SEL}, #tools [aria-haspopup="dialog"], #tbMore, #rowMenu`;
 
 // removing a section pops the bubble but leaves everything that was inside it right where it is
 export function removeSection(all: Card[]) {
@@ -261,12 +255,8 @@ export function initTilt() {
   addEventListener(
     'pointerdown',
     e => {
-      const open = Object.keys(DOCK_PICKS).filter(id => $(id)?.classList.contains('on'));
-      if (!open.length || closestTo(e.target, DOCK_PICK_SEL)) return;
-      open.forEach(id => {
-        $(id).classList.remove('on');
-        $('tools').querySelector(`[data-add="${DOCK_PICKS[id]}"]`)?.classList.remove('on');
-      });
+      if (!pickerOpen() || closestTo(e.target, DOCK_PICK_SEL)) return;
+      closePickers();
     },
     true,
   );

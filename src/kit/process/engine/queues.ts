@@ -4,28 +4,23 @@ import type { Flow, Hours, Step } from './flow.ts';
 // The people with a limit in a simulation and the line of cases in front of each, and when each case in a line is let go, as
 // flow.ts says. Time is the engine's clock, hours since Monday 09:00 of the first week. A role lets cases go only in its
 // working hours (clock.ts), and a limit counted in days counts only those hours, so a night or a weekend takes none of it. A
-// role with `people` lets a case go when one of them is free, and that person is then busy for the case's work there
-// (busyFor), done in their working hours. Pure but for the role a function is given, which it changes.
+// role with `people` lets a case go when one of them is free, and that person is then busy for the case's work there,
+// done in their working hours (work.ts). Pure but for the role a function is given, which it changes.
 
 /** One step of one case waiting for a person: the case (its place in the run) and the hour it started, the step and which
- *  visit to it this is, the hours someone of a role with people is busy for it once it begins and whether those are work done
- *  in working hours (`clocked`: a step that says how much is work) or all of the step's time on the clock, the hour it began
- *  to wait and, once it was let go, the hour it began and, for a role with people, the hour its person was free again. */
+ *  visit to it this is, the hours of work someone of a role with people is busy for it once it begins, done in their working
+ *  hours, the hour it began to wait and, once it was let go, the hour it began and, for a role with people, the hour its
+ *  person was free again. */
 export type Item = {
   run: number;
   start: Hours;
   step: Step;
   visit: number;
   work: Hours;
-  clocked: boolean;
   since: Hours;
   began?: Hours;
   done?: Hours;
 };
-
-/** The hours a person of a role with `people` is busy for one visit to `step`, which takes `takes` in its case: its `work`, or
- *  all of `takes` when it has none (flow.ts), and never more than `takes`. */
-export const busyFor = (step: Step, takes: Hours): Hours => Math.min(step.work ?? takes * (step.hold ?? 1), takes);
 
 type Limit =
   // `gap` working hours from one begin to the next, and `free` the hour from which the next may be
@@ -71,17 +66,24 @@ export function rolesOf(flow: Flow): Role[] {
 }
 
 /** What a role can take in a week. For one with people that is the working hours they have in a week over the working
- *  hours a case it took kept one of them busy, on average (a step that doesn't say how much is work holds its person on past
- *  their hours, which take none of them), and no end (infinity) when its cases brought no work or it took none. */
+ *  hours a case it took kept one of them busy, on average (`heldOf`), and no end (infinity) when its cases brought no work or
+ *  it took none. */
 export function canTake(role: Role): number {
   if (role.limit.kind !== 'people') return role.perWeek;
+  const { clock } = role;
+  const work = heldOf(role) ?? 0;
+  const week = (clock.to - clock.from) * clock.days.length;
+  return work > 0 ? (role.limit.free.length * week) / work : Number.POSITIVE_INFINITY;
+}
+
+// the working hours a case a role with people took kept one of them busy, on average, from when it began to when its person
+// was free again, since all a step's work is done in working hours; none when it took none
+function heldOf(role: Role): number | undefined {
   const { clock } = role;
   const held = role.all.flatMap(x =>
     x.began === undefined || x.done === undefined ? [] : [workedBetween(clock, x.began, x.done)],
   );
-  const work = held.reduce((sum, h) => sum + h, 0) / held.length;
-  const week = (clock.to - clock.from) * clock.days.length;
-  return work > 0 ? (role.limit.free.length * week) / work : Number.POSITIVE_INFINITY;
+  return held.length === 0 ? undefined : held.reduce((sum, h) => sum + h, 0) / held.length;
 }
 
 const order = (a: Item, b: Item): number => a.since - b.since || a.start - b.start || a.run - b.run;
@@ -109,12 +111,18 @@ function soonest(role: Role, free: Hours): { at: Hours; item: Item } | undefined
   return best && best.at < Number.POSITIVE_INFINITY ? best : undefined;
 }
 
+type Meets = Extract<Limit, { kind: 'meets' }>;
+
+// the hour of meeting k, on its weekday of every `every` weeks as the role's working hours start
+const meetingAt = (clock: Clock, limit: Meets, k: number): Hours =>
+  24 * (7 * k * limit.every + limit.day) + clock.from - 9;
+
 // the next meeting that has someone to take, and its number: the first on or after the hour the first it can take began to wait
-function meeting(role: Role, limit: Extract<Limit, { kind: 'meets' }>): { at: Hours; k: number } | undefined {
+function meeting(role: Role, limit: Meets): { at: Hours; k: number } | undefined {
   const first = role.waiting.find(x => mayStartOn(x.step, limit.day));
   if (!first) return undefined;
   const start = role.clock.from - 9;
-  const at = (k: number) => 24 * (7 * k * limit.every + limit.day) + start;
+  const at = (k: number) => meetingAt(role.clock, limit, k);
   let k = Math.max(limit.next, Math.ceil(((first.since - start) / 24 - limit.day) / (7 * limit.every)));
   while (k > limit.next && at(k - 1) >= first.since) k--;
   while (at(k) < first.since) k++;
@@ -152,7 +160,7 @@ export function release(role: Role, at: Hours): Item[] {
     const who = limit.free.indexOf(Math.min(...limit.free));
     if (one) {
       take.push(one);
-      one.done = one.clocked ? workEnd(role.clock, at, one.work) : Math.round((at + one.work) * 1e6) / 1e6;
+      one.done = workEnd(role.clock, at, one.work);
       limit.free[who] = one.done;
     }
   } else {
@@ -166,4 +174,41 @@ export function release(role: Role, at: Hours): Item[] {
     x.began = at;
   }
   return take;
+}
+
+// how many meetings a role that meets holds from hour `from` to before hour `to`
+function meetingsBetween(clock: Clock, limit: Meets, from: Hours, to: Hours): number {
+  let n = 0;
+  for (let k = 1; meetingAt(clock, limit, k) < to; k++) if (meetingAt(clock, limit, k) >= from) n++;
+  return n;
+}
+
+/** How busy a role was from hour `from` to before hour `to`, at most 1; none when it has no working hours or, for one that
+ *  meets, no meeting in them. For a role with people it is the share of their working hours that one of them was busy (a person
+ *  busy past the end of their hours, for a step that doesn't say how much is work, counts only the part in them). For one that
+ *  handles a number it is the cases it began over those it could have, one every `gap` of its working hours. For one that
+ *  meets it is the cases its meetings took over the places they had. */
+export function busyShare(role: Role, from: Hours, to: Hours): number | undefined {
+  const { clock, limit } = role;
+  if (to <= from || clock.days.length === 0) return undefined;
+  const began = role.all.filter(x => x.began !== undefined && x.began >= from && x.began < to).length;
+  switch (limit.kind) {
+    case 'people': {
+      let busy = 0;
+      for (const x of role.all)
+        if (x.began !== undefined && x.done !== undefined)
+          busy += workedBetween(clock, Math.max(x.began, from), Math.min(x.done, to));
+      return Math.min(1, busy / (limit.free.length * workedBetween(clock, from, to)));
+    }
+    case 'handles':
+      return Math.min(1, (began * limit.gap) / workedBetween(clock, from, to));
+    case 'meets': {
+      const held = meetingsBetween(clock, limit, from, to);
+      return held === 0 ? undefined : Math.min(1, began / (held * limit.upTo));
+    }
+    default: {
+      const unhandled: never = limit;
+      return unhandled;
+    }
+  }
 }

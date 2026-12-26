@@ -51,7 +51,7 @@ function lineStyleHtml(one: Line) {
     width = slider('lw', 'Thickness', one.lw ?? 4, 1, 24, 'px'),
     CARET = caret();
   return G(
-    2,
+    'lineStyle',
     pop(
       'squig',
       `<svg viewBox="0 0 24 24" class="sb-l24"><path d="${icon}"/></svg>${CARET}`,

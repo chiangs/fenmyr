@@ -1,9 +1,11 @@
 import { assumptions } from './assumptions.ts';
+import { workUnits } from './clock.ts';
 import { hoursText, show } from './cond.ts';
 import type { Busy, Field, Flow, Handles, InProgress, Meets, Mix, Move, People, Source, Step, Volume } from './flow.ts';
 import { spanOfDay } from './hours.ts';
 import { isSaid } from './volume.ts';
 import { personName, stepName } from './words.ts';
+import { withWork } from './work.ts';
 
 // The numbers a simulation is made from, in the words a person would use to check them, as the spec and the comparison say
 // them: "6 ideas a week for 26 weeks", "12 ideas a week in weeks 10 to 14", "Sent back 35% of the time", "Legal handles 3 a week", "The board meets every 4
@@ -32,6 +34,10 @@ export const busyText = (v: Volume, b: Busy): string => `${busyRate(v, b)} in ${
 
 /** How many are in progress as a run begins: "20 ideas". */
 export const inProgressText = (v: Volume, g: InProgress): string => `${g.count} ${g.count === 1 ? v.one : v.many}`;
+
+/** When cases come in: "in the office day, Monday to Friday", or "at any hour of any day". */
+export const arriveText = (at: 'office' | 'always'): string =>
+  at === 'always' ? 'at any hour of any day' : 'in the office day, Monday to Friday';
 
 /** The volume with its busy periods and those in progress as it starts: "6 ideas a week for 26 weeks, and 12 ideas a week in
  *  weeks 10 to 14, and 20 ideas in progress as it starts". */
@@ -83,9 +89,10 @@ const said = (n: { cards: string[]; source?: Source }, text: string): string =>
 export const takesText = (step: Step): string => said(step.takesSaid ?? { cards: [] }, hoursText(step.takes));
 
 // how much of a step is work, where it says: "Triage is 2 hours of work", a pure wait "Wait for parts is no work", and a step
-// of someone's all through "Review is all work"
-const workText = (step: Step, work: number): string =>
-  said(step.workSaid ?? { cards: [] }, `${step.name} is ${work === 0 ? 'no work' : `${hoursText(work)} of work`}`);
+// of someone's all through "Review is all work". Work is done in its role's working hours, so a day of it is their day
+// (`day`), as the box where it is typed counts it
+const workText = (step: Step, work: number, day: number): string =>
+  said(step.workSaid ?? { cards: [] }, `${step.name} is ${work === 0 ? 'no work' : `${hoursText(work, day)} of work`}`);
 const allWorkText = (step: Step): string => said(step.workSaid ?? { cards: [] }, `${step.name} is all work`);
 
 // the move that carries the share of each choice at each step, the first that has one, in the order the flow lists them
@@ -125,12 +132,15 @@ export function numberLines(flow: Flow): string[] {
     ...(free.has(p.id) ? [said({ cards: [] }, `${p.name} has no limit`)] : []),
   ]);
   const work = flow.steps.flatMap(s => {
-    if (s.work !== undefined) return [workText(s, s.work)];
+    const { day } = workUnits(flow, s.id);
+    if (s.work !== undefined) return [workText(s, s.work, day)];
     if (s.allWork === true && whole.has(s.id)) return [allWorkText(s)];
-    return whole.has(s.id) ? [workText(s, s.takes)] : [];
+    // a guess that all of a step is work is the hours its role works in its time, which are fewer than that time over a night
+    return whole.has(s.id) ? [workText(s, withWork(flow, s).work ?? s.takes, day)] : [];
   });
   const hours = assumed.flatMap(a => {
-    if (a.kind !== 'hours') return [];
+    // the office day nobody works by is for the cases coming in, which the spec doesn't give a line
+    if (a.kind !== 'hours' || a.people.length === 0) return [];
     const names = a.people.map(id => personName(flow, id));
     const [one] = names;
     const last = names.length > 1 ? ` and ${names.at(-1)}` : '';

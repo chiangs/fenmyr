@@ -119,8 +119,8 @@ export const dueChip = (c: Card) => {
     // the red of an overdue chip is never the only cue: it also has its own icon and says so
     icon = Icon(over ? 'warning' : 'clock', { size: 12 }),
     word = over ? 'Overdue · ' : '',
-    title = over ? 'Overdue, was due' : 'Due';
-  return `<div class="due ${state}" title="${title} ${when}">${icon}<span>${word}${when}</span></div>`;
+    tip = over ? 'Overdue, was due' : 'Due';
+  return `<div class="due ${state}" data-tip="${tip} ${when}">${icon}<span>${word}${when}</span></div>`;
 };
 
 // A raised or grey card shows its Due in a row of its own under its tags, inside the card, so tags that wrap push it down and it

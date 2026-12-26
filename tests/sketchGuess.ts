@@ -252,7 +252,7 @@ try {
       await ask('And this one?');
       assert.strictEqual(await useNames('This looks like a dialog.').count(), 1, 'a button for one guess');
       assert.strictEqual(
-        await useNames('This looks like a dialog.').getAttribute('title'),
+        await useNames('This looks like a dialog.').getAttribute('data-tip'),
         'Name the sketch “Dialog”',
         'its tooltip names one sketch as one',
       );

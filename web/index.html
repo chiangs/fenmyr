@@ -14,32 +14,34 @@
 <body>
 <!-- the window has no title bar of its own: these are its buttons, and a strip at the top of the sidebar to drag it by -->
 <div class="win-ctl" id="winCtl" aria-label="Window">
-  <button class="wc-close" title="Close"><svg viewBox="0 0 10 10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5"/></svg></button>
-  <button class="wc-min" title="Minimise"><svg viewBox="0 0 10 10"><path d="M2 5h6"/></svg></button>
-  <button class="wc-max" title="Maximise"><svg viewBox="0 0 10 10"><path d="M2.5 6.5v-4h4M7.5 3.5v4h-4"/></svg></button>
+  <button class="wc-close" data-tip="Close" aria-label="Close"><svg viewBox="0 0 10 10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5"/></svg></button>
+  <button class="wc-min" data-tip="Minimise" aria-label="Minimise"><svg viewBox="0 0 10 10"><path d="M2 5h6"/></svg></button>
+  <button class="wc-max" data-tip="Maximise" aria-label="Maximise"><svg viewBox="0 0 10 10"><path d="M2.5 6.5v-4h4M7.5 3.5v4h-4"/></svg></button>
 </div>
 <div class="win-drag" id="winDrag"></div>
 
 <aside class="side side-r" id="sideR" aria-label="Right widgets">
+  <nav class="rail vitre" id="railR" aria-label="Widgets on the right"></nav>
   <!-- the zoom widget: a card like the others that you can move; the percentage opens the zoom menu -->
   <section class="box vitre" data-box="zoom">
-    <header><div class="label">Zoom</div><button class="zoom" id="zoom" title="Zoom" aria-haspopup="menu">100%</button></header>
+    <header><div class="label">Zoom</div><button class="zoom" id="zoom" data-tip="Zoom" aria-haspopup="menu">100%</button></header>
   </section>
 </aside>
 <aside class="side" id="side">
-  <!-- on a prototype board in a raised look the widgets fold into this rail, and each button opens its widget beside it
-       (src/web/proto/rail.ts); everywhere else it is hidden -->
+  <!-- each column folds into its rail when the person folds that side, and a prototype board always has this one. A widget has
+       one button, written here and moved to the rail of the column its widget is in (src/web/settings/widgets.ts); it opens
+       the widget beside the rail (src/web/proto/rail.ts). A phone has no rail -->
   <nav class="rail vitre" id="rail" aria-label="Widgets">
     <button type="button" class="rl-brand" data-rail="boards" aria-label="Boards" data-tip="Boards" data-tip-at="below-start" aria-expanded="false"><svg class="brand-mark" data-ico="fenmyr-mark" width="26" height="26"></svg></button>
     <span class="rl-sep" aria-hidden="true"></span>
-    <button type="button" data-rail="layers" aria-label="Layers" data-tip="Layers" data-tip-at="below-start" aria-expanded="false"><svg class="ic" data-ico="layers" data-ico-fill width="18" height="18"></svg></button>
-    <button type="button" data-rail="colors" aria-label="Board colours" data-tip="Board colours" data-tip-at="below-start" aria-expanded="false"><svg class="ic" data-ico="palette" data-ico-fill width="18" height="18"></svg></button>
-    <button type="button" data-rail="tray" aria-label="Unsorted" data-tip="Unsorted" data-tip-at="below-start" aria-expanded="false"><svg class="ic" data-ico="tray" data-ico-fill width="18" height="18"></svg><b class="rl-count" id="railCount" hidden></b></button>
-    <button type="button" class="rl-zoom" data-rail="zoom" id="railZoom" aria-label="Zoom" data-tip="Zoom" data-tip-at="below-start" aria-haspopup="menu">100%</button>
+    <button type="button" data-rail="layers" aria-label="Layers" data-tip="Layers" aria-expanded="false"><svg class="ic" data-ico="layers" data-ico-fill width="18" height="18"></svg></button>
+    <button type="button" data-rail="colors" aria-label="Board colours" data-tip="Board colours" aria-expanded="false"><svg class="ic" data-ico="palette" data-ico-fill width="18" height="18"></svg></button>
+    <button type="button" data-rail="tray" aria-label="Unsorted" data-tip="Unsorted" aria-expanded="false"><svg class="ic" data-ico="tray" data-ico-fill width="18" height="18"></svg><b class="rl-count" id="railCount" hidden></b></button>
+    <button type="button" class="rl-zoom" data-rail="zoom" id="railZoom" aria-label="Zoom" data-tip="Zoom" aria-haspopup="menu">100%</button>
   </nav>
   <section class="box vitre" data-box="boards">
-    <header><div class="brand" id="brand" title="Home: all projects"><svg class="brand-mark" data-ico="fenmyr-mark" width="28" height="28"></svg><span>Fenmyr</span></div><button class="mini gear" id="gearBtn" aria-label="Settings" data-tip="Settings"><svg data-ico="settings" width="17" height="17"></svg></button><button class="mini" aria-label="Minimise" data-tip="Minimise">–</button></header>
-      <button class="web-pill web-only get-app" title="Download the desktop app">Web demo · <b>Get the app ↗</b></button>
+    <header><div class="brand" id="brand" data-tip="Home: all projects"><svg class="brand-mark" data-ico="fenmyr-mark" width="28" height="28"></svg><span>Fenmyr</span></div><button class="mini gear" id="gearBtn" aria-label="Settings" data-tip="Settings"><svg data-ico="settings" width="17" height="17"></svg></button><button class="mini" aria-label="Minimise" data-tip="Minimise">–</button></header>
+      <button class="web-pill web-only get-app" data-tip="Download the desktop app">Web demo · <b>Get the app ↗</b></button>
     <div class="box-body">
       <button class="home-row" id="homeBtn"><svg data-ico="home" width="16" height="16"></svg>All projects</button>
       <div class="label" id="treeLabel">Everything</div>
@@ -67,25 +69,25 @@
 <div class="modebar mode-card" id="modeCard">
   <!-- drawing: pens, sizes, colors, eraser -->
   <div class="drawbar vitre" id="drawbar" hidden>
-    <button class="db-done" data-db="done" title="Done drawing (Esc)">Done</button><span class="sb-sep"></span>
+    <button class="db-done" data-db="done" data-tip="Done drawing (Esc)">Done</button><span class="sb-sep"></span>
     <div class="db-tools" role="group" aria-label="Drawing tool">
-      <button class="db-tool on" data-pen="pen" title="Pen: smooth ink that widens as you slow down"><svg data-ico="pen"></svg></button>
-      <button class="db-tool" data-pen="marker" title="Marker: bold and even"><svg data-ico="marker"></svg></button>
-      <button class="db-tool" data-pen="hi" title="Highlighter: see-through"><svg data-ico="highlighter"></svg></button>
-      <button class="db-tool" data-pen="eraser" title="Eraser: swipe over a drawing to remove it"><svg data-ico="eraser"></svg></button>
+      <button class="db-tool on" data-pen="pen" data-tip="Pen: smooth ink that widens as you slow down" aria-label="Pen: smooth ink that widens as you slow down"><svg data-ico="pen"></svg></button>
+      <button class="db-tool" data-pen="marker" data-tip="Marker: bold and even" aria-label="Marker: bold and even"><svg data-ico="marker"></svg></button>
+      <button class="db-tool" data-pen="hi" data-tip="Highlighter: see-through" aria-label="Highlighter: see-through"><svg data-ico="highlighter"></svg></button>
+      <button class="db-tool" data-pen="eraser" data-tip="Eraser: swipe over a drawing to remove it" aria-label="Eraser: swipe over a drawing to remove it"><svg data-ico="eraser"></svg></button>
     </div>
     <span class="sb-sep"></span>
-    <div class="db-size" id="dbSize" title="Size · [ and ] while drawing"><span class="dbs-dot" id="dbsDot"></span><span id="dbsSlot"></span><span class="dbs-val" id="dbsVal"></span></div>
+    <div class="db-size" id="dbSize" role="group" aria-label="Size" data-tip="Size · [ and ] while drawing"><span class="dbs-dot" id="dbsDot"></span><span id="dbsSlot"></span><span class="dbs-val" id="dbsVal"></span></div>
     <span class="sb-sep"></span>
     <div class="db-colors" id="dbColors"></div>
   </div>
   <!-- the wireframe tools: one chip per device, lit for the screen a click places, then Box and Text for the bare board; it wears drawing's bar -->
   <div class="drawbar screenbar vitre" id="screenbar" role="group" aria-label="Wireframe" hidden>
     <span class="sc-devs" id="scDevs"></span><span class="sb-sep"></span>
-    <button type="button" class="db-tool sc-tool" data-wft="box" aria-pressed="false" aria-label="Box · R" title="Box · R: drag to draw"><svg data-ico="rectangle" width="18" height="18"></svg></button>
-    <button type="button" class="db-tool sc-tool" data-wft="text" aria-pressed="false" aria-label="Text · X" title="Text · X"><svg data-ico="text" width="18" height="18"></svg></button>
+    <button type="button" class="db-tool sc-tool" data-wft="box" aria-pressed="false" aria-label="Box · R" data-tip="Box · R: drag to draw"><svg data-ico="rectangle" width="18" height="18"></svg></button>
+    <button type="button" class="db-tool sc-tool" data-wft="text" aria-pressed="false" aria-label="Text · X" data-tip="Text · X"><svg data-ico="text" width="18" height="18"></svg></button>
     <span class="sb-sep"></span>
-    <button type="button" class="fb-b" id="scX" title="Close (Esc)" aria-label="Put the tool down"><svg data-ico="close" width="16" height="16"></svg></button>
+    <button type="button" class="fb-b" id="scX" data-tip="Close (Esc)" aria-label="Put the tool down"><svg data-ico="close" width="16" height="16"></svg></button>
   </div>
 </div>
 <!-- the bottom bar: Myra, centred -->
@@ -94,12 +96,12 @@
   <div class="myra" id="myra">
     <!-- Myra's chat window -->
     <section class="m-chat vitre vitre-fade" id="mChat" aria-labelledby="mcHeadName">
-      <div class="mc-head"><span class="mc-perch" id="mcPerch"><canvas id="mcGoo" width="34" height="32" aria-hidden="true"></canvas><svg class="mc-ic" data-ico="myra-chat" width="28" height="28"></svg></span><b id="mcHeadName">Myra</b><span class="mc-titles"><span class="mc-top"><b id="mcBoardName"></b><button class="mc-btn" id="mcChanges" title="What the last build changed" hidden></button></span><span class="mc-sub"><span id="mcStack"></span><span class="mc-status" id="mcStatus"><span id="mcStatusSay" role="status"></span><span id="mcStatusMore" aria-hidden="true"></span></span></span></span><button class="mc-btn" id="mcHist" title="Earlier chats on this board" aria-label="Earlier chats" hidden><svg data-ico="clock" width="15" height="15"></svg></button><button class="mc-btn" id="mcNew" title="Start a fresh chat">New chat</button><button class="mc-btn x" id="mcClose" title="Close (Esc)" aria-label="Close"><svg data-ico="caret-down" width="16" height="16"></svg></button></div>
+      <div class="mc-head"><span class="mc-perch" id="mcPerch"><canvas id="mcGoo" width="34" height="32" aria-hidden="true"></canvas><svg class="mc-ic" data-ico="myra-chat" width="28" height="28"></svg></span><b id="mcHeadName">Myra</b><span class="mc-titles"><span class="mc-top"><b id="mcBoardName"></b><button class="mc-btn" id="mcChanges" data-tip="What the last build changed" aria-label="What the last build changed" hidden></button></span><span class="mc-sub"><span id="mcStack"></span><span class="mc-status" id="mcStatus"><span id="mcStatusSay" role="status"></span><span id="mcStatusMore" aria-hidden="true"></span></span></span></span><button class="mc-btn" id="mcHist" data-tip="Earlier chats on this board" aria-label="Earlier chats" hidden><svg data-ico="clock" width="15" height="15"></svg></button><button class="mc-btn" id="mcNew" data-tip="Start a fresh chat">New chat</button><button class="mc-btn x" id="mcClose" data-tip="Close (Esc)" aria-label="Close"><svg data-ico="caret-down" width="16" height="16"></svg></button></div>
       <div class="mc-sees" id="mcSees" role="group" aria-label="What goes with your next message"></div>
       <div class="mc-list" id="mcList"></div>
       <form class="mc-form" id="mcForm"><textarea id="mcInput" rows="1" placeholder="Ask Myra… “group these by theme”" spellcheck="true" aria-describedby="mcHint"></textarea><div class="mc-foot"><span class="mc-lines" id="mcLines" hidden></span><span class="mc-hint" id="mcHint">⌘↩ to send</span><button type="button" class="mc-model" id="mcModel" aria-haspopup="menu" aria-expanded="false" aria-label="Default" data-tip-at="above-end"><span id="mcModelText">Default</span><i class="dd-caret" aria-hidden="true"></i></button><button type="button" class="mc-expand" id="mcExpand" aria-pressed="false" aria-label="Expand to write" data-tip="Expand to write" data-tip-at="above"><svg class="in-small" data-ico="expand" width="15" height="15"></svg><svg class="in-writing" data-ico="shrink" width="15" height="15"></svg></button><button class="mc-send" id="mcSend" data-tip="Send (⌘↩)" data-tip-at="above-end" aria-label="Send"><span class="ms-go" aria-hidden="true">↑</span><span class="ms-stop" aria-hidden="true"></span></button><span class="mc-heard" id="mcSendSay" role="status"></span></div></form>
     </section>
-    <div class="m-bubble" id="mBubble"><small>myra</small><p id="mSay"></p><div class="m-parts" id="mActs"></div></div>
+    <div class="m-bubble" id="mBubble"><small>myra</small><p id="mSay"></p><div class="m-parts" id="mActs"></div><button type="button" class="m-close" id="mClose" data-tip="Close" data-tip-at="above-end" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5"/></svg></button></div>
     <button type="button" class="m-pill vitre" id="mPill" aria-controls="mChat" aria-expanded="false">
       <span class="goo-slot" id="gooSlot"><canvas id="goo" width="64" height="56"></canvas></span>
       <span class="m-ask">Ask <span id="mName">Myra</span>…</span>
@@ -107,7 +109,7 @@
       <span class="m-still" aria-hidden="true"></span>
       <span class="m-halo" aria-hidden="true"></span>
     </button>
-    <div class="timer-chip" id="timerChip" hidden><svg data-ico="timer" width="15" height="15"></svg><b id="tcTime">0:00</b><span id="tcWhat"></span><button type="button" id="tcX" title="Stop the timer" aria-label="Stop the timer"><svg data-ico="close" width="13" height="13"></svg></button></div>
+    <div class="timer-chip" id="timerChip" hidden><svg data-ico="timer" width="15" height="15"></svg><b id="tcTime">0:00</b><span id="tcWhat"></span><button type="button" id="tcX" data-tip="Stop the timer" aria-label="Stop the timer"><svg data-ico="close" width="13" height="13"></svg></button></div>
   </div>
 </div>
 <!-- what is being placed rides on the pointer, and over the tools and the bottom bar too -->
@@ -165,21 +167,21 @@
   </section>
 
   <!-- the bar for what's selected floats beside it; on a phone it moves into the dock as a strip -->
-  <div class="selbar vitre" id="selbar" role="group" aria-label="Selection"></div>
+  <div class="selbar vitre" id="selbar" data-tip-zone data-tip-at="above" role="group" aria-label="Selection"></div>
   <!-- the mode bar: find's field -->
   <div class="modebar" id="modebar">
     <div class="find-bar" id="findBar" role="search" hidden>
       <label class="fb-field"><svg data-ico="search" width="16" height="16"></svg><input id="fbQ" placeholder="Find on the board" autocomplete="off" spellcheck="false" aria-label="Find on the board"></label>
       <span class="fb-count" id="fbCount" aria-live="polite"></span>
-      <button type="button" class="fb-b" id="fbPrev" title="Previous (Shift+Enter)" aria-label="Previous match"><svg data-ico="caret-up" width="16" height="16"></svg></button>
-      <button type="button" class="fb-b" id="fbNext" title="Next (Enter)" aria-label="Next match"><svg data-ico="caret-down" width="16" height="16"></svg></button>
+      <button type="button" class="fb-b" id="fbPrev" data-tip="Previous (Shift+Enter)" aria-label="Previous match"><svg data-ico="caret-up" width="16" height="16"></svg></button>
+      <button type="button" class="fb-b" id="fbNext" data-tip="Next (Enter)" aria-label="Next match"><svg data-ico="caret-down" width="16" height="16"></svg></button>
       <i class="fb-sep"></i>
-      <button type="button" class="fb-b" id="fbX" title="Close (Esc)" aria-label="Close find"><svg data-ico="close" width="16" height="16"></svg></button>
+      <button type="button" class="fb-b" id="fbX" data-tip="Close (Esc)" aria-label="Close find"><svg data-ico="close" width="16" height="16"></svg></button>
     </div>
   </div>
   <!-- a doc opens beside the board (or full page), with a clear way back -->
   <aside class="docview vitre" id="docview">
-    <div class="dv-bar"><button class="dv-back" id="dvBack">← Back to board</button><span class="dv-where" id="dvWhere"></span><button class="dv-btn dv-pagebtn" id="dvPageMode" title="Page colour" aria-label="Page colour"><svg data-ico="page-color"></svg></button><button class="dv-dl" id="dvExport" title="Download this doc as a PDF"><svg data-ico="download"></svg>Download</button><button class="dv-btn" id="dvWide" title="Full page">⤢</button></div>
+    <div class="dv-bar"><button class="dv-back" id="dvBack">← Back to board</button><span class="dv-where" id="dvWhere"></span><button class="dv-btn dv-pagebtn" id="dvPageMode" data-tip="Page colour" aria-label="Page colour"><svg data-ico="page-color"></svg></button><button class="dv-dl" id="dvExport" data-tip="Download this doc as a PDF"><svg data-ico="download"></svg>Download</button><button class="dv-btn" id="dvWide" data-tip="Full page" aria-label="Full page">⤢</button></div>
     <!-- the formatting toolbar: the Word basics in one slim row, the rest behind "More" -->
     <div class="dv-tools" id="dvTools" role="toolbar" aria-label="Formatting"></div>
     <div class="dv-page" id="dvPage"><div class="dv-sheet" id="dvSheet"><input class="dv-title" id="dvTitle" placeholder="Untitled" spellcheck="false"><div class="dv-guide" id="dvGuide" hidden></div><div class="dv-body" id="dvBody"></div></div></div>
@@ -191,7 +193,7 @@
   </aside>
 
   <button class="clean-back" id="cleanBack" type="button">Show panels <kbd>⌘\</kbd></button>
-  <div class="keys" id="keys"><span><kbd>M</kbd> ask Myra</span><span><kbd>F</kbd> focus</span><span><kbd>double-click</kbd> new note</span><span><kbd>⌘K</kbd> quick capture</span><span><kbd>⌘F</kbd> find</span><span><kbd>space</kbd> drag to pan</span><span><kbd>⌘\</kbd> just the board</span><button id="keysX" title="Hide">×</button></div>
+  <div class="keys" id="keys"><span><kbd>M</kbd> ask Myra</span><span><kbd>F</kbd> focus</span><span><kbd>double-click</kbd> new note</span><span><kbd>⌘K</kbd> quick capture</span><span><kbd>⌥B</kbd> fold both sides</span><span><kbd>space</kbd> drag to pan</span><span><kbd>⌘\</kbd> just the board</span><button id="keysX" data-tip="Hide" aria-label="Hide">×</button></div>
   <svg class="guides" id="guides"></svg>
   <input type="file" id="filePick" accept="image/*,video/*" multiple hidden>
   <input type="file" id="coverPick" accept="image/*" hidden>
@@ -202,21 +204,26 @@
   <!-- the hint that opens when a tool is picked: at body level, since inside the board it sat under the panes of a prototype board -->
   <div class="place-hint" id="placeHint" hidden></div>
   <!-- stamps: a wheel of favorites; the middle opens every stamp -->
-  <div class="wheel-stamps vitre vitre-fade" id="stampWheel"><div class="ws-ring" id="wsRing"></div><button class="ws-mid" id="wsMid" title="All stamps">+</button></div>
-  <div class="stamp-pick vitre vitre-fade" id="stampPick">
+  <div class="wheel-stamps vitre vitre-fade" id="stampWheel" role="dialog" aria-label="Stamps"><div class="ws-ring" id="wsRing"></div><button class="ws-mid" id="wsMid" data-tip="All stamps" aria-label="All stamps">+</button></div>
+  <div class="stamp-pick vitre vitre-fade" id="stampPick" role="dialog" aria-label="Stamps">
     <div class="seg fill sp-tabs" id="spTabs" role="radiogroup" aria-label="Stamps"><button type="button" role="radio" aria-checked="true" tabindex="0" data-v="myra" data-tab="myra" class="on">Myra</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-v="moving" data-tab="moving">Moving Myra</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-v="emoji" data-tab="emoji">Emoji</button></div>
     <div class="sp-grid" id="spGrid"></div>
   </div>
   <!-- design thinking templates: affinity map, opportunity map… -->
-  <div class="tplpick vitre vitre-fade" id="tplPick"></div>
+  <div class="tplpick vitre vitre-fade" id="tplPick" role="dialog" aria-label="Templates"></div>
+  <!-- the Collection tool: a collection or a section, then place it -->
+  <div class="shapepick vitre vitre-fade" id="collPick" role="dialog" aria-label="Containers">
+    <button data-place="coll" data-tip="Collection · G" aria-label="Collection"><svg data-ico="collection"></svg></button>
+    <button data-place="section" data-tip="Section · ⌥⌘G" aria-label="Section"><svg data-ico="section"></svg></button>
+  </div>
   <!-- shapes: pick one, then place it -->
-  <div class="shapepick vitre vitre-fade" id="shapePick">
-    <button data-shape="line" title="Line"><svg data-ico="line"></svg></button>
-    <button data-shape="rect" title="Rectangle"><svg data-ico="rectangle"></svg></button>
-    <button data-shape="circle" title="Circle"><svg data-ico="circle"></svg></button>
-    <button data-shape="tri" title="Triangle"><svg data-ico="triangle"></svg></button>
-    <button data-shape="star" title="Star"><svg data-ico="star"></svg></button>
-    <button data-shape="heart" title="Heart"><svg data-ico="heart"></svg></button>
+  <div class="shapepick vitre vitre-fade" id="shapePick" role="dialog" aria-label="Shapes">
+    <button data-shape="line" data-tip="Line" aria-label="Line"><svg data-ico="line"></svg></button>
+    <button data-shape="rect" data-tip="Rectangle" aria-label="Rectangle"><svg data-ico="rectangle"></svg></button>
+    <button data-shape="circle" data-tip="Circle" aria-label="Circle"><svg data-ico="circle"></svg></button>
+    <button data-shape="tri" data-tip="Triangle" aria-label="Triangle"><svg data-ico="triangle"></svg></button>
+    <button data-shape="star" data-tip="Star" aria-label="Star"><svg data-ico="star"></svg></button>
+    <button data-shape="heart" data-tip="Heart" aria-label="Heart"><svg data-ico="heart"></svg></button>
   </div>
   <div class="capture" id="capture">
     <form id="capForm"><input id="capInput" placeholder="Save an idea or image to Unsorted. Shift+Enter to write more first" autocomplete="off"></form>
@@ -253,7 +260,7 @@
     </section>
     <section class="ob-step" data-step="1">
       <h2 id="obT1">Make it yours</h2>
-      <p>Pick my colour and how the app looks. You can change these later in Settings&nbsp;→&nbsp;Appearance.</p>
+      <p>Pick my colour and how the app looks. You can change my colour later in Settings&nbsp;→&nbsp;Myra, and the rest in Settings&nbsp;→&nbsp;Appearance.</p>
       <div class="set-row"><div><b>My colour</b><small>Me in the dock and the logo</small></div><div class="myra-colors" id="obMyra"></div></div>
       <div class="set-row"><div><b>Theme</b><small>Light, dark, or whatever your system is using</small></div><div class="seg" role="radiogroup" aria-label="Theme" data-seg="theme"><button type="button" role="radio" aria-checked="false" data-v="light">Light</button><button type="button" role="radio" aria-checked="false" data-v="dark">Dark</button><button type="button" role="radio" aria-checked="false" data-v="system">Match my system</button></div></div>
       <div class="tp" id="obThemes">
@@ -290,30 +297,31 @@
   </div>
 </div>
 <div class="coach" id="coach"><div class="coach-ring" id="coachRing"></div>
-  <div class="coach-card" id="coachCard" role="dialog" aria-modal="false" aria-labelledby="coachStep" aria-describedby="coachText"><div class="coach-top"><canvas id="coachGoo" width="40" height="36"></canvas><b id="coachName">Myra</b><span id="coachStep"></span></div><p id="coachText" aria-live="polite"></p><div class="coach-try" id="coachTry"></div>
+  <div class="coach-card vitre" id="coachCard" role="dialog" aria-modal="false" aria-labelledby="coachStep" aria-describedby="coachText"><div class="coach-top"><canvas id="coachGoo" width="40" height="36"></canvas><b id="coachName">Myra</b><span id="coachStep"></span><button type="button" class="coach-x" id="coachX" data-tip="Close (Esc)" aria-label="Close" hidden>×</button></div><p id="coachText" aria-live="polite"></p><div class="coach-try" id="coachTry"></div><div class="coach-list" id="coachList" role="group" aria-labelledby="coachText" hidden></div>
     <div class="coach-acts"><button class="ob-ghost" id="coachSkip">End tour</button><button class="ob-ghost" id="coachBack">Back</button><button class="ob-primary" id="coachNext">Next</button></div></div>
 </div>
 <div class="settings lic-view" id="licView" role="dialog" aria-label="Licences">
   <div class="set-panel lic-panel">
-    <div class="set-head"><h2>Licences</h2><button class="dv-btn" id="licClose" title="Close">×</button></div>
+    <div class="set-head"><h2>Licences</h2><button class="dv-btn" id="licClose" data-tip="Close" aria-label="Close">×</button></div>
     <div class="set-body lic-body" id="licBody"><p class="lic-loading">Loading…</p></div>
   </div>
 </div>
 <div class="settings" id="settings">
   <div class="set-panel">
-    <div class="set-head"><h2>Settings</h2><button class="dv-btn" id="setClose" title="Close">×</button></div>
+    <div class="set-head"><h2>Settings</h2><div class="set-search"><input id="setSearch" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search settings" data-no-clear><svg data-ico="search" width="15" height="15"></svg><kbd class="keycap" id="setSearchKey"></kbd><button type="button" id="setSearchClear" data-tip="Clear search" aria-label="Clear search">×</button></div><button class="dv-btn" id="setClose" data-tip="Close" aria-label="Close">×</button></div>
     <div class="set-body">
       <div class="set-tabs-band"><div class="seg set-tabs" id="setTabs" role="tablist" aria-label="Settings"><button type="button" role="tab" aria-selected="false" data-v="general" data-tab="general">General</button><button type="button" role="tab" aria-selected="false" data-v="appearance" data-tab="appearance">Appearance</button><button type="button" role="tab" aria-selected="false" data-v="layout" data-tab="layout">Layout</button><button type="button" role="tab" aria-selected="false" data-v="board" data-tab="board">Board</button><button type="button" role="tab" aria-selected="false" data-v="myra" data-tab="myra">Myra</button><button type="button" role="tab" aria-selected="false" data-v="connections" data-tab="connections">Connections</button><button type="button" role="tab" aria-selected="false" data-v="about" data-tab="about">About</button></div></div>
+      <div class="set-results" id="setResults" hidden><div id="setHitList" role="listbox" aria-label="Settings found"></div><button type="button" class="set-link sr-more" id="setMoreHits" hidden></button><p class="sr-none" id="setNoHits" hidden>No settings found</p></div>
       <section data-tab="appearance"><h3>Look</h3>
-        <div class="set-row"><div><b>Theme <kbd class="keycap" id="themeKey"></kbd></b><small>Light, dark, or whatever your system is using</small></div><div class="seg" role="radiogroup" aria-label="Theme" data-seg="theme"><button type="button" role="radio" aria-checked="false" data-v="light">Light</button><button type="button" role="radio" aria-checked="false" data-v="dark">Dark</button><button type="button" role="radio" aria-checked="false" data-v="system">Match my system</button></div></div>
+        <div class="set-row" data-find="dark mode light mode night appearance scheme contrast"><div><b>Theme <kbd class="keycap" id="themeKey"></kbd></b><small>Light, dark, or whatever your system is using</small></div><div class="seg" role="radiogroup" aria-label="Theme" data-seg="theme"><button type="button" role="radio" aria-checked="false" data-v="light">Light</button><button type="button" role="radio" aria-checked="false" data-v="dark">Dark</button><button type="button" role="radio" aria-checked="false" data-v="system">Match my system</button></div></div>
         <div class="tp" id="themePick">
-          <div class="tp-grp"><b id="tpLight">Light theme</b><div id="themeLight" role="radiogroup" aria-labelledby="tpLight" data-seg="lightTheme"></div></div>
-          <div class="tp-grp"><b id="tpDark">Dark theme</b><div id="themeDark" role="radiogroup" aria-labelledby="tpDark" data-seg="darkTheme"></div></div>
+          <div class="tp-grp" data-find="default fog midsummer clear accessible"><b id="tpLight">Light theme</b><div id="themeLight" role="radiogroup" aria-labelledby="tpLight" data-seg="lightTheme"></div></div>
+          <div class="tp-grp" data-find="default fog polar night lantern accessible"><b id="tpDark">Dark theme</b><div id="themeDark" role="radiogroup" aria-labelledby="tpDark" data-seg="darkTheme"></div></div>
           <p class="tp-note" id="themeNote" hidden>Your own colours sit on top of the theme you pick. <button class="set-btn" id="themeReset">Reset to theme</button></p>
         </div>
-        <div class="set-row"><div><b>Panels</b><small>Raised panels sit in the board's own colour, lit from the top left. Glass lets the board show through, blurred.</small></div><span id="panelsSeg"></span></div>
         <label class="set-row native-only cae-only"><div><b>Follow Caelestia</b><small>Use your desktop's colours, its light or dark mode and its card colours, on top of the theme you pick above. <span id="caeBase"></span> Your own colours come back when you turn this off.</small></div><input type="checkbox" class="tgl" data-set="caelestia"></label>
-        <div class="set-row"><div><b>Colours</b><small>Background, dots, panels and accent. Right-click a board to give it its own background.</small></div><button class="set-btn" id="colReset" hidden>Reset colours</button></div>
+        <div class="set-row" data-find="glass transparent see-through blur solid"><div><b>Panels</b><small>Raised panels sit in the board's own colour, lit from the top left. Glass lets the board show through, blurred.</small></div><span id="panelsSeg"></span></div>
+        <div class="set-row" data-find="background accent wallpaper palette"><div><b>Colours</b><small>Background, dots, panels and accent. Right-click a board to give it its own background.</small></div><button class="set-btn" id="colReset" hidden>Reset colours</button></div>
         <p class="tp-note" id="accentWarn" hidden>Text on this accent is hard to read in the theme you picked. Try a darker or lighter accent, or Reset colours.</p>
         <div class="col-grid">
           <button class="col-chip" data-col="bg"><i></i><span>Background</span></button>
@@ -321,49 +329,52 @@
           <button class="col-chip" data-col="panel"><i></i><span>Panels</span></button>
           <button class="col-chip" data-col="accent"><i></i><span>Accent</span></button>
         </div>
-        <div class="set-row"><div><b>Icon style</b><small>Regular is plain outlines. Duotone adds a tint to the tools, the bottom bar and Myra's chat header.</small></div><div class="seg" role="radiogroup" aria-label="Icon style" data-seg="iconStyle"><button type="button" role="radio" aria-checked="false" data-v="regular">Regular</button><button type="button" role="radio" aria-checked="false" data-v="duotone">Duotone</button></div></div>
-        <label class="set-row native-only win-only"><div><b>Window buttons</b><small>Close, minimise and maximise dots at the top left. Leave off if your compositor handles windows.</small></div><input type="checkbox" class="tgl" data-set="winButtons"></label>
+        <div class="set-row" data-find="duotone outline"><div><b>Icon style</b><small>Regular is plain outlines. Duotone adds a tint to the tools, the bottom bar and Myra's chat header.</small></div><div class="seg" role="radiogroup" aria-label="Icon style" data-seg="iconStyle"><button type="button" role="radio" aria-checked="false" data-v="regular">Regular</button><button type="button" role="radio" aria-checked="false" data-v="duotone">Duotone</button></div></div>
+        <label class="set-row native-only win-only" data-find="title bar controls close minimise"><div><b>Window buttons</b><small>Close, minimise and maximise dots at the top left. Leave off if your compositor handles windows.</small></div><input type="checkbox" class="tgl" data-set="winButtons"></label>
       </section>
-      <section data-tab="appearance"><h3>On the board</h3>
-        <div class="set-row"><div><b>Default font</b><small>For board text and docs without their own font. Menus and panels don't change.</small></div><button class="set-btn set-font" id="defaultFontBtn" data-sbfont="default" type="button"></button></div>
-        <div class="set-row"><div><b>New note colour</b><small>What a fresh note starts as</small></div><div class="myra-colors" id="noteColors"></div></div>
-        <label class="set-row"><div><b>Loose, tilted cards</b><small>Off makes every card sit straight</small></div><input type="checkbox" class="tgl" data-set="tilt"></label>
-        <div class="set-row" id="cardStyleRow"><div><b>Card style <kbd class="keycap" id="cardStyleKey"></kbd></b><small>How notes, lists, sections and kanbans sit on the board</small></div><span id="cardStyleSeg"></span></div>
-        <label class="set-row"><div><b>Moving stamps and wiggles</b><small>Turn off for a calmer board</small></div><input type="checkbox" class="tgl" data-set="motion"></label>
-        <div class="set-row grid-shape-row"><div><b>Grid shape</b><small>Dots, small shapes or none</small></div><div class="grid-shapes" id="gridShapes"></div></div>
-        <div class="set-row grid-size-row"><div><b>Grid size</b><small>How far apart the grid's shapes sit</small></div><div class="grid-size" id="gridSize"></div></div>
+      <section data-tab="appearance"><h3>Cards and grid</h3>
+        <div class="set-row" data-find="typeface text lettering"><div><b>Default font</b><small>For board text and docs without their own font. Menus and panels don't change.</small></div><button class="set-btn set-font" id="defaultFontBtn" data-sbfont="default" type="button"></button></div>
+        <div class="set-row" data-find="flat raised grey shadow" id="cardStyleRow"><div><b>Card style <kbd class="keycap" id="cardStyleKey"></kbd></b><small>How notes, lists, sections and kanbans sit on the board</small></div><span id="cardStyleSeg"></span></div>
+        <div class="set-row grid-shape-row" data-find="dots lines crosses background pattern"><div><b>Grid shape</b><small>Dots, small shapes or none</small></div><div class="grid-shapes" id="gridShapes"></div></div>
+        <div class="set-row grid-size-row" data-find="spacing background"><div><b>Grid size</b><small>How far apart the grid's shapes sit</small></div><div class="grid-size" id="gridSize"></div></div>
       </section>
       <section data-tab="appearance"><h3>Your cursor</h3>
         <div class="cur-prev" id="curPrev"><div class="mcur show demo"></div></div>
         <div class="set-row" style="display:none"><div><b>Cursor colour</b></div><div class="myra-colors cur-colors" id="curColors"></div></div>
-        <label class="set-row"><div><b>Cursor</b><small>Off uses your system's cursor.</small></div><input type="checkbox" class="tgl" data-set="fancyCursor"></label>
-        <label class="set-row"><div><b>Name tag</b><small>Your name beside the cursor, or You if you haven't given one</small></div><input type="checkbox" class="tgl" data-set="cursorTag"></label>
+        <label class="set-row" data-find="mouse pointer"><div><b>Cursor</b><small>Off uses your system's cursor.</small></div><input type="checkbox" class="tgl" data-set="fancyCursor"></label>
+        <label class="set-row" data-find="cursor"><div><b>Name tag</b><small>Your name beside the cursor, or You if you haven't given one</small></div><input type="checkbox" class="tgl" data-set="cursorTag"></label>
       </section>
       <section data-tab="appearance" id="setAccess" hidden><h3>Accessibility</h3>
-        <label class="set-row"><div><b>Colour names</b><small>Print each note's colour name at the lower right of the card, so colour isn't the only thing that tells notes apart.</small></div><input type="checkbox" class="tgl" data-set="colourNames"></label>
-        <label class="set-row"><div><b>Thicker focus ring</b><small>Draw a thick ring around the control you are on with the keyboard, and around a selected card, so you can always see where you are.</small></div><input type="checkbox" class="tgl" data-set="thickFocus"></label>
-        <label class="set-row"><div><b>Straight cards</b><small>Sit every card upright, whatever tilt it was given, so the edges line up. A stamp keeps its tilt.</small></div><input type="checkbox" class="tgl" data-set="straightCards"></label>
+        <label class="set-row" data-find="accessibility blind"><div><b>Colour names</b><small>Print each note's colour name at the lower right of the card, so colour isn't the only thing that tells notes apart.</small></div><input type="checkbox" class="tgl" data-set="colourNames"></label>
+        <label class="set-row" data-find="accessibility outline keyboard"><div><b>Thicker focus ring</b><small>Draw a thick ring around the control you are on with the keyboard, and around a selected card, so you can always see where you are.</small></div><input type="checkbox" class="tgl" data-set="thickFocus"></label>
       </section>
       <section data-tab="general"><h3>About you</h3>
         <label class="set-row"><div><b>Your name</b><small>Shown on your cursor, in Myra's colour</small></div><input class="set-input" id="setName" maxlength="24" placeholder="Your name" spellcheck="false"></label>
-        <div class="set-row"><div><b>Birthday</b><small>Optional. Myra celebrates it with you. Only the month and day are kept, on this computer.</small></div><span class="bd-pick"><select id="setBdMonth" aria-label="Birthday month"></select><select id="setBdDay" aria-label="Birthday day"></select><button type="button" class="bd-clear" id="setBdClear" title="Clear">×</button></span></div>
+        <div class="set-row" data-find="age date"><div><b>Birthday</b><small>Optional. Myra celebrates it with you. Only the month and day are kept, on this computer.</small></div><span class="bd-pick"><select id="setBdMonth" aria-label="Birthday month"></select><select id="setBdDay" aria-label="Birthday day"></select><button type="button" class="bd-clear" id="setBdClear" data-tip="Clear" aria-label="Clear">×</button></span></div>
       </section>
-      <section data-tab="myra"><h3>Myra</h3>
-        <div class="set-row"><div><b>Her name</b><small>She answers to this name everywhere.</small></div><input class="set-input" id="myraNameIn" maxlength="18" placeholder="Myra" autocomplete="off" spellcheck="false"></div>
-        <div class="set-row"><div><b>How lively she is</b><small>Calm: she sits still. Calmest: she sits still, in muted colours.</small></div><div class="seg" role="radiogroup" aria-label="How lively she is" data-seg="myraCalm"><button type="button" role="radio" aria-checked="false" data-v="lively">Lively</button><button type="button" role="radio" aria-checked="false" data-v="calm">Calm</button><button type="button" role="radio" aria-checked="false" data-v="calmest">Calmest</button></div></div>
-        <label class="set-row"><div><b>Show her character</b><small>Off hides her pixel character and shows only her name. She still helps.</small></div><input type="checkbox" class="tgl" data-set="myraChar"></label>
-        <div class="set-row"><div><b>Her colour</b><small>Myra in the dock and the logo</small></div><div class="myra-colors" id="myraColors"></div></div>
-        <div class="set-row"><div><b>How chatty she is</b><small>Quiet talks only when you ask. Chatty adds tips and cheers.</small></div><div class="seg" role="radiogroup" aria-label="How chatty she is" data-seg="chat"><button type="button" role="radio" aria-checked="false" data-v="quiet">Quiet</button><button type="button" role="radio" aria-checked="false" data-v="normal">Normal</button><button type="button" role="radio" aria-checked="false" data-v="chatty">Chatty</button></div></div>
-        <label class="set-row"><div><b>Emojis in her replies</b><small>A few ✨ 🌸 here and there</small></div><input type="checkbox" class="tgl" data-set="emoji"></label>
-        <div class="set-row"><div><b>Remember chats</b><small>Saved in your board files on this computer. Off forgets each chat. Prototype boards always keep theirs.</small></div><div class="seg" role="radiogroup" aria-label="Remember chats" data-seg="chatKeep"><button type="button" role="radio" aria-checked="false" data-v="off">Off</button><button type="button" role="radio" aria-checked="false" data-v="session">Until I quit</button><button type="button" role="radio" aria-checked="false" data-v="board">On each board</button></div></div>
-        <div class="set-row"><div><b>How many messages to keep</b><small>Older messages fall off the top. A prototype keeps its last 500.</small></div><div class="seg" role="radiogroup" aria-label="How many messages to keep" data-seg="chatMax"><button type="button" role="radio" aria-checked="false" data-v="20">20</button><button type="button" role="radio" aria-checked="false" data-v="60">60</button><button type="button" role="radio" aria-checked="false" data-v="200">200</button></div></div>
-        <div class="set-row"><div><b>Saved chats</b><small>Deletes Myra's chat history from every board</small></div><button class="set-btn" id="clearChats">Clear all chats</button></div>
-        <label class="set-row"><div><b>Say hi when I open the app</b><small>Myra's welcome bubble</small></div><input type="checkbox" class="tgl" data-set="greet"></label>
-        <label class="set-row native-only"><div><b>Myra's thinking (AI)</b><small>Uses Claude Code on your computer to sort, write and edit. Off: Fenmyr works without AI, accounts or internet, and Myra can still tidy.</small></div><input type="checkbox" class="tgl" data-set="ai"></label>
-        <label class="set-row native-only"><div><b>Skip plans</b><small>Make changes to more than 10 cards, and any removal, straight away instead of showing Myra’s plan first. Undo under her reply still puts them back.</small></div><input type="checkbox" class="tgl" data-set="skipPlans"></label>
+      <section class="native-only" data-tab="myra"><h3>What she can do</h3>
+        <label class="set-row native-only" data-find="claude artificial intelligence model offline"><div><b>Myra's thinking (AI)</b><small>Uses Claude Code on your computer to sort, write and edit. Off: Fenmyr works without AI, accounts or internet, and Myra can still tidy.</small></div><input type="checkbox" class="tgl" data-set="ai"></label>
+        <label class="set-row native-only" data-find="confirm approve ask first"><div><b>Skip plans</b><small>Make changes to more than 10 cards, and any removal, straight away instead of showing Myra’s plan first. Undo under her reply still puts them back.</small></div><input type="checkbox" class="tgl" data-set="skipPlans"></label>
         <div class="set-row set-skipped native-only" id="skipNote" hidden><small>Skipped until Fenmyr closes</small><button class="set-btn" id="skipBack">Bring plans back</button></div>
+        <label class="set-row native-only" data-find="internet online browse"><div><b>Let Myra search the web</b><small>She can look things up and read public pages, including public GitHub repos. Her searches can include words from your board.</small></div><input type="checkbox" class="tgl" data-set="webAccess"></label>
       </section>
-      <section class="native-only" data-tab="connections"><h3>Claude usage</h3>
+      <section data-tab="myra"><h3>How she talks</h3>
+        <div class="set-row" data-find="talkative quiet tone tips"><div><b>How chatty she is</b><small>Quiet talks only when you ask. Chatty adds tips and cheers.</small></div><div class="seg" role="radiogroup" aria-label="How chatty she is" data-seg="chat"><button type="button" role="radio" aria-checked="false" data-v="quiet">Quiet</button><button type="button" role="radio" aria-checked="false" data-v="normal">Normal</button><button type="button" role="radio" aria-checked="false" data-v="chatty">Chatty</button></div></div>
+        <label class="set-row" data-find="emoticons"><div><b>Emojis in her replies</b><small>A few ✨ 🌸 here and there</small></div><input type="checkbox" class="tgl" data-set="emoji"></label>
+        <label class="set-row" data-find="greeting welcome start"><div><b>Say hi when I open the app</b><small>Myra's welcome bubble</small></div><input type="checkbox" class="tgl" data-set="greet"></label>
+      </section>
+      <section data-tab="myra"><h3>Her chats</h3>
+        <div class="set-row" data-find="history save forget"><div><b>Remember chats</b><small>Saved in your board files on this computer. Off forgets each chat. Prototype boards always keep theirs.</small></div><div class="seg" role="radiogroup" aria-label="Remember chats" data-seg="chatKeep"><button type="button" role="radio" aria-checked="false" data-v="off">Off</button><button type="button" role="radio" aria-checked="false" data-v="session">Until I quit</button><button type="button" role="radio" aria-checked="false" data-v="board">On each board</button></div></div>
+        <div class="set-row" data-find="history limit"><div><b>How many messages to keep</b><small>Older messages fall off the top. A prototype keeps its last 500.</small></div><div class="seg" role="radiogroup" aria-label="How many messages to keep" data-seg="chatMax"><button type="button" role="radio" aria-checked="false" data-v="20">20</button><button type="button" role="radio" aria-checked="false" data-v="60">60</button><button type="button" role="radio" aria-checked="false" data-v="200">200</button></div></div>
+        <div class="set-row" data-find="delete history clear"><div><b>Saved chats</b><small>Deletes Myra's chat history from every board</small></div><button class="set-btn" id="clearChats">Clear all chats</button></div>
+      </section>
+      <section data-tab="myra"><h3>How she looks</h3>
+        <div class="set-row"><div><b>Her name</b><small>She answers to this name everywhere.</small></div><input class="set-input" id="myraNameIn" maxlength="18" placeholder="Myra" autocomplete="off" spellcheck="false"></div>
+        <div class="set-row"><div><b>Her colour</b><small>Myra in the dock and the logo</small></div><div class="myra-colors" id="myraColors"></div></div>
+        <label class="set-row" data-find="hide avatar mascot"><div><b>Show her character</b><small>Off hides her pixel character and shows only her name. She still helps.</small></div><input type="checkbox" class="tgl" data-set="myraChar"></label>
+        <div class="set-row" data-find="animation motion calm still"><div><b>How lively she is</b><small>Calm: she sits still. Calmest: she sits still, in muted colours.</small></div><div class="seg" role="radiogroup" aria-label="How lively she is" data-seg="myraCalm"><button type="button" role="radio" aria-checked="false" data-v="lively">Lively</button><button type="button" role="radio" aria-checked="false" data-v="calm">Calm</button><button type="button" role="radio" aria-checked="false" data-v="calmest">Calmest</button></div></div>
+      </section>
+      <section class="native-only" data-tab="connections" data-find="tokens limits cost plan"><h3>Claude usage</h3>
         <div class="usage" id="usageCard">
           <div class="us-row"><b>Today</b><span id="usToday">–</span></div>
           <div class="us-row"><b>Last 7 days</b><span id="usWeek">–</span></div>
@@ -372,21 +383,16 @@
           <div class="set-btns"><button class="set-btn hot" id="usLimits">See my plan limits ↗</button><button class="set-btn" id="usReset">Reset</button></div>
         </div>
       </section>
-      <section data-tab="connections"><h3>Myra's helpers</h3>
+      <section data-tab="connections" data-find="connectors integrations mcp"><h3>Myra's helpers</h3>
         <div class="conns" id="conns"></div>
         <div data-helper-rows="set"></div>
-        <label class="set-row native-only"><div><b>Let Myra search the web</b><small>She can look things up and read public pages, including public GitHub repos. Her searches can include words from your board.</small></div><input type="checkbox" class="tgl" data-set="webAccess"></label>
         <div class="web-note web-only">This is the web version, so Myra can't reach Claude Code or your helpers from here. Download the desktop app to connect them. <button class="set-link get-app">Get Fenmyr ↗</button></div><div class="set-note native-only">Helpers are the connections in your Claude account. Connect one in Claude's settings, then come back and tap <button class="set-link" id="recheck">check again</button>.</div>
       </section>
-      <section class="native-only" data-tab="connections"><h3>whisper.cpp</h3>
-        <p class="set-lead">Writes out voice memos and videos on this computer. Without it, recordings still play.</p>
-        <div class="git-setup" id="whisperSetup"></div>
-      </section>
-      <section class="native-only" data-tab="connections"><h3>Git and GitHub</h3>
+      <section class="native-only" data-tab="connections" data-find="repo repository sign in account version"><h3>Git and GitHub</h3>
         <p class="set-lead">Prototypes are saved as code in git, which keeps every version. Set it up once for this computer.</p>
         <div class="git-setup" id="gitSetup"></div>
       </section>
-      <section class="native-only" data-tab="connections"><h3>Obsidian vaults</h3>
+      <section class="native-only" data-tab="connections" data-find="notes markdown vault"><h3>Obsidian vaults</h3>
         <p class="set-note">Connect an Obsidian vault so Myra can show and read your notes. She only reads, never changes anything, and only where you allow it.</p>
         <ol class="vr-steps">
           <li><b>Connect</b> a vault below.</li>
@@ -397,45 +403,55 @@
         <div id="vaultList"></div>
         <div class="set-btns"><button class="set-btn hot" id="vaultAdd">Connect a vault…</button></div>
       </section>
-      <section data-tab="layout"><h3>Toolbar</h3>
-        <div class="set-row"><div><b>Icon size</b><small>The size of the tools at the top right. Tools that don't fit go into a ··· menu.</small></div><div class="seg" role="radiogroup" aria-label="Icon size" data-seg="tbSize"><button type="button" role="radio" aria-checked="false" data-v="s">Small</button><button type="button" role="radio" aria-checked="false" data-v="m">Default</button></div></div>
-        <div class="set-row"><div><b>Your tools</b><small>Switch tools on or off and drag to reorder them. Shortcuts still work for hidden tools.</small></div><button class="set-btn" id="tbReset">Reset</button></div>
-        <div class="tbe-list set-tblist" id="setTbList"></div></section>
+      <section class="native-only" data-tab="connections" data-find="transcribe transcription speech voice memo dictation words recording"><h3>whisper.cpp</h3>
+        <p class="set-lead">Writes out voice memos and videos on this computer. Without it, recordings still play.</p>
+        <div class="git-setup" id="whisperSetup"></div>
+      </section>
       <section data-tab="layout"><h3>Widgets</h3>
         <p class="set-lead">Turn on the ones you use. The Boards panel always stays, since it's home to your boards and Settings.</p>
-        <label class="set-row"><div><b>Layers</b><small>Everything on the board, top first. Rename, hide, lock and restack</small></div><input type="checkbox" class="tgl" data-set="wLayers"></label>
-        <label class="set-row"><div><b>Board colours</b><small>The colours you've saved for this board</small></div><input type="checkbox" class="tgl" data-set="wColors"></label>
-        <label class="set-row"><div><b>Unsorted</b><small>Ideas waiting for a spot. ⌘K still saves there when this is off.</small></div><input type="checkbox" class="tgl" data-set="wTray"></label>
-        <label class="set-row"><div><b>Zoom</b><small>The zoom percentage and its menu. The zoom keys and ⌘ + scroll still work when this is off.</small></div><input type="checkbox" class="tgl" data-set="wZoom"></label>
-        <div class="set-row"><div><b>Arrange them</b><small>Drag a widget by its title to any spot on either side.</small></div><button class="set-btn" id="wgReset">Reset layout</button></div>
+        <label class="set-row" data-find="list outline"><div><b>Layers</b><small>Everything on the board, top first. Rename, hide, lock and restack</small></div><input type="checkbox" class="tgl" data-set="wLayers"></label>
+        <label class="set-row" data-find="swatches palette"><div><b>Board colours</b><small>The colours you've saved for this board</small></div><input type="checkbox" class="tgl" data-set="wColors"></label>
+        <label class="set-row" data-find="tray ideas capture inbox"><div><b>Unsorted</b><small>Ideas waiting for a spot. ⌘K still saves there when this is off.</small></div><input type="checkbox" class="tgl" data-set="wTray"></label>
+        <label class="set-row" data-find="magnify scale percentage"><div><b>Zoom</b><small>The zoom percentage and its menu. The zoom keys and ⌘ + scroll still work when this is off.</small></div><input type="checkbox" class="tgl" data-set="wZoom"></label>
+        <label class="set-row" data-find="sidebar collapse fold hide narrow"><div><b>Left side as a rail</b><small>Buttons in place of the widgets. ⌥L</small></div><input type="checkbox" class="tgl" data-set="railL"></label>
+        <label class="set-row" data-find="tools toolbar sidebar collapse fold hide narrow"><div><b>Right side as a rail</b><small>The tools in one column, and buttons in place of the widgets. ⌥R</small></div><input type="checkbox" class="tgl" data-set="railR"></label>
+        <label class="set-row" data-find="keyboard keys tips"><div><b>Shortcut hints</b><small>The key list in the bottom corner</small></div><input type="checkbox" class="tgl" data-set="keys"></label>
+        <div class="set-row" data-find="reset order move position"><div><b>Arrange them</b><small>Drag a widget by its title to any spot on either side.</small></div><button class="set-btn" id="wgReset">Reset layout</button></div>
       </section>
+      <section data-tab="layout"><h3>Toolbar</h3>
+        <div class="set-row" data-find="toolbar bigger smaller"><div><b>Icon size</b><small>The size of the tools at the top right. Tools that don't fit go into a ··· menu.</small></div><div class="seg" role="radiogroup" aria-label="Icon size" data-seg="tbSize"><button type="button" role="radio" aria-checked="false" data-v="s">Small</button><button type="button" role="radio" aria-checked="false" data-v="m">Default</button></div></div>
+        <div class="set-row" data-find="toolbar hide reorder"><div><b>Your tools</b><small>Switch tools on or off and drag to reorder them. Shortcuts still work for hidden tools.</small></div><button class="set-btn" id="tbReset">Reset</button></div>
+        <div class="tbe-list set-tblist" id="setTbList"></div></section>
       <section data-tab="board"><h3>Working on the board</h3>
+        <label class="set-row" data-find="align"><div><b>Snap to the grid</b><small>Cards line up with the grid when you drop them</small></div><input type="checkbox" class="tgl" data-set="snap"></label>
+        <div class="set-row"><div><b>New note colour</b><small>What a fresh note starts as</small></div><div class="myra-colors" id="noteColors"></div></div>
         <label class="set-row"><div><b>Double-click to add a note</b><small>Double-click an empty spot for a new note.</small></div><input type="checkbox" class="tgl" data-set="dblNote"></label>
-        <label class="set-row"><div><b>Snap to the grid</b><small>Cards line up with the grid when you drop them</small></div><input type="checkbox" class="tgl" data-set="snap"></label>
-        <label class="set-row"><div><b>Shortcut hints</b><small>The key list in the bottom corner</small></div><input type="checkbox" class="tgl" data-set="keys"></label>
+        <label class="set-row" data-find="rotate straight angle crooked"><div><b>Loose, tilted cards</b><small id="tiltWords">Off sits every card straight. A stamp keeps its tilt.</small></div><input type="checkbox" class="tgl" data-set="tilt" id="tiltSwitch"></label>
+        <label class="set-row" data-find="animation motion reduce still"><div><b>Moving stamps and wiggles</b><small>Turn off for a calmer board</small></div><input type="checkbox" class="tgl" data-set="motion"></label>
       </section>
-      <section data-tab="board"><h3>Keyboard shortcuts</h3><div id="setKeys"></div></section>
+      <section data-tab="board" data-find="keys hotkeys bindings"><h3>Keyboard shortcuts</h3><div id="setKeys"></div></section>
       <section data-tab="general"><h3>Your boards</h3>
         <div class="set-row at-top native-only"><div><b id="boardCount">1 board</b><small>A project linked to a repo keeps its boards in its folder, except those in Not synced. Every other board is in Fenmyr's folder.</small><small>Note: Using Myra when she's powered by Claude or another AI that doesn't run on this computer, or pushing a project to GitHub, sends information about your boards, projects and folders along.</small></div><button class="set-btn" id="revealBoards">Show folder</button></div>
       </section>
-      <section class="set-about" data-tab="about"><svg class="brand-mark" data-ico="fenmyr-mark" width="34" height="34"></svg><div class="sa-text"><b>Fenmyr</b><small><span id="aboutVersion"><button class="set-link" id="aboutRelease" type="button" title="Release notes on GitHub"></button><span id="aboutRest"></span></span> <button class="set-link" id="copyDetails" type="button">Copy details</button></small><small>Where ideas thrive. Free and open source (EUPL-1.2).</small></div></section>
-      <section class="set-update native-only" id="setUpdate" data-tab="about"><div class="su-top"><div class="su-icon"><svg data-ico="refresh" width="18" height="18"></svg></div><div class="su-text"><b id="suTitle">Updates</b><small id="suSub">Checking for a new version…</small></div><button class="set-btn hot" id="suGo" hidden>Update now</button><button class="set-btn" id="suCheck">Check now</button></div><div class="set-row su-channel" id="suChannelRow" hidden><div><b>Channel</b><small id="suChannelNote"></small></div><div class="seg" id="suChannel" role="radiogroup" aria-label="Update channel"><button type="button" role="radio" aria-checked="false" data-v="stable">Stable</button><button type="button" role="radio" aria-checked="false" data-v="beta">Beta</button><button type="button" role="radio" aria-checked="false" data-v="main">Every change</button></div></div><ul class="su-notes" id="suNotes" hidden></ul></section>
+      <section class="set-about" data-tab="about" data-find="version release notes details"><svg class="brand-mark" data-ico="fenmyr-mark" width="34" height="34"></svg><div class="sa-text"><b>Fenmyr</b><small><span id="aboutVersion"><button class="set-link" id="aboutRelease" type="button" data-tip="Release notes on GitHub"></button><span id="aboutRest"></span></span> <button class="set-link" id="copyDetails" type="button">Copy details</button></small><small>Where ideas thrive. Free and open source (EUPL-1.2).</small></div></section>
+      <section class="set-update native-only" id="setUpdate" data-tab="about" data-find="update upgrade version check"><div class="su-top"><div class="su-icon"><svg data-ico="refresh" width="18" height="18"></svg></div><div class="su-text"><b id="suTitle">Updates</b><small id="suSub">Checking for a new version…</small></div><button class="set-btn hot" id="suGo" hidden>Update now</button><button class="set-btn" id="suCheck">Check now</button></div><div class="set-row su-channel" id="suChannelRow" hidden><div><b>Channel</b><small id="suChannelNote"></small></div><div class="seg" id="suChannel" role="radiogroup" aria-label="Update channel"><button type="button" role="radio" aria-checked="false" data-v="stable">Stable</button><button type="button" role="radio" aria-checked="false" data-v="beta">Beta</button><button type="button" role="radio" aria-checked="false" data-v="main">Every change</button></div></div><ul class="su-notes" id="suNotes" hidden></ul></section>
       <section class="set-devices" data-tab="general"><h3>Camera &amp; microphone</h3>
-        <div class="set-row"><div><b>Camera</b><small>For video cards</small></div><select class="dev-sel" id="devCam" aria-label="Camera"></select></div>
-        <div class="set-row"><div><b>Microphone</b><small>For voice memos and videos</small></div><select class="dev-sel" id="devMic" aria-label="Microphone"></select></div>
+        <div class="set-row" data-find="video recording webcam"><div><b>Camera</b><small>For video cards</small></div><select class="dev-sel" id="devCam" aria-label="Camera"></select></div>
+        <div class="set-row" data-find="audio recording"><div><b>Microphone</b><small>For voice memos and videos</small></div><select class="dev-sel" id="devMic" aria-label="Microphone"></select></div>
         <button class="set-btn" id="devAllow" hidden>Show my devices</button></section>
       <section class="set-auto native-only" id="setAuto" data-tab="about" hidden><label class="set-row"><div><b>Update automatically</b><small>New versions install when you quit Fenmyr. Your boards don't change.</small></div><input type="checkbox" class="tgl" data-set="autoUpdate"></label></section>
-      <section class="set-start" data-tab="about"><canvas id="setGoo" width="40" height="36"></canvas><div><b>New here, or need a refresher?</b><small>Myra shows you around in about a minute</small></div><div class="set-btns"><button class="set-btn hot" id="redoTour">Take the tour ✦</button><button class="set-btn" id="redoSetup">Redo setup</button><button class="set-btn" id="addExample">Add the example board</button></div></section>
+      <section class="set-start" data-tab="about" data-find="tour help guide onboarding setup example"><canvas id="setGoo" width="40" height="36"></canvas><div><b>New here, or need a refresher?</b><small>Myra shows you around in about a minute</small></div><div class="set-btns"><button class="set-btn hot" id="redoTour">Take the tour ✦</button><button class="set-btn" id="redoSetup">Redo setup</button><button class="set-btn" id="addExample">Add the example board</button></div></section>
       <div class="set-thanks">
-      <section class="set-start set-feedback" data-tab="about"><span class="sf-ic" aria-hidden="true">💌</span><div><b>Tell me what you think</b><small>Ideas and bugs go to this version's GitHub issues.<span class="native-only"> For a bug, Copy diagnostics copies the version and the recent log, which keeps out your boards. Look it over before you post it.</span></small></div><div class="set-btns"><button class="set-btn hot" id="sendFeedback">Send feedback ♡</button><button class="set-btn native-only" id="copyDiagnostics">Copy diagnostics</button></div></section>
+      <section class="set-start set-feedback" data-tab="about" data-find="feedback bug report issue"><span class="sf-ic" aria-hidden="true">💌</span><div><b>Tell me what you think</b><small>Ideas and bugs go to this version's GitHub issues.<span class="native-only"> For a bug, Copy diagnostics copies the version and the recent log, which keeps out your boards. Look it over before you post it.</span></small></div><div class="set-btns"><button class="set-btn hot" id="sendFeedback">Send feedback ♡</button><button class="set-btn native-only" id="copyDiagnostics">Copy diagnostics</button></div></section>
       <section class="set-maker" data-tab="about"><div class="sm-sig">made with care by</div><div class="sm-name">Stephen Chiang</div>
         <div class="sm-links"><button class="set-btn hot" data-url="https://github.com/chiangs/fenmyr">Fenmyr on GitHub ↗</button></div></section>
       </div>
       <div class="set-thanks set-made">
-      <section class="set-start set-credit" data-tab="about"><div><b>Built on Mochiboard</b><small>Fenmyr grew from Mochiboard, Jessa Wolfe's open-source planning canvas (MIT). Mochiboard, Mochi and their art are hers and aren't part of Fenmyr.</small></div><div class="set-btns"><button class="set-btn" data-url="https://github.com/jessawolfe-ux/mochiboard">Mochiboard ↗</button><button class="set-btn" data-url="https://jessa.art">jessa.art ↗</button></div></section>
-      <section class="set-start set-lic" data-tab="about"><div><b>Open-source licences</b><small>Fenmyr's own licence, and the software made by others that Fenmyr includes.</small></div><div class="set-btns"><button class="set-btn" id="openLicenses">View licences</button></div></section>
+      <section class="set-start set-credit" data-tab="about" data-find="credits thanks"><div><b>Built on Mochiboard</b><small>Fenmyr grew from Mochiboard, Jessa Wolfe's open-source planning canvas (MIT). Mochiboard, Mochi and their art are hers and aren't part of Fenmyr.</small></div><div class="set-btns"><button class="set-btn" data-url="https://github.com/jessawolfe-ux/mochiboard">Mochiboard ↗</button><button class="set-btn" data-url="https://jessa.art">jessa.art ↗</button></div></section>
+      <section class="set-start set-lic" data-tab="about" data-find="license legal eupl"><div><b>Open-source licences</b><small>Fenmyr's own licence, and the software made by others that Fenmyr includes.</small></div><div class="set-btns"><button class="set-btn" id="openLicenses">View licences</button></div></section>
       </div>
     </div>
+    <div class="set-said" id="setHitCount" role="status"></div>
   </div>
 </div>
 
@@ -443,7 +459,7 @@
 <div class="piece-pick vitre vitre-fade" id="piecePick" role="dialog" aria-label="Pieces" hidden>
   <div class="pk-head">
     <div class="seg fill pk-tabs" role="radiogroup" aria-label="Show"><button type="button" role="radio" aria-checked="true" tabindex="0" data-v="pieces" data-pk-view="pieces" class="on">Pieces</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-v="icons" data-pk-view="icons">Icons</button></div><span class="pk-title" hidden>Change icon</span>
-    <button type="button" class="pk-x" data-pk-close title="Close" aria-label="Close">×</button>
+    <button type="button" class="pk-x" data-pk-close data-tip="Close" aria-label="Close">×</button>
   </div>
   <label class="pk-search"><svg data-ico="search" width="15" height="15"></svg><input id="pkSearch" placeholder="Search pieces…" autocomplete="off" spellcheck="false" aria-label="Search pieces"></label>
   <div class="pk-grid" id="pkGrid"></div>

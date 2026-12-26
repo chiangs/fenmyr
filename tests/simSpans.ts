@@ -42,7 +42,7 @@ const dayOf = (flow: Flow, id: string) => {
   const { from, to } = clockOf(flow, id);
   return [from, to];
 };
-const OFFICE = ['triage', 'assessors', 'security', 'board'];
+const OFFICE = ['owner', 'triage', 'assessors', 'security', 'board'];
 const finished = (flow: Flow) => JSON.stringify(doneAll(flow)?.over.finished);
 
 await c.check('an hour of the day is read as a clock says it, or refused with why', () => {
@@ -60,14 +60,14 @@ await c.check('the office day reaches every role its row covers, and not one wit
   assert.deepEqual(
     [office.label, office.value, office.guess, office.where, office.edit],
     [
-      'Triage team, Assessment team, Security and Governance board',
+      'Idea owner, Triage team, Assessment team, Security and Governance board',
       'work 09:00 to 17:00',
       true,
       'No card says when they work, so an office day',
       {
         kind: 'hours',
         person: '',
-        name: 'Triage team, Assessment team, Security and Governance board',
+        name: 'Idea owner, Triage team, Assessment team, Security and Governance board',
         from: 9,
         to: 17,
       },
@@ -87,7 +87,7 @@ await c.check('the office day reaches every role its row covers, and not one wit
     ['work 07:00 to 19:00', false, 'You set this', 'Was 09:00 to 17:00. No card says when they work, so an office day'],
   );
   assert.ok(!guessesOf(set.base).some(g => g.key === 'hours:'), 'the person’s day is no guess to try');
-  assert.equal(assumedOf(set.base).top, '9 of these 25 are guesses. The results are only as good as they are.');
+  assert.equal(assumedOf(set.base).top, '9 of these 26 are guesses. The results are only as good as they are.');
   assert.notEqual(finished(set.base), finished(before.base), 'the figures move');
   // put back, it is the flow as written
   const back = edits({ ...set.controls, ...putBackUpdate(set, office.edit ?? assert.fail('no edit')) });

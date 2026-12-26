@@ -4,6 +4,7 @@ import { hasWork, workIn } from '../engine/work.ts';
 import { mostSentBack } from './simBack.ts';
 import { type Done, madeOf, namesOf } from './simDone.ts';
 import { type Dots, dotsOf } from './simDots.ts';
+import { actualSaid, type Said } from './simSaid.ts';
 import { percentRange, percentText, rangeText, timeText, type Unit, unitFor } from './simTime.ts';
 
 // The figures at the top of Simulate: which end of the process they are for, and the cards (half are done within, the
@@ -42,7 +43,8 @@ export const timesFor = ({ over }: Done, end: string | null): Times =>
 
 /** What a card says: its label, the range 8 in 10 runs fall in, a line under it (which is the one place a figure over the
  *  target says so in words) and the middle run's figure, none when the range is that one figure. `red` is a middle figure over
- *  the target. The typical time also has the runs one by one, as a strip of dots over the middle run's figure. */
+ *  the target. The typical time also has every case one by one, as a strip of dots, and what people say a case usually takes
+ *  (`said`), when the flow has it and the figures are for its default end. */
 export type Card = {
   id: 'typical' | 'slow' | 'target' | 'working' | 'back';
   label: string;
@@ -51,6 +53,7 @@ export type Card = {
   red: boolean;
   middle: string;
   dots?: Dots;
+  said?: Said;
 };
 export type Figures = { unit: Unit; cards: Card[] };
 
@@ -73,7 +76,10 @@ export function figuresOf(done: Done, end: string | null): Figures | undefined {
     const range = rangeText(t.low, t.high, unit);
     return { id, label, range, note, red, middle: middleOf(range, timeText(t.middle, unit)) };
   };
-  const dots = dotsOf(times, unit, done.over.runs);
+  const dots = dotsOf(times, unit, done.over.runs, namesOf(flow), target);
+  // what people say a case takes is of the process as a whole, so it stands beside the end the figures are for until the
+  // person picks another
+  const said = end === defaultEnd(done) ? actualSaid(flow, typical) : undefined;
   const cards: Card[] = [
     {
       ...time(
@@ -84,6 +90,7 @@ export function figuresOf(done: Done, end: string | null): Figures | undefined {
         late,
       ),
       ...(dots ? { dots } : {}),
+      ...(said ? { said } : {}),
     },
     time('slow', 'The slowest tenth take over', slowTenth, '', false),
   ];

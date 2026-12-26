@@ -1,7 +1,8 @@
 // At 1280 × 800 the bar for a screen, a box, a text, an image spot, an icon and a whole piece, each on a screen, folds
 // nothing into ···. With the Pieces picker open the bar has less room, as at this zoom the picker runs past the
-// screen's foot into the bar's row: it tucks away the same controls as before the size and align dropdowns came, and
-// those two as well when they don't fit. tests/pieceBarRow.ts has a screen taller than the picker, where none fold.
+// screen's foot into the bar's row: the bar takes a second or a third row first, and only the screen's, whose three rows
+// still don't fit, tucks anything, by its rank in selbar/order.ts: the clickable prototype and Corners, and the size and
+// align dropdowns that came later when they don't fit. tests/pieceBarRow.ts has a screen taller than the picker, where none fold.
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
@@ -40,12 +41,13 @@ const NEW = [
   'Change icon',
   'Colour',
 ];
-// what the bar tucked away with the picker open before this change, measured on the base
+// what the bar tucks away with the picker open once its rows are used: before the rows, a box also tucked Corners, a spot
+// Corners and its own Fill, and a screen Fill and Stroke too
 const BEFORE: Record<string, string[]> = {
-  screen: ['Make a clickable prototype from these screens', 'Corners', 'Fill', 'Stroke'],
-  box: ['Corners'],
+  screen: ['Make a clickable prototype from these screens', 'Corners'],
+  box: [],
   text: [],
-  spot: ['Corners', 'Fill', 'Stroke'],
+  spot: [],
   icon: [],
 };
 const SELECTIONS: Record<string, string[]> = {
@@ -62,11 +64,12 @@ const folded = () =>
     const bar = document.getElementById('selbar'),
       name = (g: Element) => {
         const b = g.querySelector('button');
-        return b?.getAttribute('data-tt') || b?.getAttribute('title') || b?.textContent?.trim() || '';
+        return b?.getAttribute('data-tip') || b?.textContent?.trim() || '';
       };
     return {
       tucked: [...(bar?.querySelector('.sb-morebody')?.children ?? [])].map(name),
-      label: !!bar?.querySelector(':scope > .sb-label')?.checkVisibility(),
+      label: !!bar?.querySelector('.sb-set > .sb-label')?.checkVisibility(),
+      rows: bar?.querySelectorAll(':scope > .sb-row').length ?? 0,
     };
   });
 
@@ -76,17 +79,15 @@ try {
   for (const [what, ids] of Object.entries(SELECTIONS)) {
     await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
     await settle(page, 300);
-    assert.deepStrictEqual(
-      await folded(),
-      { tucked: [], label: true },
-      `at 1280 the bar for the ${what} folds nothing`,
-    );
+    const whole = await folded();
+    assert.deepStrictEqual([whole.tucked, whole.label], [[], true], `at 1280 the bar for the ${what} folds nothing`);
     const before = BEFORE[what];
     if (!before) continue;
     await page.click('#selbar [data-pieces]');
     await settle(page, { motion: false });
-    const { tucked } = await folded(),
+    const { tucked, rows } = await folded(),
       old = tucked.filter(n => !NEW.includes(n));
+    assert.ok(rows > whole.rows, `with the picker open the ${what}’s bar takes more rows (${whole.rows} to ${rows})`);
     assert.deepStrictEqual(
       [...old].sort(),
       [...before].sort(),

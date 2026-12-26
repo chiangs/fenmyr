@@ -14,7 +14,6 @@ import {
   LABEL_VAR,
   RING,
   RING_OFF,
-  STRAIGHT_OFF,
   THEMES,
   type Theme,
   themeClass,
@@ -182,9 +181,8 @@ const glassOf = (t: Theme) => {
 function blockOf(t: Theme) {
   const lines = Object.entries(CSS_VARS).map(([key, name]) => `  ${name}: ${Reflect.get(t.tokens, key)};`);
   lines.push(`  ${LABEL_VAR}: ${t.labels ? 'block' : 'none'};`);
-  // the card's edge, drawn in the border colour inside its frame, and how far a card's tilt is let through (0 sits straight)
+  // the card's edge, drawn in the border colour inside its frame
   lines.push(`  --card-edge: ${t.outline ? 'inset 0 0 0 1.5px var(--border)' : '0 0 0 0 transparent'};`);
-  lines.push('  --straight: 1;');
   // what kind of surface the theme draws, for the rules in style.css that only a raised look has (a style query on this)
   lines.push(`  --surface-kind: ${t.surface};`);
   // the glass, and how far the board behind is dimmed; a raised surface is opaque, so it takes the solid glass
@@ -241,12 +239,6 @@ const ringBlock = () => {
     : '';
 };
 
-// A theme that sits its cards straight sets the tilt's share to 0 unless Settings has turned that off.
-const straightBlock = () => {
-  const on = THEMES.filter(t => t.straight).map(t => `${selectorOf(t)}:not(.${STRAIGHT_OFF})`);
-  return on.length ? `${on.join(',\n')} {\n  --straight: 0;\n}` : '';
-};
-
 // A theme that shows its glass solid keeps the surface's whole fill and drops the highlight and the blurs, so the surface
 // paints as an opaque panel does and costs no blur, unless Settings has chosen Glass for the panels.
 const solidBlock = () => {
@@ -276,7 +268,6 @@ const EDGED = [
   '.find-bar',
   '.set-panel',
   '.capture',
-  '.coach-card',
   '.ob-panel',
   '.clash-review',
 ];
@@ -300,8 +291,13 @@ const edgeBlock = () => {
       ...EDGED.flatMap(name => each(` ${name}`)),
     ];
   const rule = `${selectors.join(',\n')} {\n  outline: 1px solid var(--border);\n  outline-offset: -1px;\n}`;
+  // the selection bar's panel of several rows is no box: its edge is a line along its outline (selbar/panel.ts). Forced colours
+  // leave a line in an SVG as it is, where they turn a box's outline into the text's colour, so it is given that one
+  const line = each(':not(.phone) .sb-edge').join(',\n'),
+    drawn = `${line} {\n  stroke: var(--border);\n}`,
+    forced = `@media (forced-colors: active) {\n${line} {\n  stroke: CanvasText;\n}\n}`;
   return on.length
-    ? `@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {\n${rule}\n}`
+    ? `@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {\n${rule}\n${drawn}\n}\n${forced}`
     : '';
 };
 
@@ -356,7 +352,6 @@ const themesCss = () => {
     derivedBlock(),
     ...THEMES.map(rootBarPill),
     ringBlock(),
-    straightBlock(),
     solidBlock(),
     glassBlock(),
     floatBlock(),

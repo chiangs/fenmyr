@@ -1,7 +1,9 @@
+import { workUnits } from './clock.ts';
 import { hoursText } from './cond.ts';
 import type { Flow, Source } from './flow.ts';
 import { spanOfDay } from './hours.ts';
 import {
+  arriveText,
   busyText,
   handlesWords,
   inProgressText,
@@ -20,7 +22,7 @@ import { personName, stepName } from './words.ts';
 type Said = { cards: string[]; source?: Source };
 
 // the keys that live in the volume, and not in a list of parts
-export type InVolume = 'volume' | 'busy' | 'inProgress';
+export type InVolume = 'volume' | 'busy' | 'inProgress' | 'arrive';
 export type Key =
   | InVolume
   | 'takes'
@@ -32,7 +34,8 @@ export type Key =
   | 'meets'
   | 'people'
   | 'hours';
-export const inVolume = (key: Key): key is InVolume => key === 'volume' || key === 'busy' || key === 'inProgress';
+export const inVolume = (key: Key): key is InVolume =>
+  key === 'volume' || key === 'busy' || key === 'inProgress' || key === 'arrive';
 export type Slot = { key: Key; id: string };
 // the number of a slot as one version has it: who said it, the figures it holds (`rate` is so many a day or a week, `hours` a
 // step's time or its work, which `said` doesn't hold, `span` the ends of a step's range and `day` the hours of the day a
@@ -50,6 +53,8 @@ export type Read = {
   owners?: string[];
   // a step's work that is all of it, which holds no figure for a request to say
   all?: true;
+  // when cases come in, which holds no figure either: the words of a request say it
+  arrive?: 'office' | 'always';
 };
 
 // each way a slot reads in a flow: who said it, the figures it holds and how it is told
@@ -57,7 +62,7 @@ export function read(f: Flow, { key, id }: Slot): Read | undefined {
   switch (key) {
     case 'volume': {
       if (!f.volume) return undefined;
-      const { busy: _apart, inProgress: _alone, ...volume } = f.volume;
+      const { busy: _apart, inProgress: _alone, arrive: _when, ...volume } = f.volume;
       return {
         said: volume,
         plain: [],
@@ -96,6 +101,20 @@ export function read(f: Flow, { key, id }: Slot): Read | undefined {
         }
       );
     }
+    case 'arrive': {
+      const { volume } = f;
+      const when = volume?.arrive;
+      return (
+        volume &&
+        when && {
+          said: when,
+          plain: [],
+          shares: [],
+          words: `when ${volume.many} come in, ${arriveText(when.at)}`,
+          arrive: when.at,
+        }
+      );
+    }
     case 'takes': {
       const step = f.steps.find(x => x.id === id);
       return (
@@ -128,7 +147,8 @@ export function read(f: Flow, { key, id }: Slot): Read | undefined {
           all: true,
         };
       if (step?.work === undefined) return undefined;
-      const work = step.work === 0 ? 'none' : hoursText(step.work);
+      // said in its role's working days, as the box where it is typed counts them
+      const work = step.work === 0 ? 'none' : hoursText(step.work, workUnits(f, step.id).day);
       return {
         said: step.workSaid ?? { cards: [] },
         plain: [],
@@ -213,6 +233,7 @@ export function slotsOf(...flows: Flow[]): Slot[] {
     { key: 'volume', id: '' },
     { key: 'busy', id: '' },
     { key: 'inProgress', id: '' },
+    { key: 'arrive', id: '' },
   ];
   const add = (key: Exclude<Key, InVolume>, ids: string[]) => {
     for (const id of ids) if (!slots.some(s => s.key === key && s.id === id)) slots.push({ key, id });

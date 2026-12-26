@@ -1,4 +1,4 @@
-// The Card style row in Settings, Appearance, On the board: how notes, lists, sections and a kanban's cards sit on the board. It is
+// The Card style row in Settings, Appearance, Cards and grid: how notes, lists, sections and a kanban's cards sit on the board. It is
 // drawn here and wired by licenses.ts through its data-seg, as the Panels row is, and it is the one place that says what the
 // setting does to the page: a class on <body> that web/style.css reads, or none for Flat.
 import { $ } from '../core/dom.ts';
@@ -24,7 +24,7 @@ export function initCardStyleChoice() {
   $('cardStyleKey').textContent = SHORTCUTS.find(s => s.id === 'cardStyle')?.keys ?? '';
 }
 
-/** Puts the chosen style on the page. Clear and Lantern keep their outlined, straight cards whatever is chosen, so they have no
+/** Puts the chosen style on the page. Clear and Lantern keep their outlined cards whatever is chosen, so they have no
  *  class and no row to choose from. */
 export function applyCardStyle(surface: Theme['surface']) {
   const offered = surface !== 'solid';

@@ -72,11 +72,14 @@ import { snapshot } from '../myra/snapshot.ts';
 import { startJob } from '../myra/status.ts';
 import { addStoppable, stoppable } from '../myra/stop.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
+import { unfit } from '../selbar/fit.ts';
+import { drawOneRowAsPanel } from '../selbar/panel.ts';
 import { placeSelbar } from '../selbar/selbar.ts';
 import { settings } from '../settings/settings.ts';
 import { addCard } from '../tools/penEdit.ts';
 import { AWAY_BLUR_MS, AWAY_IDLE_MS, awayCheck, blurredAgo, isAway } from '../ui/away.ts';
 import { scriptMoving } from '../ui/motion.ts';
+import { menuOpen } from '../ui/popover.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { openVaultPicker } from '../vault/ask.ts';
 import { refreshVaultNotes } from '../vault/notes.ts';
@@ -88,10 +91,12 @@ import { restack } from '../wireframe/stack.ts';
 import { afterOnboarding } from './afterOnboarding.ts';
 import { assistiveOn, onAssistive } from './assistive.ts';
 import { betaBoardIdle } from './betaBoardMaker.ts';
+import type { Way } from './coachCard.ts';
 import { maybeNews } from './news.ts';
 import { openSetup } from './onboarding.ts';
 import { fittedBoard } from './start.ts';
 import { startTour } from './tour.ts';
+import type { TourStep } from './tourPlan.ts';
 import { TOUR } from './tourSteps.ts';
 
 // a reply driven from a test goes with what the strip would send now
@@ -143,6 +148,8 @@ const makeHooks = () => ({
   pendingOps,
   // the script motion under way, by name: what still() waits for beside the page's CSS animations and transitions
   scriptMoving,
+  // whether the app counts a popup or a menu as open, so a test finds the buttons that open one by pressing each
+  menuOpen,
   // how many changes the board has had and how far its writes have got, so a test waits for a write that began after its
   // own change, not for the top bar's word, which the write before it can also bring
   saves: saveCounts,
@@ -244,8 +251,8 @@ const makeHooks = () => ({
   selectOnly,
   restack,
   openSetup,
-  // the core tour, whatever the board; /tour and Take the tour ✦ start the one that fits it
-  startTour: () => startTour(TOUR),
+  // the core tour, whatever the board, or a table a test makes up; /tour and Take the tour ✦ start the one that fits it
+  startTour: (table: readonly TourStep[] = TOUR, way?: Way) => startTour(table, way),
   afterOnboarding,
   betaBoardIdle,
   maybeNews,
@@ -293,6 +300,11 @@ const makeHooks = () => ({
   videoPlayers: () => [...vids.entries()],
   memoPlayers: () => [...players.entries()],
   placeSelbar,
+  // draws a bar of one row as the panel a bar of several rows is (and as the box it is again), for the test that holds one against the other
+  barAsPanel: (on: boolean) => {
+    drawOneRowAsPanel(on);
+    unfit();
+  },
   renderAll,
   // which cards are drawn: a full pass at once, and the switch that draws every card
   recountOffView: () => recount(true),

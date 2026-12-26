@@ -260,7 +260,14 @@ await c.check('a name and a volume is still a blank flow, and a wrong one in it 
 
 await c.check('the pilots flow reads, with what was said and what was not', () => {
   const flow = read(pilots());
-  assert.deepEqual(flow.volume, { perWeek: 6, weeks: 26, one: 'idea', many: 'ideas', cards: ['intake'] });
+  assert.deepEqual(flow.volume, {
+    perWeek: 6,
+    weeks: 26,
+    one: 'idea',
+    many: 'ideas',
+    cards: ['intake'],
+    arrive: { at: 'office', cards: ['intake'] },
+  });
   assert.equal(flow.target?.hours, 1008, 'six weeks');
   const handles = (id: string) => flow.people.find(p => p.id === id)?.handles;
   assert.deepEqual(

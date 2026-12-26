@@ -67,6 +67,7 @@ export function panelChecks(page: Page, k: Kit): Record<string, Check> {
     await k.press(k.chord('findNext'), 400);
     assert.strictEqual(await findCount(), '1 of 2', 'the find bar is open on the first of two matches');
   };
+  const rails = () => page.evaluate(() => ['rail-l', 'rail-r'].map(c => document.body.classList.contains(c)));
   return {
     capture: async () => {
       await k.reset();
@@ -130,6 +131,28 @@ export function panelChecks(page: Page, k: Kit): Record<string, Check> {
       }
       assert.deepStrictEqual(seen, [!first, first], 'each press changes the theme, so two put it back');
       await page.evaluate(() => document.getElementById('mBubble')?.classList.remove('on'));
+    },
+    // the classes say which sides are rails, left then right; two presses put each back as it was
+    railLeft: async () => {
+      await k.reset();
+      await k.press(k.chord('railLeft'));
+      assert.deepStrictEqual(await rails(), [true, false], 'the left side is a rail');
+      await k.press(k.chord('railLeft'));
+      assert.deepStrictEqual(await rails(), [false, false], 'and a second press opens it again');
+    },
+    railRight: async () => {
+      await k.reset();
+      await k.press(k.chord('railRight'));
+      assert.deepStrictEqual(await rails(), [false, true], 'the right side is a rail');
+      await k.press(k.chord('railRight'));
+      assert.deepStrictEqual(await rails(), [false, false], 'and a second press opens it again');
+    },
+    railBoth: async () => {
+      await k.reset();
+      await k.press(k.chord('railBoth'));
+      assert.deepStrictEqual(await rails(), [true, true], 'both sides are rails');
+      await k.press(k.chord('railBoth'));
+      assert.deepStrictEqual(await rails(), [false, false], 'and a second press opens them again');
     },
     focus: async () => {
       await k.reset();

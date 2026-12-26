@@ -39,7 +39,10 @@ const made = (f: Flow, results: SimResult[]): Done => {
 };
 
 await c.check('a time is told in hours up to two days, days up to two weeks and weeks after, to a tenth', () => {
-  assert.deepEqual([47, 48, 335, 336].map(unitFor), ['hours', 'days', 'days', 'weeks']);
+  assert.deepEqual(
+    [47, 48, 335, 336].map(h => unitFor(h)),
+    ['hours', 'days', 'days', 'weeks'],
+  );
   assert.equal(timeText(36), '36 hours');
   assert.equal(timeText(1), '1 hour');
   assert.equal(timeText(60), '2.5 days');
@@ -213,9 +216,9 @@ await c.check(
     assert.deepEqual(
       figuresOf(done, 'approved')?.cards.map(x => [x.label, x.range, x.note, x.middle]),
       [
-        ['Half are done within', '6.4 to 11.6 weeks', 'Over the target of 6 weeks', '8.6 weeks in the middle run'],
-        ['The slowest tenth take over', '8.8 to 15.7 weeks', '', '11.8 weeks in the middle run'],
-        ['Meet the target', '6% to 47%', 'Fewer than half meet the target of 6 weeks', '21% in the middle run'],
+        ['Half are done within', '6.6 to 11.6 weeks', 'Over the target of 6 weeks', '8.8 weeks in the middle run'],
+        ['The slowest tenth take over', '8.8 to 15.8 weeks', '', '12 weeks in the middle run'],
+        ['Meet the target', '4% to 42%', 'Fewer than half meet the target of 6 weeks', '20% in the middle run'],
         [
           'Sent back by “Send back for detail”',
           '34 to 50 ideas',
@@ -226,7 +229,7 @@ await c.check(
     );
     assert.equal(
       figuresOf(done, 'declined')?.cards[0]?.middle,
-      '28.9 hours in the middle run',
+      '44.3 hours in the middle run',
       'a quick way out is told in its own unit',
     );
   },

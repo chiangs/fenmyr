@@ -53,7 +53,7 @@ export function fontButton(cs: readonly Card[]) {
   const { name, style } = fontLabel(cs),
     caret = CARET,
     read = `Font, ${name}`;
-  return `<button class="sb-txt sb-font" data-sbfont="1" title="Font" aria-label="${read}" aria-haspopup="dialog"><span style="${style}">${name}</span>${caret}</button>`;
+  return `<button class="sb-txt sb-font" data-sbfont="1" data-tip="Font" aria-label="${read}" aria-haspopup="dialog"><span style="${style}">${name}</span>${caret}</button>`;
 }
 
 // every font this board uses: picked for notes and titles, wireframe text, font cards, and fonts set inside docs (most used first)

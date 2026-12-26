@@ -7,7 +7,7 @@ import { PANEL, TOOLBAR } from '../src/web/ui/toolbarTable.ts';
 import { near, openBar } from './support/bar.ts';
 import { type Launched, launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
-import { still } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 import { ownMenuTool, reachTool } from './support/toolReach.ts';
 
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'white', text: 'A note' };
@@ -162,17 +162,12 @@ await check('a tooltip in the panel’s last column ends inside the window', asy
   });
   assert.ok(last, 'a tool sits in the last column');
   await page.hover(`#tools [data-add="${last}"]`);
-  await still(page);
-  const tip = await page.evaluate(id => {
-    const b = document.querySelector(`#tools [data-add="${id}"]`);
-    if (!b) return null;
-    const cs = getComputedStyle(b, '::after'),
-      w = parseFloat(cs.width) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-    return {
-      r: b.getBoundingClientRect().left + parseFloat(cs.left) + new DOMMatrix(cs.transform).m41 + w,
-      w: innerWidth,
-    };
-  }, last);
+  await quiet(page);
+  const tip = await page.evaluate(() => {
+    const layer = document.getElementById('tipLayer');
+    const box = layer?.classList.contains('on') ? layer.getBoundingClientRect() : null;
+    return box ? { r: box.right, w: innerWidth } : null;
+  });
   await page.mouse.move(700, 500);
   assert.ok(tip && tip.r <= tip.w, `the tooltip ends at ${tip?.r} in a ${tip?.w} px window`);
 });
@@ -309,8 +304,9 @@ await check('on a prototype board a selection’s bar keeps left of the panel', 
   });
   const g = await geo(page);
   assert.ok(g.tools && g.pane, 'the panel and the board pane are up');
-  // the note across the panel's left edge, level with it, where a bar centred over the note would run under it
-  await view(g.tools.l - 110 - g.pane.l, g.tools.t + 200 - g.pane.t);
+  // the note across the panel's left edge, level with it, where a bar centred over the note would run under it, far
+  // enough down for the bar's rows to stand over it
+  await view(g.tools.l - 110 - g.pane.l, g.tools.t + 260 - g.pane.t);
   await select(['near']);
   const bar = await page.evaluate(() => document.getElementById('selbar')?.getBoundingClientRect().toJSON());
   assert.ok(bar && bar.right <= g.tools.l - 11, `the bar ends at ${bar?.right}, the panel starts at ${g.tools.l}`);

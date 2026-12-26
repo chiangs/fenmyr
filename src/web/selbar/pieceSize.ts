@@ -11,7 +11,7 @@ import { keyedButton } from '../input/keyed.ts';
 import { closestTo, esc, htmlIn, oneIn } from '../ui/dom.ts';
 import { fileIntoScreen, onScreen } from '../wireframe/tilt.ts';
 import { DEVICES, type Device, isDevice } from '../wireframe/wireframes.ts';
-import { caret, closeSbPops, FOLD_PIECE, G, inVisit, pop } from './barKit.ts';
+import { caret, closeSbPops, G, inVisit, pop } from './barKit.ts';
 import { fontLabel, fontTargets } from './fontPop.ts';
 import { group, one } from './group.ts';
 
@@ -135,7 +135,7 @@ function sizeHtml(s: SizeOf) {
     id = s.c.id,
     CARET = caret();
   return G(
-    FOLD_PIECE,
+    'size',
     pop(
       'place',
       `<b>${trig}</b>${CARET}`,

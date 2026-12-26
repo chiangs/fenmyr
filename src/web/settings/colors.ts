@@ -8,6 +8,7 @@ import { camOff, camOn, cams } from '../media/video.ts';
 import { paintBd } from '../myra/birthday.ts';
 import { showConnections } from '../myra/helpers.ts';
 import { renderGitSetup } from '../repo/setup.ts';
+import { lookChanged } from '../selbar/panel.ts';
 import { placing, stopPlacing } from '../tools/place.ts';
 import { luminance, mixHex, readableShade } from '../ui/color.ts';
 import { child, closestTo, elementById, esc, htmlIn } from '../ui/dom.ts';
@@ -22,6 +23,7 @@ import { accentOver, NON_TEXT } from './derive.ts';
 import { MYRA_VARS, myraPaint } from './myraPaint.ts';
 import { applyPanelH, fitSides, heightGrip, panelMin } from './panelHeights.ts';
 import { myraColors, settings } from './settings.ts';
+import { emptySettingsField } from './settingsField.ts';
 import { renderShortcutList } from './shortcutList.ts';
 import { CARD_VAR_NAMES, cardVars, type Mode } from './themes.ts';
 import { CSS_VARS } from './themeVars.ts';
@@ -129,10 +131,15 @@ export function applyColors() {
       swatch = (h: string) => {
         const name = h.toUpperCase(),
           on = settings.cursor === h ? 'on' : '';
-        return `<button data-cc="${h}" title="${name}" style="background:${h}" class="${on}"></button>`;
+        return (
+          `<button data-cc="${h}" data-tip="${name}" aria-label="${name}" ` +
+          `style="background:${h}" class="${on}"></button>`
+        );
       };
     const dots = cursors.map(swatch).join('');
-    swatches.innerHTML = `${dots}<button class="rand${anyOn}" data-col="cursor" title="Any colour"></button>`;
+    swatches.innerHTML =
+      `${dots}<button class="rand${anyOn}" data-col="cursor" ` +
+      'data-tip="Any colour" aria-label="Any colour"></button>';
   }
   const pv = document.querySelector('#curPrev .mcur');
   if (pv instanceof HTMLElement) {
@@ -142,6 +149,9 @@ export function applyColors() {
     pv.classList.toggle('named', myCur.classList.contains('named'));
     holdTags();
   }
+  // every look is applied here, after applySettings has set the theme, light or dark and the panels, and this the panel colour
+  // and Caelestia: a selection bar of several rows is drawn along its outline from the look's own shadow
+  lookChanged();
 }
 
 // Settings → General → Camera & microphone: the same choice the little menus on video and memo cards make
@@ -212,15 +222,18 @@ export function setTab(t: string) {
   if (t === 'board') renderShortcutList();
 }
 
-/** Opens Settings at a tab, and draws the eye to one row there when it is given (.set-row.look-here in style.css). */
-export function openSettingsAt(t: string, row?: Element | null) {
+/** Opens Settings at a tab, and draws the eye to a row or a section there (.look-here in style.css). One that the tab draws as it opens is given as a function. */
+export function openSettingsAt(t: string, at?: Element | null | (() => Element | null | undefined)) {
   if (!$('settings').classList.contains('on')) $('gearBtn').click();
+  emptySettingsField();
   setTab(t);
-  if (!(row instanceof HTMLElement)) return;
+  const row = typeof at === 'function' ? at() : at;
+  if (!(row instanceof HTMLElement)) return null;
   row.classList.add('look-here');
   // the glow's own end, not one from a switch inside the row
   row.onanimationend = e => e.target === row && row.classList.remove('look-here');
-  row.scrollIntoView({ block: 'center' });
+  row.scrollIntoView({ block: row.localName === 'section' ? 'start' : 'center' });
+  return row;
 }
 
 // panel heights: drag the little bar at the bottom of your boards list, Layers or Unsorted (double-click it to go back to automatic). Layers always keeps at least one row showing

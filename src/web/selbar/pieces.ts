@@ -2,7 +2,7 @@ import { byId } from '../core/state.ts';
 import { togglePieces } from '../wireframe/pieceAuto.ts';
 import { pickerScreen } from '../wireframe/piecePick.ts';
 import { screenOf } from '../wireframe/screenScope.ts';
-import { SEP } from './barKit.ts';
+import { G } from './barKit.ts';
 import { cards, group, onBar } from './group.ts';
 
 // Pieces, for a screen or anything on one: it opens and hides the picker beside that screen. It never folds into ···.
@@ -14,7 +14,10 @@ export const pieces = group({
   html: screen => {
     const id = screen.id,
       open = String(pickerScreen() === id);
-    return `<button class="sb-txt" data-pieces="${id}" aria-haspopup="dialog" aria-expanded="${open}" title="Add pieces to this screen">Pieces</button>${SEP}`;
+    return G(
+      'pieces',
+      `<button class="sb-txt" data-pieces="${id}" aria-haspopup="dialog" aria-expanded="${open}" data-tip="Add pieces to this screen">Pieces</button>`,
+    );
   },
   init: () =>
     onBar('pieces', id => {

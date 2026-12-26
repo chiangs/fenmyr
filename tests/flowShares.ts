@@ -145,7 +145,9 @@ await c.check('shares are allowed to be out by a hundredth, and a way on with no
 // a flow with a volume, the amount read by a condition, a person for each step with their limit and hours, and each step's
 // time and how far it varies given by a card or the request
 const full = (): Raw => {
-  let flow: Raw = sim({ volume: { perWeek: 4, weeks: 10, cards: ['intake'] } });
+  let flow: Raw = sim({
+    volume: { perWeek: 4, weeks: 10, cards: ['intake'], arrive: { at: 'office', cards: ['intake'] } },
+  });
   const range = (from: number, to: number, cards: string[]) => ({
     from,
     to,
@@ -189,6 +191,7 @@ await c.check(
     const list = assumptions(read(full()));
     assert.deepEqual(kinds(list), [
       ['volume', '', '', '', false],
+      ['arrive', '', '', '', false],
       ['takes', 'check', '', '', false],
       ['spread', 'check', '', '', false],
       ['handles', 'clerk', '', '', false],
@@ -207,36 +210,50 @@ await c.check(
       ['choice', 'sign', 'Hold', 'cards', false],
       ['meets', 'boss', '', '', false],
       ['hours', 'boss', '', '', false],
+      // everyone says their own, and the cases come in in an office day nobody said
+      ['hours', '', '', '', true],
     ]);
     assert.deepEqual(list[0], {
       kind: 'volume',
-      value: { perWeek: 4, weeks: 10, one: 'case', many: 'cases', cards: ['intake'] },
+      value: {
+        perWeek: 4,
+        weeks: 10,
+        one: 'case',
+        many: 'cases',
+        cards: ['intake'],
+        arrive: { at: 'office', cards: ['intake'] },
+      },
       cards: ['intake'],
       guess: false,
     });
     assert.deepEqual(
       list[1],
+      { kind: 'arrive', value: 'office', cards: ['intake'], guess: false },
+      'when they come in, from the card that said it',
+    );
+    assert.deepEqual(
+      list[2],
       { kind: 'takes', id: 'check', value: 4, cards: ['check-time'], guess: false },
       'a step time a card gave names that card',
     );
     assert.deepEqual(
-      list[2],
+      list[3],
       { kind: 'spread', id: 'check', value: { from: 3, to: 6 }, given: true, cards: ['check-time'], guess: false },
       'how far it varies, from the card that said it',
     );
     assert.deepEqual(
-      list[13],
+      list[14],
       { kind: 'takes', id: 'sign', value: 2, cards: [], source: 'request', guess: false },
       'and one the request gave says so',
     );
-    assert.deepEqual(list[7], {
+    assert.deepEqual(list[8], {
       kind: 'field',
       id: 'amount',
       value: { from: 20, to: 9000, cards: ['spend'] },
       cards: ['spend'],
       guess: false,
     });
-    assert.deepEqual(list.at(-1), {
+    assert.deepEqual(list.at(-2), {
       kind: 'hours',
       id: 'boss',
       value: { from: 10, to: 14 },
@@ -245,7 +262,7 @@ await c.check(
       source: 'request',
       guess: false,
     });
-    assert.deepEqual(list[10], {
+    assert.deepEqual(list[11], {
       kind: 'choice',
       id: 'review',
       choice: 'Send back',
@@ -265,6 +282,7 @@ await c.check(
     const list = assumptions(read(none));
     assert.deepEqual(kinds(list), [
       ['volume', '', '', '', true],
+      ['arrive', '', '', '', true],
       ['takes', 'check', '', '', true],
       ['spread', 'check', '', '', true],
       ['nolimit', 'clerk', '', '', true],
@@ -280,24 +298,35 @@ await c.check(
       ['choice', 'sign', 'Sign', 'even', true],
       ['choice', 'sign', 'Hold', 'even', true],
       ['nolimit', 'boss', '', '', false],
+      ['hours', '', '', '', true],
     ]);
     assert.deepEqual(
-      list[1],
+      list[2],
       { kind: 'takes', id: 'check', value: 4, cards: [], guess: true },
       'a step time nobody gave',
     );
     assert.deepEqual(
-      list[6],
+      list[7],
       { kind: 'field', id: 'amount', value: null, cards: [], guess: true },
       'from the example cases',
     );
     assert.deepEqual(
-      list[3],
+      list[4],
       { kind: 'nolimit', id: 'clerk', value: null, steps: ['check'], cards: [], guess: true },
       'every case is checked, so the clerk is on the main path',
     );
     assert.deepEqual(
+      list[1],
+      { kind: 'arrive', value: 'office', cards: [], guess: true },
+      'in an office day nobody said either, which the clerk, the lead and the boss work in, so it is a number of its own',
+    );
+    assert.deepEqual(
       list.at(-1),
+      { kind: 'hours', id: '', value: { from: 9, to: 17 }, people: ['clerk', 'lead', 'boss'], cards: [], guess: true },
+      'the office day they keep, asked once of them all, last',
+    );
+    assert.deepEqual(
+      list.find(a => a.kind === 'nolimit' && a.id === 'boss'),
       { kind: 'nolimit', id: 'boss', value: null, steps: [], cards: [], guess: false },
       'most cases are never signed, so the boss is off it',
     );
@@ -309,7 +338,7 @@ await c.check(
 );
 
 await c.check('with half said, the guesses are the numbers no card said and the rest is not one', () => {
-  let flow = sim({ volume: { perWeek: 4, cards: ['intake'] } });
+  let flow = sim({ volume: { perWeek: 4, cards: ['intake'], arrive: { at: 'office', cards: ['intake'] } } });
   flow = edit(flow, 'moves', 'review-done', { share: said(0.6) });
   flow = edit(flow, 'moves', 'review-refused', { share: { of: 0.1 } });
   flow = edit(flow, 'people', 'clerk', { handles: { cases: 3, per: 'day', cards: ['load'] } });
@@ -319,6 +348,7 @@ await c.check('with half said, the guesses are the numbers no card said and the 
   flow = edit(flow, 'steps', 'sign', { takesSaid: { cards: [] } });
   assert.deepEqual(kinds(assumptions(read(flow))), [
     ['volume', '', '', '', false],
+    ['arrive', '', '', '', false],
     ['takes', 'check', '', '', true],
     ['spread', 'check', '', '', true],
     ['handles', 'clerk', '', '', false],

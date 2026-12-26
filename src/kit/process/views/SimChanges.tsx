@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
-import { leftOutLine } from '../engine/leftOut.ts';
+import { leftOutLine, leftOutOf } from '../engine/leftOut.ts';
 import { endName } from '../engine/words.ts';
 import { button, caption, input, muted } from './look.ts';
 import { andList } from './roleWords.ts';
@@ -74,7 +74,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
   const told = working ? '' : headline.text;
   if (ready) stood.current = headline.text;
   const again = working && stood.current !== '';
-  const leftOut = leftOutLine();
+  const leftOut = leftOutLine(leftOutOf([now.flow, ...dones.flatMap(d => (d ? [d.flow] : []))]));
 
   const plot = plotOf(shown.map(v => dones[variants.indexOf(v)]));
   const judgedBy = new Map<string, Judged>(judged.map(j => [j.variant.id, j]));
@@ -83,10 +83,10 @@ export function SimChanges({ trying }: { trying: Trying }) {
     const done = dones[i];
     return done && columnFigures(done, which, i === 0 ? undefined : now);
   });
-  // the strips of dots of every column are on one scale, as the waiting lines share one height
+  // the strips of dots of every column are on one scale, which reaches the target, as the waiting lines share one height
   const dotted = figuresBy.flatMap(f => (f?.times?.dots ? [f.times.dots] : []));
   const strips = dotted.map(d => d.values);
-  const scale = scaleOf(strips);
+  const scale = scaleOf(strips, now.flow.target?.hours);
   // what a dot is is said once, over the columns, unless their strips are of different runs and each says its own
   const dotsLine = sharedCaption(dotted);
   const columns = shown.map((v, at) => {

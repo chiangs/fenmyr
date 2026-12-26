@@ -1,18 +1,19 @@
+import type { Proto } from '../../shared/repos.ts';
 import type { TourStep } from '../app/tourPlan.ts';
 import type { Lack } from '../myra/canThink.ts';
+import { MAIN_PATH, ONE_THING } from './welcomeWords.ts';
 
-const ASK =
-  "Ask for one thing at a time, like 'build the sign-in screen from my wireframe'. The strip above shows what I'll read. My note on the board says what I see and what I don't.";
+const READS = 'The strip above shows what I’ll read.';
 
 // without thinking she can't build, so the step says what's missing and where to put it right
-function askHere(lacks: Lack | null): string {
+function askHere(ask: string, lacks: Lack | null): string {
   switch (lacks) {
     case null:
-      return ASK;
+      return ask;
     case 'thinkingOff':
-      return `${ASK} My thinking is off, so turn it on in Settings → Myra before you ask.`;
+      return `${ask} My thinking is off, so turn it on in Settings → Myra before you ask.`;
     case 'noClaude':
-      return `${ASK} I can't find Claude Code yet, so connect it in Settings → Connections before you ask.`;
+      return `${ask} I can’t find Claude Code yet, so connect it in Settings → Connections before you ask.`;
     default: {
       const unhandled: never = lacks;
       return unhandled;
@@ -20,7 +21,10 @@ function askHere(lacks: Lack | null): string {
   }
 }
 
-// A prototype board's own tour: each pane and the git bar, named once in the app's words, in about half a minute.
+const GIT =
+  'Nothing is committed until you press Commit. When the repo is on GitHub, ··· holds Push and Pull. Undo this build, in the chat, takes back the newest build ✦ Type /learn to go deeper.';
+
+// A screens prototype's own tour: each pane and the git bar, named once in the app's words, in about half a minute.
 export const PROTO_TOUR: readonly TourStep[] = [
   {
     id: 'board',
@@ -33,7 +37,7 @@ export const PROTO_TOUR: readonly TourStep[] = [
     id: 'chat',
     el: '#mcInput',
     prefer: 'left',
-    text: c => askHere(c.lacks),
+    text: c => askHere(`${ONE_THING} ${READS} My note on the board says what I see and what I don’t.`, c.lacks),
   },
   {
     id: 'preview',
@@ -46,12 +50,49 @@ export const PROTO_TOUR: readonly TourStep[] = [
     el: '[data-p="code"]',
     column: 'code',
     prefer: 'left',
-    text: 'Every file I write is here, with a dot on the ones my last build changed. Values lists the controls I made for you.',
+    text: c =>
+      `Every file I write is here, with a dot on the ones my last build changed.${c.controls ? ' Values lists the controls I made for you.' : ''}`,
+  },
+  { id: 'git', el: '#prGit', prefer: 'left', text: GIT },
+];
+
+// A process prototype's own tour. Its views are inside the preview's frame, where the ring can't reach, so the words name
+// their tabs. It has no Point, and its code column starts folded with nothing in it to shape the process by, so neither
+// is in the words.
+export const PROCESS_TOUR: readonly TourStep[] = [
+  {
+    id: 'process-board',
+    el: '[data-p="canvas"]',
+    column: 'canvas',
+    prefer: 'right',
+    text: 'This board is what I build from. One note is one step, in a section named for whoever does it. Flow wires join the steps, and the rules card holds the rules.',
   },
   {
-    id: 'git',
-    el: '#prGit',
+    id: 'process-chat',
+    el: '#mcInput',
     prefer: 'left',
-    text: 'Nothing is committed until you press Commit. When the repo is on GitHub, ··· holds Push and Pull. You can undo each build in one go ✦',
+    text: c => askHere(`${MAIN_PATH} ${READS}`, c.lacks),
   },
+  {
+    id: 'process-preview',
+    el: '#pr-preview',
+    prefer: 'left',
+    text: 'Once it’s built, the process runs here. Walk through follows one case and Cases checks them all. Simulate tries many. Time, Roles and Spec show the rest.',
+  },
+  {
+    id: 'process-try',
+    el: '#pr-preview',
+    prefer: 'left',
+    text: 'Try a change, beside the tabs on Cases, Time, Simulate and Roles, shows what a change would do before you ask me for it. It needs no build.',
+  },
+  {
+    id: 'process-bar',
+    el: '#pr-preview .pv-bar',
+    prefer: 'bottom',
+    text: 'Compare with sets an earlier version against this one, case by case. Put spec on board writes the whole process out as a Doc.',
+  },
+  { id: 'process-git', el: '#prGit', prefer: 'left', text: GIT },
 ];
+
+/** The tour of a prototype board, by what it makes. */
+export const protoTourFor = (kind: Proto['kind']) => (kind === 'process' ? PROCESS_TOUR : PROTO_TOUR);

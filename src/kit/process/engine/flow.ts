@@ -6,7 +6,8 @@
 //   with Monday 0, and a day turns over at midnight. A step with `days` reached on one of those days starts when it is
 //   reached, and on another at the start of its person's hours (below) on the next of them; until then it waits and does
 //   nothing. Its `takes` (the case's own where it has one) counts from when it starts, round the clock, and the step
-//   finishes then, or later when its work is not yet done (below).
+//   finishes then, or later when its work is not yet done (below). A person's step that says no work has up to their working
+//   day of its time done in their hours instead, as its work would be (below).
 // - A case starts at the first step and holds a set of active steps. When a step starts, messages sent on entering it go
 //   out and its person comes to know every field they can see (`sees`) that has a value. When it finishes, its `sets`
 //   are applied and the first of its moves, in order, whose `choice` is the case's choice there (or has none) and whose
@@ -61,23 +62,34 @@
 //   for the supplier" is `takes: 48` with `work: 0`, a wait that keeps nobody busy. `workSaid` says who gave it, as
 //   `takesSaid` does for `takes`, and a `work` with no `workSaid`, or one with no cards and no source, is a guess. Leave
 //   both out when no card or request says how much is work. `work` keeps someone busy only when the step's person has
-//   `people` (below); a step of theirs with no `work` keeps one of them busy for all of its `takes`, which is a guess, and
-//   the views ask how much of the step is work. A case's own `takes` for a step caps its work at that.
+//   `people` (below); a step of theirs with no `work` keeps one of them busy for all of the hours they work in its `takes`,
+//   which is a guess, and the views ask how much of the step is work. A case's own `takes` for a step caps its work at that.
+//   A day of work is its role's working day and a week of it their working week, so a request's "2 days of work" is 16 hours
+//   of an office day, as a build writes it, while "takes 2 days" is 48, since a step's time runs on the clock and its work
+//   in its person's hours.
 // - `allWork: true` says that guess is right: a card or the request says all of the step is someone's work ("all of the
-//   review is work", "someone is on it the whole two days"), so one of the role's people is busy for all of the step's
-//   `takes`, on the 24-hour clock, exactly as the guess has it, and it is no guess. A `work` counts working hours and
-//   cannot say this, since the step's `takes` run round the clock. `workSaid` says who gave it, as it does for `work`;
-//   an `allWork` with no `workSaid`, or one with no cards and no source, is still the guess. It is never written with
-//   `work`, and is left out when nobody said it, as `work` is. Like `work`, it keeps someone busy only when the step's person
-//   has `people`: on a step of anyone else it does nothing, and nothing lists it as said.
+//   review is work", "someone is on it the whole two days"), so one of the role's people works on it for all of their hours
+//   in the step's `takes`, exactly as the guess has it, and it is no guess. It is the same as a `work` of those hours
+//   (clock.ts's `workingIn`: 16 for 2 days of 09:00 to 17:00), which is how a run counts it. `workSaid` says who gave it,
+//   as it does for `work`; an `allWork` with no `workSaid`, or one with no cards and no source, is still the guess. It is
+//   never written with `work`, and is left out when nobody said it, as `work` is. Like `work`, it keeps someone busy only
+//   when the step's person has `people`: on a step of anyone else it does nothing, and nothing lists it as said.
 // - People work their `hours` on the days their role works (below): 09:00 to 17:00 unless a card says otherwise, and round
 //   the clock, every day, for a system. `hours` is `from` and `to` in hours of the day, 0 to 24 with `from` before `to`
 //   ("works 08:00 to 16:00" is {"from": 8, "to": 16}, "part-time, mornings only" {"from": 9, "to": 13}, 0 to 24 round the
 //   clock), with who said it as a limit has; a day off is the step's `days`. A step's `work` is done only in its person's
 //   hours, and waiting runs round the clock, so a step ends once its `takes` has gone by and its work is done: 8 hours of
 //   work begun Monday 15:00 end Tuesday 15:00, after the night; one that takes 48 hours with 2 of work ends 48 hours on; a
-//   wait (`work: 0`) or a step with no `work` counts its `takes` round the clock. Hours nobody said are one guess, for
-//   all the people whose hours change the result: those with a limit, and those with a step that says it is some work.
+//   wait (`work: 0`) counts its `takes` round the clock, and a step that takes time and is not a wait begins in its person's
+//   hours, even one with no limit, as the next day's hours begin when it is reached outside them; a system works every hour,
+//   so a step of theirs begins at once. A person's step that says no work has up to a working day of its time done in their
+//   hours too, as work would be, and the rest of its time runs on the clock. That is the visit's own time: the case's where
+//   it has one, and else the step's `takes`, or the time a visit is drawn at in a simulation. So an 8-hour step begun Monday
+//   16:00 ends Tuesday 16:00, and so does one of 8.5 hours; one of 30 hours ends Tuesday 22:00, 30 hours on, by when its day
+//   of work is done. No step ends sooner for taking longer. A wait and a system's step run on the clock.
+//   A step with no `work` whose person has `people` has the hours they work in its `takes` as its work. Hours nobody said
+//   are one guess, for everyone who is not a system and does a step that begins in them (one that takes time and is not a
+//   wait), since those begin in their hours; not for one whose steps are all waits or take no time.
 //   The flow's `office` is that office day when a person sets another in What this assumes (tweaks.ts): flow.json never
 //   writes it, and with none it is 09:00 to 17:00.
 // - `volume` and the numbers on parts, `mix`, `share`, `handles`, `meets` and `people`, are what a simulation makes many cases from.
@@ -85,19 +97,26 @@
 //   (the cases made from them are, by madeCases.ts). A number with no `cards` is a guess: nobody said it. `volume` is how
 //   many cases start in a week (`perWeek`, above 0 and may be a fraction) for `weeks` (whole, 1 to 104, 26 when left out),
 //   and what `one` and `many` are called ("case" and "cases" when left out), at most 2000 cases in all on average. Cases come
-//   in as a Poisson process at that rate (arrivals.ts), from Monday 09:00 to the end of Friday, so the count in a week varies
-//   and a run makes more or fewer than `perWeek` × `weeks`. A volume's `busy` lists the weeks when another number comes in,
-//   each `fromWeek` to `toWeek` (whole, counted from 1, in order, never overlapping, each starting by week `weeks`) at its
+//   in as a Poisson process at that rate (arrivals.ts), in the hours of the first person on the main path who is not a
+//   system and on every weekday, or in the office day when there is none, unless `arrive` says (arriveHours.ts), so the
+//   count in a week varies and a run makes more or fewer than `perWeek` × `weeks`. A volume's `busy` lists the weeks
+//   when another number comes in, each `fromWeek` to `toWeek` (whole, counted from 1, in order, never overlapping, each starting by week `weeks`) at its
 //   own `perWeek` (0 or above), with its own `cards` or `source`: "busy weeks 10 to 14 at 6 a week" is
 //   {"fromWeek": 10, "toWeek": 14, "perWeek": 6}, and "twice as many in March" counts week 1 as the first of January, so
 //   weeks 9 to 13 at twice `perWeek`; one that runs past `weeks` stops there. Leave it out when no card says a period is
 //   busier or quieter. A run starts empty, so its first weeks are quieter than the rest while the queues fill, and the
 //   figures leave out the cases that start in the first quarter of the weeks (rounded down: 6 of 26). A volume's
 //   `inProgress` is how many cases are already under way when a run begins, `count` whole and above 0 with its own `cards`
-//   or `source`: "about 20 in progress at any time" is {"count": 20}. They all start at the first step at hour 0 and the
-//   flow carries them on as it does any case, the figures leave them out, and then no weeks are left out. Leave it out when
-//   no card says how many are in progress. A field's `mix` is how its value varies: `shares` of the values of a choice or a yes or no (`true`
-//   and `false`) that add up to 1, or `from` and `to` for money and a number. A move's `share` is how often its `choice` is made at its step, 0 to 1; it
+//   or `source`: "about 20 in progress at any time" is {"count": 20}. They start at hour 0 along the main path (mainPath.ts), as a
+//   process that has run a while holds its cases: each in a step with part of its time and its work gone, the work first, for
+//   that visit only, or in the line in front of one, as likely as a case is to spend its time there (simulate.ts). The flow
+//   carries them on as it does any case, the figures leave them out, and then no weeks are left out. Leave it out when no
+//   card says how many are in progress. A volume's
+//   `arrive` says when in the week its cases come in, `at` being `office` for the office day, Monday to Friday, or `always`
+//   for any hour of any day ("round the clock", "24/7"), with its own `cards` or `source`. With none they come in in the
+//   hours of the first person on the main path who is not a system, on every weekday too, or in the office day when there is
+//   no such person. Leave it out when no card says when they come in. A field's `mix` is how its value varies:
+//   `shares` of the values of a choice or a yes or no (`true` and `false`) that add up to 1, or `from` and `to` for money and a number. A move's `share` is how often its `choice` is made at its step, 0 to 1; it
 //   belongs to the choice, so the moves of a step that have one choice carry the one number, whichever of them says it.
 //   A person's `handles` are how many cases the whole role begins at most in a day or a week, and `meets` is that cases
 //   wait for a meeting every `everyWeeks` weeks and the role takes `upTo` of them at it. `people` is how many people the
@@ -132,10 +151,13 @@
 //     and the step finishes as any step does: the work comes first, and the rest of `takes` is waiting that keeps nobody
 //     busy. So a step of 2 hours' work that takes 2 days holds a person for 2 working hours and the case for 2 days, and
 //     one of 8 hours' work begun at 15:00 holds them until 15:00 the next working day. A step with no `work` holds them for
-//     its `takes` round the clock, as long as it holds the case, though only their hours count as busy; `hold` (set only
-//     by a guess tried at less) holds them for that share of it, and the step still ends when its `takes` do. One with
-//     `work: 0` needs none of them, so it doesn't wait for one: it starts when it is reached, as a step of someone with
-//     no limit does.
+//     the hours they work in its `takes`, as if those were its `work`; `hold` (set only by a guess tried at less) holds
+//     them for that share of those hours, and the step still ends when its `takes` do. The one person that a guess tries
+//     someone with no limit as (`asTimed`) is held instead as it ran with no limit: for a step that says no work, the hours
+//     of it in their hours, a working day of them at most. One with `work: 0` needs none of them, so it waits neither for
+//     one nor for their day to begin: it starts when it is reached.
+
+import type { Clock } from './clock.ts';
 
 export type Hours = number;
 export type Value = string | number | boolean;
@@ -170,6 +192,10 @@ export type Person = Part & {
   sees: string[];
   // the hours of the day they work, when a card says; 09:00 to 17:00 when none does (clock.ts)
   hours?: WorkingHours;
+  // set only by the guess that someone with no limit is one person (guesses.ts), which flow.json can't set: one of their
+  // people is held for a step of theirs that doesn't say its work for the hours of it done in their hours when they have no
+  // limit, a working day at most (work.ts `timedWork`), and not for all the hours they work in the step's time
+  asTimed?: true;
 } & Capacity;
 export type Field = Part & { label: string; type: FieldType; options: string[]; mix?: Mix };
 export type Step = Part & {
@@ -187,7 +213,8 @@ export type Step = Part & {
   work?: Hours;
   // all of the step's time is someone's work, said, as `work` is: never with `work`
   allWork?: true;
-  // the share of its time a step with no work holds one of its role's people for, which only a guess tried at less sets
+  // the share of the hours its role works in its time that a step with no work holds one of them for, which only a guess
+  // tried at less sets
   hold?: number;
   // who gave `work`, or `allWork`
   workSaid?: Said;
@@ -232,7 +259,11 @@ export type Volume = Said & {
   many: string;
   busy?: Busy[];
   inProgress?: InProgress;
+  arrive?: Arrive;
 };
+/** When in the week cases come in, as a card says: in the office day, Monday to Friday (`office`), or at
+ *  any hour of any day (`always`: "round the clock", "24/7", "any time"). */
+export type Arrive = Said & { at: 'office' | 'always' };
 // the values of a choice or a yes or no ("true", "false") with how often each comes, or the range of money or a number
 export type Mix = Said & ({ shares: Record<string, number> } | { from: number; to: number });
 export type Share = Said & { of: number };
@@ -271,6 +302,10 @@ export type Flow = {
   volume?: Volume;
   // the hours of the day those with no `hours` of their own work, a system aside, when a control sets them (clock.ts)
   office?: WorkingHours;
+  // when cases come in, set only in the flow a guess is tried in, which is made from the flow it is tried from so that the cases
+  // keep coming in at its hours whatever the guess moves (guesses.ts, arriveHours.ts). flow.json never has it: parseFlow never
+  // sets it and nothing writes it, and a person's control, which changes the flow itself, doesn't set it either
+  arriving?: Clock;
 };
 
 export const DAYS: readonly Day[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];

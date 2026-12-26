@@ -3,12 +3,14 @@ import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { $ } from '../core/dom.ts';
 import { remember, save, visitChange } from '../core/history.ts';
+import { keyedButton } from '../input/keyed.ts';
 import { openColor } from '../ui/colorPicker.ts';
 import { closestTo, htmlIn, oneIn } from '../ui/dom.ts';
 import { CARET } from '../ui/dropdown.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
 import { setSlider } from '../ui/slider.ts';
 import { opensUp } from './float.ts';
+import { type BarKey, rankOf } from './order.ts';
 
 // the bar's icons, drawn once the icon set has loaded
 export let ICON: Record<string, string> = {};
@@ -53,26 +55,35 @@ export function syncPair(target: EventTarget | null, rangeAttr: string, numAttr:
   return { r, rg, key: r.getAttribute(rangeAttr) || r.getAttribute(numAttr) || '' };
 }
 
-// a little dropdown inside the bar (its options use the same buttons, so they work exactly like before)
+// a little dropdown inside the bar (its options use the same buttons, so they work exactly like before). Its contents sit
+// in a tooltip zone of their own, so a tip there is placed by its control and not past the whole bar's edge.
 export const pop = (id: string, trig: string, body: string, tip: string, read?: string) => {
-  const name = read ? ` aria-label="${read}"` : '';
-  return `<span class="sb-popw" data-popw="${id}"><button class="sb-poptrig" data-pop="${id}" title="${tip}"${name}>${trig}</button><div class="sb-pop sb-pop-${id}">${body}</div></span>`;
+  const hasWords = trig.replace(/<[^>]*>/g, '').trim() !== '',
+    label = read ?? (hasWords ? '' : tip),
+    name = label ? ` aria-label="${label}"` : '';
+  return `<span class="sb-popw" data-popw="${id}"><button class="sb-poptrig" data-pop="${id}" data-tip="${tip}" aria-expanded="false"${name}>${trig}</button><div class="sb-pop sb-pop-${id}" data-tip-zone="off">${body}</div></span>`;
 };
 
-// a group that folds into the ··· menu when the bar runs out of room (higher numbers fold first, 0 last)
-export const G = (fold: number, html: string) => `<span class="sb-g" data-fold="${fold}">${html}</span>`;
+// the dropdown is open or shut; its button says so, which is also when the shared tooltip keeps its words to itself
+function setPopOpen(w: Element, open: boolean) {
+  w.classList.toggle('open', open);
+  oneIn(w, ':scope > [data-pop]')?.setAttribute('aria-expanded', String(open));
+}
 
-// Size and Align ▾ on a wireframe piece fold before the groups the bar had before them, so the picker, which narrows
-// the room, tucks no more of those away than it did
-export const FOLD_PIECE = 7;
-
-export const SEP = '<span class="sb-sep"></span>';
+/** One group of the bar, named by its row in order.ts. The row says where it sits and when it tucks into ··· (its
+ *  rank: the highest first, none for a group that never does), so no module writes either. */
+export const G = (key: BarKey, html: string, cls = '') => {
+  const rank = rankOf(key),
+    fold = rank === null ? '' : ` data-fold="${rank}"`,
+    extra = cls ? ` ${cls}` : '';
+  return `<span class="sb-g${extra}" data-bar="${key}"${fold}>${html}</span>`;
+};
 
 export const btn = (a: string, icon: string, tip: string, on?: boolean, disabled?: boolean) => {
   const cls = on ? 'on' : '',
     svg = ICON[icon] ?? '',
     off = disabled ? ' disabled' : '';
-  return `<button class="sb-ic ${cls}" data-sb="${a}" title="${tip}"${off}>${svg}</button>`;
+  return `<button class="sb-ic ${cls}" data-sb="${a}" data-tip="${tip}" aria-label="${tip}"${off}>${svg}</button>`;
 };
 
 export const caret = () => CARET;
@@ -101,7 +112,7 @@ export const SLIDER_KEYS: Readonly<Record<string, number>> = {
 export function closeSbPops() {
   const was = document.querySelector('.sb-popw.open');
   htmlIn(document, '.sb-popw.open').forEach(w => {
-    w.classList.remove('open');
+    setPopOpen(w, false);
   });
   marks.fs = marks.sp = marks.sk = marks.sq = false;
   endVisit();
@@ -151,37 +162,7 @@ export function redraw(cs: Card[]) {
 }
 
 // the ··· menu that groups fold into, hidden while it holds none
-export const moreHtml = () => {
-  const more = pop('more', Icon('more', { cls: 'sb-l24' }), '<div class="sb-morebody"></div>', 'More');
-  return `<span class="sb-sep sb-moresep"></span>${more}`;
-};
-
-// When the bar runs out of room (a narrow window, or bigger icons), groups move into the ··· menu, least important
-// first, and then the label goes. The side panels paint over the board, so a bar wider than the room between them
-// would lose its last buttons under one.
-export function foldSelbar(bar: HTMLElement, room: number) {
-  const body = bar.querySelector('.sb-morebody'),
-    wrap = htmlIn(bar, '[data-popw="more"]')[0],
-    sep = htmlIn(bar, '.sb-moresep')[0],
-    label = oneIn(bar, ':scope > .sb-label');
-  if (body && wrap && sep) {
-    const groups = htmlIn(bar, '.sb-g').sort((a, b) => +(b.dataset.fold ?? 0) - +(a.dataset.fold ?? 0));
-    // ··· takes room only once something folds into it
-    wrap.hidden = sep.hidden = true;
-    for (const g of groups) {
-      if (bar.scrollWidth <= room) break;
-      wrap.hidden = sep.hidden = false;
-      htmlIn(g, ':scope > .sb-sep').forEach(x => {
-        x.remove();
-      });
-      body.appendChild(g);
-    }
-    const empty = !body.children.length;
-    wrap.hidden = empty;
-    sep.hidden = empty;
-  }
-  if (label) label.hidden = bar.scrollWidth > room;
-}
+export const moreHtml = () => pop('more', Icon('more', { cls: 'sb-l24' }), '<div class="sb-morebody"></div>', 'More');
 
 // pixel-snap: nudge each toolbar icon by the fraction of a screen pixel it sits off-grid, so its lines stay razor sharp
 function snapIcons(root: HTMLElement) {
@@ -221,61 +202,6 @@ export function initIcons() {
   setTimeout(snapSoon, 300);
 }
 
-const TIP_NAMES: Record<string, string> = {
-  color: 'Colour',
-  size: 'Text size',
-  more: 'More',
-  bold: 'Bold',
-  italic: 'Italic',
-  under: 'Underline',
-  strike: 'Strikethrough',
-};
-
-// hover a button in the selection bar, or reach it from the keyboard: a quick little name bubble above it (the same
-// look as the main toolbar's), or below it when the bar is at the top of the view
-export function initTips() {
-  const tipEl = document.createElement('div');
-  tipEl.className = 'sb-tipbub';
-  document.body.appendChild(tipEl);
-  let tT: ReturnType<typeof setTimeout> | undefined;
-  const tip = (target: EventTarget | null) => {
-    const b = closestTo(target, 'button, .sb-tilt', HTMLElement);
-    if (!b || b.closest('.sb-pop')) return;
-    if (b.title) {
-      // our bubble instead of the slow system one; an icon keeps the name the title gave it
-      if (!b.ariaLabel && !b.textContent?.trim()) b.ariaLabel = b.title;
-      b.dataset.tt = b.title;
-      b.removeAttribute('title');
-    }
-    const txt =
-      b.dataset.tt || TIP_NAMES[b.dataset.pop ?? ''] || b.getAttribute('aria-label') || TIP_NAMES[b.dataset.ts ?? ''];
-    if (!txt || b.closest('.sb-popw.open')) return;
-    clearTimeout(tT);
-    tT = setTimeout(() => {
-      const r = b.getBoundingClientRect(),
-        above = r.top - tipEl.offsetHeight - 10;
-      tipEl.textContent = txt;
-      tipEl.classList.add('on');
-      tipEl.style.left = `${Math.max(8, Math.min(innerWidth - tipEl.offsetWidth - 8, r.left + r.width / 2 - tipEl.offsetWidth / 2))}px`;
-      tipEl.style.top = `${above < 8 ? r.bottom + 10 : above}px`;
-    }, 250);
-  };
-  const hide = () => {
-    clearTimeout(tT);
-    tipEl.classList.remove('on');
-  };
-  $('selbar').addEventListener('pointerover', e => tip(e.target));
-  $('selbar').addEventListener('focusin', e => {
-    if (e.target instanceof Element && e.target.matches(':focus-visible')) tip(e.target);
-  });
-  $('selbar').addEventListener('focusout', hide);
-  $('selbar').addEventListener('pointerout', e => {
-    const to = e.relatedTarget instanceof Element ? e.relatedTarget : null;
-    if (!to?.closest('#selbar') || !to.closest('button, .sb-tilt')) hide();
-  });
-  $('selbar').addEventListener('pointerdown', hide, true);
-}
-
 export function initPops() {
   closeOnOutsidePress('.sb-popw', () => !!document.querySelector('.sb-popw.open'), closeSbPops);
 
@@ -301,14 +227,25 @@ export function initPops() {
       e.stopImmediatePropagation();
       const was = w.classList.contains('open');
       htmlIn(document, '.sb-popw.open').forEach(x => {
-        if (x === w || !x.contains(w)) x.classList.remove('open');
+        if (x === w || !x.contains(w)) setPopOpen(x, false);
       }); // a dropdown inside the ··· menu keeps the menu open
       if (was) return;
-      w.classList.add('open');
+      setPopOpen(w, true);
       // a dropdown inside the ··· menu opens to its side
       const p = oneIn(w, ':scope > .sb-pop');
-      if (p && !w.closest('.sb-morebody')) w.classList.toggle('down', !opensUp($('selbar'), p.offsetHeight + 14));
+      if (p && !w.closest('.sb-morebody'))
+        w.classList.toggle('down', !opensUp($('selbar'), p.offsetHeight + 14, oneIn(w, ':scope > [data-pop]')));
     },
     true,
   );
+
+  // A button pressed inside ··· closes it, as the bar isn't drawn again while it is open: a switch there would keep
+  // saying what it said before the press. It runs after the groups' own handlers. Tilt's box opens beside its button.
+  $('selbar').addEventListener('click', e => {
+    const b = closestTo(e.target, '[data-sb]:not([data-sb="tiltpop"]), [data-fill]', HTMLElement);
+    if (!b?.closest('.sb-morebody')) return;
+    const keyed = document.activeElement === b && keyedButton(b);
+    closeSbPops();
+    if (keyed) focusBar('[data-pop="more"]');
+  });
 }

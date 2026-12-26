@@ -30,7 +30,7 @@ function fillPicker(box: HTMLElement, dpr: number) {
     const name = gridName(id),
       mask = gridGlyph(id, dpr).replace(/"/g, '&quot;');
     const look = `--gm:${mask};--gs:${size}`;
-    return `<button type="button" data-gshape="${id}" title="${name}" aria-label="${name}"><i style="${look}"></i></button>`;
+    return `<button type="button" data-gshape="${id}" data-tip="${name}" aria-label="${name}"><i style="${look}"></i></button>`;
   }).join('');
   box.onclick = e => {
     const id = closestTo(e.target, '[data-gshape]')?.dataset.gshape;

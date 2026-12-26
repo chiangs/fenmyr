@@ -183,8 +183,9 @@ export function initLicences() {
 
   for (const t of document.querySelectorAll('[data-set]')) {
     if (!(t instanceof HTMLInputElement)) continue;
-    const key = t.dataset.set ?? '';
     t.onchange = () => {
+      // read now, not at start-up: the tilt switch stands for another setting in a theme that sits cards straight
+      const key = t.dataset.set ?? '';
       setFlag(key, t.checked);
       applySettings();
       if (key === 'autoUpdate') autoUpdateAnswered(!!flagOn(key));

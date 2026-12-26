@@ -133,7 +133,13 @@ try {
   await page.click('#piecePick [data-pk-close]');
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('F10');
-  assert.strictEqual(await focus(), 'signin', 'F10 lands on Pieces, the bar’s first control');
+  assert.strictEqual(
+    await page.evaluate(() => document.activeElement?.getAttribute('data-pop')),
+    'fill',
+    'F10 lands on the bar’s first control, Fill',
+  );
+  for (let tab = 0; tab < 8 && (await focus()) !== 'signin'; tab++) await page.keyboard.press('Tab');
+  assert.strictEqual(await focus(), 'signin', 'and Tab reaches Pieces');
   await page.keyboard.press('Enter');
   await settle(page, { motion: false });
   assert.deepStrictEqual([await open(), await focus()], [true, 'pkSearch'], 'Enter opens the picker, in its search');
@@ -201,7 +207,9 @@ try {
     const r = await page.evaluate(() => {
       const a = document.getElementById('selbar')?.getBoundingClientRect(),
         b = document.getElementById('piecePick')?.getBoundingClientRect(),
-        side = document.getElementById('sideR')?.firstElementChild?.getBoundingClientRect();
+        side = [...(document.getElementById('sideR')?.children ?? [])]
+          .find(e => e.checkVisibility())
+          ?.getBoundingClientRect();
       return a && b && side ? { bar: a.toJSON(), pick: b.toJSON(), sideR: side.left } : null;
     });
     const apart =
@@ -228,7 +236,9 @@ try {
   await settle(page, { motion: false });
   const moved = await page.evaluate(() => ({
     bar: document.getElementById('selbar')?.getBoundingClientRect().right ?? 0,
-    side: document.getElementById('sideR')?.firstElementChild?.getBoundingClientRect().left ?? 0,
+    side:
+      [...(document.getElementById('sideR')?.children ?? [])].find(e => e.checkVisibility())?.getBoundingClientRect()
+        .left ?? 0,
     open: !document.getElementById('piecePick')?.hidden,
   }));
   assert.ok(

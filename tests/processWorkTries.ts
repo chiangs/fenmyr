@@ -2,7 +2,9 @@
 // where the Fixer is busier than 85%. Simulate's Add a person beside the Fixer tries the Fixer with one person more. Try a
 // change offers Do the work faster and Wait less, each on the steps that have that part, says what it does and adds it to the
 // list. What this assumes has a box for a step's work and one for a role's people, which set the number the runs are made from,
-// as the engine gives it for the same controls, and put back what the flow said. Screenshots go in the folder SIM_SHOTS names.
+// as the engine gives it for the same controls, and put back what the flow said. On the contracts flow, where Legal works 8
+// hours of a day, Do the work faster tells Legal review's 16 hours of work as 2 days, starts its form on 1 day and says the
+// try in those days. Screenshots go in the folder SIM_SHOTS names.
 import assert from 'node:assert';
 import { tryText } from '../src/kit/process/engine/tries.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
@@ -11,6 +13,7 @@ import { partSteps } from '../src/kit/process/views/tryOptions.ts';
 import { checks } from './support/checks.ts';
 import { runWithGuess } from './support/prototype.ts';
 import { readFlow } from './support/readFlow.ts';
+import { contracts, contractsRaw, work } from './support/simContracts.ts';
 import { panelOf, run } from './support/simPanel.ts';
 import { need, PHONE, raw, simWorld, WIDE } from './support/simWorld.ts';
 
@@ -94,7 +97,7 @@ try {
     await wait.waitFor({ state: 'detached' });
     const list = await said();
     assert.match(list[0] ?? '', /^Visit and fix is 3 h of work Was 6 h/);
-    assert.match(list[1] ?? '', /^Triage the repair waits 1 h after its work Was 3 h/);
+    assert.match(list[1] ?? '', /^Triage the repair waits 1 h after its work Was 2 h 43 min/);
     await undoAll();
   });
 
@@ -105,6 +108,19 @@ try {
       const visit = frame.getByLabel('Visit and fix, work', { exact: true });
       assert.strictEqual(await visit.inputValue(), '', 'all of the step is no figure to type back');
       assert.match((await texts(rowOf(visit)))[0] ?? '', /all of it, or .* of work/);
+      // a day typed is the Fixer's working day of 8 hours, though the visit takes 6 on the clock
+      const unit = frame.getByLabel('Visit and fix, work, in hours, days or weeks');
+      await unit.selectOption('days');
+      await w.until(async () => (await unit.inputValue()) === 'days', 'days are taken');
+      await setBox(visit, '0.5');
+      await w.expectPage(run(repairsRaw(), { 'flow.steps.visit.work': 4 }), 'half a day is 4 hours of work');
+      assert.strictEqual(await visit.inputValue(), '0.5');
+      assert.strictEqual(await unit.inputValue(), 'days', 'and it is shown as it was typed');
+      assert.match((await texts(rowOf(visit)))[0] ?? '', /You set this/);
+      await click(frame.getByRole('button', { name: 'Put back the work of Visit and fix' }));
+      await setIn(visit, false);
+      await unit.selectOption('hours');
+      await w.until(async () => (await unit.inputValue()) === 'hours', 'hours are taken');
       await setBox(visit, '2');
       await setIn(visit, true);
       assert.match(
@@ -133,6 +149,48 @@ try {
       await w.expectPage(given, 'put back');
       await setBox(visit, '7', 'Tab');
       await frame.getByRole('alert').filter({ hasText: 'work is part of its time' }).waitFor();
+    },
+  );
+
+  await c.check(
+    'Do the work faster counts a work in its role’s working days, and the wait in the clock’s',
+    async () => {
+      const legal = contractsRaw(2, work(16));
+      await w.open(legal, 'Contracts');
+      await w.widthTo(WIDE);
+      await click(tab('Simulate'));
+      await headline.filter({ hasText: sayOf(contracts(2, work(16))).headline }).waitFor({ timeout: 30000 });
+      const form = await openForm('Do the work faster');
+      const step = form.getByLabel('Step', { exact: true });
+      assert.deepStrictEqual(await texts(step.locator('option')), ['Legal review, now 2 days of work']);
+      // half of the 16 hours Legal works in the review is one of its days
+      assert.strictEqual(await form.getByLabel('Work in, days').inputValue(), '1');
+      assert.strictEqual(await form.getByLabel('Work in, hours').inputValue(), '0');
+      await form.getByText('Legal review is 1 day of work.').waitFor();
+      await w.shot('contracts-work-days-1100');
+      // 12 hours are a day of Legal's 8 and 4 more, not half a day of the clock's 24
+      await form.getByLabel('Work in, days').fill('0');
+      await form.getByLabel('Work in, hours').fill('12');
+      await form.getByText('Legal review is 1 day 4 h of work.').waitFor();
+      await form.getByLabel('Work in, days').fill('1');
+      await form.getByLabel('Work in, hours').fill('0');
+      await form.getByText('Legal review is 1 day of work.').waitFor();
+      await click(form.getByRole('button', { name: 'Try this' }));
+      await form.waitFor({ state: 'detached' });
+      assert.match((await said())[0] ?? '', /^Legal review is 1 day of work Was 2 days/);
+      await undoAll();
+      const wait = await openForm('Wait less');
+      assert.deepStrictEqual(await texts(wait.getByLabel('Step', { exact: true }).locator('option')), [
+        'Legal review, now waits 24 min',
+      ]);
+      // half of the 24 minutes is not a day of the clock, so it starts in hours
+      assert.strictEqual(await wait.getByLabel('Wait after the work, days').inputValue(), '');
+      assert.strictEqual(await wait.getByLabel('Wait after the work, hours').inputValue(), '0.2');
+      // and a day typed is 24 hours of the clock, not the 8 Legal works
+      await wait.getByLabel('Wait after the work, days').fill('1');
+      await wait.getByLabel('Wait after the work, hours').fill('0');
+      await wait.getByText('Legal review waits 1 day after its work.').waitFor();
+      await click(wait.getByRole('button', { name: 'Cancel' }));
     },
   );
 } finally {

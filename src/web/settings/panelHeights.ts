@@ -1,6 +1,7 @@
 import { $ } from '../core/dom.ts';
 import { dragLoop } from '../ui/dragLoop.ts';
 import { frameLoop, motionOff, stepSpring } from '../ui/motion.ts';
+import { onFold } from '../ui/sideFold.ts';
 import { htmlOrNull, PANELS } from './colors.ts';
 import { settings } from './settings.ts';
 
@@ -51,6 +52,11 @@ export function fitSides() {
   const cur = el.getBoundingClientRect().height,
     h = Math.max(panelMin('tray'), Math.floor(cur - over));
   if (h < cur) setTrayH(el, h);
+}
+
+/** Fits Unsorted before a fold reads where its column ends, so the panel does not grow past it. */
+export function initFitAtFold() {
+  onFold(fitSides);
 }
 
 // the height grips bulge on hover: the line widens and swells into a small round peak above and below, with a wobble that settles (a damped spring on its width and thickness)
@@ -122,7 +128,7 @@ export function heightGrip(
 ) {
   const grip = document.createElement('div');
   grip.className = 'rz-grip';
-  grip.title = title;
+  grip.ariaLabel = grip.dataset.tip = title;
   gripBulge(grip);
   grip.addEventListener('pointerdown', e => {
     e.preventDefault();

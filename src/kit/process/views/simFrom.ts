@@ -36,9 +36,11 @@ function onBoard(names: CardNames, ids: string[]): string[] {
 }
 
 /** "From “Ideas come in”": where the number the cards `ids` said came from. `names` is what the board calls its cards, none
- *  outside Fenmyr. */
+ *  outside Fenmyr. Nothing when no card said it, such as a role a rule names, since "From" with no card after it says
+ *  nothing true. */
 export function fromWords(flow: Flow, ids: string[], names: CardNames | null): string {
   const unique = [...new Set(ids)];
+  if (unique.length === 0) return '';
   if (names) return `From ${andList(onBoard(names, unique))}`;
   const titles = unique.map(c => titleOf(flow, c));
   if (titles.every(t => t !== undefined)) return `From ${andList(titles.map(t => `“${t}”`))}`;

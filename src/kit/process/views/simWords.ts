@@ -1,3 +1,4 @@
+import { assumptions } from '../engine/assumptions.ts';
 import type { Flow } from '../engine/flow.ts';
 import type { Over } from '../engine/overRuns.ts';
 import type { Queue } from '../engine/simulate.ts';
@@ -20,8 +21,8 @@ const weeksOf = (flow: Flow): string => quantity(flow.volume?.weeks ?? 0, 'weeks
 
 export type Say = { headline: string; line: string; count: string };
 
-/** Where each view says once that its runs are of this model, so that every count of runs in it ("Faster in 96 of 100 runs")
- *  is of them and not a forecast of the process. */
+/** Where each view says once that its runs are of this model, so that every range of runs in it ("8 in 10 runs") is of them
+ *  and not a forecast of the process. A count of the runs something happened in says "of this model" itself. */
 const MODEL = 'in this model';
 
 /** What a range on the page is, said once in each view after the count of runs: luck between them, and not how sure the
@@ -52,28 +53,55 @@ export function sayOf(done: Done): Say {
     });
     return {
       headline: `${capital(many)} pile up in front of ${names.join(', then ')}`,
-      line: `${sentences.join(' ')} The longer ${many} keep coming, the longer they wait, so these times are for ${weeksOf(flow)} of them.`,
+      line: `${sentences.join(' ')} The longer ${many} keep coming, the longer they wait, so these times are for ${weeksOf(flow)} of them.${guessedWork(flow, grows)}`,
       count,
     };
   }
   const waits = waitsFor(flow, over);
   if (waits) {
     const name = personName(flow, waits.person);
+    const [reaches, guessed] = [`${capital(withArticle(one))} that reaches ${name}`, guessedWork(flow, [waits.person])];
     return {
       headline: `${capital(many)} wait longest for ${name}`,
-      line: `${capital(withArticle(one))} that reaches ${name} waits ${timeText(waits.wait)} on average ${waitFor(flow, waits.person, name)}, a tenth or more of what a typical ${one} takes.`,
+      line: `${reaches} waits ${timeText(waits.wait)} on average ${waitFor(flow, waits.person, name)}, a tenth or more of what a typical ${one} takes.${guessed}`,
       count,
     };
   }
-  const who = flow.people.find(p => !p.system && flow.steps.some(s => s.by === p.id))?.name ?? 'Legal';
   return {
     headline: 'Nothing piles up',
     line:
       over.people.length === 0
-        ? `Nobody has a limit, so nothing waits. Say what each person can handle, such as ${who} handles 3 a week.`
+        ? `Nobody has a limit, so nothing waits.${suggestion(flow)}`
         : `No line keeps growing, and no one’s line holds up a typical ${one} for a tenth of its time.${dayWords(flow, over, one)}`,
     count,
   };
+}
+
+// that the people the headline names are held for all of a step that doesn't say how much of it is work, which is a guess:
+// "All of “Legal review” counts as Legal’s work, which is a guess." Nothing when none of their steps is.
+function guessedWork(flow: Flow, people: readonly string[]): string {
+  const steps = assumptions(flow).flatMap(a => {
+    const step = a.kind === 'work' && a.whole && a.guess ? flow.steps.find(s => s.id === a.id) : undefined;
+    return step && people.includes(step.by) ? [step] : [];
+  });
+  if (steps.length === 0) return '';
+  const who = andList([...new Set(steps.map(s => personName(flow, s.by)))].map(n => `${n}’s`));
+  const names = andList(steps.map(s => `“${s.name}”`));
+  return steps.length === 1
+    ? ` All of ${names} counts as ${who} work, which is a guess.`
+    : ` All of ${names} count as ${who} work, which are guesses.`;
+}
+
+// what to write on the board for a flow where nobody has a limit, naming the first person a case meets whose having none is a
+// guess, since they do a step on the main path that takes time, else the first who does any step that takes time; nothing
+// when nobody does, since then nothing could wait
+function suggestion(flow: Flow): string {
+  const guessed = assumptions(flow)
+    .flatMap(a => (a.kind === 'nolimit' && a.guess ? [a.id] : []))
+    .at(0);
+  const timed = flow.people.find(p => !p.system && flow.steps.some(s => s.by === p.id && s.takes > 0))?.id;
+  const id = guessed ?? timed;
+  return id === undefined ? '' : ` Say how many people do the work, such as ${personName(flow, id)} has 2 people.`;
 }
 
 // what the hours a case waits for a person are counted from: for a role that meets they are all of them, since it begins a case

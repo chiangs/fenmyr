@@ -20,5 +20,5 @@ export function confirmDelete(kind: Kind, obj: Thing, n: number, code: string, p
     label = `Delete “${name}”`,
     after = esc(code || 'This can’t be undone.'),
     first = push ? '<button data-m="push">Push first</button>' : '';
-  return `<p class="rm-q">${question}</p><p class="rm-sub">${after}</p><div><button data-m="yes" class="danger solid" title="${label}"><span>${label}</span></button>${first}<button data-m="no">Cancel</button></div>`;
+  return `<p class="rm-q">${question}</p><p class="rm-sub">${after}</p><div><button data-m="yes" class="danger solid" data-tip="${label}"><span>${label}</span></button>${first}<button data-m="no">Cancel</button></div>`;
 }

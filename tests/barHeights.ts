@@ -30,9 +30,9 @@ for (const layout of LAYOUTS) {
   await settle(page, { motion: false });
   const frames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
-  // --sb-h as the bar computes it, and each visible top-level control's height: the bar's children and those of each
-  // group (or, with `folded`, those of each group in the open ··· menu), a dropdown by its trigger, leaving out the
-  // dividers, the gap and the label
+  // --sb-h as the bar computes it, and each visible top-level control's height: the children of each group of each
+  // set, and the crop bar's own buttons (or, with `folded`, the children of each group in the open ··· menu), a
+  // dropdown by its trigger, leaving out the gap and the label
   const measure = (folded: boolean) =>
     page.evaluate(folded => {
       const bar = document.getElementById('selbar');
@@ -51,13 +51,22 @@ for (const layout of LAYOUTS) {
         (e instanceof HTMLElement && e.dataset.sb ? `[${e.dataset.sb}]` : '') +
         (e instanceof HTMLElement && e.dataset.pop ? `[pop=${e.dataset.pop}]` : '');
       const controls: { name: string; height: number }[] = [];
-      const tops = folded ? [...bar.querySelectorAll('.sb-morebody > .sb-g')] : [...bar.children];
+      const tops = folded
+        ? [...bar.querySelectorAll('.sb-morebody > .sb-g')]
+        : [...bar.querySelectorAll(':scope > .sb-row')]
+            .flatMap(row => [...row.children])
+            .flatMap(k => (k.matches('.sb-set') ? [...k.children] : [k]));
       for (const e of tops.flatMap(k => (k.matches('.sb-g') ? [...k.children] : [k]))) {
-        if (!vis(e) || e.matches('.sb-sep, .sb-gap, .sb-label')) continue;
+        if (!vis(e) || e.matches('.sb-gap, .sb-label')) continue;
         const t = e.matches('.sb-popw') ? e.querySelector(':scope > [data-pop]') : e;
         if (t && vis(t)) controls.push({ name: name(t), height: t.getBoundingClientRect().height });
       }
-      return { want: parseFloat(getComputedStyle(bar).getPropertyValue('--sb-h')), controls };
+      return {
+        want: parseFloat(getComputedStyle(bar).getPropertyValue('--sb-h')),
+        controls,
+        rows: bar.querySelectorAll(':scope > .sb-row').length,
+        height: bar.getBoundingClientRect().height,
+      };
     }, folded);
 
   const select = async (ids: string[]) => {
@@ -69,6 +78,7 @@ for (const layout of LAYOUTS) {
     await quiet(page, { motion: false });
   };
 
+  let tallest = 0;
   const verify = (what: string, got: Awaited<ReturnType<typeof measure>>) => {
     assert.ok(got, `the bar shows nothing for ${what}`);
     assert.ok(got.controls.length, `the bar for ${what} has no controls to measure`);
@@ -79,6 +89,15 @@ for (const layout of LAYOUTS) {
       .map(k => `${k.name} is ${k.height} px tall, --sb-h is ${got.want} px`);
     if (got.want !== layout.bar) off.unshift(`--sb-h is ${got.want} px, not ${layout.bar} px`);
     assert.ok(!off.length, `${what} on the ${layout.name} bar:\n  ${off.join('\n  ')}`);
+    // the desktop bar is its rows and 6 px between them and round them, however many it takes
+    if (!layout.phone) {
+      const high = 12 + got.rows * want + (got.rows - 1) * 6;
+      assert.ok(
+        Math.abs(got.height - high) <= TOLERANCE,
+        `${what} takes ${got.rows} rows and is ${got.height} px tall, not ${high}`,
+      );
+      tallest = Math.max(tallest, got.rows);
+    }
   };
 
   await c.check(`${layout.name}: the app is in its ${layout.phone ? 'phone' : 'desktop'} layout`, async () => {
@@ -90,6 +109,10 @@ for (const layout of LAYOUTS) {
       verify(what, await measure(false));
     });
   }
+  if (!layout.phone)
+    await c.check('desktop: some bar takes more than one row, or the heights above check nothing of them', () => {
+      assert.ok(tallest > 1, `the tallest bar has ${tallest} rows`);
+    });
   await c.check(`${layout.name}: folded into ···`, async () => {
     // narrow enough that the desktop bar folds too
     if (!layout.phone) {

@@ -11,6 +11,7 @@ import { drawOn } from '../tools/draw.ts';
 import { placing } from '../tools/place.ts';
 import { child, closestTo } from '../ui/dom.ts';
 import { dragLoop } from '../ui/dragLoop.ts';
+import { pickerOpen } from '../ui/pickers.ts';
 
 export type Phone = { on: boolean; set(on: boolean): void; hide(): void; count(): void; init(): void };
 type Sheet = { title: string; tabs: [label: string, get: () => HTMLElement | null][] };
@@ -155,8 +156,7 @@ export function initPhone() {
       });
     }
     // picking something to place closes the sheet, so the next tap lands on the board
-    const ready = () =>
-      placing || drawOn || ['shapePick', 'tplPick', 'stampWheel'].some(id => $(id).classList.contains('on'));
+    const ready = () => placing || drawOn || pickerOpen();
     $('shBody').addEventListener('click', () => {
       setTimeout(() => ready() && hide(), 0);
       setTimeout(() => open && ready() && hide(), 700);

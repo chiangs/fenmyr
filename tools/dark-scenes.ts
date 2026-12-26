@@ -89,6 +89,8 @@ export const SCENES: Scene[] = [
     run: async page => {
       await SELECTED('image')(page);
       await page.locator('#selbar [data-sb="crop"]').click({ timeout: 1500 });
+      // Done lands where Crop was, so the pointer steps off it, or Done is read at rest as hovered
+      await page.mouse.move(0, 0);
     },
     done: page => pressEscape(page),
   },
@@ -335,6 +337,9 @@ export const SCENES: Scene[] = [
     name: 'home',
     run: async page => {
       await pressEscape(page);
+      // a prototype board folds the boards list into the rail in every look, and its first button opens it
+      const rail = page.locator('#rail [data-rail="boards"]');
+      if (await rail.isVisible()) await rail.click();
       await page.locator('#homeBtn').click();
     },
   },

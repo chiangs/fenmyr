@@ -5,7 +5,6 @@ import { placeSegs, segHtml, setSeg } from '../ui/seg.ts';
 type TemplateForm = { name: string; desc: string; mode: string };
 const closeTplPick = () => {
   $('tplPick').classList.remove('on');
-  $('tools').querySelector('[data-add="tpl"]')?.classList.remove('on');
 };
 
 import { typesWith } from '../../shared/cardTypes.ts';
@@ -212,7 +211,7 @@ const mineRow = (e: TemplateEntry) => {
     how = tagOf(e),
     edit = Icon('edit'),
     trash = Icon('trash');
-  return `<button data-mine="${id}"><span class="tp-e">${icon}</span><span class="tp-t"><b>${name}</b><small>${desc}</small><em class="tp-k${kind}">${how}</em></span><span class="tp-x"><i data-tm="ren" title="Edit name, description and how it opens">${edit}</i><i data-tm="del" title="Delete">${trash}</i></span></button>`;
+  return `<button data-mine="${id}"><span class="tp-e">${icon}</span><span class="tp-t"><b>${name}</b><small>${desc}</small><em class="tp-k${kind}">${how}</em></span><span class="tp-x"><i data-tm="ren" data-tip="Edit name, description and how it opens" aria-label="Edit name, description and how it opens">${edit}</i><i data-tm="del" data-tip="Delete" aria-label="Delete">${trash}</i></span></button>`;
 };
 const searchBox = () => {
   const el = document.getElementById('tpSearch');
@@ -301,7 +300,7 @@ export function initTemplates() {
       if (act === 'del') {
         if (!mine.classList.contains('sure')) {
           mine.classList.add('sure');
-          tm?.setAttribute('title', 'Click again to delete');
+          if (tm) tm.ariaLabel = tm.dataset.tip = 'Click again to delete';
           setTimeout(() => mine.classList.remove('sure'), 3000);
           return;
         }

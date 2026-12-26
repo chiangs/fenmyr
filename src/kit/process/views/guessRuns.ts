@@ -1,6 +1,8 @@
 import type { Flow } from '../engine/flow.ts';
-import { busiestWeeks, guessesOf, type Side, type Tryable, withGuess } from '../engine/guesses.ts';
+import { guessesOf, type Side, type Tryable, withGuess } from '../engine/guesses.ts';
+import { SETTLE_RUNS, type Settle, settledAt, settleRun } from '../engine/settles.ts';
 import { type SimResult, simulate } from '../engine/simulate.ts';
+import { isSaid } from '../engine/volume.ts';
 import { MOST_GUESSES } from './guessFacts.ts';
 import {
   type Base,
@@ -26,38 +28,37 @@ import { defaultEnd } from './simFigures.ts';
 // (guessStop.ts), so only one that could, or nearly could, is made on all of them. A flow with more guesses than go on the
 // board first makes a few runs of each, and only those that move the result most then go on. Once every guess is tried, the
 // TOGETHER biggest are tried together, each set the way that slowed a typical case most and then the way that sped it most,
-// two jobs more. It is all one piece of work that pauses after each run (tryAll), which the page goes on with a few runs at
-// a time (useGuesses.ts) and a test or a script makes at once. Pure.
+// two jobs more. A flow whose count in progress is said first makes SETTLE_RUNS runs from empty for the count it is set beside
+// (settles.ts), and does so with no guess to try too. It is all one piece of work that pauses after each run (tryAll), which
+// the page goes on with a few runs at a time (useGuesses.ts) and a test or a script makes at once. Pure.
 
 /** How many runs each way of trying a guess is given: as many as the result has, on the same run numbers, so each guess is
  *  judged on the very runs the headline is. */
 const TRIAL_RUNS = RUNS;
 
-/** How many of the runs the busiest week of someone with no limit is read from, which the limit they are tried with is: the
- *  busiest week of all of them is one so rare that a limit of it would hardly ever be met. */
-const BUSIEST_RUNS = 20;
-
 /** One way of trying a guess: the guess (its place among them), which way and the flow with it set so. */
 type Job = { at: number; dir: Dir; side: Side };
 
 /** `first` is the run number of the result's first run, which run i of each job is made on with it, and `seen` what its runs
- *  say that a job is judged against as it goes (guessStop.ts). */
+ *  say that a job is judged against as it goes (guessStop.ts). `settle` is the flow whose count in progress is said, which
+ *  how many it settles at is worked out for (settles.ts). */
 export type Plan = {
   base: Base;
   seen: Seen;
   tryable: Tryable[];
   jobs: Job[];
-  busiest: Map<string, number>;
   first: number;
+  settle?: Flow;
 };
 
 /** What to run for the result `done`, whose runs are numbered from `first`, with each job `count` runs; none when it has no
- *  guess. */
+ *  guess and its count in progress is not said. */
 export function planOf(done: Done, first = 0, count = TRIAL_RUNS): Plan | undefined {
   const runs = doneOf(done.flow, done.results.slice(0, count));
-  const busiest = busiestWeeks(done.flow, done.results.slice(0, BUSIEST_RUNS));
-  const tryable = guessesOf(done.flow, busiest);
-  if (!runs || tryable.length === 0) return undefined;
+  const tryable = guessesOf(done.flow);
+  const going = done.flow.volume?.inProgress;
+  const settle = going && isSaid(going) ? done.flow : undefined;
+  if (!runs || (tryable.length === 0 && !settle)) return undefined;
   const base: Base = { end: defaultEnd(done), headline: queueOf(done.flow, done.over), runs };
   const jobs = tryable.flatMap((t, at) =>
     (['lower', 'higher'] as const).flatMap((dir): Job[] => {
@@ -65,7 +66,7 @@ export function planOf(done: Done, first = 0, count = TRIAL_RUNS): Plan | undefi
       return side ? [{ at, dir, side }] : [];
     }),
   );
-  return { base, seen: seenOf(base), tryable, jobs, busiest, first };
+  return { base, seen: seenOf(base), tryable, jobs, first, ...(settle ? { settle } : {}) };
 }
 
 /** How many runs a job of `plan` is made of at most. */
@@ -113,7 +114,7 @@ function jointJobs(plan: Plan, effects: Guessed['effects']): JointJob[] {
   return (['slower', 'quicker'] as const).flatMap(side => {
     const ways = jointWays(effects, side);
     let flow: Flow | undefined = plan.base.runs.flow;
-    for (const w of ways) flow = flow && withGuess(flow, w.guess, w.dir, plan.busiest)?.flow;
+    for (const w of ways) flow = flow && withGuess(flow, w.guess, w.dir)?.flow;
     return flow && ways.length > 0 ? [{ side, ways, flow }] : [];
   });
 }
@@ -165,10 +166,23 @@ function* keptOf(plan: Plan, tries: readonly Trying[]): Generator<Pause, Set<num
   );
 }
 
-/** All the work of trying the guesses of `plan`, a piece at a time, pausing after each: each job until it is finished, then
- *  the biggest together, and what was found. A flow with more than MOST_GUESSES guesses first makes FIRST_RUNS runs of every
- *  job, and only the jobs of the guesses that move the result most in them go on. */
+// how many the flow settles at in progress, on average of the SETTLE_RUNS runs made from empty, a run at a time, or that it
+// never does
+function* settling(flow: Flow): Generator<Pause, number | 'never'> {
+  const runs: Settle[] = [];
+  for (let run = 0; run < SETTLE_RUNS; run++) {
+    runs.push(settleRun(flow, run));
+    yield 'run';
+  }
+  return settledAt(runs);
+}
+
+/** All the work of trying the guesses of `plan`, a piece at a time, pausing after each: how many a flow with a count said in
+ *  progress settles at first, then each job until it is finished, then the biggest together, and what was found. A flow with
+ *  more than MOST_GUESSES guesses first makes FIRST_RUNS runs of every job, and only the jobs of the guesses that move the
+ *  result most in them go on. */
 export function* tryAll(plan: Plan): Generator<Pause, Guessed> {
+  const settled = plan.settle && (yield* settling(plan.settle));
   const tries = plan.jobs.map(job => trying(job.side.flow));
   const kept = yield* keptOf(plan, tries);
   const tried = plan.tryable.map((): Partial<Record<Dir, Tried>> => ({}));
@@ -189,7 +203,14 @@ export function* tryAll(plan: Plan): Generator<Pause, Guessed> {
   }
   const { end, headline } = plan.base;
   const cap = kept && { kept: kept.size, firstRuns: FIRST_RUNS, allRuns: runsOf(plan) };
-  return { end, headline, effects, together, ...(cap ? { cap } : {}) };
+  return {
+    end,
+    headline,
+    effects,
+    together,
+    ...(cap ? { cap } : {}),
+    ...(settled === undefined ? {} : { settles: settled }),
+  };
 }
 
 /** All the runs at once, as a test or a script wants them, and the page makes a few at a time. `first` is the run number of

@@ -70,10 +70,9 @@ export function renderPalette() {
   palette().forEach((p, i) => {
     const r = document.createElement('div');
     r.className = 'pal';
-    r.title = 'Click to add to the board';
     const code = p.hex.slice(1);
     r.innerHTML = `<i style="background:${p.hex}"></i><span></span><small>${code}</small>`;
-    r.title = 'Click to add it to the board. Right-click to rename, change or remove it';
+    r.dataset.tip = 'Click to add it to the board. Right-click to rename, change or remove it';
     const name = child(r, 'span');
     name.textContent = p.name ?? '';
     const rename = () => {

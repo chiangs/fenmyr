@@ -1,14 +1,16 @@
+import { DAY_NAMES } from '../engine/clock.ts';
 import { hoursText } from '../engine/cond.ts';
 import type { Case, Flow, Hours } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
-import { type Holdup, holdups, longest, type Span, spansOf } from '../engine/time.ts';
+import { HOUR, type Holdup, holdups, longest, MOST, type Span, spansOf, takenBack } from '../engine/time.ts';
 import type { Try } from '../engine/tries.ts';
 import { overCap, personName, stepName, targetName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
 import { spanPieces, spanWork, splitWords, workCell, workingLine } from './workWords.ts';
 
-// What the Time view says of one case: its headline, its steps as rows of bars with the words each bar carries, and the
-// hold-ups it would save the most by leaving out. Pure, so Node can read it without drawing anything.
+// What the Time view says of one case: its headline, its steps as rows of bars with the words each bar carries, the hold-ups it
+// would save the most by leaving out, and the send-backs a later step's day takes back. Pure, so Node can read it without
+// drawing anything.
 
 // `work` is the hours of the visit someone works on, and none for a step that doesn't say (workWords.ts); `pieces` are when
 // that work is done, from an hour to a later one, so that the time between them, outside working hours, reads as a pause
@@ -35,9 +37,10 @@ export type CaseTime = {
   facts: Fact[];
   // at most five, most saved first; none when the case has none or stops short of an end
   savings: Saving[];
+  // a line for each send-back that costs the case nothing because a later step waits for its day all the same, which is no
+  // row of the table since it saves nothing
+  taken: string[];
 };
-
-const MOST = 5;
 
 // A case is told in days, or in hours when it is under two days long, to a tenth, so it reads the same at any length.
 type Unit = 'hours' | 'days';
@@ -69,6 +72,16 @@ export function sentBackStep(flow: Flow, move: string, spans: Span[]): string {
 }
 const sentBackTo = (flow: Flow, move: string, spans: Span[]): string => stepName(flow, sentBackStep(flow, move, spans));
 
+// what a send-back is called: the step the case was sent back to, and when another of the rows the case shows is a send-back
+// to the same step, the step that sent it back too, so that no two rows are called the same
+function backName(flow: Flow, h: Extract<Holdup, { kind: 'back' }>, found: Holdup[], spans: Span[]): string {
+  const to = sentBackStep(flow, h.move, spans);
+  const alike = found.slice(0, MOST).filter(o => o.kind === 'back' && sentBackStep(flow, o.move, spans) === to);
+  const from = flow.moves.find(m => m.id === h.move)?.from;
+  const name = stepName(flow, to);
+  return alike.length > 1 && from !== undefined ? `${name} from ${stepName(flow, from)}` : name;
+}
+
 // where a case that reached no end stopped
 function stoppedText(flow: Flow, o: Outcome): string {
   if (o.loop !== undefined) return `Stops short of an end: ${overCap(flow, o.loop)}`;
@@ -80,7 +93,7 @@ function headlineOf(flow: Flow, o: Outcome, spans: Span[], found: Holdup[], unit
   if (o.end === undefined) return stoppedText(flow, o);
   const first = found[0];
   if (first?.kind === 'back')
-    return `Being sent back to ${sentBackTo(flow, first.move, spans)} cost ${saved(first.saves, unit)} of the ${total}`;
+    return `Being sent back to ${backName(flow, first, found, spans)} cost ${saved(first.saves, unit)} of the ${total}`;
   if (first?.kind === 'sooner') return `${stepName(flow, first.step)} waits for steps it may not need`;
   if (first?.kind === 'slow')
     return `${stepName(flow, first.step)} took ${hoursText(first.took)}, not its usual ${hoursText(first.usual)}`;
@@ -90,9 +103,37 @@ function headlineOf(flow: Flow, o: Outcome, spans: Span[], found: Holdup[], unit
     : 'Nothing held this case up';
 }
 
+// what a hold-up is called by a later row that saves the same days
+function calledBy(flow: Flow, h: Holdup, found: Holdup[], spans: Span[]): string {
+  switch (h.kind) {
+    case 'back':
+      return `not being sent back to ${backName(flow, h, found, spans)}`;
+    case 'sooner':
+      return `starting ${stepName(flow, h.step)} sooner`;
+    case 'slow':
+      return `${stepName(flow, h.step)} taking its usual time`;
+    default: {
+      const unhandled: never = h;
+      return unhandled;
+    }
+  }
+}
+
+// the sentence a row that shares its saving with an earlier row ends with, or nothing when it doesn't. When the two save the
+// same days, within an hour of each other, it says so with the days; when the row saves more than an hour less, its days are
+// inside the earlier row's, so it says that doing both saves no more than that one does
+function sharedWords(flow: Flow, h: Holdup, found: Holdup[], spans: Span[], unit: Unit): string {
+  const earlier = h.shares === undefined ? undefined : found[h.shares];
+  if (!earlier) return '';
+  const called = calledBy(flow, earlier, found, spans);
+  if (earlier.saves - h.saves > HOUR) return ` Together with ${called}, it saves no more than that does alone.`;
+  return ` These are the same ${quantity(saved(earlier.saves, unit), unit)} that ${called} saves.`;
+}
+
 // one hold-up as a row: what held the case up, what happened, and the time it takes off
-function savingOf(flow: Flow, h: Holdup, spans: Span[], unit: Unit): Saving[] {
+function savingOf(flow: Flow, h: Holdup, found: Holdup[], spans: Span[], unit: Unit): Saving[] {
   const saves = `−${quantity(saved(h.saves, unit), unit)}`;
+  const shared = sharedWords(flow, h, found, spans, unit);
   switch (h.kind) {
     case 'back': {
       const move = flow.moves.find(m => m.id === h.move);
@@ -101,8 +142,8 @@ function savingOf(flow: Flow, h: Holdup, spans: Span[], unit: Unit): Saving[] {
       const choice = move.choice === undefined ? '' : `“${move.choice}” `;
       return [
         {
-          what: `Being sent back to ${sentBackTo(flow, h.move, spans)}`,
-          happened: `At ${stepName(flow, move.from)}, ${choice}sent the case to ${to}.`,
+          what: `Being sent back to ${backName(flow, h, found, spans)}`,
+          happened: `At ${stepName(flow, move.from)}, ${choice}sent the case to ${to}.${shared}`,
           saves,
           fix: {
             try: { kind: 'off', move: h.move },
@@ -118,7 +159,7 @@ function savingOf(flow: Flow, h: Holdup, spans: Span[], unit: Unit): Saving[] {
       return [
         {
           what: `${name} waits for steps it may not need`,
-          happened: `${name} starts after ${quantity(figure(start, unit), unit)}. If it doesn’t need what comes before it, it could start right after ${stepName(flow, h.after)}.`,
+          happened: `${name} starts after ${quantity(figure(start, unit), unit)}. If it doesn’t need what comes before it, it could start right after ${stepName(flow, h.after)}.${shared}`,
           saves,
           fix: {
             try: { kind: 'sooner', step: h.step, after: h.after },
@@ -133,7 +174,7 @@ function savingOf(flow: Flow, h: Holdup, spans: Span[], unit: Unit): Saving[] {
       return [
         {
           what: `${stepName(flow, h.step)} took longer than usual`,
-          happened: `${who} took ${hoursText(h.took)}, not the usual ${hoursText(h.usual)}.`,
+          happened: `${who} took ${hoursText(h.took)}, not the usual ${hoursText(h.usual)}.${shared}`,
           saves,
         },
       ];
@@ -143,6 +184,23 @@ function savingOf(flow: Flow, h: Holdup, spans: Span[], unit: Unit): Saving[] {
       return unhandled;
     }
   }
+}
+
+// the day of an hour of the clock, which begins on Monday at 09:00, with Monday 0
+const dayOf = (h: Hours): number => Math.floor((h + 9) / 24);
+
+// A line for each send-back that cost the case nothing: taken away, a later step is reached sooner but starts when it does
+// all the same, since its person's day, or the day its step may start on, comes no sooner. It is no row of the table, which
+// is of what saves time.
+function takenLines(flow: Flow, kase: Case, spans: Span[], unit: Unit): string[] {
+  return takenBack(flow, kase).map(t => {
+    const sooner = quantity(saved(t.sooner, unit), unit);
+    const waits =
+      dayOf(t.reached) === dayOf(t.at)
+        ? `for ${whoDoes(flow, t.step)}’s day to begin`
+        : `until ${DAY_NAMES[dayOf(t.at) % 7] ?? ''}`;
+    return `Being sent back to ${sentBackTo(flow, t.move, spans)} costs nothing here: without it, ${stepName(flow, t.step)} is reached ${sooner} sooner and waits ${waits} all the same.`;
+  });
 }
 
 const timeOf = (s: Span): string => (s.again ? 'Going round again' : 'First time');
@@ -155,14 +213,14 @@ const whoDoes = (flow: Flow, step: string): string => {
 };
 
 // the lanes of the timeline: a row for each step in the order it was first reached, with a bar for each visit
-function lanesOf(flow: Flow, spans: Span[]): Lane[] {
+function lanesOf(flow: Flow, spans: Span[], own: Case['takes']): Lane[] {
   const lanes = new Map<string, Lane>();
   for (const s of spans) {
     const name = stepName(flow, s.step);
     const who = whoDoes(flow, s.step);
     const lane = lanes.get(s.step) ?? { step: s.step, name, who, bars: [] };
-    const work = spanWork(flow, s);
-    const { pieces, paused } = spanPieces(flow, s);
+    const work = spanWork(flow, s, own[s.step]);
+    const { pieces, paused } = spanPieces(flow, s, own[s.step]);
     const split = splitWords(work, s.end - s.start, paused);
     const words = `${name}, ${who}, ${timeOf(s).toLowerCase()}: starts ${into(s.start)}, finishes ${into(s.end)}, takes ${hoursText(s.end - s.start)}${split === '' ? '' : `, ${split}`}`;
     lane.bars.push({ ...s, words, ...(work ? { work: work.hours, pieces } : {}) });
@@ -171,14 +229,14 @@ function lanesOf(flow: Flow, spans: Span[]): Lane[] {
   return [...lanes.values()];
 }
 
-const factOf = (flow: Flow, s: Span): Fact => ({
+const factOf = (flow: Flow, s: Span, own: Case['takes']): Fact => ({
   name: stepName(flow, s.step),
   who: whoDoes(flow, s.step),
   time: timeOf(s),
   starts: hoursText(s.start),
   finishes: hoursText(s.end),
   took: hoursText(s.end - s.start),
-  work: workCell(spanWork(flow, s), s.end - s.start),
+  work: workCell(spanWork(flow, s, own[s.step]), s.end - s.start),
 });
 
 function tookText(run: Outcome, was: Outcome | undefined, unit: Unit): string {
@@ -198,15 +256,16 @@ export function caseTime(flow: Flow, kase: Case, run: Outcome, was?: Outcome): C
   const unit = unitOf(Math.max(hours, was?.hours ?? 0));
   const total = quantity(figure(hours, unit), unit);
   const found = holdups(flow, kase);
-  const lanes = lanesOf(flow, spans);
-  const working = workingLine(flow, spans, run.hours);
+  const lanes = lanesOf(flow, spans, kase.takes);
+  const working = workingLine(flow, spans, run.hours, kase.takes);
   return {
     headline: headlineOf(flow, run, spans, found, unit, total),
     took: tookText(run, was, unit),
     hours,
     ...(working ? { working } : {}),
     lanes,
-    facts: spans.map(s => factOf(flow, s)),
-    savings: found.slice(0, MOST).flatMap(h => savingOf(flow, h, spans, unit)),
+    facts: spans.map(s => factOf(flow, s, kase.takes)),
+    savings: found.slice(0, MOST).flatMap(h => savingOf(flow, h, found, spans, unit)),
+    taken: takenLines(flow, kase, spans, unit),
   };
 }

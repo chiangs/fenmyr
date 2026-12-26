@@ -187,13 +187,14 @@ await c.check(
       handsOff: 0,
     });
     // Finance checks runs once, in conference (taxi, at 1001, is under the "1001 or less" move and goes to Pay), for 25
-    // hours. Pay runs in lunch, train, laptop, taxi and away for 48 each, so 25 + 5 x 48 = 265 hours, over six runs. Jo is
-    // told once, when finance begins in conference.
+    // hours. Pay runs in lunch, train, laptop and taxi for 48 each, and in away for 72: it begins on a Friday, and a day of
+    // its work, which has to be done in Jo's hours, ends on the Monday after, so 25 + 4 x 48 + 72 = 289 hours, over six
+    // runs. Jo is told once, when finance begins in conference.
     assert.deepEqual(stat(stats, 'jo'), {
       person: 'jo',
       steps: ['finance', 'pay'],
       decides: ['finance'],
-      hours: tick(265 / 6),
+      hours: tick(289 / 6),
       told: 1 / 6,
       handsOff: 0,
     });
@@ -334,7 +335,8 @@ await c.check('a step that waits for its days counts the hours it took, not the 
 
 await c.check('a step still running when a looping case is stopped counts nothing', () => {
   const flow = flowOf({
-    people: [who('p'), who('q')],
+    // systems work every hour, so the fifty one-hour visits run back to back, not across the nights between a person's days
+    people: [who('p', { system: true }), who('q', { system: true })],
     steps: [step('s1', 'p', { takes: 1 }), step('s2', 'q', { takes: 100 })],
     moves: [{ id: 'm1', from: 's1', to: ['s2', 's1'] }],
     cases: [{ id: 'k', name: 'K' }],

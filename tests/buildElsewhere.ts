@@ -110,7 +110,7 @@ try {
   const before = { file: chatOf('one').length, shown: (await texts()).length };
   assert.strictEqual(await status(), 'Building Checkout', 'another board’s status line names the build');
   assert.strictEqual(
-    await page.getAttribute('#mcStatus', 'title'),
+    await page.getAttribute('#mcStatus', 'data-tip'),
     'Building Checkout',
     'in full on hover, where a narrow chat cuts it short',
   );

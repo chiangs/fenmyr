@@ -28,7 +28,7 @@ const bar = () =>
     document.body.append(danger);
     const inDanger = !!el && getComputedStyle(el).color === getComputedStyle(danger).color;
     danger.remove();
-    return { word: el?.textContent, failed: el?.classList.contains('failed'), title: el?.title, inDanger };
+    return { word: el?.textContent, failed: el?.classList.contains('failed'), title: el?.dataset.tip, inDanger };
   });
 const remove = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.selectOnly([id]), id);

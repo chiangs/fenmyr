@@ -17,8 +17,8 @@ import { type WaitTry, type WorkTry, workFlow, workText } from './workTry.ts';
 // - number    one number of a part: what a move's condition compares with (`value`), the hours before a reminder
 //             (`after`) or between its repeats (`every`), or the hours a step `takes`, set as flow.<part>.<id>.<field> is
 //             by a control (tweaks.ts), with the same rules
-// - work      a step's work done in so many hours, its waiting after it as it was, so its time changes by as much
-// - wait      the rest of a step's time, the waiting that keeps nobody busy, so many hours, its work as it was (workTry.ts)
+// - work      a step's work done in so many hours, its waiting after it as it was, so its time changes to keep that wait
+// - wait      how long a step's visits wait after their work, on average, so many hours, its work as it was (workTry.ts)
 // - skip      the step is not done. Every move into it goes where the step's first move that the choice `as` allows goes,
 //             that move's own condition dropped. The step stays in the flow, with nothing reaching it
 // - sooner    the step starts as soon as `after` is done, alongside what already follows it. Every move into the step goes

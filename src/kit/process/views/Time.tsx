@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import type { Flow } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
-import { holdups } from '../engine/time.ts';
+import { sentBack } from '../engine/time.ts';
 import type { Try } from '../engine/tries.ts';
 import { againstOf } from './againstWords.ts';
 import { whyBack } from './backWords.ts';
@@ -33,7 +33,7 @@ export function Time(props: { flow: Flow; runs: Outcome[]; trying?: Trying; onTr
   const earlier = trying?.trial.before;
   const was = earlier?.runs[earlier.flow.cases.findIndex(k => k.id === id)];
   const time = useMemo(() => kase && run && caseTime(flow, kase, run, was), [flow, kase, run, was]);
-  const why = useMemo(() => kase && whyBack(flow, holdups(flow, kase)), [flow, kase]);
+  const why = useMemo(() => run && whyBack(flow, sentBack(flow, run)), [flow, run]);
   if (!kase || !run || !time) return <p className={`m-0 ${muted}`}>This process has no cases yet.</p>;
 
   const { target } = flow;
@@ -88,7 +88,9 @@ export function Time(props: { flow: Flow; runs: Outcome[]; trying?: Trying; onTr
       </div>
       {against && <CasesAgainst against={against} />}
       <Timeline time={time} aim={aim} why={why} />
-      {time.savings.length > 0 && <Savings savings={time.savings} onTry={press} />}
+      {(time.savings.length > 0 || time.taken.length > 0) && (
+        <Savings savings={time.savings} taken={time.taken} onTry={press} />
+      )}
       <Planned flow={flow} plain={trying?.built ?? { flow, runs }} />
     </>
   );
