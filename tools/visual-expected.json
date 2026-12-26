@@ -39,5 +39,7 @@
   "wires-dark-picker": "a wire's bar lines its icons up with the pixels, as a card's does, now that it is laid out by the same code (#1105)",
   "wires-picker": "a wire's bar lines its icons up with the pixels, as a card's does, now that it is laid out by the same code (#1105)",
   "zoom-in": "the selection bar takes two rows, with the name's row nearest the card (#1105)",
-  "zoom-out": "the selection bar takes two rows, with the name's row nearest the card (#1105)"
+  "zoom-out": "the selection bar takes two rows, with the name's row nearest the card (#1105)",
+  "onboarding-setup-first": "setup's welcome says conditions are right; ideas are the same",
+  "onboarding-dark-setup-first": "setup's welcome says conditions are right; ideas are the same"
 }
