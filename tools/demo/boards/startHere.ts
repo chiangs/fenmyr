@@ -85,14 +85,14 @@ export function startHere(): StoredBoard {
   const briefs = map.slice(2),
     top = Math.min(...briefs.map(c => c.y)),
     bottom = Math.max(...briefs.map(c => c.y + c.h));
-  l.card('text', {
+  // a Big title, which follows the theme: a text card is drawn in a wireframe's dark ink, which a dark board hides
+  l.card('bigTitle', {
     x: MAP_X + MAP_W + 32,
-    y: Math.round((top + bottom) / 2 - 30),
-    w: 280,
-    h: 60,
+    y: Math.round((top + bottom) / 2 - 16),
+    w: 400,
+    h: 32,
     text: 'Three ways to start a prototype',
-    size: 22,
-    weight: 600,
+    fs: 0.5,
     font: 'Shantell Sans',
   });
   return stored(l, 'start-here', 'Start here', 'mint');
