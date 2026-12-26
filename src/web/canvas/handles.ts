@@ -256,7 +256,12 @@ function fitted(cards: readonly Bounds[], pad: number, maxZ: number, fromCorner 
   };
 }
 
+const sameView = (a: View, b: View) =>
+  Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 && Math.abs(a.z - b.z) < 0.0001;
+
 function glideTo(v: View) {
+  // a glide to the view the board has would move nothing, and still hold a transition and a timer for half a second
+  if (sameView(session.view, v)) return;
   startGlide();
   Object.assign(session.view, v);
   world.style.transition = 'transform .5s cubic-bezier(.2,.8,.3,1)';

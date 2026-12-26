@@ -235,7 +235,7 @@ export function bookingFlow(): StoredBoard {
     sections = made.filter(c => c.type === 'section'),
     right = Math.max(...sections.map(s => s.x + s.w)),
     bottom = Math.max(...sections.map(s => s.y + s.h));
-  l.card('bigTitle', { x: -440, y: -110, text: 'Booking flow' });
+  l.card('bigTitle', { x: -440, y: -110, w: 248, text: 'Booking flow' });
   readMe(l, -440, 0);
 
   const numbers = note(l, { x: 36, y: bottom + 60, w: 420, title: 'Numbers', body: NUMBERS, color: 'white' });

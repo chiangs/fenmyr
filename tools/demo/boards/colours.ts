@@ -107,7 +107,7 @@ const check = (l: Lay, x: number, y: number) => {
 
 export function colours(): StoredBoard {
   const l = board('colours');
-  l.card('bigTitle', { x: 0, y: 0, text: 'Colours' });
+  l.card('bigTitle', { x: 0, y: 0, w: 146, text: 'Colours' });
   const intro = aside(
     l,
     'Colour carries meaning only when it means the same thing everywhere. This board takes its colours from the bog, gives each person of the booking flow one colour, then checks that the colours keep to it.',

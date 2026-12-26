@@ -125,7 +125,7 @@ Each source, one line each.`;
 
 export function howProcess(): StoredBoard {
   const l = board('process');
-  l.card('bigTitle', { x: 0, y: 0, text: 'How process prototypes work' });
+  l.card('bigTitle', { x: 0, y: 0, w: 574, text: 'How process prototypes work' });
   aside(
     l,
     'The ideas behind a process prototype, with the Booking flow as the example. On the prototype board itself, type /tour to see where things are, and type /learn on the prototype board for short chapters on using each part. This board keeps to the why: why a model needs its waits and work said, how to read a range, and what Simulate can’t know.',

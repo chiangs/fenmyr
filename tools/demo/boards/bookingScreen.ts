@@ -142,7 +142,7 @@ const QUESTIONS: [string, string][] = [
 
 export function bookingScreen(): StoredBoard {
   const l = board('screen');
-  l.card('bigTitle', { x: -440, y: -110, text: 'Booking screen' });
+  l.card('bigTitle', { x: -440, y: -110, w: 290, text: 'Booking screen' });
   const readMe = [
     aside(
       l,

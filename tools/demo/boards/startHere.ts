@@ -44,7 +44,7 @@ const LEFT = 0,
 
 export function startHere(): StoredBoard {
   const l = board('start');
-  l.card('bigTitle', { x: LEFT, y: 0, text: 'Start here' });
+  l.card('bigTitle', { x: LEFT, y: 0, w: 189, text: 'Start here' });
   const aside = (text: string, h: number) => l.card('note', { w: 340, h, body: text, tags: [IGNORE_TAG] });
   const intro = aside(
     'This project follows one idea, guided walks to pick cloudberries in the bog, from the first things people said to three briefs for a prototype. Read the boards in this order. Each answers one question.',
@@ -89,7 +89,7 @@ export function startHere(): StoredBoard {
   l.card('bigTitle', {
     x: MAP_X + MAP_W + 32,
     y: Math.round((top + bottom) / 2 - 16),
-    w: 400,
+    w: 287,
     h: 32,
     text: 'Three ways to start a prototype',
     fs: 0.5,

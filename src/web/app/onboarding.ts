@@ -93,8 +93,8 @@ export function openSetup() {
 const paintFirst = () => setSeg($('obFirst'), firstChoice);
 
 // Start here, the first board of the demo project `project`, opened fitted. It is found by the project, never by its name
-// across the library, which another board may share. A board of the demo has no view of its own, so it is fitted as a new
-// one is. False when the project has no such board, or the person chose to stay on a board that records.
+// across the library, which another board may share. A board of the demo lands with a view fitted to this window, so the
+// fit moves nothing unless the window has changed since. False when the project has no such board, or the person chose to stay on a board that records.
 async function openStartHere(project: string) {
   const board = foldersIn(project)
     .flatMap(f => boardsIn(f.id))

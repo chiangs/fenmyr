@@ -43,7 +43,7 @@ const QUESTIONS: [string, string][] = [
 
 export function feeling(): StoredBoard {
   const l = board('feeling');
-  l.card('bigTitle', { x: 0, y: 0, text: 'The feeling of the ripe week' });
+  l.card('bigTitle', { x: 0, y: 0, w: 524, text: 'The feeling of the ripe week' });
   aside(
     l,
     'The walks need a landing page, and nobody has written what it says. There is only how the ripe week feels. A moodboard is a brief too. Type /vibe landing page in Myra’s chat on this board, and she reads the mood and offers a new prototype (Myra thinks). Once it is built, Keep the look writes the feeling down as a Design Doc and a Design tokens card.',

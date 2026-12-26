@@ -83,7 +83,7 @@ Three walkers book a full day on the prototype. Two miss the line about cancelli
 
 export function howScreens(): StoredBoard {
   const l = board('screens');
-  l.card('bigTitle', { x: 0, y: 0, text: 'How screen prototypes work' });
+  l.card('bigTitle', { x: 0, y: 0, w: 552, text: 'How screen prototypes work' });
   aside(
     l,
     'The ideas behind a screen prototype, with the Booking screen as the example. The prototype board’s own tour and /learn show where things are and how to use them. This board keeps to the why: what a clickable prototype answers that a picture can’t, and how to steer, keep and hand on what Myra builds.',
