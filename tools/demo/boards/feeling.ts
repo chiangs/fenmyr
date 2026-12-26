@@ -65,18 +65,22 @@ export function feeling(): StoredBoard {
   );
   row(swatches, 0, swatchY, 16);
 
-  // the song: what its page gives when it is added, title, artist, album and year, and nothing a lookup finds
+  // the song: its link and what its page gives when it is added (title, artist, album, release date and length), and no
+  // cover address, which would be fetched from Spotify each time the board is drawn
   const song = l.card('spotify', {
     x: 760,
     y: swatchY,
     w: 320,
     h: 186,
     r: 0,
+    url: 'https://open.spotify.com/track/0TQNxWHjajqnWAhvEt2xf6',
     kind: 'track',
-    title: 'Hoppípolla',
-    by: 'Sigur Rós',
-    album: 'Takk...',
-    released: '2005',
+    sid: '0TQNxWHjajqnWAhvEt2xf6',
+    title: 'Luv (sic) pt2',
+    by: 'Nujabes, Shing02',
+    album: 'Luv(sic) Hexalogy',
+    released: '2015-12-09',
+    seconds: 275,
     description: 'Song on Spotify',
   });
   note(l, {
