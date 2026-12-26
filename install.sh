@@ -1,6 +1,6 @@
 #!/bin/bash
 # Fenmyr installer for Linux: puts the app in ~/.local, adds it to your app launcher and opens it.
-# On a Mac it builds Fenmyr.app and puts it in Applications instead (packaging/install-mac.sh).
+# On a Mac it builds Fenmyr.app and puts it in Applications instead (packaging/install-mac.sh). On Windows: install.cmd
 #   ./install.sh            install (or reinstall) and open
 #   ./install.sh --update   get the newest version from GitHub first
 #   ./install.sh --update --to v1.1.0   move to that release instead (what Update now does on Stable and Beta)
@@ -8,6 +8,9 @@
 #   ./install.sh --no-open  install without opening it
 # Your boards live in ~/.local/share/fenmyr and are never touched. To remove Fenmyr: ./uninstall.sh
 set -e
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*)
+  echo "  This installer is for Linux and the Mac. On Windows, run install.cmd in this folder. Nothing was changed."; exit 1;;
+esac
 cd "$(dirname "$0")"
 REPO="$PWD"
 LIB="$HOME/.local/lib/fenmyr"

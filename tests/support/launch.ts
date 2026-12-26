@@ -54,6 +54,17 @@ export function collectPolicyViolations(page: Page, errors: string[]) {
   });
 }
 
+/** Where the app looks for a person's folders, all inside the test's own: HOME on Linux and a Mac, and the names Windows
+ *  uses instead, whose folders have to be there before the app starts. */
+export function ownFolders(data: string, tmp: string): Record<string, string> {
+  const own = { XDG_DATA_HOME: data, HOME: data, TMPDIR: tmp };
+  if (process.platform !== 'win32') return own;
+  const roaming = path.join(data, 'AppData', 'Roaming'),
+    local = path.join(data, 'AppData', 'Local');
+  for (const dir of [roaming, local]) fs.mkdirSync(dir, { recursive: true });
+  return { ...own, USERPROFILE: data, APPDATA: roaming, LOCALAPPDATA: local, TEMP: tmp, TMP: tmp };
+}
+
 const QUIET = { greet: false, autoUpdate: false, caelestia: false, motion: false, tilt: false };
 
 export type Board = { id: string; name: string; [key: string]: unknown };
@@ -137,7 +148,14 @@ export async function launch({
   const version = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).version;
   const app = await _electron.launch({
     args: [dir, '--no-sandbox', TEST_RUN, ...(display ? [] : HEADLESS), ...flags],
-    env: { FENMYR_BUILD_STAMP: BUILD_STAMP, ...process.env, TMPDIR: tmp, ...env, XDG_DATA_HOME: data, HOME: data },
+    env: {
+      FENMYR_BUILD_STAMP: BUILD_STAMP,
+      ...process.env,
+      ...ownFolders(data, tmp),
+      ...env,
+      XDG_DATA_HOME: data,
+      HOME: data,
+    },
   });
   const page = await app.firstWindow();
   // The host's listeners are put back behind a timer in the app's main process, so the app itself ships no delay. The

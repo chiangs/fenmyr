@@ -26,7 +26,8 @@
     "visual": "node tools/visual-diff.ts",
     "metrics": "node tools/metrics.ts",
     "code-map": "node tools/code-map/build.ts site",
-    "dist:mac": "npm run build && electron-builder --mac dir"
+    "dist:mac": "npm run build && electron-builder --mac dir",
+    "dist:win": "npm run build && electron-builder --win dir --config.disableAsarIntegrity=true"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
@@ -89,6 +90,13 @@
         "NSMicrophoneUsageDescription": "Fenmyr records voice memos on your board.",
         "NSCameraUsageDescription": "Fenmyr can record video cards on your board."
       }
+    },
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false
     }
   },
   "dependencies": {

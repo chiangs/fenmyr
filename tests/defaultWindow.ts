@@ -7,24 +7,19 @@ import os from 'node:os';
 import path from 'node:path';
 import { UNKNOWN_WINDOW, windowOf } from '../src/shared/contextFit.ts';
 import type { ModelChoice, ProviderModels } from '../src/shared/models.ts';
+import { claudeStandIn } from './support/claudeStandIn.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-default-window-')));
-// read as the host modules load: the stand-in is found at ~/.local/bin/claude, and the window is kept under XDG_DATA_HOME
-process.env.HOME = work;
-process.env.XDG_DATA_HOME = work;
 fs.mkdirSync(path.join(work, 'fenmyr'));
-fs.mkdirSync(path.join(work, '.local/bin'), { recursive: true });
 const reply = path.join(work, 'reply.json');
 // one result line answers both `--output-format json` and `stream-json`
-fs.writeFileSync(
-  path.join(work, '.local/bin/claude'),
-  `#!${process.execPath}
-const fs = require('node:fs');
+claudeStandIn(
+  work,
+  `const fs = require('node:fs');
 fs.readFileSync(0);
 const modelUsage = JSON.parse(fs.readFileSync(${JSON.stringify(reply)}, 'utf8'));
 console.log(JSON.stringify({ type: 'result', is_error: false, result: 'ok', modelUsage }));
 `,
-  { mode: 0o755 },
 );
 const { listModels, noteDefaultWindow, reportedWindow } = await import('../src/host/models.ts');
 const { default: P } = await import('../src/host/paths.ts');

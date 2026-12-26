@@ -1,8 +1,17 @@
 import os from 'node:os';
 import path from 'node:path';
 
-const xdg = (v: string, fallback: string) => process.env[v] || path.join(os.homedir(), fallback);
-const support = path.join(xdg('XDG_DATA_HOME', '.local/share'), 'fenmyr');
+/** The folder Fenmyr keeps everything in. On Windows it is the one that stays on this computer: the other, which Electron
+ *  keeps the page's settings in, can follow a person's account to another and take the boards along. */
+export function dataFolder(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, home: string) {
+  const windows = platform === 'win32',
+    { join } = windows ? path.win32 : path.posix;
+  if (env.XDG_DATA_HOME) return join(env.XDG_DATA_HOME, 'fenmyr');
+  if (windows) return join(env.LOCALAPPDATA || join(home, 'AppData', 'Local'), 'Fenmyr');
+  return join(home, '.local/share', 'fenmyr');
+}
+
+const support = dataFolder(process.platform, process.env, os.homedir());
 
 export default {
   support,

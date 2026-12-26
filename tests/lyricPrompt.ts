@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { vibeSection } from '../src/host/vibePrompt.ts';
 import { MAX_ALL_LYRICS, MAX_SONG_LYRICS } from '../src/shared/lyricGuard.ts';
+import { claudeStandIn } from './support/claudeStandIn.ts';
 
 const SONG = { card: 't1', name: 'Paper Boats', lyrics: 'An invented first line\nAn invented second line' };
 const colours = [{ card: 'p1', name: 'Dusk', colours: [{ hex: '#112233', share: 60 }] }];
@@ -82,19 +83,13 @@ assert(
 
 // the host with a stand-in Claude Code
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-lyric-prompt-')));
-// read as the host modules load: the stand-in is found at ~/.local/bin/claude, and usage is kept under XDG_DATA_HOME
-process.env.HOME = work;
-process.env.XDG_DATA_HOME = work;
 const log = path.join(work, 'ran.jsonl');
-fs.mkdirSync(path.join(work, '.local/bin'), { recursive: true });
-fs.writeFileSync(
-  path.join(work, '.local/bin/claude'),
-  `#!${process.execPath}
-const fs = require('node:fs');
+claudeStandIn(
+  work,
+  `const fs = require('node:fs');
 fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ argv: process.argv.slice(2), prompt: fs.readFileSync(0, 'utf8') }) + '\\n');
 console.log(JSON.stringify({ type: 'result', is_error: false, result: JSON.stringify({ say: 'ok' }) }));
 `,
-  { mode: 0o755 },
 );
 const { ask } = await import('../src/host/claude.ts');
 const ran = () => {

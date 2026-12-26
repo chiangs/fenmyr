@@ -330,19 +330,19 @@ html.native .side { top: 38px; }   /* below the window buttons */
 html.native { --tools-t: 38px; }
 html.native .top { top: calc(18px + var(--frame-in, 0px)); }
 
-/* the Linux app's window buttons and drag strip, where the Mac's sit (the window has no title bar) */
+/* the window buttons and drag strip on Linux and Windows, where the Mac's sit (the window has no title bar) */
 .win-ctl, .win-drag { display: none; }
-html.linux .win-ctl { display: flex; gap: 8px; position: fixed; left: 14px; top: 13px; z-index: 10000; -webkit-app-region: no-drag; }
-html.linux .win-ctl button { width: 12px; height: 12px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; cursor: default; box-shadow: inset 0 0 0 .5px rgb(from var(--shade) r g b / .12); }
-html.linux .win-ctl button { background: var(--ink-faint); } html.linux .win-ctl button:hover { background: var(--ink-soft); }   /* neutral dots */
-html.linux .win-ctl svg { width: 8px; height: 8px; fill: none; stroke: var(--paper); stroke-width: 1.3; stroke-linecap: round; opacity: 0; }
-html.linux .win-ctl:hover svg { opacity: 1; }
-html.linux.no-win-buttons .win-ctl { display: none; }
+html:is(.linux, .windows) .win-ctl { display: flex; gap: 8px; position: fixed; left: 14px; top: 13px; z-index: 10000; -webkit-app-region: no-drag; }
+html:is(.linux, .windows) .win-ctl button { width: 12px; height: 12px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; cursor: default; box-shadow: inset 0 0 0 .5px rgb(from var(--shade) r g b / .12); }
+html:is(.linux, .windows) .win-ctl button { background: var(--ink-faint); } html:is(.linux, .windows) .win-ctl button:hover { background: var(--ink-soft); }   /* neutral dots */
+html:is(.linux, .windows) .win-ctl svg { width: 8px; height: 8px; fill: none; stroke: var(--paper); stroke-width: 1.3; stroke-linecap: round; opacity: 0; }
+html:is(.linux, .windows) .win-ctl:hover svg { opacity: 1; }
+html:is(.linux, .windows).no-win-buttons .win-ctl { display: none; }
 /* Follow Caelestia: only offered when Caelestia is there; while it's on, the desktop decides the theme and colors */
 .cae-only { display: none !important; } body.has-caelestia .cae-only { display: flex !important; }
 body.following-caelestia [data-seg="theme"], body.following-caelestia .col-grid, body.following-caelestia #colReset { opacity: .45; pointer-events: none; }
-.win-only { display: none !important; } html.linux .win-only { display: flex !important; }
-html.linux .win-drag { display: block; position: fixed; left: 76px; top: 0; width: 156px; height: 36px; z-index: 9999; -webkit-app-region: drag; }
+.win-only { display: none !important; } html:is(.linux, .windows) .win-only { display: flex !important; }
+html:is(.linux, .windows) .win-drag { display: block; position: fixed; left: 76px; top: 0; width: 156px; height: 36px; z-index: 9999; -webkit-app-region: drag; }
 html.mac .win-drag { display: block; position: fixed; left: 76px; top: 0; width: 156px; height: 36px; z-index: 9999; -webkit-app-region: drag; }   /* the Mac draws its own traffic lights to the left of this */
 
 /* Myra's helpers in the sidebar */
@@ -1836,6 +1836,7 @@ body.phone .side, body.phone .keys, body.phone .capture, body.phone #rh::before 
 body.phone .tray:not(.in-sheet) { display: none !important; }
 /* the top: board name, small and out of the way */
 body.phone .top { left: 14px; right: 14px; top: 12px; max-width: none; padding: 8px 12px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: rgb(from var(--snow) r g b / .86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 6px 18px rgba(var(--sh), calc(.1 * var(--sh-k))); }
+html:is(.linux, .windows):not(.no-win-buttons) body.phone .top { left: 76px; }   /* beside the window buttons, not under them */
 body.phone .top .crumbs { display: none; }
 body.phone .place-hint { top: 68px; width: max-content; max-width: calc(100vw - 28px); }   /* under the board's title bar, on one line where it fits */
 body.phone .board-name { font-size: 20px; width: 100%; }
@@ -4159,7 +4160,7 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button { tra
   .side { scrollbar-width: none; }
   /* The window is a well. A rim of the board's own colour, --frame wide, runs round it and the board is pressed in from the rim's inner
      edge, the corners round. What rests at the window's edges sits --frame-in inside it: both columns 14 px plus that from the
-     sides, and from the top unless the window's buttons are there (a Mac, or Linux with them on), when the columns stay under
+     sides, and from the top unless the window's buttons are there (a Mac, or Linux and Windows with them on), when the columns stay under
      them and the buttons move inside the well. The title's pill, drawn when it is over a card, sits 12 px under the rim, level
      with the columns' tops when the buttons are off. The rim is
      drawn over the board and over the columns, whose panels scroll under it as under the window's edge, and under the toolbar,
@@ -4185,12 +4186,12 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button { tra
   body:is(.proto, .phone) .myra, body:is(.proto, .phone) .win-ctl { --frame-in: 0px; }
   body:not(.proto, .phone) .side-r { right: calc(-6px + var(--frame-in)); }
   body:not(.proto, .phone) .tools { right: calc(14px + var(--frame-in)); }
-  html.native.linux.no-win-buttons body:not(.proto, .phone) :where(.side):is(.side, #sideR),
-  html.native.linux.no-win-buttons body:not(.proto, .phone) :where(.tools):is(.tools, #sideR),
-  html.native.linux.no-win-buttons body:not(.proto, .phone) #sideR { --tools-t: 14px; }
-  html.native.linux.no-win-buttons body:not(.proto, .phone) .side { top: calc(-6px + var(--frame-in)); }
+  html.native:is(.linux, .windows).no-win-buttons body:not(.proto, .phone) :where(.side):is(.side, #sideR),
+  html.native:is(.linux, .windows).no-win-buttons body:not(.proto, .phone) :where(.tools):is(.tools, #sideR),
+  html.native:is(.linux, .windows).no-win-buttons body:not(.proto, .phone) #sideR { --tools-t: 14px; }
+  html.native:is(.linux, .windows).no-win-buttons body:not(.proto, .phone) .side { top: calc(-6px + var(--frame-in)); }
   html.native body:not(.proto, .phone) .top { top: calc(22px + var(--frame-in)); }
-  html.linux .win-ctl { left: calc(14px + var(--frame-in)); top: calc(13px + var(--frame-in)); }
+  html:is(.linux, .windows) .win-ctl { left: calc(14px + var(--frame-in)); top: calc(13px + var(--frame-in)); }
 
   /* The shortcut hints stay at the bottom left of the window, under the left column, which runs to the window's bottom like the
      right one: a panel that reaches them is drawn over them. The × is the hints' own soft ink, so it can be seen */
@@ -4234,8 +4235,8 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button { tra
 body.rail-r:not(.phone) .tools { --tools-w: calc(var(--tb-w) + 2 * var(--tools-pad)); }
 /* the rail's width is the column's own, so a widget can be dropped on a column that has no button to give it one */
 body.rail-l:not(.phone) #side, body.rail-r:not(.proto, .phone) #sideR { width: var(--rail-w); padding: 0; overflow: visible; }
-/* the column's content starts 14 px in, and --frame-in under a raised well's rim, level with the toolbar's top (--tools-t, which a Mac's or
-   Linux's window buttons move down) */
+/* the column's content starts 14 px in, and --frame-in under a raised well's rim, level with the toolbar's top (--tools-t, which the
+   window buttons of a Mac, Linux or Windows move down) */
 body.rail-l:not(.proto, .phone) #side { --slot-l: var(--frame-in, 0px); --slot-t: calc(var(--tools-t) - 14px + var(--frame-in, 0px)); --slot-w: 100vw; }
 body.rail-l:not(.phone) #side {
   --pop-w: calc(var(--slot-w) - var(--rail-w) - 54px); --pop-h: calc(100vh - var(--slot-t) - 98px);

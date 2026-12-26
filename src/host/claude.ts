@@ -1,10 +1,8 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import { HostError } from '../shared/hostError.ts';
 import type { ModelChoice } from '../shared/models.ts';
 import type {
   Chattiness,
-  Connections,
   MyraStyle,
   Ops,
   PlanAsk,
@@ -24,6 +22,7 @@ import {
   writeFiles,
 } from './askFiles.ts';
 import { thrownFields } from './callLog.ts';
+import { claudePath, onlyNpmClaude } from './claudePath.ts';
 import { type Offer, offerArgs } from './connectors.ts';
 import { log } from './log.ts';
 import { modelArgs, noteDefaultWindow, parseChoice } from './models.ts';
@@ -31,77 +30,6 @@ import P from './paths.ts';
 import * as prompts from './prompts.ts';
 import { isRecord, jsonSafe, readJSON, run, strings, text, type Untrusted } from './util.ts';
 import { parseVibe } from './vibeParse.ts';
-
-const home = os.homedir();
-const isExe = (f: string) => {
-  try {
-    fs.accessSync(f, fs.constants.X_OK);
-    return fs.statSync(f).isFile();
-  } catch {
-    return false;
-  }
-};
-
-// looked up again when it's missing (at most every 20 seconds, since asking the shell is slow),
-// so installing Claude Code while Fenmyr is open just works
-let found: string | null = null,
-  missingSince = 0,
-  looking: Promise<string | null> | null = null;
-export async function claudePath(): Promise<string | null> {
-  if (found && isExe(found)) return found;
-  if (Date.now() - missingSince < 20000) return null;
-  looking ??= findClaude()
-    .then(p => {
-      found = p;
-      missingSince = p ? 0 : Date.now();
-      return p;
-    })
-    .finally(() => {
-      looking = null;
-    });
-  return looking;
-}
-async function findClaude(): Promise<string | null> {
-  const spots = [
-    `${home}/.local/bin/claude`,
-    `${home}/.claude/local/claude`,
-    '/usr/bin/claude',
-    '/usr/local/bin/claude',
-    '/opt/homebrew/bin/claude',
-    `${home}/.npm-global/bin/claude`,
-    `${home}/.volta/bin/claude`,
-    `${home}/.bun/bin/claude`,
-  ];
-  try {
-    const nvm = `${home}/.nvm/versions/node`;
-    spots.push(
-      ...fs
-        .readdirSync(nvm)
-        .sort()
-        .reverse()
-        .map(v => `${nvm}/${v}/bin/claude`),
-    );
-    // ignores on purpose: no nvm folder is one place fewer to look in
-  } catch {}
-  const hit = spots.find(isExe);
-  if (hit) return hit;
-  // the person's own shell (with their config) knows where else it might be; the time limit is for slow shells
-  const shell = process.env.SHELL || '/bin/bash';
-  for (const args of [
-    ['-l', '-c', 'command -v claude'],
-    ['-l', '-i', '-c', 'command -v claude'],
-  ]) {
-    const r = await run(shell, args, 6);
-    const p = r.out
-      .toString('utf8')
-      .split('\n')
-      .map(s => s.trim())
-      .filter(s => s.startsWith('/'))
-      .pop();
-    if (p && isExe(p)) return p;
-  }
-  return null;
-}
 
 // rows of [seconds, tokens in, tokens out, cost in USD]
 const readUsage = (): unknown[] => {
@@ -193,7 +121,7 @@ async function runClaude(
   { need = 'I need Claude Code to do that.', cwd, model, signal, ephemeral }: RunOptions = {},
 ) {
   const claude = await claudePath();
-  if (!claude) throw new HostError('no-claude', need);
+  if (!claude) throw onlyNpmClaude() ?? new HostError('no-claude', need);
   const { args, settings } = offerArgs(offer);
   // the prompt goes on stdin: one command-line argument can't pass 128 KiB on Linux
   const r = await run(
@@ -386,9 +314,12 @@ export const drawFill = async (a: Untrusted<Ops['drawFill']['args']>) =>
     model: await parseChoice(a.myraModel),
   });
 
-export async function connections(): Promise<Connections> {
+export async function connections(): Promise<Ops['connections']['result']> {
   const claude = await claudePath();
-  if (!claude) return { claude: false, mobbin: false, higgsfield: false };
+  if (!claude) {
+    const why = onlyNpmClaude()?.message;
+    return { claude: false, mobbin: false, higgsfield: false, ...(why ? { claudeWhy: why } : {}) };
+  }
   const r = await run(claude, ['mcp', 'list'], 60);
   const lines = r.out.toString('utf8').toLowerCase().split('\n');
   const ok = (name: string) => lines.some(l => l.includes(name) && l.includes('connected') && !l.includes('needs'));

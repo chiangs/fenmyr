@@ -8,7 +8,7 @@ import { thrownFields } from './callLog.ts';
 import { log } from './log.ts';
 import { download } from './net.ts';
 import P from './paths.ts';
-import { run, which } from './util.ts';
+import { pathDirs, run, which } from './util.ts';
 
 const MODEL = process.env.FENMYR_WHISPER_SIZE || 'base'; // base is quick on any CPU and good with clear speech
 const modelFile = () => process.env.FENMYR_WHISPER_MODEL || path.join(P.whisperDir, `ggml-${MODEL}.bin`);
@@ -18,13 +18,7 @@ function whisperPath() {
   // names the one program to use, so a test can't pick up a whisper.cpp that happens to be on this computer
   const only = process.env.FENMYR_WHISPER_BIN;
   if (only) return which(path.basename(only), [path.resolve(path.dirname(only))]);
-  const dirs = [
-    ...(process.env.PATH || '').split(':'),
-    path.join(os.homedir(), '.local/bin'),
-    '/opt/homebrew/bin',
-    '/usr/local/bin',
-    '/usr/bin',
-  ];
+  const dirs = pathDirs();
   for (const name of ['whisper-cli', 'whisper-cpp', 'whisper.cpp', 'whisper-main']) {
     const f = which(name, dirs);
     if (f) return f;

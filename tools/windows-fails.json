@@ -1,0 +1,38 @@
+{
+  "Linked repos aren't on Windows yet: git answers with C:/ paths and node builds C:\\ ones (parts 7 and 8)": [
+    "tests/asideWaits.ts",
+    "tests/boardHomeStore.ts",
+    "tests/boardOutside.ts",
+    "tests/boardsAside.ts",
+    "tests/buildHost.ts",
+    "tests/buildUndo.ts",
+    "tests/ghStatus.ts",
+    "tests/git.ts",
+    "tests/homeAtStart.ts",
+    "tests/kitPlan.ts",
+    "tests/lostWork.ts",
+    "tests/modelArgs.ts",
+    "tests/ownCasesStore.ts",
+    "tests/processAccess.ts",
+    "tests/processBuild.ts",
+    "tests/processKeep.ts",
+    "tests/processTries.ts",
+    "tests/processWires.ts",
+    "tests/protoKind.ts",
+    "tests/protoSlider.ts",
+    "tests/readBackStore.ts",
+    "tests/repoPictureLimit.ts",
+    "tests/repoRead.ts",
+    "tests/repoSaveMemory.ts",
+    "tests/topLevelOnce.ts",
+    "tests/unaskedKeep.ts",
+    "tests/unlinkMove.ts",
+    "tests/vibeBuild.ts"
+  ],
+  "The test itself, or the tool it tests, is for Linux: a shell script git runs, or a path cut at /": [
+    "tests/buildStamp.ts",
+    "tests/colourCompare.ts",
+    "tests/gitSafe.ts",
+    "tests/sleepSwap.ts"
+  ]
+}

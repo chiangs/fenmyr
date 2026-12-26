@@ -49,7 +49,9 @@ const quiet = new Set<string>(QUIET_OPS);
 const SLOW_MS = 2000;
 
 const HOME = os.homedir();
-const FRAME = /^\s*at (?:(?<fn>.*?) \()?(?<file>.+?):(?<line>\d+):(?<col>\d+)\)?$/;
+// A function's name is never a path: in `at C:\Users\Ada (old)\a.js:1:2` the bracket is part of the folder's name
+const FRAME =
+  /^\s*at (?:(?!(?:async )?(?:[A-Za-z]:[\\/]|\\|\/|file:))(?<fn>.*?) \()?(?<file>.+?):(?<line>\d+):(?<col>\d+)\)?$/;
 const ERRNO = /^E[A-Z0-9]+$/;
 
 /** The words of an error, for a line of the log: the snippet V8 quotes of text that didn't parse as JSON is cut (it is
@@ -62,10 +64,14 @@ export const scrub = (words: string, max = 300) =>
     .trim()
     .slice(0, max);
 
-/** A file's name without its folder, query or address: where the code was, not whose computer it was on. */
+/** A file's name without its folder, query or address: where the code was, not whose computer it was on. A folder ends at
+ *  either slash on every system. On Linux and a Mac a \ can be part of a file's own name, and then only what follows it is
+ *  kept, which hides more and not less. */
 export const fileName = (where: string) => {
-  const bare = where.replace(/[?#].*$/, '');
-  return bare.slice(bare.lastIndexOf('/') + 1);
+  const query = /[?#].*$/;
+  // what follows a ? can hold slashes, and so can what follows a # in an address; in a plain path a # is part of a name
+  const bare = where.replace(where.includes('://') ? query : /\?.*$/, '');
+  return (bare.split(/[\\/]/).at(-1) ?? '').replace(query, '');
 };
 
 type Frame = { text: string; internal: boolean };

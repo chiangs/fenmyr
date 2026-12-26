@@ -8,6 +8,7 @@ const COMMANDS: Record<'git' | 'gh' | 'ghUpdate' | 'whisper', Record<PackageMana
     dnf: 'sudo dnf install git',
     zypper: 'sudo zypper install git',
     brew: 'xcode-select --install',
+    winget: 'winget install --id Git.Git -e --scope user',
   },
   gh: {
     pacman: 'sudo pacman -S github-cli',
@@ -15,6 +16,7 @@ const COMMANDS: Record<'git' | 'gh' | 'ghUpdate' | 'whisper', Record<PackageMana
     dnf: 'sudo dnf install gh',
     zypper: 'sudo zypper install gh',
     brew: 'brew install gh',
+    winget: 'winget install --id GitHub.cli -e',
   },
   // Debian's and Ubuntu's own gh lags far behind, so apt has no command that brings it up to date
   ghUpdate: {
@@ -23,6 +25,7 @@ const COMMANDS: Record<'git' | 'gh' | 'ghUpdate' | 'whisper', Record<PackageMana
     dnf: 'sudo dnf upgrade gh',
     zypper: 'sudo zypper update gh',
     brew: 'brew upgrade gh',
+    winget: 'winget upgrade --id GitHub.cli -e',
   },
   // apt has whisper.cpp only on newer releases, Fedora's package has no program and openSUSE's main repository has none
   whisper: {
@@ -31,6 +34,7 @@ const COMMANDS: Record<'git' | 'gh' | 'ghUpdate' | 'whisper', Record<PackageMana
     dnf: null,
     zypper: null,
     brew: 'brew install whisper.cpp',
+    winget: null,
   },
 };
 
