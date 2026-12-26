@@ -140,15 +140,15 @@
     },
     {
       "id": "start-12",
-      "type": "text",
+      "type": "bigTitle",
       "x": 812,
-      "y": 602,
-      "w": 280,
-      "h": 60,
+      "y": 616,
+      "w": 400,
+      "h": 32,
       "r": 0,
+      "color": "white",
       "text": "Three ways to start a prototype",
-      "size": 22,
-      "weight": 600,
+      "fs": 0.5,
       "font": "Shantell Sans"
     }
   ],

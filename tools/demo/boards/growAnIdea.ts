@@ -11,9 +11,9 @@ const GAP = 90;
 
 const quote = (l: Lay, words: string) => note(l, { body: `“${words}”`, color: 'peach' });
 
-// a small heading inside a stage, as a template's title is, in the board's hand
+// a small heading inside a stage: a Big title, as a template's title is, so it follows the theme as a text card doesn't
 const heading = (l: Lay, text: string, x: number, y: number) =>
-  l.card('text', { x, y, w: 320, h: 32, text, size: 22, weight: 600, font: 'Shantell Sans' });
+  l.card('bigTitle', { x, y, w: 320, h: 32, text, fs: 0.5, font: 'Shantell Sans' });
 
 type Stage = (l: Lay, x: number, y: number) => Card;
 

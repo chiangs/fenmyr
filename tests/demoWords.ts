@@ -83,6 +83,21 @@ await c.check('a note called Try it, Read me, How to read it, In the … or Look
         assert.ok(isIgnored(x), `${b.file}: “${x.title}” explains, so it is tagged #ignore`);
 });
 
+await c.check(
+  'every text card sits on a screen, since one anywhere else is drawn in dark ink a dark board hides',
+  () => {
+    for (const b of boards)
+      for (const x of b.cards) {
+        if (x.type !== 'text') continue;
+        const on = b.cards.find(y => y.id === x.onFrame);
+        assert.ok(
+          on?.type === 'screen',
+          `${b.id}: “${x.text ?? ''}” (${x.id}) is a text card on no screen; make it a Big title`,
+        );
+      }
+  },
+);
+
 await c.check('no board says tour for a walk', () => {
   // what the app calls its tour is fine, and so are the rules that say a walk is never one
   const APPS = /\/tour\b|\bown tour\b|\b(?:never|not)\s+[“"]?tour[”"]?/gi;

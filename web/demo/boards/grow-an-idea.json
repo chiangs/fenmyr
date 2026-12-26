@@ -274,15 +274,15 @@
     },
     {
       "id": "grow-23",
-      "type": "text",
+      "type": "bigTitle",
       "x": 2008,
       "y": 429,
       "w": 320,
       "h": 32,
       "r": 0,
+      "color": "white",
       "text": "Impact / effort",
-      "size": 22,
-      "weight": 600,
+      "fs": 0.5,
       "font": "Shantell Sans"
     },
     {
@@ -422,15 +422,15 @@
     },
     {
       "id": "grow-35",
-      "type": "text",
+      "type": "bigTitle",
       "x": 36,
       "y": 1332,
       "w": 320,
       "h": 32,
       "r": 0,
+      "color": "white",
       "text": "Journey map",
-      "size": 22,
-      "weight": 600,
+      "fs": 0.5,
       "font": "Shantell Sans"
     },
     {
@@ -575,15 +575,15 @@
     },
     {
       "id": "grow-48",
-      "type": "text",
+      "type": "bigTitle",
       "x": 36,
       "y": 1666,
       "w": 320,
       "h": 32,
       "r": 0,
+      "color": "white",
       "text": "How might we…",
-      "size": 22,
-      "weight": 600,
+      "fs": 0.5,
       "font": "Shantell Sans"
     },
     {

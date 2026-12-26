@@ -203,7 +203,7 @@ await c.check('Start here maps the project: five questions in order, and no wire
   const stamp = (start.cards ?? []).find(x => x.type === 'stamp');
   assert.deepStrictEqual([stamp?.src, stamp?.mv], ['stamps/myra-love.png', 'pulse'], 'her stamp, an app asset');
   assert.ok(fs.existsSync(path.join(ROOT, 'web', 'stamps', 'myra-love.png')), 'which is a file the app has');
-  const label = (start.cards ?? []).find(x => x.type === 'text');
+  const label = (start.cards ?? []).find(x => x.type === 'bigTitle' && x.text !== 'Start here');
   assert.deepStrictEqual([label?.text, label?.font], ['Three ways to start a prototype', 'Shantell Sans']);
   const right = Math.max(...map.slice(2).map(n => n.x + n.w));
   assert.ok(label && label.x > right, 'beside the three briefs');
