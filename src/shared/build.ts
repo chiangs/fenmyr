@@ -9,8 +9,7 @@ import { readUnasked, type UnaskedNote, unaskedWords } from './unasked.ts';
 
 /** A file a build changed, counted by git against the snapshot taken before it. path: inside the prototype's folder. */
 export type FileDiff =
-  | { kind: 'text'; path: string; added: number; removed: number }
-  | { kind: 'binary'; path: string };
+  { kind: 'text'; path: string; added: number; removed: number } | { kind: 'binary'; path: string };
 
 /** What a build that the person stopped says as it ends, in the error event. The window tells it from a failure by it. */
 export const STOPPED_BY_YOU = 'You stopped this build.';

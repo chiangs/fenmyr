@@ -7,9 +7,7 @@ import { growing, longestWait, metOrder } from './simLines.ts';
 // else none. Pure.
 
 export type Queue =
-  | { kind: 'grows'; people: string[] }
-  | { kind: 'waits'; people: [string] }
-  | { kind: 'none'; people: [] };
+  { kind: 'grows'; people: string[] } | { kind: 'waits'; people: [string] } | { kind: 'none'; people: [] };
 
 /** The person a typical case waits longest for once they could have begun it, and how long, when that is a tenth or more of what
  *  a typical case takes. The hours before their day begins are not counted, since more people would not shorten them. */
