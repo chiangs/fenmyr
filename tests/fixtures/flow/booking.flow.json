@@ -1,0 +1,415 @@
+{
+  "v": 1,
+  "name": "Booking a bog walk",
+  "currency": "£",
+  "volume": {
+    "perWeek": 16,
+    "weeks": 3,
+    "one": "request",
+    "many": "requests",
+    "cards": ["numbers"],
+    "arrive": { "at": "always", "cards": ["numbers"] }
+  },
+  "orgs": [
+    { "id": "walks", "name": "Bog walks", "internal": true },
+    { "id": "public", "name": "Walkers", "internal": false }
+  ],
+  "people": [
+    {
+      "id": "walker",
+      "name": "Walker",
+      "role": "Walker",
+      "org": "public",
+      "sees": ["name", "date", "group", "phone", "diet"],
+      "cards": ["lane-walker"]
+    },
+    {
+      "id": "site",
+      "name": "Booking site",
+      "role": "Booking site",
+      "org": "walks",
+      "system": true,
+      "sees": ["name", "date", "group", "phone", "diet", "deposit"],
+      "cards": ["lane-site"]
+    },
+    {
+      "id": "guide",
+      "name": "Guide",
+      "role": "Guide",
+      "org": "walks",
+      "authority": ["Accept a walk", "Call off a walk for weather"],
+      "sees": ["name", "date", "group", "phone"],
+      "hours": { "from": 18, "to": 22, "cards": ["lane-guide", "numbers"] },
+      "handles": { "cases": 15, "per": "day", "cards": ["numbers"] },
+      "cards": ["lane-guide"]
+    },
+    {
+      "id": "office",
+      "name": "Office",
+      "role": "Office",
+      "org": "walks",
+      "authority": ["Book a second guide", "Refund a deposit"],
+      "sees": ["name", "date", "group", "phone", "deposit"],
+      "hours": { "from": 9, "to": 17, "cards": ["lane-office", "numbers"] },
+      "cards": ["lane-office"]
+    },
+    {
+      "id": "cook",
+      "name": "Cabin cook",
+      "role": "Cabin cook",
+      "org": "walks",
+      "sees": ["group", "diet"],
+      "hours": { "from": 17, "to": 22, "cards": ["lane-cook", "numbers"] },
+      "handles": { "cases": 1, "per": "day", "cards": ["lane-cook", "numbers"] },
+      "cards": ["lane-cook"]
+    }
+  ],
+  "fields": [
+    { "id": "name", "label": "Name", "type": "text", "cards": ["start"] },
+    { "id": "date", "label": "Date", "type": "text", "cards": ["start"] },
+    { "id": "group", "label": "Group size", "type": "number", "cards": ["start"] },
+    {
+      "id": "big",
+      "label": "Over 8",
+      "type": "yesno",
+      "mix": { "shares": { "true": 0.25, "false": 0.75 }, "cards": ["numbers"] },
+      "cards": ["second-guide"]
+    },
+    { "id": "phone", "label": "Phone", "type": "text", "cards": ["start"] },
+    { "id": "diet", "label": "Dietary needs", "type": "text", "cards": ["dinner"] },
+    { "id": "deposit", "label": "Deposit", "type": "money", "cards": ["pay", "rules"] }
+  ],
+  "steps": [
+    {
+      "id": "start",
+      "name": "Start",
+      "by": "walker",
+      "takes": 0,
+      "takesSaid": { "cards": ["start"] },
+      "cards": ["start"]
+    },
+    {
+      "id": "check",
+      "name": "Check spaces",
+      "by": "site",
+      "takes": 0,
+      "takesSaid": { "cards": ["check"] },
+      "cards": ["check"]
+    },
+    {
+      "id": "offer",
+      "name": "Offer other dates",
+      "by": "site",
+      "takes": 24,
+      "takesSaid": { "cards": ["offer"] },
+      "work": 0,
+      "workSaid": { "cards": ["offer"] },
+      "cards": ["offer"]
+    },
+    {
+      "id": "second",
+      "name": "Check a second guide",
+      "by": "office",
+      "takes": 24,
+      "takesSaid": { "cards": ["second-guide"] },
+      "work": 1,
+      "workSaid": { "cards": ["second-guide"] },
+      "days": ["mon", "tue", "wed", "thu", "fri"],
+      "cards": ["second-guide"]
+    },
+    {
+      "id": "accept",
+      "name": "Accept the walk",
+      "by": "guide",
+      "takes": 0.1666667,
+      "takesSaid": { "cards": ["accept", "numbers"] },
+      "work": 0.1666667,
+      "workSaid": { "cards": ["accept", "numbers"] },
+      "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+      "cards": ["accept"]
+    },
+    {
+      "id": "pay",
+      "name": "Pay the deposit",
+      "by": "walker",
+      "takes": 12,
+      "work": 0,
+      "workSaid": { "cards": ["pay"] },
+      "cards": ["pay"]
+    },
+    {
+      "id": "confirm",
+      "name": "Confirm",
+      "by": "site",
+      "takes": 0,
+      "takesSaid": { "cards": ["confirm"] },
+      "cards": ["confirm"]
+    },
+    {
+      "id": "dinner",
+      "name": "Book the cabin dinner",
+      "by": "cook",
+      "takes": 1,
+      "takesSaid": { "cards": ["dinner", "numbers"] },
+      "work": 1,
+      "workSaid": { "cards": ["dinner", "numbers"] },
+      "days": ["thu", "fri", "sat"],
+      "uses": ["diet", "group"],
+      "cards": ["dinner"]
+    },
+    {
+      "id": "cancel",
+      "name": "Cancel",
+      "by": "walker",
+      "takes": 0,
+      "takesSaid": { "cards": ["cancel"] },
+      "cards": ["cancel"]
+    },
+    {
+      "id": "refund",
+      "name": "Refund",
+      "by": "office",
+      "takes": 72,
+      "takesSaid": { "cards": ["refund"] },
+      "work": 0.25,
+      "workSaid": { "cards": ["refund"] },
+      "days": ["mon", "tue", "wed", "thu", "fri"],
+      "cards": ["refund"]
+    },
+    {
+      "id": "weather",
+      "name": "Weather call",
+      "by": "guide",
+      "takes": 0.1666667,
+      "takesSaid": { "cards": ["weather", "numbers"] },
+      "work": 0.1666667,
+      "workSaid": { "cards": ["weather", "numbers"] },
+      "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+      "cards": ["weather"]
+    }
+  ],
+  "ends": [
+    { "id": "walked", "name": "Walked", "cards": ["end-walked"] },
+    { "id": "none", "name": "No booking", "cards": ["end-none"] },
+    { "id": "lapsed", "name": "Lapsed", "cards": ["end-lapsed"] },
+    { "id": "refunded", "name": "Refunded", "cards": ["end-refunded"] },
+    { "id": "kept", "name": "Cancelled, no refund", "cards": ["end-kept"] }
+  ],
+  "moves": [
+    { "id": "w-start-check", "from": "start", "to": "check", "cards": ["w-start-check"] },
+    {
+      "id": "w-check-offer",
+      "from": "check",
+      "to": "offer",
+      "choice": "Date full",
+      "label": "date full",
+      "share": { "of": 0.2, "cards": ["numbers"] },
+      "cards": ["w-check-offer"]
+    },
+    {
+      "id": "w-check-second",
+      "from": "check",
+      "to": "second",
+      "if": { "field": "big", "op": "=", "value": true },
+      "label": "over 8",
+      "cards": ["w-check-second"]
+    },
+    { "id": "w-check-accept", "from": "check", "to": "accept", "cards": ["w-check-accept"] },
+    {
+      "id": "w-offer-none",
+      "from": "offer",
+      "to": "none",
+      "choice": "No booking",
+      "share": { "of": 0.3, "cards": ["numbers"] },
+      "cards": ["w-offer-none"]
+    },
+    { "id": "w-offer-start", "from": "offer", "to": "start", "cards": ["w-offer-start"] },
+    { "id": "w-second-accept", "from": "second", "to": "accept", "cards": ["w-second-accept"] },
+    {
+      "id": "w-accept-start",
+      "from": "accept",
+      "to": "start",
+      "choice": "Another day",
+      "label": "another day",
+      "share": { "of": 0.1, "cards": ["numbers"] },
+      "cards": ["w-accept-start"]
+    },
+    { "id": "w-accept-pay", "from": "accept", "to": "pay", "cards": ["w-accept-pay"] },
+    {
+      "id": "w-pay-lapsed",
+      "from": "pay",
+      "to": "lapsed",
+      "choice": "Lapses",
+      "label": "lapses after 48 hours",
+      "share": { "of": 0.1, "cards": ["numbers"] },
+      "cards": ["w-pay-lapsed"]
+    },
+    { "id": "w-pay-confirm", "from": "pay", "to": "confirm", "cards": ["w-pay-confirm"] },
+    {
+      "id": "w-confirm-dinner",
+      "from": "confirm",
+      "to": "dinner",
+      "choice": "Full day",
+      "label": "full day",
+      "optional": true,
+      "share": { "of": 0.3333333, "cards": ["numbers"] },
+      "cards": ["w-confirm-dinner"]
+    },
+    {
+      "id": "w-confirm-cancel",
+      "from": "confirm",
+      "to": "cancel",
+      "choice": "Cancels",
+      "share": { "of": 0.05, "cards": [] },
+      "cards": ["w-confirm-cancel"]
+    },
+    { "id": "w-confirm-weather", "from": "confirm", "to": "weather", "cards": ["w-confirm-weather"] },
+    { "id": "w-dinner-weather", "from": "dinner", "to": "weather", "cards": ["w-dinner-weather"] },
+    {
+      "id": "w-cancel-refund",
+      "from": "cancel",
+      "to": "refund",
+      "choice": "More than 48 hours before",
+      "share": { "of": 0.7, "cards": [] },
+      "cards": ["w-cancel-refund"]
+    },
+    {
+      "id": "w-cancel-kept",
+      "from": "cancel",
+      "to": "kept",
+      "choice": "Inside 48 hours",
+      "cards": ["w-cancel-kept"]
+    },
+    { "id": "w-refund-end", "from": "refund", "to": "refunded", "cards": ["w-refund-end"] },
+    {
+      "id": "w-weather-offer",
+      "from": "weather",
+      "to": "offer",
+      "choice": "Too wet",
+      "label": "too wet",
+      "share": { "of": 0.1, "cards": [] },
+      "cards": ["w-weather-offer"]
+    },
+    { "id": "w-weather-walked", "from": "weather", "to": "walked", "cards": ["w-weather-walked"] }
+  ],
+  "reminders": [{ "id": "chase-deposit", "at": "pay", "after": 24, "send": "deposit", "cards": ["pay"] }],
+  "messages": [
+    {
+      "id": "other-dates",
+      "to": "walker",
+      "via": "email",
+      "on": { "enter": "offer" },
+      "subject": "Other dates for your walk",
+      "text": "Hello {name}, {date} is full. Here are the nearest dates with room for {group}.",
+      "cards": ["messages"]
+    },
+    {
+      "id": "deposit",
+      "to": "walker",
+      "via": "email",
+      "on": { "reminder": "chase-deposit" },
+      "subject": "Your deposit",
+      "text": "Hello {name}, your walk on {date} is held for you until tomorrow. Pay the deposit to keep it.",
+      "cards": ["messages"]
+    },
+    {
+      "id": "confirmation",
+      "to": "walker",
+      "via": "email",
+      "on": { "enter": "confirm" },
+      "subject": "Your walk is booked",
+      "text": "Hello {name}, your walk for {group} on {date} is booked, and your deposit of {deposit} is paid.",
+      "cards": ["messages"]
+    },
+    {
+      "id": "dinner-booked",
+      "to": "walker",
+      "via": "email",
+      "on": { "enter": "dinner" },
+      "subject": "Your cabin dinner",
+      "text": "Leipäjuusto with cloudberry jam, cloudberry soup and cloudberry cream cake, for {group}. We have your dietary needs as: {diet}.",
+      "cards": ["messages"]
+    },
+    {
+      "id": "reminder",
+      "to": "walker",
+      "via": "email",
+      "on": { "enter": "weather" },
+      "subject": "Your walk tomorrow",
+      "text": "Hello {name}, see you on {date}. Bring boots, a waterproof and something to carry berries in.",
+      "cards": ["messages"]
+    },
+    {
+      "id": "refund-sent",
+      "to": "walker",
+      "via": "email",
+      "on": { "end": "refunded" },
+      "subject": "Your refund",
+      "text": "Hello {name}, we have refunded your deposit of {deposit}.",
+      "cards": ["messages"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "guide-no-payment",
+      "text": "The guide never sees payment details.",
+      "when": "always",
+      "must": { "not": { "knows": "guide", "field": "deposit" } },
+      "cards": ["rules"]
+    },
+    {
+      "id": "cook-no-name",
+      "text": "The cook sees dietary needs and group size only.",
+      "when": "always",
+      "must": {
+        "all": [{ "not": { "knows": "cook", "field": "name" } }, { "not": { "knows": "cook", "field": "phone" } }]
+      },
+      "cards": ["rules"]
+    }
+  ],
+  "cases": [
+    {
+      "id": "walk",
+      "name": "A walk booked first time",
+      "values": {
+        "name": "Aino",
+        "date": "Saturday 12 July",
+        "group": 4,
+        "big": false,
+        "phone": "07700 900123",
+        "deposit": 40
+      },
+      "choices": {},
+      "cards": []
+    },
+    {
+      "id": "full-day",
+      "name": "A full day with the cabin dinner",
+      "values": {
+        "name": "Mikko",
+        "date": "Friday 11 July",
+        "group": 6,
+        "big": false,
+        "phone": "07700 900456",
+        "diet": "one vegetarian",
+        "deposit": 60
+      },
+      "choices": { "confirm": ["Full day"] },
+      "cards": []
+    },
+    {
+      "id": "big-group",
+      "name": "A group of 11",
+      "values": {
+        "name": "Saara",
+        "date": "Thursday 10 July",
+        "group": 11,
+        "big": true,
+        "phone": "07700 900789",
+        "deposit": 110
+      },
+      "choices": {},
+      "cards": []
+    }
+  ]
+}

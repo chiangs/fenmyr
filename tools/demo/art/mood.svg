@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" role="img" aria-label="Ripe cloudberries across the bog under a low treeline">
+  <rect width="800" height="500" fill="#f8c879"/>
+  <rect width="800" height="120" fill="#f6d9b8"/>
+  <path d="M0 120 L40 90 L60 112 L90 80 L120 116 L160 96 L200 118 L260 100 L320 120 L800 120 V140 H0 Z" fill="#5f7a3a"/>
+  <rect y="138" width="800" height="362" fill="#8fab5c"/>
+  <path d="M0 200 C200 180 600 220 800 190 V500 H0 Z" fill="#7d9b4f"/>
+  <path d="M0 330 C220 300 520 350 800 310 V500 H0 Z" fill="#6c8a43"/>
+  <g fill="#5f7a3a">
+    <ellipse cx="120" cy="420" rx="60" ry="24"/><ellipse cx="330" cy="460" rx="70" ry="26"/><ellipse cx="560" cy="430" rx="64" ry="24"/><ellipse cx="730" cy="470" rx="60" ry="22"/>
+  </g>
+  <g fill="#f2a541">
+    <circle cx="100" cy="400" r="18"/><circle cx="140" cy="410" r="15"/><circle cx="320" cy="440" r="20"/><circle cx="360" cy="452" r="16"/>
+    <circle cx="540" cy="410" r="18"/><circle cx="582" cy="420" r="14"/><circle cx="720" cy="452" r="18"/><circle cx="250" cy="300" r="10"/>
+    <circle cx="450" cy="320" r="11"/><circle cx="650" cy="300" r="9"/><circle cx="90" cy="250" r="7"/><circle cx="380" cy="240" r="7"/>
+    <circle cx="700" cy="230" r="6"/><circle cx="200" cy="220" r="6"/><circle cx="560" cy="250" r="6"/>
+  </g>
+  <g fill="#f8c879"><circle cx="94" cy="394" r="5"/><circle cx="314" cy="432" r="6"/><circle cx="534" cy="402" r="5"/><circle cx="714" cy="444" r="5"/></g>
+  <g fill="#e8963a"><circle cx="120" cy="420" r="6"/><circle cx="345" cy="462" r="6"/><circle cx="560" cy="428" r="5"/></g>
+</svg>

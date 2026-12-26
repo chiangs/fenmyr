@@ -1,0 +1,22 @@
+{
+  "id": "fx-two",
+  "v": 13,
+  "name": "Two",
+  "color": "mint",
+  "cards": [
+    {
+      "id": "two-1",
+      "type": "note",
+      "x": 0,
+      "y": 0,
+      "w": 220,
+      "h": 140,
+      "r": 0,
+      "color": "white",
+      "body": "The Two board"
+    }
+  ],
+  "wires": [],
+  "tray": [],
+  "folder": "demo-boards"
+}

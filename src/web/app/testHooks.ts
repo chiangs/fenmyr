@@ -33,6 +33,7 @@ import { TIMEOUTS } from '../hostTimeouts.ts';
 import { addBoardHere, addFolderHere } from '../library/addHere.ts';
 import { changeBoard } from '../library/boardWrites.ts';
 import { createBoard, createExample, createFolder, createProject, currentPlace } from '../library/create.ts';
+import { addDemoProject, demoProjectId } from '../library/demoProject.ts';
 import { openHome } from '../library/home.ts';
 import { nestBoard } from '../library/nesting.ts';
 import { openNewProject } from '../library/newProject.ts';
@@ -286,6 +287,9 @@ const makeHooks = () => ({
   createFolder,
   createBoard,
   createExample,
+  // the demo project, from the files at `source` when a test has stood some up, and the id it was last added as
+  addDemoProject,
+  demoProjectId,
   currentPlace,
   get editing() {
     return session.editing;

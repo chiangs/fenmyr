@@ -1,3 +1,5 @@
+import type { Board } from '../../shared/model.ts';
+import { fit } from '../canvas/handles.ts';
 import { renderAll } from '../canvas/render.ts';
 import { renderTray } from '../canvas/tray.ts';
 import { renderWires } from '../canvas/wires.ts';
@@ -5,7 +7,11 @@ import { clamp } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
-import { createExample } from '../library/create.ts';
+import { demoAdd } from '../library/demoPort.ts';
+import { closeHome } from '../library/home.ts';
+import { openBoard } from '../library/openBoard.ts';
+import { destroy } from '../library/rowMenu.ts';
+import { boardsIn, foldersIn } from '../library/tree.ts';
 import { emptyBoard } from '../model/boards.ts';
 import { getApp } from '../myra/chat.ts';
 import { goos } from '../myra/goos.ts';
@@ -61,12 +67,22 @@ function obGo(i: number) {
   goos[4]?.hop();
   goos[5]?.hop();
 }
-let firstChoice = 'example';
+let firstChoice = 'demo';
+
+// The example board a first run opened over, as it was made: its id and what is on it. Setup ends by deleting it, once the
+// demo is added, only when the board open then is that one and holds the same, so a card moved, a word typed or a name
+// changed keeps it beside the demo. Null when there was no example to replace.
+let asMade: { id: string; print: string } | null = null;
+const printOf = (b: Board) => JSON.stringify([b.name, b.cards, b.wires, b.tray, b.trayWires ?? []]);
 
 export function openSetup() {
   closeSettings();
   $('obFirstRow').hidden = !appState.firstRunSetup;
-  firstChoice = 'example';
+  firstChoice = 'demo';
+  asMade =
+    appState.firstRunSetup && session.board.name === 'My first board'
+      ? { id: session.board.id, print: printOf(session.board) }
+      : null;
   paintFirst();
   nameField().value = settings.name || '';
   applySettings();
@@ -76,9 +92,38 @@ export function openSetup() {
 
 const paintFirst = () => setSeg($('obFirst'), firstChoice);
 
-function finishSetup(tour: boolean) {
+// Start here, the first board of the demo project `project`, opened fitted. It is found by the project, never by its name
+// across the library, which another board may share. A board of the demo has no view of its own, so it is fitted as a new
+// one is. False when the project has no such board, or the person chose to stay on a board that records.
+async function openStartHere(project: string) {
+  const board = foldersIn(project)
+    .flatMap(f => boardsIn(f.id))
+    .find(b => b.name === 'Start here');
+  if (!board || !(await openBoard(board.id))) return false;
+  closeHome();
+  fit(session.board.cards);
+  return true;
+}
+
+// Ending a first run with Demo project chosen, on a library that holds only the example board this start made: the demo is
+// added, Start here opens in its place, and the example board goes if nothing on it was touched. Setup is closed by then,
+// so the person may already be on it. False when the demo could not be added, which Myra has said and which leaves the
+// example board as it is.
+async function startWithDemo(example: { id: string; print: string }) {
+  if ((await Fenmyr.list()).length !== 1) return true;
+  const project = await demoAdd();
+  if (!project) return false;
+  // read after the add, which takes a while, and before Start here replaces the board
+  const untouched = session.board.id === example.id && printOf(session.board) === example.print;
+  if ((await openStartHere(project)) && untouched) await destroy('board', { id: example.id, name: 'My first board' });
+  return true;
+}
+
+async function finishSetup(tour: boolean) {
+  const first = appState.firstRunSetup,
+    example = first && firstChoice === 'demo' ? asMade : null;
   // first run only: the example board can be swapped for an empty one
-  if (appState.firstRunSetup && firstChoice === 'empty' && session.board.name === 'My first board') {
+  if (first && firstChoice === 'empty' && session.board.name === 'My first board') {
     emptyBoard(session.board);
     renderAll();
     renderTray();
@@ -96,9 +141,11 @@ function finishSetup(tour: boolean) {
   // back to the board, where the tour's card takes the focus when it starts
   if (document.activeElement instanceof HTMLElement && $('onboard').contains(document.activeElement))
     document.activeElement.blur();
+  // the demo first, so the tour starts on Start here and Myra's line is not over her words about a demo that failed
+  const added = example ? await startWithDemo(example) : true;
   if (tour) setTimeout(() => startTour(TOUR), 350);
   else {
-    say(`Have fun${settings.name ? `, ${settings.name}` : ''}! Click me anytime to chat ✦`, 6000);
+    if (added) say(`Have fun${settings.name ? `, ${settings.name}` : ''}! Click me anytime to chat ✦`, 6000);
     onboardingOver({ tour: 'skipped' });
   }
 }
@@ -122,7 +169,7 @@ export function obKeys(e: KeyboardEvent) {
   // Esc is Skip setup, from anywhere in it, and keeps what was typed
   if (e.key === 'Escape') {
     e.preventDefault();
-    finishSetup(false);
+    void finishSetup(false);
     return;
   }
   if (e.key === 'Tab') return keepFocusIn(e);
@@ -141,7 +188,7 @@ export function initOnboarding() {
   $('obFirst').onclick = e => {
     const b = closestTo(e.target, '[data-v]');
     if (b) {
-      firstChoice = b.dataset.v ?? 'example';
+      firstChoice = b.dataset.v ?? 'demo';
       paintFirst();
     }
   };
@@ -156,11 +203,11 @@ export function initOnboarding() {
 
   $('obBack').onclick = () => obGo(obAt - 1);
 
-  $('obSkip').onclick = () => finishSetup(false);
+  $('obSkip').onclick = () => void finishSetup(false);
 
-  $('obTour').onclick = () => finishSetup(true);
+  $('obTour').onclick = () => void finishSetup(true);
 
-  $('obExplore').onclick = () => finishSetup(false);
+  $('obExplore').onclick = () => void finishSetup(false);
 
   $('obRecheck').onclick = () => showConnections(true);
 
@@ -177,7 +224,8 @@ export function initOnboarding() {
 
   $('addExample').onclick = async () => {
     closeSettings();
-    await createExample();
+    const project = await demoAdd();
+    if (project) await openStartHere(project);
   };
 
   $('redoTour').onclick = () => {

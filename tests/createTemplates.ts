@@ -1,6 +1,6 @@
-// The paths that start a board from something that already has cards: a starter in the template picker, Add the example
-// board in Settings, and one of Yours that opens a new board. Each puts the board where it always put it, fits it, and
-// leaves Home as it was. They ran before the one module made boards, and must give the same answers after.
+// The paths that start a board from something that already has cards: a starter in the template picker, and one of Yours
+// that opens a new board. Each puts the board where it always put it, fits it, and leaves Home as it was. They ran before
+// the one module made boards, and must give the same answers after.
 import assert from 'node:assert';
 import type { Folder } from '../src/shared/model.ts';
 import { launch } from './support/launch.ts';
@@ -91,32 +91,6 @@ try {
     const made = await makes(page, 'board', () => pickRow('#tplPick [data-starter="Moodboard"]'));
     await opens(made.id);
     assert.deepStrictEqual([made.folder, made.kind], ['pf', undefined]);
-  });
-
-  await check('Add the example board makes My first board where you are, and shuts Settings', async () => {
-    await onBoard('a');
-    await page.click('#gearBtn');
-    await page.click('#setTabs [data-tab="about"]');
-    const made = await makes(page, 'board', async () => {
-      await page.click('#addExample');
-      await page.waitForFunction(() => window.__fenmyr.curBoard().name === 'My first board');
-    });
-    assert.deepStrictEqual([made.name, made.folder], ['My first board', 'f1']);
-    await opens(made.id);
-    await still(page);
-    assert.ok((await cards()) > 0, 'with its cards');
-    await fitted();
-    assert.ok(
-      await page.evaluate(() => !document.getElementById('settings')?.classList.contains('on')),
-      'Settings is shut',
-    );
-    assert.deepStrictEqual((await look(page)).home, false);
-
-    await home('folder:f1');
-    const again = await makes(page, 'board', () => pickRow('#addExample'));
-    assert.strictEqual(again.folder, 'f1', 'from a folder’s Home: that folder');
-    await opens(again.id);
-    assert.strictEqual((await look(page)).home, true, 'and Home stays open');
   });
 
   await check('one of Yours that opens a new board does the same, with its own cards', async () => {
