@@ -38,7 +38,7 @@
     "electron-builder": "26.18.0",
     "knip": "^6.55.0",
     "linkedom": "^0.18.15",
-    "playwright": "1.65.2",
+    "playwright": "1.66.0",
     "typescript": "^6.0.3"
   },
   "build": {
