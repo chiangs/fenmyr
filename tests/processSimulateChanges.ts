@@ -271,7 +271,7 @@ try {
     await expectColumns(only, [name], 'no clear difference');
     assert.strictEqual(await text(headline.first()), `“${name}” makes no clear difference to how long ideas take.`);
     const line = frame.getByText('Also tried, with no clear difference:');
-    assert.strictEqual(await text(line.locator('..')), `Also tried, with no clear difference: ${name} (8.4 weeks).`);
+    assert.strictEqual(await text(line.locator('..')), `Also tried, with no clear difference: ${name} (8.7 weeks).`);
     await layout('no clear difference', true);
     await w.shot(`4-same-${WIDE}`);
     await atPhone('4-same', 'no clear difference');

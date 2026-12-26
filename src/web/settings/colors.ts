@@ -8,6 +8,7 @@ import { camOff, camOn, cams } from '../media/video.ts';
 import { paintBd } from '../myra/birthday.ts';
 import { showConnections } from '../myra/helpers.ts';
 import { renderGitSetup } from '../repo/setup.ts';
+import { lookChanged } from '../selbar/panel.ts';
 import { placing, stopPlacing } from '../tools/place.ts';
 import { luminance, mixHex, readableShade } from '../ui/color.ts';
 import { child, closestTo, elementById, esc, htmlIn } from '../ui/dom.ts';
@@ -148,6 +149,9 @@ export function applyColors() {
     pv.classList.toggle('named', myCur.classList.contains('named'));
     holdTags();
   }
+  // every look is applied here, after applySettings has set the theme, light or dark and the panels, and this the panel colour
+  // and Caelestia: a selection bar of several rows is drawn along its outline from the look's own shadow
+  lookChanged();
 }
 
 // Settings → General → Camera & microphone: the same choice the little menus on video and memo cards make

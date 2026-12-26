@@ -6,7 +6,9 @@ import { session } from '../core/state.ts';
 import { freeOf } from '../myra/chatRules.ts';
 import { chatOverBoard, setModeBar } from '../myra/chatWindow.ts';
 import { type BarContext, findContext } from './context.ts';
+import { growsUp, hear, heightAt, inUse, putAt, release } from './hold.ts';
 import { type Anchor, type Box, GAP, place } from './place.ts';
+import { barHeight, MAX_ROWS } from './rows.ts';
 
 /** The stage pixels a bar spans from top to bottom. */
 type Row = { t: number; b: number };
@@ -116,12 +118,13 @@ function pickerColumn(placing?: HTMLElement, row?: Row): { l: number[]; r: numbe
   return { l: [], r: [], b: [r.top - s.top - GAP] };
 }
 
-// The part of the board nothing else covers, in stage pixels: right of the left widgets, left of the right ones, the
-// tools and the mode card beside them, under the header and its saved line, above the bottom bar and the mode bar on it
-// (unless that is the bar being placed). A bar the tools and the card leave too little board for beside them goes under
-// them instead, as on a narrow prototype board. Read from the screen, so moved widgets, a folded tray and a prototype's
+// What the part of the board nothing else covers is made of, in stage pixels: right of the left widgets, left of the right
+// ones, the tools and the mode card beside them, under the header and its saved line, above the bottom bar and the mode bar
+// on it (unless that is the bar being placed). Read from the screen, so moved widgets, a folded tray and a prototype's
 // narrower board all count.
-function readFrame(placing?: HTMLElement, row?: Row): Box {
+type Edges = { l: number; top: number; topUnder: number; beside: number; clear: number; b: number };
+
+function readEdges(placing?: HTMLElement, row?: Row): Edges {
   const s = stage.getBoundingClientRect(),
     picker = pickerColumn(placing, row),
     head = [document.querySelector('.top'), document.getElementById('saved')]
@@ -145,16 +148,28 @@ function readFrame(placing?: HTMLElement, row?: Row): Box {
     ),
     rightOf = (rects: DOMRect[]) =>
       Math.min(s.width - GAP, ...rects.filter(r => r.left < s.right).map(r => r.left - s.left - GAP), ...picker.r),
-    beside = rightOf([...rectsIn('sideR'), ...column]),
-    clear = rightOf(rectsIn('sideR')),
-    under = !!placing && beside < clear && beside - l < placing.offsetWidth;
+    top = (bottoms: number[]) => Math.max(GAP, ...bottoms.map(b => b - s.top + GAP));
   return {
     l,
-    t: Math.max(GAP, ...[...head, ...(under ? column.map(r => r.bottom) : [])].map(b => b - s.top + GAP)),
-    r: under ? clear : beside,
+    top: top(head),
+    topUnder: top([...head, ...column.map(r => r.bottom)]),
+    beside: rightOf([...rectsIn('sideR'), ...column]),
+    clear: rightOf(rectsIn('sideR')),
     b: Math.min(s.height - GAP, ...floor, ...picker.b),
   };
 }
+
+// A bar the tools and the card leave too little board for beside them, as on a narrow prototype board, goes under them
+// instead, when it is as wide as it is.
+function frameOf(e: Edges, width?: number): Box {
+  const under = width !== undefined && e.beside < e.clear && e.beside - e.l < width;
+  return { l: e.l, t: under ? e.topUnder : e.top, r: under ? e.clear : e.beside, b: e.b };
+}
+
+const readFrame = (placing?: HTMLElement, row?: Row): Box => frameOf(readEdges(placing, row), placing?.offsetWidth);
+
+/** How wide the bar may grow: the free view on its row. */
+const roomOf = (e: Edges) => e.beside - e.l;
 
 /** The free view less an open chat, in stage pixels, for something docked beside a card on the board. */
 export function dockFrame(docking: HTMLElement): Box {
@@ -169,15 +184,54 @@ export function dockFrame(docking: HTMLElement): Box {
 // a row no picker reaches
 const NO_ROW: Row = { t: Infinity, b: -Infinity };
 
-// The bar's row, from where it goes when the picker docked beside a screen is left out. Beside a selection the bar sits
-// above or below it, so the row holds once the picker narrows the room. None without such a picker, so the bar reads
-// the frame once a frame.
-function barRow(bar: HTMLElement, anchor: Anchor): Row | undefined {
+// The row of a bar h tall, from where it goes when the picker docked beside a screen is left out. Beside a selection the
+// bar sits above or below it, so the row holds once the picker narrows the room. None without such a picker, so the bar
+// reads the frame once a frame.
+function barRow(bar: HTMLElement, anchor: Anchor, h: number): Row | undefined {
   const p = document.getElementById('piecePick');
   if (!p || p.hidden || (p.dataset.dock !== 'left' && p.dataset.dock !== 'right')) return undefined;
-  const h = bar.offsetHeight,
-    at = place(anchor, readFrame(bar, NO_ROW), { w: bar.offsetWidth, h });
+  const at = place(anchor, readFrame(bar, NO_ROW), { w: bar.offsetWidth, h });
   return { t: at.y, b: at.y + h };
+}
+
+/** How the page lays the bar out: how many rows it takes in a room, and the layout for a room in at least so many rows. */
+type BarFit = { rows: (room: number) => number; apply: (room: number, least: number) => void };
+
+// What the bar was last laid out for, so a bar drawn again while it is paused is laid out for the room it had, as nothing
+// reads the frame then.
+const laidFor = new WeakMap<HTMLElement, { room: number; rows: number }>();
+
+// The rows a bar was placed with, which it takes at least while it is held: one row given back by its own spot would stand
+// where its room was never read. Only a bar placed anew sets it, so a held bar's rows from a narrower window go back
+// when the room does.
+const placedWith = new WeakMap<HTMLElement, number>();
+
+// Reads the edges of the free view on the row a bar of `least`, then more, up to MAX_ROWS rows would stand on, and stops
+// at the first whose room holds the rows the bar then needs. The row hangs on the height, which hangs on the rows, so this
+// asks what each would be and never what the bar is now, which would let the room and the rows feed each other: a bar
+// that fits one row above a screen stays there and isn't put under it, in the picker's rows, by a height it never takes.
+// The bar then takes the rows the edges were read for, even where the room there holds it in fewer: it is put where a bar
+// of that height goes, and one row there would stand where the room was not read. A frame with no picker beside the bar
+// has one room for every height.
+function edgesFor(
+  bar: HTMLElement,
+  rowAt: (h: number) => Row | undefined,
+  fit?: BarFit,
+  least = 1,
+): { e: Edges; rows: number } {
+  let rows = Math.min(least, MAX_ROWS),
+    row = rowAt(barHeight(rows)),
+    e = readEdges(bar, row);
+  if (fit && row)
+    while (rows < MAX_ROWS && fit.rows(roomOf(e)) > rows) {
+      rows += 1;
+      row = rowAt(barHeight(rows));
+      e = readEdges(bar, row);
+    }
+  const room = roomOf(e);
+  fit?.apply(room, rows);
+  if (fit) laidFor.set(bar, { room, rows });
+  return { e, rows };
 }
 
 const writeData = (el: HTMLElement, key: 'side' | 'stuck', value: string) => {
@@ -202,69 +256,70 @@ const whatOf = (ctx: BarContext) => {
   }
 };
 
-// The bars the pointer has moved on or pressed since they were last placed. One that appears under a pointer at rest is
-// not in use yet, so it still goes where the board around it sends it, as when the Pieces picker closes.
-const touched = new WeakSet<HTMLElement>();
-const heard = new WeakSet<HTMLElement>();
-function hear(bar: HTMLElement) {
-  if (heard.has(bar)) return;
-  heard.add(bar);
-  const touch = () => touched.add(bar);
-  bar.addEventListener('pointermove', touch);
-  bar.addEventListener('pointerdown', touch);
+// On a phone the bar is the strip in the bottom bar: the room is the dock's, beside Myra.
+function phoneRoom() {
+  const s = stage.getBoundingClientRect(),
+    m = document.getElementById('mPill')?.getBoundingClientRect();
+  return Math.max(260, (m && m.left > s.left ? m.left - 16 : s.right - 16) - (s.left + 16));
 }
 
-// A bar in use stays where it is, as an open popover does: with the pointer on it or on one of its dropdowns, or the
-// keyboard on one of its controls. A change it makes can move what it is for (a wire's new shape moves its middle, a
-// bigger font a card's top), and a bar that followed would jump from under the pointer. It goes to its new place once
-// the pointer leaves it.
-const inUse = (bar: HTMLElement) =>
-  (touched.has(bar) && bar.matches(':hover')) || !!bar.querySelector(':focus-visible');
-
-// Where a held bar is, kept inside the free board as the selection scrolls away or the window narrows. The frame is read
-// on the bar's own row, as it was placed: the Pieces picker docked beside a screen reaches only the rows beside it, and
-// a frame that counted it on every row pushed the bar under the screen sideways as soon as the pointer came onto it.
-function heldAt(bar: HTMLElement): { x: number; y: number } | null {
-  const [x, y] = bar.style.translate.split(' ').map(v => Number.parseFloat(v));
-  if (x === undefined || y === undefined || !Number.isFinite(x) || !Number.isFinite(y)) return null;
-  const f = readFrame(bar, { t: y, b: y + bar.offsetHeight });
-  return {
-    x: Math.max(f.l, Math.min(f.r - bar.offsetWidth, x)),
-    y: Math.max(f.t, Math.min(f.b - bar.offsetHeight, y)),
-  };
-}
-
-/** Puts the bar beside what it is for, or holds it where it is while it is in use. It writes only what changed, and
- *  reads nothing while paused, when it fades out where it is. On a phone the bar is the strip in the bottom bar, so it
- *  is left where the dock puts it. */
-export function floatBar(bar: HTMLElement, ctx: BarContext | null, paused: boolean) {
+/** Puts the bar beside what it is for, or holds it where it is while it is in use, after `fit` has divided the bar into
+ *  rows for the room its row has: the bar is placed by the height that leaves it. It writes only what changed, and reads
+ *  nothing while paused, when it fades out where it is. On a phone the bar is the strip in the bottom bar, so it is left
+ *  where the dock puts it, and `fit` is given the strip's room. */
+export function floatBar(bar: HTMLElement, ctx: BarContext | null, paused: boolean, fit?: BarFit) {
   if (onPhone()) {
     if (bar.style.translate) bar.style.translate = '';
     delete bar.dataset.side;
     delete bar.dataset.stuck;
     bar.classList.remove('paused');
+    if (ctx) fit?.apply(phoneRoom(), 1);
     return;
   }
   if (paused) {
     bar.classList.add('paused');
+    // a bar drawn again for another selection as it fades out is laid out for the room it had, not left as one row
+    const last = laidFor.get(bar);
+    if (ctx && last) fit?.apply(last.room, last.rows);
     return;
   }
   if (!ctx) return;
   hear(bar);
   const what = whatOf(ctx),
-    held = placedFor.get(bar) === what && inUse(bar) ? heldAt(bar) : null;
-  if (held) {
-    const at = `${snap(held.x)}px ${snap(held.y)}px`;
+    spot = placedFor.get(bar) === what && inUse(bar) ? putAt(bar) : null;
+  if (spot) {
+    // A bar in use stays where it is, kept inside the free board as the selection scrolls away or the window narrows.
+    // The frame is read on the bar's own row, as it was placed: the Pieces picker docked beside a screen reaches only the
+    // rows beside it, and a frame that counted it on every row pushed the bar under the screen sideways as soon as the
+    // pointer came onto it. When its rows change the edge nearest the card stays, so a control under the pointer does.
+    const was = heightAt.get(bar) ?? bar.offsetHeight,
+      { e } = edgesFor(
+        bar,
+        h => (growsUp(bar) ? { t: spot.y + was - h, b: spot.y + was } : { t: spot.y, b: spot.y + h }),
+        fit,
+        placedWith.get(bar),
+      );
+    const w = bar.offsetWidth,
+      h = bar.offsetHeight,
+      f = frameOf(e, w),
+      y = growsUp(bar) ? spot.y + was - h : spot.y,
+      at = `${snap(Math.max(f.l, Math.min(f.r - w, spot.x)))}px ${snap(Math.max(f.t, Math.min(f.b - h, y)))}px`;
     if (bar.style.translate !== at) bar.style.translate = at;
+    heightAt.set(bar, h);
     bar.classList.remove('paused');
     return;
   }
   const anchor = anchorFor(ctx),
-    p = place(anchor, readFrame(bar, barRow(bar, anchor)), { w: bar.offsetWidth, h: bar.offsetHeight }),
+    { e, rows } = edgesFor(bar, h => barRow(bar, anchor, h), fit);
+  const w = bar.offsetWidth,
+    h = bar.offsetHeight,
+    p = place(anchor, frameOf(e, w), { w, h }),
     at = `${snap(p.x)}px ${snap(p.y)}px`;
   if (bar.style.translate !== at) bar.style.translate = at;
+  heightAt.set(bar, h);
+  placedWith.set(bar, rows);
   placedFor.set(bar, what);
-  touched.delete(bar);
+  release(bar);
   writeData(bar, 'side', p.side);
   writeData(bar, 'stuck', p.stuck ?? '');
   bar.classList.remove('paused');
@@ -307,23 +362,15 @@ export function floatModeBar() {
   setModeBar(lift);
 }
 
-/** How wide the bar may grow before groups tuck into ···: the free view on the bar's row, or on a phone the strip
- *  beside Myra. */
-export function barRoom(bar: HTMLElement, ctx: BarContext) {
-  if (!onPhone()) {
-    const f = readFrame(undefined, barRow(bar, anchorFor(ctx)));
-    return f.r - f.l;
-  }
-  const s = stage.getBoundingClientRect(),
-    m = document.getElementById('mPill')?.getBoundingClientRect();
-  return Math.max(260, (m && m.left > s.left ? m.left - 16 : s.right - 16) - (s.left + 16));
-}
-
 /** Whether a popup h px tall opens above the bar: on the side away from what the bar is for, unless only the other
- *  side has room on screen. */
-export function opensUp(bar: HTMLElement, h: number) {
+ *  side has room on screen. A popup stands off its own trigger, so with one given the room is counted from that
+ *  trigger's row: from a row below the first there is more room above than the bar's top says, and from one above the
+ *  last more below, and the popup may cover the bar's other rows but not the card when there is room on the far side. */
+export function opensUp(bar: HTMLElement, h: number, from?: Element | null) {
   const r = bar.getBoundingClientRect(),
-    up = r.top - h >= GAP,
-    down = r.bottom + h <= innerHeight - GAP;
+    t = from?.getBoundingClientRect(),
+    pad = Number.parseFloat(getComputedStyle(bar).paddingTop) || 0,
+    up = (t ? t.top - pad : r.top) - h >= GAP,
+    down = (t ? t.bottom + pad : r.bottom) + h <= innerHeight - GAP;
   return bar.dataset.side !== 'below' && bar.dataset.stuck !== 'top' ? up || !down : up && !down;
 }

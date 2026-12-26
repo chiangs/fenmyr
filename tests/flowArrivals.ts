@@ -7,7 +7,8 @@
 // needs. The draws are a pure function of the run, so each figure is the same every time, and each tolerance is some 4
 // standard errors of the figure from these many weeks. No app runs.
 import assert from 'node:assert';
-import { arrivalClock, expectedCases } from '../src/kit/process/engine/arrivals.ts';
+import { expectedCases } from '../src/kit/process/engine/arrivals.ts';
+import { arrivalClock } from '../src/kit/process/engine/arriveHours.ts';
 import { worked } from '../src/kit/process/engine/clock.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { madeCases } from '../src/kit/process/engine/madeCases.ts';

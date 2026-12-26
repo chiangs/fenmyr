@@ -23,8 +23,8 @@ export function workIn(flow: Flow, step: Step, takes: Hours): Work | undefined {
 
 /** The step with its work written out: for a step of a role with people that says none, the hours its role works in its
  *  time, `takes` (a case's own, or the step's), or `hold` of them, so that all of it is the same as those hours said; any
- *  other step as it is, and so a step of one person a guess made of someone with no limit (`asTimed`), who is held for its
- *  time on the clock (queues.ts `timed`). */
+ *  other step as it is, and so a step of one person a guess made of someone with no limit (`asTimed`), who is held for the
+ *  hours `timedWork` has done in their hours, a day's work at most, and not for all those they work in its time. */
 export function withWork(flow: Flow, step: Step, takes: Hours = step.takes): Step {
   const by = flow.people.find(p => p.id === step.by);
   if (step.work !== undefined || !by?.people || by.asTimed) return step;
@@ -45,6 +45,23 @@ export function visitOf(flow: Flow, step: Step, kase: Case, visit: number, luck:
   const takes = own ?? now.takes;
   return { ...now, takes, work: now.work === undefined ? undefined : Math.min(now.work, takes) };
 }
+
+/** The hours of a visit `now` (one `visitOf` gives) done in its person's working hours, as `stepEnd` takes them: its own work,
+ *  or for a step of a person, not a system, that says none, up to a working day of the visit's time, so it pauses outside
+ *  their hours as work does and the rest of its time runs on the clock; none for a system's step. A step of a day or less is
+ *  all of it done there, and no step ends sooner for taking longer. "Takes 2 days" still runs 48 hours, since `stepEnd` has a
+ *  step end once its time has gone by on the clock. */
+export function timedWork(flow: Flow, now: Step): Hours | undefined {
+  if (now.work !== undefined) return now.work;
+  if (flow.people.find(p => p.id === now.by)?.system !== false) return undefined;
+  const { from, to } = clockOf(flow, now.by);
+  return to > from ? Math.min(now.takes, to - from) : undefined;
+}
+
+/** Whether a visit `now` (one `visitOf` gives, or a step with its work written out by `withWork`) begins in its person's
+ *  working hours: it takes some time and is not a wait (`work: 0`), which counts its time round the clock and begins at once.
+ *  A step of a day or more with no work is one, since it begins in them and has a day of its time done in them (`timedWork`). */
+export const startsInHours = (now: Step): boolean => now.takes > 0 && now.work !== 0;
 
 /** Whether a card, the request or a control said that all of the step is work, which is then the guess and no guess. */
 export const allWorkSaid = (step: Step): boolean => step.allWork === true && isSaid(step.workSaid ?? { cards: [] });

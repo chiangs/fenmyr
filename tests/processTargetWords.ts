@@ -7,7 +7,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { runCase } from '../src/kit/process/engine/run.ts';
-import { holdups } from '../src/kit/process/engine/time.ts';
+import { sentBack } from '../src/kit/process/engine/time.ts';
 import { applyTries } from '../src/kit/process/engine/tries.ts';
 import { againstOf } from '../src/kit/process/views/againstWords.ts';
 import { whyBack } from '../src/kit/process/views/backWords.ts';
@@ -74,10 +74,10 @@ await c.check('the amount is days to a tenth from two days and hours below, neve
 });
 
 await c.check(
-  'the onboarding cases: stale docs misses 7 days by 7.3, as documented by 3.3, and both are told so',
+  'the onboarding cases: stale docs misses 7 days by 8.2, as documented by 4.2, and both are told so',
   () => {
-    assert.equal(standingText(standing(168, only(runs[stale]))), 'Missed by 7.3 days');
-    assert.equal(standingText(standing(168, only(runs[documented]))), 'Missed by 3.3 days');
+    assert.equal(standingText(standing(168, only(runs[stale]))), 'Missed by 8.2 days');
+    assert.equal(standingText(standing(168, only(runs[documented]))), 'Missed by 4.2 days');
     assert.equal(within(168, runs), 0);
   },
 );
@@ -94,7 +94,7 @@ await c.check('a case that stops short of an end never meets the target, and say
 await c.check('the line under the headline says the target and where the case stands, and what a change did', () => {
   const t = { hours: 168, cards: [] };
   const missed = standing(168, only(runs[stale]));
-  assert.equal(targetLine(t, missed), 'The target is 7 days: missed by 7.3 days');
+  assert.equal(targetLine(t, missed), 'The target is 7 days: missed by 8.2 days');
   assert.equal(targetLine(t, { kind: 'met', spare: 52 }), 'The target is 7 days: met, with 2.2 days to spare');
   assert.equal(targetLine(t, { kind: 'met', spare: 0 }), 'The target is 7 days: met exactly');
   assert.equal(targetLine(t, { kind: 'stops' }), 'The target is 7 days: stops short of an end');
@@ -103,8 +103,8 @@ await c.check('the line under the headline says the target and where the case st
     targetLine(t, { kind: 'met', spare: 4 }, { kind: 'met', spare: 2 }),
     'Target still met, with 4 hours to spare',
   );
-  assert.equal(targetLine(t, missed, missed), 'Target still missed by 7.3 days');
-  assert.equal(targetLine(t, missed, { kind: 'met', spare: 1 }), 'Target now missed by 7.3 days');
+  assert.equal(targetLine(t, missed, missed), 'Target still missed by 8.2 days');
+  assert.equal(targetLine(t, missed, { kind: 'met', spare: 1 }), 'Target now missed by 8.2 days');
   assert.equal(targetLine(t, { kind: 'stops' }, missed), 'Target not met: the case stops short of an end');
   assert.equal(targetLabel(t), 'Target, 7 days');
   assert.equal(targetLabel({ hours: 175.2, cards: [] }), 'Target, 7 days 7 h 12 min');
@@ -113,8 +113,8 @@ await c.check('the line under the headline says the target and where the case st
 await c.check('the table has the target in a line above it, in the words of the headline', () => {
   const t = { hours: 168, cards: [] };
   assert.equal(
-    tableLine(t, 344, standing(168, only(runs[stale]))),
-    'The target is 7 days. The case finishes after 14 days 8 h: missed by 7.3 days.',
+    tableLine(t, 364, standing(168, only(runs[stale]))),
+    'The target is 7 days. The case finishes after 15 days 4 h: missed by 8.2 days.',
   );
   assert.equal(tableLine(t, 100, { kind: 'stops' }), 'The target is 7 days. The case stops short of an end.');
 });
@@ -127,9 +127,9 @@ await c.check('the gap is what no card explains, from the slowest case that reac
     );
   assert.deepEqual(gapOf(actual, runs), {
     kind: 'missing',
-    title: 'Up to 6.7 days aren’t on your map',
+    title: 'Up to 5.8 days aren’t on your map',
     detail:
-      'Even the slowest case here takes 14.3 days. Some steps take longer than the cards say, or something happens that no card mentions.',
+      'Even the slowest case here takes 15.2 days. Some steps take longer than the cards say, or something happens that no card mentions.',
   });
   assert.equal(gap(336, 504, [176]).title, 'At least 6.7 days and up to 13.7 days aren’t on your map');
   assert.equal(
@@ -205,12 +205,12 @@ await c.check(
     assert.deepEqual(
       chart.bars.map(b => [b.name, b.text, b.chosen]),
       [
-        ['With stale docs', '14.3 days', true],
-        ['As documented', '10.3 days', false],
+        ['With stale docs', '15.2 days', true],
+        ['As documented', '11.2 days', false],
       ],
     );
-    assert.equal(chart.bars[0]?.words, 'With stale docs, 14.3 days, missed by 7.3 days');
-    assert.equal(chart.bars[1]?.words, 'As documented, 10.3 days, missed by 3.3 days');
+    assert.equal(chart.bars[0]?.words, 'With stale docs, 15.2 days, missed by 8.2 days');
+    assert.equal(chart.bars[1]?.words, 'As documented, 11.2 days, missed by 4.2 days');
     assert.deepEqual(chart.actual, {
       from: 336,
       to: 504,
@@ -223,7 +223,7 @@ await c.check(
     assert.equal(againstOf(readFlow(base), runs, 'stale'), undefined, 'no target and no actual, no chart');
     const onlyActual = againstOf(readFlow({ ...base, actual: { from: 336, to: 504 } }), runs, 'stale');
     assert.equal(onlyActual?.target, undefined);
-    assert.equal(onlyActual?.bars[0]?.words, 'With stale docs, 14.3 days', 'no target, so no word of it');
+    assert.equal(onlyActual?.bars[0]?.words, 'With stale docs, 15.2 days', 'no target, so no word of it');
     const onlyTarget = againstOf(readFlow({ ...base, target: { hours: 800 } }), runs, 'stale');
     assert.equal(onlyTarget?.actual, undefined);
     assert.equal(onlyTarget?.total, 800, 'a target later than every case runs the axis on to it');
@@ -290,31 +290,23 @@ await c.check(
   () => {
     const k = onboarding.cases[stale];
     assert.ok(k);
-    // with the order for the hardware started with the request, so the weekend no longer takes what its send-backs save
+    // with the order for the hardware started with the request, so that its send-backs save the most
     const sooner = (f: Flow) => applyTries(f, [{ kind: 'sooner', step: 'hardware', after: 'request' }]).flow;
     const started = sooner(onboarding);
-    const found = holdups(started, k);
-    assert.ok(found.some(h => h.kind === 'back'));
+    const sent = (f: Flow) => sentBack(f, runCase(f, k));
+    assert.deepEqual(sent(started), ['account-details', 'portal-a-link']);
     assert.equal(
-      whyBack(started, found),
+      whyBack(started, sent(started)),
       'IT service desk can’t see Sponsor, which Create account uses. Roles lists this too.',
     );
-    assert.equal(
-      whyBack(
-        started,
-        found.filter(h => h.kind !== 'back'),
-      ),
-      undefined,
-      'no way back, no reason',
-    );
-    assert.equal(whyBack(started, []), undefined);
+    assert.equal(whyBack(started, []), undefined, 'no way back, no reason');
     const sees = sooner(
       readFlow({
         ...base,
         people: base.people.map((p: { id: string }) => (p.id === 'it' ? { ...p, sees: ['sponsor'] } : p)),
       }),
     );
-    assert.equal(whyBack(sees, holdups(sees, k)), undefined, 'when they can see it, no reason is guessed');
+    assert.equal(whyBack(sees, sent(sees)), undefined, 'when they can see it, no reason is guessed');
     const two = sooner(
       readFlow({
         ...base,
@@ -322,7 +314,7 @@ await c.check(
       }),
     );
     assert.equal(
-      whyBack(two, holdups(two, k)),
+      whyBack(two, sent(two)),
       'IT service desk can’t see Sponsor and Project, which Create account uses. Roles lists this too.',
     );
   },
@@ -332,13 +324,14 @@ await c.check(
   'the scorecard counts the cases within the target before and after, worse when fewer, and only with a target',
   () => {
     const list = (...tries: Tried['try'][]): Tried[] => tries.map((t, key) => ({ key, try: t, withRule: false }));
-    // the access has to wait for a Monday after a Friday evening's training, so the case is within a week with the list sent
-    // with the request as well
+    // the training on portal B ends on the Monday after a Friday afternoon's, so the case is within a week with the list and
+    // the account for portal B sent with the request as well
     const fix = list(
       { kind: 'off', move: 'account-details' },
       { kind: 'off', move: 'portal-a-link' },
       { kind: 'skip', step: 'hardware' },
       { kind: 'sooner', step: 'list', after: 'request' },
+      { kind: 'sooner', step: 'account-b', after: 'request' },
     );
     const trial = tryOut(runAll(onboarding), fix);
     const card = scorecard(trial).find(x => x.label === 'Cases within the target');
@@ -350,7 +343,7 @@ await c.check(
       ['Typical case takes', 'Cases within the target'],
     );
     const slower = tryOut(
-      runAll(readFlow({ ...base, target: { hours: 260 } })),
+      runAll(readFlow({ ...base, target: { hours: 280 } })),
       list({ kind: 'number', part: 'steps', id: 'hardware', field: 'takes', value: 200 }),
     );
     assert.deepEqual(
@@ -367,9 +360,9 @@ await c.check(
       onboarding.cases.map((k, i) => ({ id: k.id, run: only(trial.after.runs[i]) })),
       trial,
     );
-    assert.equal(standingPhrase(only(stands.get('stale')?.now)), 'met, with 2.7 days to spare');
-    assert.equal(standingPhrase(only(stands.get('stale')?.was)), 'missed by 7.3 days');
-    assert.equal(standingPhrase(only(stands.get('documented')?.now)), 'met, with 2.7 days to spare');
+    assert.equal(standingPhrase(only(stands.get('stale')?.now)), 'met, with 2.8 days to spare');
+    assert.equal(standingPhrase(only(stands.get('stale')?.was)), 'missed by 8.2 days');
+    assert.equal(standingPhrase(only(stands.get('documented')?.now)), 'met, with 2.8 days to spare');
     assert.equal(caseStandings(undefined, [], trial).size, 0, 'no target, nothing said of any case');
   },
 );

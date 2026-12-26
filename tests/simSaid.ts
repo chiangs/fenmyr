@@ -1,8 +1,8 @@
 // What Simulate sets beside its figures from the two real figures people give it, with no app: how long a case usually takes
 // (the flow's `actual`), beside the typical time of the end the figures start at, and how many are in progress, beside how
-// many the runs have in progress over their last 4 weeks. Each says how far apart the two are only when one is more than half
-// as much again as the other (the typical time's whole range, for the first), so a right figure is never said to be off, on
-// the boards where a run reads furthest from the long run.
+// many the flow settles at once it has run long from empty. Each says how far apart the two are only when one is more than
+// half as much again as the other (the typical time's whole range, for the first), so a right figure is never said to be off,
+// on the boards where a run reads furthest from the long run.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
@@ -11,6 +11,7 @@ import { defaultEnd, figuresOf } from '../src/kit/process/views/simFigures.ts';
 import { countSaid } from '../src/kit/process/views/simSaid.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
+import { settlesOf } from './support/settlesOf.ts';
 import { contractsRaw, work } from './support/simContracts.ts';
 import type { Raw } from './support/simFlow.ts';
 import { part, personOf, pilotsRaw } from './support/simPilots.ts';
@@ -89,7 +90,7 @@ const repairs = (): Raw => {
   const raw = JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8'));
   return { ...raw, volume: { ...raw.volume, perWeek: 4 } };
 };
-// the claims flow, a typical claim of which takes 2.2 days
+// the claims flow, a typical claim of which takes 2.7 days
 const claimsAt = (more: Raw = {}): Flow => ({ ...claims(REVIEW, 3 * WEEK), ...more });
 
 // what the typical time's card says beside its figure, for the end `end` (the default end when left out)
@@ -109,7 +110,7 @@ await c.check('the typical time’s card says what people say a case usually tak
 await c.check('a typical time more than half as much again under what people say is said to be missing waits', () => {
   assert.deepEqual(typicalSaid(claimsAt(said(7, 14))), [
     'People say it usually takes 7 to 14 days.',
-    'That is at least 2.9 times as long as this model’s typical claim, so the model may be missing waits or steps.',
+    'That is at least 2.3 times as long as this model’s typical claim, so the model may be missing waits or steps.',
   ]);
   assert.deepEqual(typicalSaid(readFlow({ ...contractsRaw(2, work(2)), ...said(4) })), [
     'People say it usually takes 4 days.',
@@ -146,20 +147,21 @@ await c.check('a figure that is right for the model is not said to be off, even 
     ['contracts', contractsRaw(2, work(2)), 2],
   ] as const)
     assert.equal(typicalSaid(readFlow({ ...raw, ...said(days) })).length, 1, `${name}: ${days} days`);
-  assert.equal(typicalSaid(claimsAt(said(2.2))).length, 1, 'claims: 2.2 days');
+  assert.equal(typicalSaid(claimsAt(said(2.7))).length, 1, 'claims: 2.7 days');
 });
 
-// what the line under the count says, the line and the gap
+// what the line under the count says, the line and the gap, once the guess panel's work has found what the flow settles at
 function countLines(raw: Raw): string[] {
-  const said = countSaid(doneAll(readFlow(raw)) ?? assert.fail('no runs'));
+  const done = doneAll(readFlow(raw)) ?? assert.fail('no runs');
+  const said = countSaid(done, settlesOf(done));
   return said ? [said.line, ...(said.gap ? [said.gap] : [])] : [];
 }
 
 await c.check(
-  'a count people said in progress stands beside how many the runs have in progress over their last 4 weeks',
+  'a count people said in progress stands beside how many the flow settles at in progress once it has run long from empty',
   () => {
     assert.deepEqual(countLines(going(desk(), 15)), [
-      'People say about 15 cases are in progress. Starting from them, this model has about 14 in progress over its last 4 weeks.',
+      'People say about 15 cases are in progress. Started empty and left to run, this model settles at about 13.',
     ]);
     assert.deepEqual(countLines(going(desk(), 15, [])), [], 'nothing for a count nobody said');
     assert.deepEqual(countLines(desk()), [], 'nor for none');
@@ -167,14 +169,14 @@ await c.check(
 );
 
 await c.check(
-  'a count more than half as much again as the runs hold is said to be far fewer, and one under, far more',
+  'a count more than half as much again as the flow settles at is said to be far fewer, and one under, far more',
   () => {
     assert.deepEqual(countLines(going(desk(), 22, ['ip'], 3.58)), [
-      'People say about 22 cases are in progress. Starting from them, this model has about 11 in progress over its last 4 weeks.',
+      'People say about 22 cases are in progress. Started empty and left to run, this model settles at about 10.',
       'That is far fewer, so the model may get through cases faster than the process does or bring fewer in, or the process has fallen behind.',
     ]);
     assert.deepEqual(countLines(going(desk(), 6)), [
-      'People say about 6 cases are in progress. Starting from them, this model has about 13 in progress over its last 4 weeks.',
+      'People say about 6 cases are in progress. Started empty and left to run, this model settles at about 13.',
       'That is far more, so the model may take longer over cases than the process does or bring more in.',
     ]);
   },
@@ -203,7 +205,7 @@ await c.check('a count a case or so from the model’s is not said to be off, ev
   const [line, gap] = countLines(going(alone(), 2, ['ip'], 1));
   assert.match(
     line ?? '',
-    /^People say about 2 cases are in progress\. Starting from them, this model has about 0 in progress/,
+    /^People say about 2 cases are in progress\. Started empty and left to run, this model settles at about [01]\./,
   );
   assert.equal(gap, undefined);
 });

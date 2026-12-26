@@ -9,6 +9,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { type SimResult, simulate } from '../src/kit/process/engine/simulate.ts';
+import { guessLine } from '../src/kit/process/views/guessLine.ts';
 import {
   changes,
   type Dir,
@@ -23,7 +24,6 @@ import {
 import { guessAll, planOf } from '../src/kit/process/views/guessRuns.ts';
 import { couldChange, marksOf } from '../src/kit/process/views/guessStop.ts';
 import { capLine, effectLine } from '../src/kit/process/views/guessWords.ts';
-import { guessLine } from '../src/kit/process/views/simAssume.ts';
 import { type Done, doneAll, doneOf } from '../src/kit/process/views/simDone.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
@@ -127,11 +127,11 @@ await c.check(
 );
 
 await c.check('a way on the edge of changing the result still uses all the runs', () => {
-  // on the repairs flow at 9.5 a week with everyone at work round the clock, a visit to triage that varies more makes no
+  // on the repairs flow at 10 a week with everyone at work round the clock, a visit to triage that varies more makes no
   // clear difference, and until the last run the runs to come could still tip it either way
   const raw = JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8'));
   for (const p of raw.people) p.hours = { from: 0, to: 24, cards: ['h'] };
-  raw.volume.perWeek = 9.5;
+  raw.volume.perWeek = 10;
   const { ways } = waysOf(need(doneAll(readFlow(raw))), 100);
   const edge = need(ways.find(w => w.key === 'spread:triage' && w.dir === 'higher'));
   assert.deepEqual([changes(edge.all), edge.all.sure, edge.stops], [false, 'same', 100]);
@@ -159,7 +159,7 @@ await c.check('the count of guesses names one that could change the result, once
   const { done } = need(found.get('pilots'));
   assert.equal(
     guessLine(done.flow),
-    'This rests on 10 guesses of 25 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
+    'This rests on 10 guesses of 25 numbers, such as how much Review it for legal varies (13.1 to 44 hours). A different number could change it.',
   );
   assert.equal(
     guessLine(done.flow, guessedOf('pilots')),

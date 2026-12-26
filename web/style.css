@@ -199,9 +199,11 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
    Nothing between the surface and the board may have a filter, mask, will-change, backdrop-filter or an opacity below 1: that
    makes it the backdrop root, and the layers then blur nothing. */
 body:not(.phone) .vitre { isolation: isolate; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* A selection bar of several rows is one panel drawn along its outline (selbar/panel.ts): its fill, shadow and glass are those of a box, so its own layers are off and its panel has the two glass layers as elements, which take the same rules as the layers of a box (the blur, then the tint) */
 body:not(.phone) .vitre::before, body:not(.phone) .vitre::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; corner-shape: inherit; pointer-events: none; }
-body:not(.phone) .vitre::before { backdrop-filter: var(--vitre-see-1, blur(3px) saturate(1.8) brightness(var(--vitre-dim))); }
-body:not(.phone) .vitre::after {
+body:not(.phone) .selbar.sb-stacked::before, body:not(.phone) .selbar.sb-stacked::after { content: none; }
+body:not(.phone) .vitre::before, body:not(.phone) .selbar.sb-stacked > .sb-panel > .sb-blur { backdrop-filter: var(--vitre-see-1, blur(3px) saturate(1.8) brightness(var(--vitre-dim))); }
+body:not(.phone) .vitre::after, body:not(.phone) .selbar.sb-stacked > .sb-panel > .sb-tint {
   background:
     linear-gradient(135deg,
       color-mix(in oklab, var(--snow) var(--vitre-sheen-1), transparent) 0%,
@@ -301,10 +303,17 @@ button.zoom { font-family: inherit; font-size: 12px; font-variant-numeric: tabul
 .m-draft { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; font: 600 14px/1.2 var(--font); }
 .m-draft::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--pink-deep); }
 .m-ask[hidden], .m-draft[hidden] { display: none; }
-.m-bubble { max-width: 460px; margin-bottom: 12px; padding: 12px 16px 14px; border-radius: 27px; corner-shape: var(--corner, squircle); font-size: 14px; line-height: 1.5; box-shadow: 0 12px 30px rgb(from var(--chat-shadow) r g b / .25); opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .35s cubic-bezier(.2, .8, .3, 1); pointer-events: none; }
+.m-bubble { position: relative; max-width: 460px; margin-bottom: 12px; padding: 12px 16px 14px; border-radius: 27px; corner-shape: var(--corner, squircle); font-size: 14px; line-height: 1.5; box-shadow: 0 12px 30px rgb(from var(--chat-shadow) r g b / .25); opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .35s cubic-bezier(.2, .8, .3, 1); pointer-events: none; }
 .m-bubble.on { opacity: 1; transform: none; pointer-events: auto; }
 .m-bubble small { display: block; margin-bottom: 6px; font: 700 10px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--on-myra-light); }
 .m-bubble p { margin: 0; white-space: pre-wrap; }
+.m-close { display: none; position: absolute; top: 4px; right: 8px; width: 24px; height: 24px; padding: 0; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--on-myra-light); cursor: pointer; visibility: hidden; transition: visibility 0s .3s; }   /* hidden with the bubble's fade, not before it, so a closed bubble holds no tab stop */
+.m-close svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.m-bubble.waits .m-close { display: grid; }
+.m-bubble.on .m-close { visibility: visible; transition-delay: 0s; }
+.m-close:hover { background: color-mix(in oklab, var(--on-myra-light) 8%, var(--myra-light)); }
+.m-close:focus-visible { outline: 2px solid var(--select); outline-offset: 1px; }
+.m-bubble.waits small { padding-right: 32px; }   /* room for the close button on the label's line, so a short bubble doesn't draw it over the label */
 
 /* ---------- quick capture, marquee, focus ---------- */
 .capture { position: absolute; left: 50%; top: 22%; transform: translateX(-50%) scale(.96); width: 560px; padding: 8px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); box-shadow: var(--float-shadow, 0 24px 60px rgba(var(--sh), calc(.25 * var(--sh-k)))); z-index: 30; opacity: 0; pointer-events: none; transition: opacity .2s, transform .25s cubic-bezier(.2, .8, .3, 1); }
@@ -1849,7 +1858,12 @@ body.phone .tools:not(.in-sheet) { display: none; }
 body.phone .dock.ctx .hub, body.phone .dock:has(.drawbar:not([hidden])) .hub { display: none; }
 body.phone .dock .selbar, body.phone .dock .drawbar { width: 100%; height: var(--hub-h); overflow-x: auto; scrollbar-width: none; border-radius: 32px; corner-shape: var(--corner, squircle); padding: 6px 8px; justify-content: flex-start; }
 body.phone .dock .selbar::-webkit-scrollbar, body.phone .dock .drawbar::-webkit-scrollbar { display: none; }
-body.phone .dock .selbar > *, body.phone .dock .drawbar > * { flex: none; }
+body.phone .dock .selbar > :where(.sb-row) > *, body.phone .dock .drawbar > * { flex: none; }
+/* every control on the strip keeps the width it has: the bar is laid out in rows by those widths, and a strip that is too long scrolls, as its fade at the end says */
+body.phone .dock .selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > * { flex: none; }
+/* what sat on the strip itself before every control was in a group (the name, Open, Pieces, Rename, ··· and Delete among it) */
+body.phone .dock .selbar > :where(.sb-row) > .sb-set > .sb-label,
+body.phone .dock .selbar > :where(.sb-row) > .sb-set > :is([data-bar="doc"], [data-bar="canvas"], [data-bar="vaultNote"], [data-bar="spotify"], [data-bar="pieces"], [data-bar="imageSpot"], [data-bar="collectionHeader"], [data-bar="renameSection"], [data-bar="removeSection"], [data-bar="moreAndDelete"], [data-bar="wireMoreAndDelete"]) > * { flex: none; }
 /* Myra: her pill is the hub's button; her chat and bubble sit above it */
 body.phone .dock .myra { position: static; }
 body.phone .m-pill, body.phone .find-bar { display: none; }
@@ -1911,13 +1925,14 @@ body.phone .dock .selbar { gap: 4px; padding: 6px 10px; }
 body.phone .selbar { --sb-h: 46px; }
 body.phone .selbar .sb-ic svg { width: 23px; height: 23px; }
 body.phone .selbar .sb-txt { padding: 0 15px; font-size: 14px; border-radius: 20px; corner-shape: var(--corner, squircle); }
+/* the words that sat on the strip itself keep the phone's radius over the pill of the groups' buttons, whose rule is a class heavier than the phone's */
+body.phone .selbar > :where(.sb-row) > .sb-set > :is([data-bar="pieces"], [data-bar="imageSpot"], [data-bar="renameSection"], [data-bar="removeSection"]) > .sb-txt { border-radius: 20px; }
 body.phone .selbar .sb-label { font-size: 13px; padding: 0 6px; }
 /* a font card's Font stays in a 390 px strip beside its label, Add a label and Tilt, whatever the font's name */
-body.phone .selbar > .sb-g > .sb-font { max-width: 110px; }
+body.phone .selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > .sb-font { max-width: 110px; }
 body.phone .sb-dots { gap: 7px; } body.phone .sb-dots button { width: 26px; height: 26px; }
 body.phone .sb-sizes button { min-width: 42px; height: 44px; font-size: 13.5px; border-radius: 19px; corner-shape: var(--corner, squircle); }
 body.phone .sb-style button { font-size: 17px; }
-body.phone .selbar .sb-sep { height: 26px; margin: 0 5px; }
 body.phone .dock .drawbar .db-tool { flex: none; width: 46px; height: 46px; } body.phone .dock .drawbar .db-tool svg { width: 23px; height: 23px; }
 body.phone .dock .drawbar .db-colors button { width: 28px; height: 28px; } body.phone .dock .drawbar .db-done { height: 44px; padding: 0 18px; font-size: 14px; }
 /* the action bar's icons are the toolbar's icons: same size, same soft ink, same hover and "on" states */
@@ -2182,7 +2197,7 @@ html.native .upbar.low { top: 80px; }
 
 /* what the other computer changed on this board too: a bar under the board's name, and the review that opens under it */
 .upbar.clashbar { top: 68px; animation: none; }
-.clash-review { position: absolute; z-index: 12; top: 118px; left: 50%; translate: -50% 0; width: min(460px, calc(100% - 32px)); padding: 14px 16px 12px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); color: var(--ink); box-shadow: var(--float-shadow, 0 18px 50px rgba(var(--sh), calc(.26 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); font: 500 13px/1.4 var(--font); }
+.clash-review { position: absolute; z-index: 15; top: 118px; left: 50%; translate: -50% 0; width: min(460px, calc(100% - 32px)); padding: 14px 16px 12px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); color: var(--ink); box-shadow: var(--float-shadow, 0 18px 50px rgba(var(--sh), calc(.26 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); font: 500 13px/1.4 var(--font); }
 .clash-review[hidden] { display: none; }
 .cr-top { display: flex; align-items: center; gap: 2px; margin-bottom: 4px; }
 .cr-count { margin-right: auto; }
@@ -2525,9 +2540,23 @@ body.exporting .card .rot-h { display: none !important; }
 .card.video .vd-stop, .card.video .vd-file { height: clamp(30px, 9.5cqi, 64px); }
 
 /* ---------- the condensed selection bar: dropdowns for colors and size, a ··· menu, and groups that fold when space runs out ---------- */
-.selbar .sb-g { display: contents; }
+.selbar .sb-row, .selbar .sb-set, .selbar .sb-g { display: contents; }
+/* a bar of more than one row: the rows stack, the one with the start of the order nearest the card (the lower one of a bar above it, which is how the page's order is kept), 6 px apart. The bar is one panel (selbar/panel.ts draws its fill, shadow and glass along an outline that steps to the end of each row), so the bar itself draws nothing, and takes no press: what the outline clips, the notch beside a short row, is the board's. Its rows take the presses, and the panel's tint layer all it covers, the 6 px between two rows included. The panel's layers lie in the bar's one stacking context, the shadows below the glass, and nothing above the board is a filter, mask or opacity but the bar's own fade, as it is for a box. */
+.selbar.sb-stacked { flex-direction: column; align-items: flex-start; height: auto; background: none; box-shadow: none; pointer-events: none; }
+.selbar.sb-stacked[data-side="above"][data-stuck=""] { flex-direction: column-reverse; }
+.selbar.sb-stacked > .sb-row { display: flex; align-items: center; gap: 6px; height: var(--sb-h); pointer-events: auto; }
+.selbar.paused > .sb-row, .stage.doc-open .selbar > .sb-row { pointer-events: none; }   /* a bar that is fading out or hidden keeps no press, though its rows would take one */
+/* the panel has no box (display: contents); it holds the look's shadow, which panel.ts reads off it and draws along the outline, in layers over the bar's box: the shadows, then the glass */
+.sb-panel { display: contents; box-shadow: var(--rest-shadow, var(--m-selbar-shadow)); }
+.sb-panel > i { position: absolute; inset: 0; pointer-events: none; }
+.sb-panel > :is(.sb-out, .sb-in) { z-index: -2; }
+.sb-panel > :is(.sb-blur, .sb-tint) { z-index: -1; }
+.sb-panel > i > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.sb-panel > .sb-tint { pointer-events: auto; }
+.sb-edge { fill: none; stroke: none; stroke-width: 2px; }   /* themes.css colours it where a box gets its 1 px edge */
+.selbar.paused > .sb-panel > .sb-tint, .stage.doc-open .selbar > .sb-panel > .sb-tint { pointer-events: none; }
 .sb-popw { position: relative; display: inline-flex; align-items: center; }
-.sb-popw[hidden], .selbar .sb-sep[hidden] { display: none !important; }
+.sb-popw[hidden] { display: none !important; }
 .selbar .sb-poptrig { display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); }
 .selbar .sb-poptrig b { font: 700 12.5px/1 var(--font); color: var(--ink); min-width: 1.6ch; text-align: center; }
 .sb-caret { width: 10px; height: 10px; fill: none; stroke: var(--ink-soft); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -2545,29 +2574,26 @@ body.exporting .card .rot-h { display: none !important; }
 .sb-sizelist .sz-s b { font-size: 12px; } .sb-sizelist .sz-m b { font-size: 15px; } .sb-sizelist .sz-l b { font-size: 19px; } .sb-sizelist .sz-xl b { font-size: 24px; }
 .sb-sizelist button.on { background: var(--lit-bg); }
 .sb-morebody { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.sb-morebody .sb-sep { display: none; }
 .sb-morebody .sb-pop { bottom: auto; top: 50%; left: calc(100% + 12px); translate: 0 -50%; }   /* a dropdown inside the ··· menu opens to the side */
 body.dark .sb-popw.open > .sb-poptrig, body.dark .sb-sizelist button.on { background: rgb(from var(--hilite) r g b / .12); }
-/* no divider lines: each control (or tight group, like B I U S) is its own soft pill */
-.selbar .sb-sep { display: none !important; }
 /* a chosen text button keeps its ink fill, which the plain pill below would cover (white words on a pale pill) */
 /* the pill is a resting fill: a chosen control and an open dropdown's trigger leave it, and `:where()` keeps those exclusions from adding weight, so the hover rule below (and the lit rules above) outrank it */
-.selbar > .sb-ic:where(:not(.on)), .selbar > .sb-txt:not(.on), .selbar > :where(.sb-popw:not(.open)) > .sb-poptrig, .selbar > .sb-tilt, .selbar > .sb-sizes, .selbar > .sb-font,
-.selbar > .sb-g > .sb-ic:where(:not(.on)), .selbar > .sb-g > .sb-txt:not(.on), .selbar > .sb-g > :where(.sb-popw:not(.open)) > .sb-poptrig, .selbar > .sb-g > .sb-tilt, .selbar > .sb-g > .sb-sizes, .selbar > .sb-g > .sb-font { background: var(--pill); border-radius: var(--pill-r); corner-shape: var(--corner, squircle); }
+.selbar > :where(.sb-row) > .sb-txt:not(.on),
+.selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > .sb-ic:where(:not(.on)), .selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > .sb-txt:not(.on), .selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > :where(.sb-popw:not(.open)) > .sb-poptrig, .selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > .sb-tilt, .selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > .sb-sizes, .selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > .sb-font { background: var(--pill); border-radius: var(--pill-r); corner-shape: var(--corner, squircle); }
 /* every control on the bar, folded into ··· or not, is --sb-h tall; scoped like the pill rule, so a dropdown's own buttons keep their sizes, and a grouped set's buttons stay as tall as they were, centred in its pill */
-:is(.selbar, .selbar > .sb-g, .sb-morebody > .sb-g) > :is(.sb-ic, .sb-txt, .sb-tilt, .sb-sizes),
-:is(.selbar, .selbar > .sb-g, .sb-morebody > .sb-g) > .sb-popw > .sb-poptrig { height: var(--sb-h); }
-:is(.selbar, .selbar > .sb-g, .sb-morebody > .sb-g) > .sb-sizes { align-items: center; }
+:is(.selbar > :where(.sb-row), .selbar > :where(.sb-row) > :where(.sb-set) > .sb-g, .sb-morebody > .sb-g) > :is(.sb-ic, .sb-txt, .sb-tilt, .sb-sizes),
+:is(.selbar > :where(.sb-row), .selbar > :where(.sb-row) > :where(.sb-set) > .sb-g, .sb-morebody > .sb-g) > .sb-popw > .sb-poptrig { height: var(--sb-h); }
+:is(.selbar > :where(.sb-row), .selbar > :where(.sb-row) > :where(.sb-set) > .sb-g, .sb-morebody > .sb-g) > .sb-sizes { align-items: center; }
 /* a glass button rests on its own fill, which the hover rule after it outweighs; the mode picks the fill */
-.selbar > .sb-g > .sb-txt.sb-glass { background: var(--m-sb-glass-bg); }
-.selbar > .sb-g > .sb-txt.sb-glass:hover { background: var(--m-sb-glass-hover-bg); }   /* in the dark looks the rest wash is as warm as the blush, so the hover is a deeper wash of it */
+.selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > .sb-txt.sb-glass { background: var(--m-sb-glass-bg); }
+.selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > .sb-txt.sb-glass:hover { background: var(--m-sb-glass-hover-bg); }   /* in the dark looks the rest wash is as warm as the blush, so the hover is a deeper wash of it */
 #selbar:not(.typing) .sb-typing { display: none; }
 .selbar .sb-sizes.sb-style { padding: 0 3px; gap: 0; }
 .selbar .sb-sizes.sb-style button { background: none; }
 .selbar .sb-sizes.sb-style button.on { background: var(--action-paint); color: var(--action-ink); }
-.selbar > .sb-ic:hover, .selbar > .sb-g > .sb-ic:hover, .selbar .sb-poptrig:hover, .selbar .sb-tilt:hover, .selbar .sb-font:hover, .selbar .sb-txt:not(.on):hover { background: var(--blush); }
+.selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > .sb-ic:hover, .selbar .sb-poptrig:hover, .selbar .sb-tilt:hover, .selbar .sb-font:hover, .selbar .sb-txt:not(.on):hover { background: var(--blush); }
 .selbar .sb-ic:disabled, .selbar .sb-tilt:disabled { opacity: .35; cursor: default; }   /* e.g. the count, while the header is hidden, or the tilt of a locked card */
-.selbar > .sb-g > .sb-ic:disabled:hover { background: var(--pill); color: var(--ink-soft); }
+.selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > .sb-ic:disabled:hover { background: var(--pill); color: var(--ink-soft); }
 .selbar .sb-tilt:disabled:hover { background: var(--pill); }
 .selbar .sb-label { padding: 0 6px 0 10px; }
 .sb-morebody > .sb-g > * { background: var(--pill); border-radius: var(--pill-r); corner-shape: var(--corner, squircle); }
@@ -2604,13 +2630,13 @@ body.phone .selbar { backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop
 .selbar .seg.sm button { padding: 5px 9px; }
 .selbar .seg button.on, .selbar .seg button.on:hover { background: none; color: var(--on-accent-soft); }
 .selbar .seg button:not(.on):not(:disabled):hover { background: color-mix(in oklab, transparent, var(--m-tgl-lift) 6%); color: var(--seg-ink); }
-:is(.selbar, .sb-morebody) > .sb-g > .seg { box-sizing: border-box; height: var(--sb-h); }
-:is(.selbar, .sb-morebody) > .sb-g > .seg button { font: var(--sb-text); }
+:is(.selbar > :where(.sb-row) > :where(.sb-set), .sb-morebody) > .sb-g > .seg { box-sizing: border-box; height: var(--sb-h); }
+:is(.selbar > :where(.sb-row) > :where(.sb-set), .sb-morebody) > .sb-g > .seg button { font: var(--sb-text); }
 /* A choice drawn as icons (alignment) is a row of squares, on the bar as tall as the bar's other controls */
 .seg.icons button, .selbar .seg.icons button { display: grid; place-items: center; width: 34px; height: 30px; padding: 0; }
 .seg.icons.fill button, .selbar .seg.icons.fill button { width: auto; }
 .seg.icons button svg.ico { width: 19px; height: 19px; }
-:is(.selbar, .sb-morebody) > .sb-g > .seg.icons button { width: auto; height: auto; aspect-ratio: 1; }
+:is(.selbar > :where(.sb-row) > :where(.sb-set), .sb-morebody) > .sb-g > .seg.icons button { width: auto; height: auto; aspect-ratio: 1; }
 /* Corners: a slider + number, and quick picks with a little corner preview */
 .sb-corners { display: grid; gap: 10px; width: 300px; padding: 4px; }
 .sb-pop-corners > .sb-corners { width: min(340px, calc(100vw - 48px)); }   /* room for Reset beside the slider */
@@ -3188,7 +3214,7 @@ button.mcs-chip.guide:is(:hover, :focus-visible) { background: var(--blush); }
 .sb-pop-wwt .sb-sizelist button, .sb-pop-warr .sb-sizelist button, .sb-pop-wkind .sb-sizelist button { gap: 10px; align-items: center; }
 .sb-pop-wwt .sb-sizelist button.on, .sb-pop-warr .sb-sizelist button.on { background: var(--lit-bg); }
 .selbar .sb-txt:disabled { opacity: .35; cursor: default; }
-.selbar > .sb-g > .sb-txt:disabled:hover { background: var(--pill); color: var(--sb-ink); }
+.selbar > :where(.sb-row) > :where(.sb-set) > .sb-g > .sb-txt:disabled:hover { background: var(--pill); color: var(--sb-ink); }
 /* Following Caelestia in a Solid or Glass look (#1041). A raised look takes the scheme's colours through its own tokens and draws every
    row, well, field and button itself, so none of the rules below apply to it: they are for Clear, Lantern and Glass panels, which have
    no raised pieces to carry the scheme and which these tint instead. */
@@ -4039,7 +4065,7 @@ body.cards-grey:not(.exporting) .card.section .sec-name::before { background: va
   .tools .tb-start::before { width: calc(var(--tools-w) - 2 * var(--tools-pad)); }   /* the row's rule spans the cells, inside the padding */
 
   /* Icon buttons are circles, and one line of words is a pill */
-  .selbar > button, .selbar > .sb-popw > button, .selbar > .sb-sizes, .selbar .sb-sizes > button, .set-btn, .pal i,
+  .selbar > :where(.sb-row) > button, .selbar .sb-sizes > button, .set-btn, .pal i,
   .dt-b, .dp-go, .dp-ic, .pv-btn, .sb-fsstep, .bd-clear, .pop-reset { border-radius: var(--r-full); }
   /* and a group of icon toggles is a row of the same circles, chosen or not: B I U S were narrower than they were tall, a doc's
      toolbar buttons too, and the doc's alignment choices wider, so a chosen one's fill was an oval beside a round one. The bars'

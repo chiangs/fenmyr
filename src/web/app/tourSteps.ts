@@ -54,6 +54,7 @@ export const TOUR: readonly TourStep[] = [
     // a prototype board folds the column into a rail, whose first button opens the boards
     also: '#rail [data-rail="boards"]',
     prefer: 'right',
+    folded: 'The side is folded, so your boards are behind this button.',
     text: 'Your boards live here, inside projects and folders. + Project starts a new one. Right-click a board or a folder to rename, move or delete it.',
   },
   {
@@ -73,6 +74,7 @@ export const TOUR: readonly TourStep[] = [
     // folded into the rail with the boards, and found there
     also: '#rail [data-rail="boards"]',
     prefer: 'right',
+    folded: 'The side is folded, so Settings is behind this button.',
     text: 'Settings has everything from setup. Layout switches panels and tools on and off. Take the tour again from About. Have fun! ✦',
   },
 ];

@@ -154,6 +154,50 @@ assert.deepStrictEqual(
   V.list(v2, ['Projects'], 'trip').map(x => x.title),
   ['Trip plan'],
 );
+// off-limits holds however the folder is written, and wherever a link to it is
+{
+  const at = path.join(data, 'spelled');
+  for (const d of ['private', 'Open', 'Cafe\u0301']) fs.mkdirSync(path.join(at, d), { recursive: true });
+  for (const f of ['private/diary.md', 'Open/fine.md', 'Cafe\u0301/menu.md'])
+    fs.writeFileSync(path.join(at, f), '- [ ] zebra task');
+  fs.symlinkSync(path.join(at, 'private', 'diary.md'), path.join(at, 'Open', 'link.md'));
+  fs.symlinkSync(path.join(at, 'private'), path.join(at, 'Open', 'folder'), 'junction');
+  fs.symlinkSync(path.join(at, 'Open', 'fine.md'), path.join(at, 'Open', 'same.md'));
+  const id = V.add(at).id;
+  // marked before the folder was renamed in other capitals, and with its accent written as one character
+  const sv = V.update(id, { off: ['Private', 'Caf\u00e9'] });
+  const T = await import('../src/host/vaultTasks.ts');
+  const only = ['Open/fine.md'];
+  assert.deepStrictEqual(
+    V.list(sv, [''], '').map(n => n.rel),
+    only,
+    'the list of notes',
+  );
+  assert.deepStrictEqual(
+    V.search(sv, [''], 'zebra').map(n => n.rel),
+    only,
+    'a search',
+  );
+  assert.strictEqual(T.tasks(sv, [''], 'zebra').tasks.length, 1, 'the tasks');
+  for (const rel of [
+    'private/diary.md',
+    'PRIVATE/diary.md',
+    'Private/diary.md',
+    'Open/link.md',
+    'Open/folder/diary.md',
+  ])
+    assert.throws(() => V.note(sv, rel, ['']), /blocked/, rel);
+  assert.strictEqual(
+    V.note(sv, 'Open/same.md', ['Open']).title,
+    'same',
+    'a link that stays in what is allowed is read',
+  );
+  // Windows drops a dot or a space at the end of a folder's name; elsewhere there is no such note
+  for (const rel of ['private./diary.md', 'private /diary.md'])
+    assert.throws(() => V.note(sv, rel, ['']), /blocked|not in the vault/, rel);
+  V.remove(id);
+}
+
 // paths that try to leave the vault, hidden folders, other file types, and a link pointing outside
 for (const bad of ['../outside.md', 'Projects/../../outside.md', '.obsidian/app.json', '/etc/passwd'])
   assert.throws(

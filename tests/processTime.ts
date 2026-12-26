@@ -174,7 +174,7 @@ try {
   assert.deepStrictEqual(await picker.locator('option').allTextContents(), ['As documented', 'With stale docs']);
   assert.strictEqual(await picker.inputValue(), 'stale');
   assert.strictEqual(await text(headline), 'Order hardware waits for steps it may not need');
-  assert.strictEqual(await text(took), 'Took 14.3 days');
+  assert.strictEqual(await text(took), 'Took 15.2 days');
   assert.deepStrictEqual(await names(), [
     'Request onboarding Host manager',
     'Create account IT service desk',
@@ -218,13 +218,13 @@ try {
     'Without it',
     'Try it',
   ]);
-  // the weekend takes what the send-backs would save, so the one thing that holds it up is the hardware
-  assert.strictEqual(await rows.count(), 1, 'one hold-up');
+  // the order for the hardware, started with the request, would save a day, more than each of the four that save 20 hours
+  assert.strictEqual(await rows.count(), 5, 'five hold-ups');
   // the cells of a row are what, what happened, the days saved and the button that tries it
   assert.deepStrictEqual(await texts(rows.first().locator('th, td')).then(all => all.slice(0, 3)), [
     'Order hardware waits for steps it may not need',
-    'Order hardware starts after 11 days. If it doesn’t need what comes before it, it could start right after Request onboarding.',
-    '−3 days',
+    'Order hardware starts after 11.2 days. If it doesn’t need what comes before it, it could start right after Request onboarding.',
+    '−1 day',
   ]);
   await frame
     .getByText('Each is worked out by running the case again without it. Savings overlap, so they don’t add up.')
@@ -252,7 +252,7 @@ try {
     async () => (await text(headline)) === 'Send training list waits for steps it may not need',
     'the other case is shown',
   );
-  assert.strictEqual(await text(took), 'Took 10.3 days');
+  assert.strictEqual(await text(took), 'Took 11.2 days');
   assert.strictEqual(await bars.count(), 8);
   assert.strictEqual(await rows.count(), 4, 'four steps could start with the request, each saving the same');
   assert.strictEqual(
@@ -292,11 +292,14 @@ try {
   await panel.waitFor();
   await tryOff('Create account → Answer missing details, after Details missing');
   await until(async () => (await tries.count()) === 1, 'the path is turned off');
-  await until(async () => (await text(took)) === 'Took 14.3 days, as before', 'the weekend takes what it saved');
+  await until(
+    async () => (await text(took)) === 'Took 14.3 days, was 15.2 days',
+    'the path off takes the time it cost',
+  );
   assert.strictEqual(await bars.count(), 10, 'and the timeline is the process with it: no second go at the account');
   await tryOff('Training on portal A → Find the right training link, after Link is stale');
   await until(async () => (await tries.count()) === 2, 'the other path is turned off');
-  await until(async () => (await text(took)) === 'Took 10.3 days, was 14.3 days', 'the total says what it was');
+  await until(async () => (await text(took)) === 'Took 11.2 days, was 15.2 days', 'the total says what it was');
   assert.strictEqual(await text(headline), 'Send training list waits for steps it may not need');
   assert.strictEqual(await bars.count(), 8, 'and no second go at the link');
   assert.strictEqual((await names()).length, 8);
@@ -308,12 +311,12 @@ try {
   // with both cases taking the same, the one first in the list is shown
   await picker.selectOption({ label: 'With stale docs' });
   await until(
-    async () => (await text(took)) === 'Took 10.3 days, was 14.3 days',
+    async () => (await text(took)) === 'Took 11.2 days, was 15.2 days',
     'the change is kept as the person moves between the views',
   );
   await click(tries.nth(1).getByRole('button', { name: /^Undo/ }));
   await click(tries.nth(0).getByRole('button', { name: /^Undo/ }));
-  await until(async () => (await text(took)) === 'Took 14.3 days', 'undone, the total is as it was');
+  await until(async () => (await text(took)) === 'Took 15.2 days', 'undone, the total is as it was');
 
   // a case that stops short of an end says where, and keeps its timeline without the list
   await tryOff('Request onboarding → Create account');

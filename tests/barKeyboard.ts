@@ -36,6 +36,71 @@ await check('F10 reaches a note’s bar; Space opens a dropdown and Escape steps
   assert.deepStrictEqual(await selected(), [], 'and the one after clears the selection');
 });
 
+// A bar of rows keeps the table's order for the keyboard: F10 lands on the first control, which is on the row by the card
+// (the lower row when the bar is above its card), and Tab walks the rows in that order and leaves the bar after the last.
+for (const [side, y] of [
+  ['above', 400],
+  ['below', -60],
+] as const)
+  await check(
+    `in a bar of rows ${side} its card, F10 lands on the row by the card and Tab walks the rows in order`,
+    async () => {
+      const size = (width: number, height: number) =>
+        l.app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0]?.setSize(s.width, s.height), {
+          width,
+          height,
+        });
+      const where = () =>
+        page.evaluate(() => {
+          const a = document.activeElement;
+          const rows = [...document.querySelectorAll('#selbar > .sb-row')];
+          const row = a?.closest('#selbar > .sb-row') ?? null;
+          return {
+            row: row ? rows.indexOf(row) : -1,
+            tops: rows.map(r => Math.round(r.getBoundingClientRect().top)),
+            side: document.getElementById('selbar')?.dataset.side,
+          };
+        });
+      try {
+        await size(1100, 800);
+        await page.waitForFunction(() => innerWidth === 1100);
+        await view(500, y);
+        await select(['note']);
+        await press('F10');
+        const first = await where();
+        assert.ok(first.tops.length > 1, `the bar is more than one row at 1,100 px: ${JSON.stringify(first)}`);
+        assert.strictEqual(first.side, side, `the bar is ${side} the note`);
+        assert.strictEqual(first.row, 0, `F10 lands in the first row: ${JSON.stringify(first)}`);
+        const [row0, row1] = first.tops;
+        assert.ok(
+          side === 'above' ? (row0 ?? 0) > (row1 ?? 0) : (row0 ?? 0) < (row1 ?? 0),
+          `and that row is the one by the card: ${JSON.stringify(first.tops)}`,
+        );
+        const seen = [first.row];
+        for (let i = 0; i < 40; i++) {
+          await press('Tab');
+          const at = await where();
+          if (at.row < 0) break;
+          seen.push(at.row);
+        }
+        assert.deepStrictEqual(
+          seen,
+          [...seen].sort((p, q) => p - q),
+          `Tab never goes back a row: ${seen}`,
+        );
+        assert.strictEqual(
+          new Set(seen).size,
+          first.tops.length,
+          `and reaches every row: ${seen} of ${first.tops.length}`,
+        );
+      } finally {
+        await press('Escape', 'Escape');
+        await size(1440, 900);
+        await page.waitForFunction(() => innerWidth === 1440);
+      }
+    },
+  );
+
 await check('F10 reaches a connector’s bar', async () => {
   await view(400, -300);
   await selectWire('h');

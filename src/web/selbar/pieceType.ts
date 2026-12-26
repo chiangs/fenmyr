@@ -9,7 +9,7 @@ import { byId, session } from '../core/state.ts';
 import { cardEl, closestTo, htmlIn, oneIn } from '../ui/dom.ts';
 import { segHtml, setSeg } from '../ui/seg.ts';
 import { setSlider, sliderHtml } from '../ui/slider.ts';
-import { caret, closeSbPops, FOLD_PIECE, focusBar, G, inVisit, pop, SLIDER_KEYS, syncPair } from './barKit.ts';
+import { caret, closeSbPops, focusBar, G, inVisit, pop, SLIDER_KEYS, syncPair } from './barKit.ts';
 import { fontButton, fontTargets } from './fontPop.ts';
 import { cards, group } from './group.ts';
 
@@ -148,7 +148,7 @@ function typeHtml(ts: Texts) {
   const sizeRow = `<div class="sbc-top sb-fsrow"><span>Size</span><button class="sb-fsstep" data-ty-step="-1" data-tip="Smaller (⇧ for 10)" aria-label="Smaller">−</button><input type="number" min="${SIZE.min}" max="${SIZE.max}" step="1" value="${size}" placeholder="–" data-ty-size aria-label="Text size in pixels"><span class="sb-fspx">px</span><button class="sb-fsstep" data-ty-step="1" data-tip="Bigger (⇧ for 10)" aria-label="Bigger">+</button></div>`,
     lhRow = `<div class="sbc-top"><span>Line height</span>${slide}<input type="number" min="${LH.min}" max="${LH.max}" step="${LH.step}" value="${lh}" placeholder="–" data-ty-lhn aria-label="Line height as a multiple of the size"><b class="sb-unit">×</b></div>`;
   return G(
-    FOLD_PIECE,
+    'pieceType',
     pop(
       'type',
       `<b>${trig}</b>${CARET}`,
@@ -300,18 +300,18 @@ function initType() {
 }
 
 /** A wireframe text's size, weight, line height and alignment, in one dropdown whose trigger shows the size. */
-export const type = group({ on: ctx => textsOf(cards(ctx)), html: typeHtml, init: initType });
+export const pieceType = group({ on: ctx => textsOf(cards(ctx)), html: typeHtml, init: initType });
 
 const SIZED = typesWith('sized');
 
 /** The Font button for wireframe text, font cards and whole pieces, when no note or title is selected: the text
  *  controls carry the Font button then, so there is only ever one. A screen's own fonts are a row in its dropdown. */
-export const font = group({
+export const pieceFont = group({
   on: ctx => {
     const cs = cards(ctx);
     if (!cs || cs.some(c => SIZED.includes(c.type) || c.type === 'screen')) return null;
     const ts = fontTargets(cs);
     return ts.length ? ts : null;
   },
-  html: ts => G(FOLD_PIECE, fontButton(ts)),
+  html: ts => G('pieceFont', fontButton(ts)),
 });

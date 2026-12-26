@@ -85,11 +85,13 @@ await c.check(
 );
 
 await c.check('a placed case’s time left is for its first visit to the step only', () => {
+  // A is a system, who works every hour, so that a visit takes the time drawn for it on the clock and not, as a person's
+  // short step does, in their hours
   const flow = readFlow({
     v: 1,
     name: 'Fixes',
     volume: { perWeek: 3, weeks: 26, one: 'fix', many: 'fixes', cards: ['v'], inProgress: { count: 10, cards: ['i'] } },
-    people: [{ id: 'a', name: 'A' }],
+    people: [{ id: 'a', name: 'A', system: true }],
     fields: [],
     steps: [{ id: 'fix', name: 'Fix', by: 'a', takes: 8, takesSaid: { cards: ['t'] }, days: [] }],
     moves: [

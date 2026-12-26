@@ -11,9 +11,10 @@ import { guessesOf } from '../src/kit/process/engine/guesses.ts';
 import { numberLines } from '../src/kit/process/engine/numberWords.ts';
 import { parseFlow } from '../src/kit/process/engine/parse.ts';
 import { guessFacts } from '../src/kit/process/views/guessFacts.ts';
+import { guessLine } from '../src/kit/process/views/guessLine.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { matterLine } from '../src/kit/process/views/guessWords.ts';
-import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
+import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { guessItem, readGuesses } from '../src/shared/guessAsk.ts';
 import { checks } from './support/checks.ts';
@@ -179,11 +180,8 @@ await c.check('Assumptions has a row for each, counted among the guesses, and th
     'Check is 1 day of work (a guess).',
     'Ana works 09:00 to 17:00 (a guess).',
   ]);
-  assert.deepStrictEqual(numberLines(wait).slice(-3), [
-    'Ana has 1 person.',
-    'Check is no work.',
-    'Ana works 09:00 to 17:00 (a guess).',
-  ]);
+  // Ana's only step is a wait, which begins at once and runs on the clock, so her hours are no number of this flow
+  assert.deepStrictEqual(numberLines(wait).slice(-2), ['Ana has 1 person.', 'Check is no work.']);
 });
 
 await c.check('the guesses are tried: work at half and no more than the time, people at half and double', () => {

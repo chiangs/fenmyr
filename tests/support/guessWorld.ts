@@ -32,7 +32,7 @@ export const SPREADS = [
 ].map(([who, step, span]) => `${who}: how long does “${step}” ${ENDS} ${span}.`);
 const spread = (step: string) => SPREADS.find(x => x.includes(`“${step}”`)) ?? '';
 export const HOURS =
-  'What hours do Triage team, Assessment team, Security, Legal and Governance board work, on the days they work? Simulate guesses 09:00 to 17:00.';
+  'What hours do Idea owner, Triage team, Assessment team, Security, Legal and Governance board work, on the days they work? Simulate guesses 09:00 to 17:00.';
 export const ITEMS = [
   'Triage team: how often does “Triage the idea” lead to “Decline”? Simulate guesses 20%.',
   'Assessment team: how often does “Assess the pilot” lead to “Decline”? Simulate guesses 15%.',

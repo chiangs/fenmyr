@@ -1,7 +1,8 @@
 // The new Type ▾, Font, Change icon and Colour fit the bar. At 1280 × 800 the bar for a text with a long font name, a
 // whole piece, a font card, an icon and a box folds nothing, and with the Pieces picker open (reaching the bar's row
-// at this zoom) it tucks away no control it showed before them. On a phone at 390 px the strip for a text shows what it did, an icon's shows Fill where its
-// label was, the other new controls wait in ···, and Type ▾ and Change icon opened from there sit above the strip,
+// at this zoom) it takes more rows first and tucks away no control it showed before them, the piece's Create section and
+// Ungroup apart. On a phone at 390 px the strip for a text and for an icon show
+// what they did, in the order of selbar/order.ts, the other new controls wait in ···, and Type ▾ and Change icon opened from there sit above the strip,
 // inside the window. A font card's strip folds nothing, whatever its font's name. Change icon opened from ··· closes ···
 // and says its picker is open.
 import assert from 'node:assert';
@@ -43,13 +44,14 @@ const NEW = [
   'Change icon',
   'Colour',
 ];
-// what the bar tucked away with the picker open before this change, measured on the base
+// what the bar tucks away with the picker open, its rows used first: before the rows the piece also tucked Stroke and a
+// box Corners
 const BEFORE: Record<string, string[] | null> = {
   text: [],
-  piece: ['Create section · Ctrl+Alt+G', 'Ungroup · Ctrl+Shift+G', 'Stroke'],
+  piece: ['Create section · Ctrl+Alt+G', 'Ungroup · Ctrl+Shift+G'],
   font: null,
   icon: [],
-  box: ['Corners'],
+  box: [],
 };
 const SELECTIONS: Record<string, string[]> = { text: ['ftext'], piece, font: ['font'], icon: ['ficon'], box: ['fbox'] };
 
@@ -59,7 +61,7 @@ const strip = () =>
       name = (b: Element | null) => b?.getAttribute('data-tip') || b?.getAttribute('aria-label') || '';
     const shown = [
       ...(bar?.querySelectorAll(
-        ':scope > button, :scope > .sb-popw > button, :scope > .sb-g > button, :scope > .sb-g > .sb-popw > button',
+        ':scope > .sb-row > .sb-set > .sb-g > button, :scope > .sb-row > .sb-set > .sb-g > .sb-popw > button',
       ) ?? []),
     ]
       .filter(b => b.checkVisibility())
@@ -67,7 +69,7 @@ const strip = () =>
     return {
       shown,
       tucked: [...(bar?.querySelector('.sb-morebody')?.children ?? [])].map(g => name(g.querySelector('button'))),
-      label: !!bar?.querySelector(':scope > .sb-label')?.checkVisibility(),
+      label: !!bar?.querySelector('.sb-set > .sb-label')?.checkVisibility(),
     };
   });
 const select = async (ids: string[]) => {
@@ -121,8 +123,8 @@ try {
     const s = await strip();
     assert.deepStrictEqual(
       s.shown,
-      ['Add pieces to this screen', 'Text colour', 'Stroke', 'More', 'Delete'],
-      'the strip shows what it did',
+      ['Text colour', 'Stroke', 'Add pieces to this screen', 'More', 'Delete'],
+      'the strip shows what it did, in the order of the table in selbar/order.ts: Pieces comes after the colours',
     );
     assert.ok(
       ['Font', 'Size, weight, line height and alignment'].every(n => s.tucked.includes(n)),
@@ -140,13 +142,35 @@ try {
     });
     assert.strictEqual(w, 700, 'and takes a press: Bold lands');
   });
+  // what stood on the strip itself before every control was in a group (the name, Pieces, ··· and Delete) is never
+  // shrunk by the strip, and a words button of it keeps the phone's radius
+  await check('the phone, what stood on the strip keeps its size and its radius', async () => {
+    await select(['ftext']);
+    const look = await page.evaluate(() => {
+      const flex = (sel: string) => {
+        const e = document.querySelector(sel);
+        return e ? getComputedStyle(e).flexShrink : null;
+      };
+      const pieces = document.querySelector('#selbar [data-pieces]');
+      return {
+        shrinks: [
+          flex('#selbar .sb-label'),
+          flex('#selbar [data-pieces]'),
+          flex('#selbar [data-popw="more"]'),
+          flex('#selbar [data-sb="del"]'),
+        ],
+        radius: pieces ? getComputedStyle(pieces).borderTopLeftRadius : null,
+      };
+    });
+    assert.deepStrictEqual(look, { shrinks: ['0', '0', '0', '0'], radius: '20px' });
+  });
   await check('the phone, an icon', async () => {
     await select(['ficon']);
     const s = await strip();
     assert.deepStrictEqual(
       s.shown,
-      ['Add pieces to this screen', 'Stroke', 'Fill', 'More', 'Delete'],
-      'the strip shows what it did, Stroke now ahead of Fill, with Fill in the label’s place',
+      ['Fill', 'Stroke', 'Add pieces to this screen', 'More', 'Delete'],
+      'the strip shows what it did, in the order of the table in selbar/order.ts: Fill, Stroke, then Pieces',
     );
     assert.ok(
       ['Change icon', 'Colour'].every(n => s.tucked.includes(n)),
@@ -189,8 +213,8 @@ try {
       const s = await strip();
       assert.deepStrictEqual(
         [s.shown, s.tucked, s.label],
-        [['Font', 'Add a label', 'Tilt', 'Delete'], [], true],
-        `in ${font}, the strip shows its label, Font, Add a label and Tilt, and folds nothing`,
+        [['Add a label', 'Font', 'Tilt', 'Delete'], [], true],
+        `in ${font}, the strip shows its label, Add a label, Font and Tilt, and folds nothing`,
       );
     }
   });
@@ -211,9 +235,11 @@ try {
     );
   });
 
-  await resize(800, 800);
-  await check('at 800, Change icon from ··· gives the keyboard back to ··· on Esc', async () => {
+  // narrow enough that three rows don't hold the icon's bar, so Change icon is in ···
+  await resize(720, 800);
+  await check('at 720, Change icon from ··· gives the keyboard back to ··· on Esc', async () => {
     await select(['ficon']);
+    assert.ok((await strip()).tucked.includes('Change icon'), 'Change icon is in ···, or this checks nothing');
     await page.click('#selbar [data-pop="more"]');
     await page.click('#selbar [data-chicon]');
     await page.waitForFunction(() => document.activeElement?.closest('#piecePick'));

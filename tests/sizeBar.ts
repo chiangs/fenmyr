@@ -249,8 +249,8 @@ try {
   });
   assert.deepStrictEqual(
     strip,
-    { shows: ['pieces', 'fill', 'stroke', 'more', 'del'], tucked: ['align', 'place', 'corners'] },
-    'at 390 px the strip shows Pieces, Fill, Stroke, ··· and Delete, with Align, Size and Corners in ···',
+    { shows: ['fill', 'stroke', 'pieces', 'more', 'del'], tucked: ['align', 'place', 'corners'] },
+    'at 390 px the strip shows Fill, Stroke, Pieces, ··· and Delete, with Align, Size and Corners in ···',
   );
   await page.click('#selbar [data-pop="more"]');
   await quiet(page, { motion: false });

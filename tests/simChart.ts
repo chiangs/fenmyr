@@ -23,10 +23,10 @@ await c.check('a line for each person whose queue grows, from the middle run, in
     ['Legal', 'Governance board'],
   );
   assert.equal(lines[0]?.values.length, 27, 'weeks 0 to 26');
-  assert.deepEqual(lines[0]?.values.slice(0, 6), [0, 0, 2, 1, 2, 2]);
+  assert.deepEqual(lines[0]?.values.slice(0, 6), [0, 0, 1, 2, 0, 0]);
   assert.deepEqual(
     lines.map(l => l.values.at(-1)),
-    [11, 15],
+    [8, 15],
   );
   assert.equal(new Set(lines.map(l => l.colour)).size, lines.length, 'each in a colour of its own');
   assert.equal(
@@ -104,7 +104,7 @@ await c.check(
 await c.check('a week is read as each line’s number', () => {
   const lines = linesOf(pilotsDone());
   assert.equal(reading(lines, 0), 'Week 0: Legal 0, Governance board 0');
-  assert.equal(reading(lines, 26), 'Week 26: Legal 11, Governance board 15');
+  assert.equal(reading(lines, 26), 'Week 26: Legal 8, Governance board 15');
 });
 
 const expenseDone = () => need(doneAll(readFlow(busyExpense())));

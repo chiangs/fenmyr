@@ -58,10 +58,13 @@ await c.check('on the pilots flow, another 100 runs mark the same guesses, the s
     'together, quicker',
   ]);
   assert.deepEqual(marked(need(guessAll(second, 100))), once, 'runs 100 to 199');
+  // 20 runs from run 10 of each, as guesses were tried before
+  const few = (d: Done, at: number): Guessed =>
+    need(guessAll(need(doneOf(d.flow, d.results.slice(10, 30))), at + 10, 20));
   assert.notDeepEqual(
-    marked(need(guessAll(first, 0, 20))),
-    marked(need(guessAll(second, 100, 20))),
-    'where on their first 20 runs each, as guesses were tried before, the two differ',
+    marked(few(first, 0)),
+    marked(few(second, 100)),
+    'where on 20 runs each, as guesses were tried before, the two differ',
   );
 });
 
@@ -90,14 +93,14 @@ await c.check('a nudge too small to judge stops no line, though the line is on t
 await c.check(
   'runs whose own queue differs from the headline’s start and stop no line the headline doesn’t say',
   () => {
-    // the first 20 runs on their own say only the board's line grows, where all 100 say Legal's does too
-    const few = need(doneOf(pilots, first.results.slice(0, 20)));
+    // the 20 runs from run 10 on their own say only the board's line grows, where all 100 say Legal's does too
+    const few = need(doneOf(pilots, first.results.slice(10, 30)));
     assert.deepEqual(queueOf(pilots, few.over), { kind: 'grows', people: ['board'] });
     const headline = queueOf(pilots, first.over);
     assert.deepEqual(headline, { kind: 'grows', people: ['legal', 'board'] });
     // fewer declined at triage, so more ideas reach Legal, whose line grows in these runs as in the headline
     const lower = need(guessesOf(pilots).find(t => t.key === 'choice:triage:Decline')?.lower);
-    const trial = block(lower.flow, 0, 20);
+    const trial = block(lower.flow, 10, 20);
     const t = triedOf({ end: defaultEnd(first), headline, runs: few }, trial);
     assert.deepEqual([t.started, t.stopped, t.queueMoved], [[], [], false], 'Legal’s line is not said to stop');
   },

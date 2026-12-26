@@ -29,7 +29,7 @@ export async function connectors(t: Smoke) {
         return s && typeof s === 'object' && 'wireStyle' in s ? s.wireStyle : undefined;
       },
       pathStyle = () => document.querySelector('.wires path.w')?.getAttribute('style') || '';
-    const order = [...bar.querySelectorAll(':scope > :not(.sb-g), :scope > .sb-g > *')]
+    const order = [...bar.querySelectorAll('.sb-label, .sb-g > *')]
       .map(e => (e instanceof HTMLElement && e.className.includes('sb-popw') ? e.dataset.popw : e.textContent?.trim()))
       .slice(0, 5)
       .join();
@@ -60,7 +60,7 @@ export async function connectors(t: Smoke) {
     return { order, weights, set, drawn, last, halo, reset };
   });
   t.checkAll('wire', {
-    order: res.order === 'Wire,wcol,wwt,,wkind',
+    order: res.order === 'Wire,wcol,wwt,Label,wkind',
     weights: res.weights === 'Regular,Medium,Bold',
     set: res.set,
     drawn: res.drawn,

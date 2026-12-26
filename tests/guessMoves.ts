@@ -7,6 +7,7 @@
 // beside the headline and in the list (each kind's words are in tests/guessWords.ts), and sent to Fenmyr as facts (the most
 // 12) only from inside its preview.
 import assert from 'node:assert';
+import { arrivalClock } from '../src/kit/process/engine/arriveHours.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
 import { madeCases } from '../src/kit/process/engine/madeCases.ts';
@@ -95,7 +96,11 @@ await c.check('the number is all that changes, so the cases are the same ones', 
     b.map(m => [m.at, m.kase.name]),
     a.map(m => [m.at, m.kase.name]),
   );
-  assert.deepStrictEqual({ ...lower, moves: flow.moves }, flow, 'nothing else of the flow changed');
+  assert.deepStrictEqual(
+    { ...lower, moves: flow.moves },
+    { ...flow, arriving: arrivalClock(flow) },
+    'nothing else of the flow changed, and the cases still come in at its hours',
+  );
 });
 
 await c.check('a share is kept within 0 and 1, and a way that changes nothing is left out', () => {
@@ -170,8 +175,8 @@ await c.check('on the pilots flow fewer declined by triage or the assessment sto
       e.tried.map(w => percent(shiftOf(w.tried))),
     ),
     [
-      [-54, 44],
-      [-13, 15],
+      [-54, 45],
+      [-18, 24],
     ],
     'the share of the middle pair’s typical time each way saves, lower then higher',
   );
@@ -195,7 +200,7 @@ await c.check(
       [
         ['higher', true],
         ['higher', true],
-        ['higher', false],
+        ['lower', false],
         ['lower', false],
       ],
     );
@@ -305,7 +310,7 @@ await c.check('the facts are each guess in that order with who to ask, and no mo
       { kind: 'share', step: 'Assess the pilot', who: 'Assessment team', choice: 'Decline', share: 0.15 },
       {
         kind: 'hours',
-        who: ['Triage team', 'Assessment team', 'Security', 'Legal', 'Governance board'],
+        who: ['Idea owner', 'Triage team', 'Assessment team', 'Security', 'Legal', 'Governance board'],
         from: 9,
         to: 17,
       },

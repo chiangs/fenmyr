@@ -1,3 +1,4 @@
+import { arrivalClock } from './arriveHours.ts';
 import { type Assumption, assumptions, keyOf } from './assumptions.ts';
 import type { Flow, Step, Volume } from './flow.ts';
 import { withNumber } from './numberControls.ts';
@@ -14,12 +15,14 @@ import { casesOf, MOST_CASES, withLimit } from './volume.ts';
 // above it, which keeps a skewed range skewed), and how many people a role has at half, at least 1, and double. The
 // hours people work are tried an hour shorter and an hour longer at each end of the day, at least 2 hours and within
 // the day, all of those the guess is for at once. Someone with no limit is tried as one person, lower only, busy for the
-// work of each step of theirs, or for a step that says none its own time on the clock, as it ran with no limit and no more,
-// so that it asks whether taking cases one at a time moves the result, and adds only the wait in that one person's line. A
-// way that would change nothing, or that the flow can't take, is left out. The shares at its step follow a share as they do
-// for a control (numberControls.ts), and the flow it is given is changed in the numbers and nowhere else, so the same cases
-// are made. The office day cases come in in is tried as any hour of any day, higher only. A guess about how a field varies
-// has no number to try, nor has an office day that only cases follow. Pure.
+// work of each step of theirs, or for a step that says none the hours of it done in their hours, a working day at most, as it
+// ran with no limit and no more, so that it asks whether taking cases one at a time moves the result, and adds only the wait
+// in that one person's line. A way that would change nothing, or that the flow can't take, is left out. The shares at its
+// step follow a share as they do for a control (numberControls.ts), and the flow it is given is changed in the numbers and
+// nowhere else, so the same cases are made, and come in at the hours they did (`arriving`, arriveHours.ts), though a try
+// changes who the first person is or what hours someone works. The hours cases come in in, unless they are every hour
+// already, are tried as any hour of any day, higher only, which is the one try that changes when they come in. A guess about
+// how a field varies has no number to try, nor has an office day that only cases follow. Pure.
 
 /** One way of trying a guess: the flow with it set to `value`, a share from 0 to 1, a number of cases or of hours (in a week,
  *  for when cases come in), or for how far a step's time varies, the slowest of 8 in 10 visits over the quickest. */
@@ -64,7 +67,7 @@ function withVolume(flow: Flow, change: (v: Volume) => Volume): Flow | undefined
   return made >= 1 && made <= MOST_CASES ? { ...flow, volume } : undefined;
 }
 
-function tryOne(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
+function tryGuess(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
   switch (a.kind) {
     case 'volume': {
       const { perWeek } = a.value;
@@ -148,8 +151,8 @@ function tryOne(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
       return sides(count, Math.max(1, Math.round(count / 2)), count * 2, make);
     }
     case 'nolimit':
-      // one person is the fewest a role can have: each case holds them for its step's work, or for its time when it says none,
-      // so the cases queue behind it
+      // one person is the fewest a role can have: each case holds them for its step's work, or for the hours of it done in
+      // their hours when it says none, a working day at most, so the cases queue behind it
       return {
         lower: {
           flow: withPerson(flow, a.id, p => ({ ...withLimit(p, { people: { count: 1, cards: [] } }), asTimed: true })),
@@ -170,8 +173,9 @@ function tryOne(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
       return sides(day, Math.max(2, day - 2), Math.min(24, day + 2), make);
     }
     case 'arrive': {
-      // the office day is tried against any hour of any day, the week's 168 hours, higher only: it is the one way the guess
-      // can be wrong, and the cases are made as before, since only when they come in changes
+      // the hours cases come in in, the office day or someone's, are tried against any hour of any day, the week's 168 hours,
+      // higher only: it is the one way the guess can be wrong, and the cases are made as before, since only when they come in
+      // changes
       if (a.value !== 'office') return {};
       const always = withVolume(flow, v => ({ ...v, arrive: { at: 'always', cards: [] } }));
       return always ? { higher: { flow: always, value: 168 } } : {};
@@ -183,6 +187,18 @@ function tryOne(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
       return unhandled;
     }
   }
+}
+
+// a way of trying a guess, made from `flow`, whose cases come in at the hours they do in `flow` however the guess moves who the
+// first person is or what hours they work, so that what is tried is the guess and not when cases come in
+const held = (flow: Flow, side: Side): Side => ({ ...side, flow: { ...side.flow, arriving: arrivalClock(flow) } });
+
+// the ways of trying the guess `a`: when cases come in is the one guess that changes when they do
+function tryOne(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
+  const tries = tryGuess(flow, a);
+  if (a.kind === 'arrive') return tries;
+  const { lower, higher } = tries;
+  return { ...(lower ? { lower: held(flow, lower) } : {}), ...(higher ? { higher: held(flow, higher) } : {}) };
 }
 
 /** `flow` with the guess `a` set the way `dir`, as guessesOf tries it alone; none when it can't be. Guesses set one after

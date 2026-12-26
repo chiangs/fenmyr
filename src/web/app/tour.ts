@@ -27,7 +27,7 @@ import {
   shownSteps,
   type TourContext,
   type TourStep,
-  textOf,
+  wordsOf,
 } from './tourPlan.ts';
 import { TOUR } from './tourSteps.ts';
 
@@ -170,7 +170,7 @@ function show(i: number) {
   // what a step needs to show, such as the connect step's dot, keys off this in web/style.css
   document.body.dataset.tour = st.id;
   $('coachStep').textContent = counterOf(run.shown, i);
-  $('coachText').textContent = textOf(st, c);
+  $('coachText').textContent = wordsOf(st, c, visible);
   $('coachTry').textContent = st.try?.text ?? '';
   $('coachTry').classList.remove('yay');
   drawActs(run);

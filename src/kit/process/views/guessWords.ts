@@ -105,8 +105,10 @@ function saying(flow: Flow, a: Assumption, value: number, timed?: ReadonlyMap<st
       const who = a.people.length === 1 && one !== undefined ? personName(flow, one) : 'people';
       return { lead: `${who} worked`, now, was: String(a.value.to - a.value.from), at: now };
     }
-    case 'arrive':
-      return { lead: `${namesOf(flow).many} came in`, now: 'at any hour', was: 'in the office day', at: 'any hour' };
+    case 'arrive': {
+      const was = a.who === undefined ? 'in the office day' : `in ${personName(flow, a.who)}’s hours`;
+      return { lead: `${namesOf(flow).many} came in`, now: 'at any hour', was, at: 'any hour' };
+    }
     case 'field':
       return undefined;
     default: {

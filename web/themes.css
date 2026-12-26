@@ -2101,4 +2101,22 @@ body.dark.theme-polar-night:not(.glass-panels) .clash-review {
   outline: 1px solid var(--border);
   outline-offset: -1px;
 }
+body:not(.dark):not(.theme-clear):not(.glass-panels):not(.phone) .sb-edge,
+body.dark:not(.theme-lantern):not(.glass-panels):not(.phone) .sb-edge,
+body:not(.dark).theme-fog:not(.glass-panels):not(.phone) .sb-edge,
+body.dark.theme-fog:not(.glass-panels):not(.phone) .sb-edge,
+body:not(.dark).theme-midsummer:not(.glass-panels):not(.phone) .sb-edge,
+body.dark.theme-polar-night:not(.glass-panels):not(.phone) .sb-edge {
+  stroke: var(--border);
+}
+}
+@media (forced-colors: active) {
+body:not(.dark):not(.theme-clear):not(.glass-panels):not(.phone) .sb-edge,
+body.dark:not(.theme-lantern):not(.glass-panels):not(.phone) .sb-edge,
+body:not(.dark).theme-fog:not(.glass-panels):not(.phone) .sb-edge,
+body.dark.theme-fog:not(.glass-panels):not(.phone) .sb-edge,
+body:not(.dark).theme-midsummer:not(.glass-panels):not(.phone) .sb-edge,
+body.dark.theme-polar-night:not(.glass-panels):not(.phone) .sb-edge {
+  stroke: CanvasText;
+}
 }

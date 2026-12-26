@@ -9,6 +9,17 @@ import { DAYS, type Flow, type Hours, type Person, type Step } from './flow.ts';
 /** The weekdays a role works (Monday 0, in order) and the hours of the day it works on each, `from` to `to`. */
 export type Clock = { days: readonly number[]; from: Hours; to: Hours };
 
+/** The names of the weekdays, Monday 0, in the order of `DAYS`, as a person says them. */
+export const DAY_NAMES: readonly string[] = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
 /** The hours a person works when nobody said: an office day. */
 export const OFFICE_HOURS = { from: 9, to: 17 } as const;
 const ROUND_THE_CLOCK = { from: 0, to: 24 } as const;
@@ -183,4 +194,17 @@ export function firstAllowed(clock: Clock, step: Step, at: Hours): Hours {
     t = openAt(clock, (dayOf(t) + 1) * 24 - 9);
   }
   return Number.POSITIVE_INFINITY;
+}
+
+/** The two parts of a wait from `since` to `start` for `step` to begin: `until`, the part after the first hour its person works
+ *  at or after `since`, which is a wait for the step's own days, and `day`, the rest, which is a wait for their hours. A person's
+ *  hours are counted on Monday to Friday and the days their clock works, so a step that may start only on Mondays waits for
+ *  Monday even when its person works on no other day. A step that names no days has no day of its own to wait for. */
+export function dayWait(clock: Clock, step: Step, since: Hours, start: Hours): { day: Hours; until: Hours } {
+  const wait = tick(start - since);
+  if (step.days.length === 0 || wait <= 0) return { day: wait, until: 0 };
+  const days = [...new Set([0, 1, 2, 3, 4, ...clock.days])].toSorted((a, b) => a - b);
+  const first = openAt({ ...clock, days }, since);
+  const until = first < start ? tick(start - first) : 0;
+  return { day: tick(wait - until), until };
 }

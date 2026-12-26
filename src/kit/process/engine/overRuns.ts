@@ -75,6 +75,9 @@ export type Over = {
 
 type Entry = { value: number; run: number };
 
+/** Whether `n` of `runs` runs are 9 in 10 or more, which a line must grow in to be said to keep growing. */
+export const inMostRuns = (n: number, runs: number): boolean => n * 10 >= runs * 9;
+
 /** The nearest rank: the least value that `pct` in 100 of `sorted` are no more than, which is always one of them. */
 export const nearest = <T>(sorted: ArrayLike<T>, pct: number): T | undefined =>
   sorted[Math.max(1, Math.ceil((pct * sorted.length) / 100)) - 1];
@@ -229,7 +232,7 @@ export function overRuns(results: readonly SimResult[], target?: Hours): Over | 
         ...(day ? { day } : {}),
         ...(busy ? { busy } : {}),
         waitingAtLast: always(queues.map(q => q?.waitingAtLast ?? 0)),
-        growing: growing * 10 >= results.length * 9,
+        growing: inMostRuns(growing, results.length),
       };
     }),
   };

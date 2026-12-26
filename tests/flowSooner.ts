@@ -76,7 +76,7 @@ await c.check('what the step leads to waits for it, a step and not an end', () =
 await c.check('the case starts the step when the earlier one is done and carries on beside it', () => {
   const flow = made(onboarding, sooner('hardware', 'request'));
   const k = part(flow.cases, 'stale');
-  assert.deepEqual(startsOf(onboarding, part(onboarding.cases, 'stale'), 'hardware'), [264]);
+  assert.deepEqual(startsOf(onboarding, part(onboarding.cases, 'stale'), 'hardware'), [268]);
   assert.deepEqual(startsOf(flow, k, 'hardware'), [4], 'with the request, which takes 4 hours');
   assert.equal(runCase(flow, k).end, 'ready');
   assert.deepEqual(runCase(flow, k).broken, []);

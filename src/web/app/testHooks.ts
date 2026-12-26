@@ -72,6 +72,8 @@ import { snapshot } from '../myra/snapshot.ts';
 import { startJob } from '../myra/status.ts';
 import { addStoppable, stoppable } from '../myra/stop.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
+import { unfit } from '../selbar/fit.ts';
+import { drawOneRowAsPanel } from '../selbar/panel.ts';
 import { placeSelbar } from '../selbar/selbar.ts';
 import { settings } from '../settings/settings.ts';
 import { addCard } from '../tools/penEdit.ts';
@@ -298,6 +300,11 @@ const makeHooks = () => ({
   videoPlayers: () => [...vids.entries()],
   memoPlayers: () => [...players.entries()],
   placeSelbar,
+  // draws a bar of one row as the panel a bar of several rows is (and as the box it is again), for the test that holds one against the other
+  barAsPanel: (on: boolean) => {
+    drawOneRowAsPanel(on);
+    unfit();
+  },
   renderAll,
   // which cards are drawn: a full pass at once, and the switch that draws every card
   recountOffView: () => recount(true),
