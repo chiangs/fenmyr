@@ -2063,6 +2063,7 @@
     "tests/softFrame.ts": "Checks that a raised look draws a rim round the window, with the panels, the toolbar, the title and Myra's pill clear of it, and that Clear and glass panels have none.",
     "tests/softTray.ts": "Checks that Unsorted's ideas keep the height of their words and the list scrolls, in a raised look as with glass panels.",
     "tests/openButtonRoutes.ts": "The routes only some buttons with a popup have: ··· for a tucked tool, a second press on ··· and Zoom, Escape over a rail widget, the phone's sheet.",
-    "tests/openButtons.ts": "Presses every button on the toolbar and the rails, and holds each one that opens a popup to saying it is expanded and being drawn as a tool in hand is while it shows, in five looks."
+    "tests/openButtons.ts": "Presses every button on the toolbar and the rails, and holds each one that opens a popup to saying it is expanded and being drawn as a tool in hand is while it shows, in five looks.",
+    "tests/bubbleClose.ts": "Checks that a bubble of Myra's that waits for a choice has a close button that hides it and runs nothing, and a timed one has none."
   }
 }
