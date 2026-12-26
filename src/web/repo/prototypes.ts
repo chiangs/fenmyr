@@ -107,8 +107,7 @@ export async function adoptPrototypes(p: Project) {
 // What adding a board to a folder did: a board made and opened, or a prototype asked for. `asked` is false when the
 // project had no repo, so it was sent to link one first.
 export type Added =
-  | { kind: 'board'; board: Board; into: Folder | undefined }
-  | { kind: 'prototype'; into: Folder; asked: boolean };
+  { kind: 'board'; board: Board; into: Folder | undefined } | { kind: 'prototype'; into: Folder; asked: boolean };
 
 // What adding a board to a folder means: a prototype in a prototyping folder, which holds nothing else, and an
 // ordinary board everywhere else. A name that was given is the board's, so there is nothing left to type over; with

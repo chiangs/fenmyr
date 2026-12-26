@@ -15,23 +15,29 @@ const norm = (rel: string) =>
     .join('/')
     .replace(/^\/+|\/+$/g, '');
 const inside = (rel: string, folder: string) => folder === '' || rel === folder || rel.startsWith(`${folder}/`);
+// A Mac and Windows open Private when asked for private, and a folder can be renamed that way after it was marked. So a
+// folder is off-limits in any capitals and either way of writing an accent, on every system.
+const folded = (rel: string) => rel.normalize('NFC').toLowerCase();
 const hidden = (rel: string) => rel.split('/').some(s => s.startsWith('.') || s === 'node_modules');
 const cleanFolders = (list: string[]) => [...new Set(list.map(norm))].filter(f => !f.split('/').includes('..'));
 // '' in a grant allows the whole vault
 export function reachable(vault: Vault, rel: string, allow: string[]) {
   const r = norm(rel);
   if (!r.toLowerCase().endsWith('.md') || hidden(r)) return false;
-  if (vault.off.some(f => f !== '' && inside(r, f))) return false;
+  if (vault.off.some(f => f !== '' && inside(folded(r), folded(f)))) return false;
   return cleanFolders(allow).some(f => inside(r, f));
 }
-// only a file that truly sits inside the vault: a link pointing outside doesn't count
+// only a file that truly sits inside the vault: a link pointing outside doesn't count. `rel` is where the disk has it, which
+// can be another folder than the one asked for: a link leads there, and Windows also opens a folder by its short name.
 function realFile(vault: Vault, rel: string) {
-  const root = fs.realpathSync(vault.path),
+  const root = fs.realpathSync.native(vault.path),
     full = path.resolve(root, norm(rel));
   if (!full.startsWith(root + path.sep)) return null;
   try {
-    const real = fs.realpathSync(full);
-    return real.startsWith(root + path.sep) && fs.statSync(real).isFile() ? real : null;
+    const real = fs.realpathSync.native(full);
+    return real.startsWith(root + path.sep) && fs.statSync(real).isFile()
+      ? { file: real, rel: norm(path.relative(root, real)) }
+      : null;
   } catch {
     return null;
   }
@@ -186,8 +192,10 @@ const FULL_MAX = 20000; // the most of a note's text a card will ever hold, and 
 export function note(vault: Vault, rel: string, allow: string[], full = false): VaultNote {
   const r = norm(rel);
   if (!reachable(vault, r, allow)) throw new Error('blocked');
-  const f = realFile(vault, r);
-  if (!f) throw new HostError('missing', 'That note is not in the vault.');
+  const real = realFile(vault, r);
+  if (!real) throw new HostError('missing', 'That note is not in the vault.');
+  if (!reachable(vault, real.rel, allow)) throw new Error('blocked');
+  const f = real.file;
   const p = parseNote(fs.readFileSync(f, 'utf8'));
   if (isPrivate(p.tags)) throw new Error('blocked');
   const out = {
