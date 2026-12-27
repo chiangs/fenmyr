@@ -1,7 +1,7 @@
-import type { Card } from '../../shared/model.ts';
+import type { Card, View } from '../../shared/model.ts';
 import { assistiveOn, onAssistive } from '../app/assistive.ts';
 import { allLocked } from '../canvas/lock.ts';
-import { glideView } from '../canvas/view.ts';
+import { glideView, staysInView } from '../canvas/view.ts';
 import { $, cardsEl, stage, world } from '../core/dom.ts';
 import { whenSaved } from '../core/history.ts';
 import { appState, byId, session } from '../core/state.ts';
@@ -302,12 +302,10 @@ export function lyBringIntoView(ids: string[]) {
     y0 = Math.min(...cs.map(c => c.y)),
     x1 = Math.max(...cs.map(c => c.x + c.w)),
     y1 = Math.max(...cs.map(c => c.y + c.h));
-  const sx0 = x0 * session.view.z + session.view.x,
-    sy0 = y0 * session.view.z + session.view.y,
-    sx1 = x1 * session.view.z + session.view.x,
-    sy1 = y1 * session.view.z + session.view.y;
   const L = document.body.classList.contains('phone') ? 0 : 270; // the side panels' room (none on a phone)
-  if (sx0 > L + 10 && sx1 < r.width - 40 && sy0 > 60 && sy1 < r.height - 100) return; // already on screen
+  const onScreen = ({ x, y, z }: View) =>
+    x0 * z + x > L + 10 && x1 * z + x < r.width - 40 && y0 * z + y > 60 && y1 * z + y < r.height - 100;
+  if (staysInView(onScreen)) return;
   const tx = L + (r.width - L) / 2 - ((x0 + x1) / 2) * session.view.z,
     ty = r.height / 2 - ((y0 + y1) / 2) * session.view.z;
   glideView({ x: tx, y: ty, z: session.view.z }, 320);

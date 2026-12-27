@@ -2,7 +2,7 @@ import type { CardType } from '../../shared/cardTypes.ts';
 import type { CardOf, View } from '../../shared/model.ts';
 import { fit, toWorld, ZOOM_STEPS } from '../canvas/handles.ts';
 import { selectOnly } from '../canvas/selection.ts';
-import { applyView, glideView } from '../canvas/view.ts';
+import { applyView, glideView, staysInView } from '../canvas/view.ts';
 import { clamp } from '../core/base.ts';
 import { $, stage } from '../core/dom.ts';
 import { session } from '../core/state.ts';
@@ -87,9 +87,12 @@ export function revealCards(cs: readonly Spot[], area?: Box, glide = false) {
     session.view.y += dy;
     return applyView();
   }
-  const sx = r.left + x + ((x0 + x1) / 2) * z,
-    sy = r.top + y + ((y0 + y1) / 2) * z;
-  if (sx > r.left + 280 && sx < r.right - 280 && sy > r.top + 80 && sy < r.bottom - 120) return;
+  const onScreen = (v: View) => {
+    const sx = r.left + v.x + ((x0 + x1) / 2) * v.z,
+      sy = r.top + v.y + ((y0 + y1) / 2) * v.z;
+    return sx > r.left + 280 && sx < r.right - 280 && sy > r.top + 80 && sy < r.bottom - 120;
+  };
+  if (staysInView(onScreen)) return;
   const c = centerWorld(),
     to = { x: x + (c.x - (x0 + x1) / 2) * z, y: y + (c.y - (y0 + y1) / 2) * z, z };
   if (glide) return glideView(to);

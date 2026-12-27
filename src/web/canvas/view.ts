@@ -35,6 +35,17 @@ function paintGrid() {
   grid.style.setProperty('--gm', mask);
 }
 
+// Dropping the moving class is what redraws the board sharp, so a short pause in a pinch or between wheel notches
+// shouldn't trigger it.
+function holdMoving(ms: number) {
+  stage.classList.add('moving');
+  clearTimeout(movingT);
+  movingT = setTimeout(() => {
+    stage.classList.remove('moving');
+    recount(true);
+  }, ms);
+}
+
 // holdMs: how long the view counts as moving after this step; fit() glides for longer than a wheel notch
 export function applyView(holdMs = 300) {
   nudge();
@@ -51,14 +62,7 @@ export function applyView(holdMs = 300) {
   // Only a view that really changed is moving: a redraw that keeps it (a layer reorder) mustn't blink the selection bar.
   if (transform !== shown) {
     shown = transform;
-    stage.classList.add('moving');
-    clearTimeout(movingT);
-    // Dropping the moving class is what redraws the board sharp, so a short pause in a pinch or between wheel
-    // notches shouldn't trigger it.
-    movingT = setTimeout(() => {
-      stage.classList.remove('moving');
-      recount(true);
-    }, holdMs);
+    holdMoving(holdMs);
   }
   paintGrid();
   $('zoom').textContent = `${Math.round(session.view.z * 100)}%`;
@@ -71,8 +75,12 @@ export const sameView = (a: View, b: View) =>
 
 // The view's own x, y and zoom move, because the board is placed from session.view: a CSS transform would move the
 // picture and leave the view behind. With motion off it jumps there. Timed by the clock, so a slow frame doesn't make
-// it last longer, and it gives way when anything else moves the view meanwhile: a pinch, a pan or a newer glide.
+// it last longer. A pinch or a pan ends it by moving the view. A newer glide can't, because the older loop's frame runs
+// first and moves the view under it, so each call takes `goal` over and ends the one before, also when it asks for the
+// view the board already has.
+let goal: View | null = null;
 export function glideView(to: View, ms = 260) {
+  goal = null;
   if (sameView(session.view, to)) return;
   const from = { ...session.view },
     axes = ['x', 'y', 'z'] as const;
@@ -81,11 +89,17 @@ export function glideView(to: View, ms = 260) {
     applyView();
     return;
   }
+  const mine = { ...to };
+  goal = mine;
   let t0: number | undefined;
   let left: View = { ...from };
-  stage.classList.add('moving');
+  holdMoving(300); // a glide ended before it has moved the view has no applyView() to take the class off
   frameLoop(() => {
-    if (axes.some(n => session.view[n] !== left[n])) return true;
+    if (goal !== mine) return true;
+    if (axes.some(n => session.view[n] !== left[n])) {
+      goal = null;
+      return true;
+    }
     const now = performance.now();
     t0 ??= now;
     const k = Math.min(1, (now - t0) / ms),
@@ -94,7 +108,17 @@ export function glideView(to: View, ms = 260) {
     left = { ...session.view };
     applyView();
     if (k < 1) return false;
+    goal = null;
     stage.classList.remove('moving');
     return true;
   }, 'the view gliding');
+}
+
+/** Whether what was just asked for needs no glide, given what `shows` says of a view. It needs none when it shows where
+ *  the view is heading. When it shows only now, a glide under way would carry it off, so that glide ends here. */
+export function staysInView(shows: (v: View) => boolean) {
+  if (shows(goal ?? session.view)) return true;
+  if (!shows(session.view)) return false;
+  goal = null;
+  return true;
 }
