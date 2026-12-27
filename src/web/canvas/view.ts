@@ -65,13 +65,13 @@ export function applyView(holdMs = 300) {
   recount();
 }
 
-// The view's own x, y and zoom move, because the board is placed from session.view: a CSS transform would move the
-// picture and leave the view behind. With motion off it jumps there. Timed by the clock, so a slow frame doesn't make
-// it last longer, and it gives way when anything else moves the view meanwhile: a pinch, a pan or a newer glide.
 /** Whether two views are the same to the eye: a glide from one to the other would move nothing. */
 export const sameView = (a: View, b: View) =>
   Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 && Math.abs(a.z - b.z) < 0.0001;
 
+// The view's own x, y and zoom move, because the board is placed from session.view: a CSS transform would move the
+// picture and leave the view behind. With motion off it jumps there. Timed by the clock, so a slow frame doesn't make
+// it last longer, and it gives way when anything else moves the view meanwhile: a pinch, a pan or a newer glide.
 export function glideView(to: View, ms = 260) {
   if (sameView(session.view, to)) return;
   const from = { ...session.view },
