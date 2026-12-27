@@ -191,14 +191,16 @@ try {
       const box = document.querySelector<HTMLElement>('.pv-frame'),
         stage = box?.parentElement?.getBoundingClientRect();
       if (!box || !stage) return null;
-      return { gap: stage.bottom - box.getBoundingClientRect().bottom, tall: box.style.height };
+      const shown = box.getBoundingClientRect();
+      return { gap: stage.bottom - shown.bottom, right: shown.right - stage.left };
     });
   for (const device of ['phone', 'tablet', 'desktop']) {
     await page.click(`[data-pv-dev] [data-v="${device}"]`);
     await quiet(page);
     const at = await edges();
     assert.strictEqual(at?.gap.toFixed(3), '12.000', `the ${device} preview ends on a whole pixel`);
-    assert.match(at?.tall ?? '', /^\d+px$/, `and the ${device} page is a whole number of pixels tall`);
+    const right = at?.right ?? 0.5;
+    assert.strictEqual(right.toFixed(3), Math.round(right).toFixed(3), `and its right edge is on a whole pixel`);
   }
 
   const git = (...a: string[]) =>
