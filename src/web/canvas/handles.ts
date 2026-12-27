@@ -13,7 +13,7 @@ import { whileLooking } from '../ui/away.ts';
 import { cardEl } from '../ui/dom.ts';
 import { boxOf, nearestEmptySpot } from './emptySpot.ts';
 import { recount, startGlide } from './offView.ts';
-import { applyView } from './view.ts';
+import { applyView, sameView } from './view.ts';
 
 let rh: HTMLElement;
 export let rhEl: HTMLElement;
@@ -257,6 +257,8 @@ function fitted(cards: readonly Bounds[], pad: number, maxZ: number, fromCorner 
 }
 
 function glideTo(v: View) {
+  // a glide to the view the board has would move nothing, and still hold a transition and a timer for half a second
+  if (sameView(session.view, v)) return;
   startGlide();
   Object.assign(session.view, v);
   world.style.transition = 'transform .5s cubic-bezier(.2,.8,.3,1)';

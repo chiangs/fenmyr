@@ -12,8 +12,8 @@ const GAP = 90;
 const quote = (l: Lay, words: string) => note(l, { body: `“${words}”`, color: 'peach' });
 
 // a small heading inside a stage: a Big title, as a template's title is, so it follows the theme as a text card doesn't
-const heading = (l: Lay, text: string, x: number, y: number) =>
-  l.card('bigTitle', { x, y, w: 320, h: 32, text, fs: 0.5, font: 'Shantell Sans' });
+const heading = (l: Lay, text: string, w: number, x: number, y: number) =>
+  l.card('bigTitle', { x, y, w, h: 32, text, fs: 0.5, font: 'Shantell Sans' });
 
 type Stage = (l: Lay, x: number, y: number) => Card;
 
@@ -67,7 +67,7 @@ const cluster: Stage = (l, x, y) => {
 };
 
 const choose: Stage = (l, x, y) => {
-  const title = heading(l, 'Impact / effort', x, y);
+  const title = heading(l, 'Impact / effort', 132, x, y);
   const card = (body: string, tag: 'heard' | 'guess', color: string) => note(l, { body, color, tags: [tag] });
   const box = (name: string, color: string, kids: Card[], at: [number, number]) =>
     collection(l, { name, color, x: at[0], y: at[1] }, kids);
@@ -101,7 +101,7 @@ const choose: Stage = (l, x, y) => {
 };
 
 const shape: Stage = (l, x, y) => {
-  const map = heading(l, 'Journey map', x, y);
+  const map = heading(l, 'Journey map', 116, x, y);
   const step = (name: string, color: string, did: string, felt: string, good: boolean, at: number) =>
     collection(l, { name, color, x: at, y: y + 52 }, [
       note(l, { body: did, color: 'white' }),
@@ -135,7 +135,7 @@ const shape: Stage = (l, x, y) => {
     step('4 · Back home', 'mint', 'Makes jam and tells friends', '😊 “Same week next year”', true, x + 936),
   ];
   const below = y + 52 + Math.max(...steps.map(s => s.h)) + 48,
-    how = heading(l, 'How might we…', x, below),
+    how = heading(l, 'How might we…', 143, x, below),
     heard = collection(l, { name: 'Problems we heard', color: 'pink', x, y: below + 52 }, [
       note(l, { body: 'Walkers hear the berries are ripe once they’re gone', color: 'pink' }),
       note(l, { body: 'A big group has to phone, and nobody answers on the bog', color: 'pink' }),
@@ -289,7 +289,7 @@ const handOff: Stage = (l, x, y) => {
 
 export function growAnIdea(): StoredBoard {
   const l = board('grow');
-  l.card('bigTitle', { x: 0, y: 0, text: 'Grow an idea' });
+  l.card('bigTitle', { x: 0, y: 0, w: 248, text: 'Grow an idea' });
   const intro = aside(
     l,
     'One idea, guided walks for the week the cloudberries ripen, grown in seven stages. Each stage holds the example, the question to ask of your own idea at its top right, and a Try it where there is something to do. Choose and Shape began as templates (⌥T): Impact / effort, Journey map and How might we, filled in with plain cards. A line marked (Myra thinks) needs Myra’s thinking on, which uses Claude Code.',
