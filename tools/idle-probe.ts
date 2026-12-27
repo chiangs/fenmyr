@@ -1,7 +1,8 @@
 // Measures what an idle Fenmyr window does in a second, so a change that claims to make it draw less can be rerun by a
 // reviewer. It opens the app on the example board with an ordinary install's settings (motion and tilt on, which the
 // test launcher turns off), waits for it to settle, then watches it for --secs seconds and prints, per second:
-//   - rAF callbacks, in total and by call site (the line and column in web/dist/app.js)
+//   - rAF callbacks, in total and by call site (the line and column in web/dist/app.js). The number counted and when the
+//     last one ran are printed beside the rate: a burst ends early in the window, and a loop runs to its end
 //   - canvas draws (fillRect, clearRect, drawImage), by canvas
 //   - the animations that are running, with their target, iteration count and whether the target is visible
 //   - main-thread work from the trace: Paint, Commit, UpdateLayoutTree, UpdateLayerTree, Layout, BeginMainThreadFrame
@@ -12,7 +13,9 @@
 //   npm run build && node tools/idle-probe.ts [--variant default|calm|motionOff] [--away] [--secs 5] [--json] [--display]
 // --variant picks Myra's setting: default is an ordinary install, calm sets Myra to Calm, motionOff turns Motion off.
 // --away backdates the last input by ten minutes and has the away signal check (the test hooks that do both), then waits
-//   for the pill and stamps to finish the cycle they are in, up to 8 s, before it measures: what it prints is the resting window.
+//   for the window to be away, once the pill and stamps have finished the cycle they are in (up to 15 s), and then for 1 s
+//   with no rAF callback (up to 8 s). So a window at rest reads 0. If callbacks are still running at that limit, it says so
+//   and measures anyway.
 // --json prints one JSON object in place of the lines.
 // --display opens on the real screen and GPU instead of the headless one (so a window appears for a few seconds) and adds
 //   CPU % and idle wakeups/s of the renderer and GPU processes over the window, from Electron's own process metrics.
@@ -20,18 +23,12 @@
 //   draw can show less than one in front, so leave it uncovered while it runs.
 import { parseArgs } from 'node:util';
 import { launch } from '../tests/support/launch.ts';
-import { startTrace } from '../tests/support/trace.ts';
+import { between, mark, startTrace } from '../tests/support/trace.ts';
+import { countFrames, untilFramesStop } from './idleRest.ts';
 
 const VARIANTS = ['default', 'calm', 'motionOff'] as const;
 type Variant = (typeof VARIANTS)[number];
 const isVariant = (v: string): v is Variant => VARIANTS.some(x => x === v);
-
-type Counts = { raf: number; sites: Record<string, number>; draws: Record<string, number> };
-declare global {
-  interface Window {
-    __idleProbe: Counts;
-  }
-}
 
 const SETTINGS: Record<Variant, Record<string, unknown>> = {
   default: {},
@@ -69,37 +66,7 @@ if (!Number.isFinite(secs) || secs <= 0)
 const L = await launch({ display: args.display, settings: { motion: true, tilt: true, ...SETTINGS[variant] } });
 try {
   const { app, page } = L;
-  await app.context().addInitScript(() => {
-    const counts: Counts = { raf: 0, sites: {}, draws: {} };
-    window.__idleProbe = counts;
-    const request = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = cb => {
-      const site = (new Error().stack ?? '')
-        .split('\n')
-        .slice(2, 4)
-        .map(l =>
-          l
-            .trim()
-            .replace(/^at /, '')
-            .replace(/\(?file:.*\/web\//, '('),
-        )
-        .join(' < ');
-      counts.sites[site] = (counts.sites[site] ?? 0) + 1;
-      return request(t => {
-        counts.raf++;
-        cb(t);
-      });
-    };
-    const ctx = CanvasRenderingContext2D.prototype;
-    for (const name of ['fillRect', 'clearRect', 'drawImage'] as const) {
-      const real: (...a: never[]) => void = ctx[name];
-      ctx[name] = function (this: CanvasRenderingContext2D, ...a: never[]) {
-        const id = this.canvas.id || this.canvas.className || '(anon)';
-        counts.draws[id] = (counts.draws[id] ?? 0) + 1;
-        return real.apply(this, a);
-      };
-    }
-  });
+  await countFrames(app.context());
   await page.reload();
   await page.waitForFunction(() => window.__fenmyr?.curBoard() && document.querySelector('#cards .card'));
   // sleeps on purpose: start-up work (the fit, fonts, the first reactions) is over by then, and nothing says when
@@ -121,29 +88,36 @@ try {
       app.getAppMetrics().map(p => ({ type: p.type, cpu: p.cpu.percentCPUUsage, wakeups: p.cpu.idleWakeupsPerSecond })),
     );
 
+  const trace = await startTrace(cdp);
+  // after tracing is on, so what starting it sets going has stopped too
+  const rest = args.away ? await untilFramesStop(page) : undefined;
   // Electron reports a process's CPU since its last call, so this one starts the window the second call reads
   await processes();
-  const trace = await startTrace(cdp);
-  // The counts start here, after tracing is on and before the wait, and end before tracing is stopped, so the time
-  // tracing takes to start and to flush is not in a window that is divided by the seconds waited.
+  // The counts start here, after tracing is on and before the timed wait, and end before tracing is stopped, so the time
+  // tracing takes to start and to flush is not in a window that is divided by the seconds waited. The trace holds the wait
+  // for rest too, so its events are cut to the same window by a mark at each end.
   const before = await metrics();
-  await page.evaluate(() => {
+  const start = await page.evaluate(() => {
     const p = window.__idleProbe;
     p.raf = 0;
+    p.last = 0;
     for (const k of Object.keys(p.sites)) delete p.sites[k];
     for (const k of Object.keys(p.draws)) delete p.draws[k];
+    return performance.now();
   });
+  await mark(page, 'count-start');
   // sleeps on purpose: the window is the measurement
   await page.waitForTimeout(secs * 1000);
   // the counts first, and the metrics at once after them: reading the animations below runs style and layout, which is
   // work the page does for the probe and not for itself
   const counted = await page.evaluate(() => {
-    const { raf, sites, draws } = window.__idleProbe;
-    return { raf, sites: { ...sites }, draws: { ...draws } };
+    const { raf, last, sites, draws } = window.__idleProbe;
+    return { raf, last, sites: { ...sites }, draws: { ...draws } };
   });
+  await mark(page, 'count-end');
   const after = await metrics();
   const procs = await processes();
-  const events = await trace.stop();
+  const events = between(await trace.stop(), 'count-start', 'count-end');
   const seen = await page.evaluate(() => {
     const canvases = [...document.querySelectorAll('canvas')].map(c => ({
       id: c.id || c.className,
@@ -179,7 +153,11 @@ try {
     away: args.away,
     secs,
     display: args.display,
+    rest,
     rafPerSec: per(counted.raf),
+    rafTotal: counted.raf,
+    // ms from the start of the count
+    lastRafMs: counted.raf ? Math.round(counted.last - start) : null,
     rafSites: rank(counted.sites).slice(0, 8),
     canvasDrawsPerSec: rank(counted.draws),
     canvases: seen.canvases,
@@ -205,7 +183,15 @@ try {
   if (args.json) console.log(JSON.stringify(report));
   else {
     console.log(`== ${variant}${args.away ? ' away' : ''}${args.display ? ' display' : ' headless'}, ${secs} s`);
+    if (rest)
+      console.log(
+        rest.stopped
+          ? `at rest after ${rest.waitedMs} ms`
+          : `NOT at rest: frame callbacks were still running after ${rest.waitedMs} ms, so the counts below include them`,
+      );
     console.log('rAF callbacks/s', report.rafPerSec);
+    const lastRaf = report.rafTotal ? `, last at ${report.lastRafMs} ms of ${secs * 1000}` : '';
+    console.log(`rAF total ${report.rafTotal}${lastRaf}`);
     for (const s of report.rafSites) console.log('  ', s.perSec, s.name);
     console.log('canvas draw calls/s', Object.fromEntries(report.canvasDrawsPerSec.map(d => [d.name, d.perSec])));
     console.log('canvases', JSON.stringify(report.canvases));
