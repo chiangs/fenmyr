@@ -13,7 +13,7 @@ import { whileLooking } from '../ui/away.ts';
 import { cardEl } from '../ui/dom.ts';
 import { boxOf, nearestEmptySpot } from './emptySpot.ts';
 import { recount, startGlide } from './offView.ts';
-import { applyView } from './view.ts';
+import { applyView, sameView } from './view.ts';
 
 let rh: HTMLElement;
 export let rhEl: HTMLElement;
@@ -255,9 +255,6 @@ function fitted(cards: readonly Bounds[], pad: number, maxZ: number, fromCorner 
     y: (y1 - y0) * z > fh - 2 * edge ? f.t + edge - y0 * z : view.y,
   };
 }
-
-const sameView = (a: View, b: View) =>
-  Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 && Math.abs(a.z - b.z) < 0.0001;
 
 function glideTo(v: View) {
   // a glide to the view the board has would move nothing, and still hold a transition and a timer for half a second
