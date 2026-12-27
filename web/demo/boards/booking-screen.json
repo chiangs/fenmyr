@@ -314,7 +314,7 @@
       "w": 273,
       "h": 17,
       "r": 0,
-      "text": "2 places left",
+      "text": "2 places left · dinner taken",
       "size": 13,
       "weight": 500,
       "color": "#71717a",
@@ -2065,27 +2065,27 @@
       "x": 946,
       "y": 980,
       "w": 300,
-      "h": 82,
+      "h": 125,
       "r": 0,
       "color": "white",
-      "body": "A full date is never a dead end. Offer the nearest dates with spaces."
+      "body": "Saturday 12 July is full. Picking it opens Date full: a full date is never a dead end, so offer the nearest dates with spaces."
     },
     {
       "id": "screen-140",
       "type": "note",
       "x": 946,
-      "y": 1086,
+      "y": 1129,
       "w": 300,
-      "h": 104,
+      "h": 147,
       "r": 0,
       "color": "white",
-      "body": "When that evening’s dinner is taken, offer the walk alone, or another evening with dinner."
+      "body": "Friday 11 July has places, but its cabin dinner is taken. Picking it on Full day opens Dinner taken that evening: offer the walk alone, or another evening with dinner."
     },
     {
       "id": "screen-141",
       "type": "note",
       "x": 946,
-      "y": 1214,
+      "y": 1300,
       "w": 300,
       "h": 104,
       "r": 0,
@@ -3073,7 +3073,7 @@
       "r": 0,
       "color": "white",
       "title": "Rules",
-      "body": "## Words to use\n\n- Walk, walker, ripe week. Never tour, customer or slot.\n\n## Before any question\n\n- Show the spaces left and the price before asking for any details.\n\n## Cancelling\n\n- State the cancellation terms before payment, in the Booking flow’s words: free to cancel until 48 hours before the walk, and no refund inside 48 hours.\n\n## Booking\n\n- No account needed to book.\n\n## Everyone\n\n- Every control can be reached by keyboard.\n- Text meets AA contrast.",
+      "body": "## Words to use\n\n- Walk, walker, ripe week. Never tour, customer or slot.\n\n## Before any question\n\n- Show the spaces left and the price before asking for any details.\n\n## Cancelling\n\n- State the cancellation terms before payment, in the Booking flow’s words: free to cancel until 48 hours before the walk, and no refund inside 48 hours.\n\n## Booking\n\n- No account needed to book.\n- Every no on the wires is reached by choosing in the screens: a full date and a date whose dinner is taken are in the list to pick, not behind a switch.\n\n## Everyone\n\n- Every control can be reached by keyboard.\n- Text meets AA contrast.",
       "role": "rules"
     },
     {

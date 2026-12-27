@@ -20,7 +20,7 @@ const SCREENS = (l: Lay) => {
         piece: 'List row',
         rows: [
           { title: 'Thursday 10 July', sub: '5 places left' },
-          { title: 'Friday 11 July', sub: '2 places left' },
+          { title: 'Friday 11 July', sub: '2 places left · dinner taken' },
           { title: 'Saturday 12 July', sub: 'Full' },
           { title: 'Sunday 13 July', sub: '8 places left' },
         ],
@@ -100,6 +100,7 @@ const RULES = `## Words to use
 ## Booking
 
 - No account needed to book.
+- Every no on the wires is reached by choosing in the screens: a full date and a date whose dinner is taken are in the list to pick, not behind a switch.
 
 ## Everyone
 
@@ -187,10 +188,14 @@ export function bookingScreen(): StoredBoard {
   const lower = frame(s.full).y,
     beside = PITCH * 2;
   const told = [
-    note(l, { w: 300, body: 'A full date is never a dead end. Offer the nearest dates with spaces.', color: 'white' }),
     note(l, {
       w: 300,
-      body: 'When that evening’s dinner is taken, offer the walk alone, or another evening with dinner.',
+      body: 'Saturday 12 July is full. Picking it opens Date full: a full date is never a dead end, so offer the nearest dates with spaces.',
+      color: 'white',
+    }),
+    note(l, {
+      w: 300,
+      body: 'Friday 11 July has places, but its cabin dinner is taken. Picking it on Full day opens Dinner taken that evening: offer the walk alone, or another evening with dinner.',
       color: 'white',
     }),
     note(l, {
