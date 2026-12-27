@@ -5,6 +5,7 @@ import type { Card } from '../../../src/shared/model.ts';
 import { type Opts, type PieceItem, T } from '../../../src/web/wireframe/pieceKit.ts';
 import { PIECES } from '../../../src/web/wireframe/pieces.ts';
 import type { Lay } from '../lay.ts';
+import { PARTS } from './screenParts.ts';
 
 // an iPhone, as DEVICES in src/web/wireframe/wireframes.ts has it: width, height, corner
 const PHONE = { w: 393, h: 852, radius: 44 };
@@ -26,6 +27,8 @@ const made = (it: Item, w: number): PieceItem[] => {
         color: '#3f3f46',
       }),
     ];
+  const part = PARTS[it.piece];
+  if (part) return part(w, it);
   const piece = PIECES[it.piece];
   if (!piece) throw new Error(`no piece called ${it.piece}`);
   return piece.make(w, it);

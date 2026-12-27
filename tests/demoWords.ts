@@ -197,10 +197,10 @@ await c.check('the boards of explaining say to type /tour once and /learn on the
 // own when no two parts meet and the phone's edges are in none of them.
 const SKETCHES: Record<string, Record<string, string[]>> = {
   'booking-screen': {
-    'Walk or Full day': ['list-tab-1', 'list-tab-2'],
-    'Date rows': [1, 2, 3, 4].flatMap(i => [`list-row-${i}`, `list-row-${i}-date`, `list-row-${i}-places`]),
-    'Weather line': ['list-weather-1', 'list-weather-2'],
-    'Pick a date · list': [...['top', 'right', 'bottom', 'left'].map(s => `list-phone-${s}`), 'list-button'],
+    'Walk or Full day': ['cards-tab-1', 'cards-tab-2'],
+    'Date card': ['card', 'day', 'date', 'places', 'splash', 'price', 'next'].map(p => `cards-${p}`),
+    'Page dots': [1, 2, 3, 4].map(i => `cards-dot-${i}`),
+    'Pick a date · cards': [...['top', 'right', 'bottom', 'left'].map(s => `cards-phone-${s}`), 'cards-button'],
     'Pick a date · calendar': [
       ...['top', 'right', 'bottom', 'left'].map(s => `cal-phone-${s}`),
       'cal-head',

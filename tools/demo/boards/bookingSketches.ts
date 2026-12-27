@@ -1,4 +1,4 @@
-// The Booking screen's sketches, drawn from strokes: the list sketch of Pick a date with three named parts, the calendar
+// The Booking screen's sketches, drawn from strokes: the cards sketch of Pick a date with three named parts, the calendar
 // sketch beside it as the alternative, and a rough one that is named nothing. Every stroke has an id of its own, which the
 // board's file keeps, so tests/demoWords.ts can say which stroke belongs to which part.
 import type { Card } from '../../../src/shared/model.ts';
@@ -48,10 +48,11 @@ const PHONE_W = 240;
 const EDGE = 12,
   APART = 12;
 
-// The list sketch of Pick a date: a phone with three named parts, one under the other, and the button the phone's own.
+// The cards sketch of Pick a date: a phone with three named parts, one under the other, and the button the phone's own.
 // Each part is drawn from 0 and moved to just under the one before it, with the room for its name above, so no two parts'
-// boxes meet and each holds only its strokes.
-export function listSketch(l: Lay, x: number, y: number) {
+// boxes meet and each holds only its strokes. The next date's card peeks in short of the phone's right edge, so the edge's
+// middle stays outside the Date card part.
+export function cardsSketch(l: Lay, x: number, y: number) {
   let next = y + EDGE;
   const parts: Card[] = [],
     strokes: Card[] = [];
@@ -64,31 +65,41 @@ export function listSketch(l: Lay, x: number, y: number) {
     strokes.push(...drawn);
   };
   part('Walk or Full day', [
-    named(boxStroke(l, x + 40, 0, 76, 28, 4), 'list-tab-1'),
-    named(boxStroke(l, x + 124, 0, 76, 28, 4), 'list-tab-2'),
+    named(boxStroke(l, x + 40, 0, 76, 28, 4), 'cards-tab-1'),
+    named(boxStroke(l, x + 124, 0, 76, 28, 4), 'cards-tab-2'),
+  ]);
+  part('Date card', [
+    named(boxStroke(l, x + 36, 0, 150, 160, 4), 'cards-card'),
+    named(scribble(l, x + 50, 20, 44), 'cards-day'),
+    named(scribble(l, x + 50, 42, 96, 6), 'cards-date'),
+    named(scribble(l, x + 50, 68, 60), 'cards-places'),
+    named(
+      stroke(
+        l,
+        [
+          [x + 38, 110],
+          [x + 60, 118],
+          [x + 76, 140],
+          [x + 88, 158],
+        ],
+        4,
+      ),
+      'cards-splash',
+    ),
+    named(scribble(l, x + 146, 140, 28), 'cards-price'),
+    named(boxStroke(l, x + 198, 0, 16, 160, 4), 'cards-next'),
   ]);
   part(
-    'Date rows',
-    [0, 1, 2, 3].flatMap(i => {
-      const top = i * 40;
-      return [
-        named(boxStroke(l, x + 40, top, 160, 32, 4), `list-row-${i + 1}`),
-        named(scribble(l, x + 52, top + 16, 84), `list-row-${i + 1}-date`),
-        named(scribble(l, x + 160, top + 16, 28), `list-row-${i + 1}-places`),
-      ];
-    }),
+    'Page dots',
+    [0, 1, 2, 3].map(i => named(boxStroke(l, x + 96 + i * 14, 0, 6, 6, 3), `cards-dot-${i + 1}`)),
   );
-  part('Weather line', [
-    named(scribble(l, x + 44, 0, 150), 'list-weather-1'),
-    named(scribble(l, x + 44, 18, 100), 'list-weather-2'),
-  ]);
   // the button's box begins where the next part would
-  const button = named(boxStroke(l, x + 70, next + 8, 100, 26, 4), 'list-button');
-  const phone = phoneOutline(l, 'list-phone', x, y, PHONE_W, button.y + button.h + EDGE - y);
-  return sketch(l, 'Pick a date · list', [...parts, ...strokes, button, ...phone], 28);
+  const button = named(boxStroke(l, x + 70, next + 8, 100, 26, 4), 'cards-button');
+  const phone = phoneOutline(l, 'cards-phone', x, y, PHONE_W, button.y + button.h + EDGE - y);
+  return sketch(l, 'Pick a date · cards', [...parts, ...strokes, button, ...phone], 28);
 }
 
-// the calendar sketch: a month of small boxes, which needs more taps and hides the spaces left
+// the calendar sketch: a month of small boxes, which needs more taps and hides the spaces left and the price
 export function calendarSketch(l: Lay, x: number, y: number) {
   const phone = phoneOutline(l, 'cal-phone', x, y, PHONE_W, 400);
   const lines = [
