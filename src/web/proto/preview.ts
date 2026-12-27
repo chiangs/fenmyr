@@ -84,11 +84,10 @@ function scale() {
   const stage = $('pr-preview').querySelector<HTMLElement>('.pv-stage'),
     box = $('pr-preview').querySelector<HTMLElement>('.pv-frame');
   if (!stage || !box) return;
-  const { across, down, tall } = fitPage(width, stage.clientWidth - 24, stage.clientHeight - 24),
+  const { across, zoom, rest, down, tall } = fitPage(width, stage.clientWidth - 24, stage.clientHeight - 24),
     pct = Math.round(across * 100);
-  box.style.width = `${width}px`;
-  box.style.height = `${tall}px`;
-  box.style.transform = `scale(${across}, ${down})`;
+  const transform = rest < 1 ? `scale(${rest}, ${down})` : '';
+  Object.assign(box.style, { width: `${width}px`, height: `${tall}px`, zoom: String(zoom), transform });
   const shown = pct < 100 ? `${width} px · ${pct}%` : `${width} px`;
   const readout = $('pr-preview').querySelector('.pv-w');
   if (readout) readout.textContent = shown;
