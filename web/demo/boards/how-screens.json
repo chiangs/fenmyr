@@ -145,7 +145,7 @@
       "h": 203,
       "r": 0,
       "color": "sky",
-      "body": "Pick a date has a list and a calendar, and the list names its Date rows, Walk or Full day and Weather line. The rough sketch by Booked is left unnamed on purpose.",
+      "body": "Pick a date has cards and a calendar, and the cards name their Walk or Full day, Date card and Page dots. The rough sketch by Booked is left unnamed on purpose.",
       "tags": ["ignore"],
       "title": "In the booking screen"
     },
@@ -328,7 +328,7 @@
       "h": 159,
       "r": 0,
       "color": "sky",
-      "body": "Commit the list, try the calendar, take a picture of each, and put them side by side.",
+      "body": "Commit the cards, try the calendar, take a picture of each, and put them side by side.",
       "tags": ["ignore"],
       "title": "In the booking screen"
     },

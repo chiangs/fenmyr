@@ -5,7 +5,7 @@
 // screens. The read-me, the Canvas card to How screen prototypes work and the questions sit either side of it.
 import type { Card, StoredBoard } from '../../../src/shared/model.ts';
 import { board, column, type Lay, row, sectionAround, stored } from '../lay.ts';
-import { calendarSketch, listSketch, roughSketch } from './bookingSketches.ts';
+import { calendarSketch, cardsSketch, roughSketch } from './bookingSketches.ts';
 import { aside, doc, note, nth, picture } from './kit.ts';
 import { hexOf } from './palette.ts';
 import { screen } from './screens.ts';
@@ -17,39 +17,56 @@ const SCREENS = (l: Lay) => {
       { piece: 'Nav bar', title: 'Pick a date', back: false },
       { piece: 'Tabs', tabs: ['Walk · £20', 'Full day · £65'], active: 0 },
       {
-        piece: 'List row',
-        rows: [
-          { title: 'Thursday 10 July', sub: '5 places left' },
-          { title: 'Friday 11 July', sub: '2 places left · dinner taken' },
-          { title: 'Saturday 12 July', sub: 'Full' },
-          { title: 'Sunday 13 July', sub: '8 places left' },
-        ],
+        piece: 'Date card',
+        day: 'Thursday',
+        date: '10 July',
+        when: 'Walk at 10 am',
+        facts: ['5 places left'],
+        price: '£20',
+        next: true,
       },
+      { piece: 'Page dots', count: 4, at: 1 },
       { piece: 'Text', text: 'If the bog is too wet, we move your walk and tell you the evening before.', size: 13 },
       { piece: 'Button', text: 'Next' },
     ]),
     group = screen(l, 'Your group', PITCH, 0, [
       { piece: 'Nav bar', title: 'Your group' },
-      { piece: 'Input', label: 'How many are coming?', text: '4' },
+      { piece: 'Count', value: '4', label: 'walkers' },
       { piece: 'Text', text: 'More than 8? We’ll add a second guide and confirm within a working day.', size: 13 },
-      { piece: 'Input', label: 'Your name', text: 'Aino' },
-      { piece: 'Input', label: 'Phone', text: '07700 900123' },
-      { piece: 'Textarea', label: 'Dietary needs, for the full day', text: 'One vegetarian', h: 80 },
+      {
+        piece: 'Fields',
+        fields: [
+          { label: 'Your name', text: 'Aino' },
+          { label: 'Phone', text: '07700 900123' },
+          { label: 'Dietary needs, for the full day', text: 'One vegetarian' },
+        ],
+      },
       { piece: 'Button', text: 'Next' },
     ]),
     pay = screen(l, 'Pay the deposit', PITCH * 2, 0, [
       { piece: 'Nav bar', title: 'Pay the deposit' },
-      { piece: 'Heading', text: '£40 deposit', sub: '£10 a walker, for 4. The rest on the day.', size: 24 },
+      {
+        piece: 'Date card again',
+        over: 'Thursday 10 July · 4 walkers',
+        big: '£40',
+        under: 'Deposit, £10 a walker. The rest on the day.',
+      },
       { piece: 'Input', label: 'Card number', text: '1234 5678 9012 3456' },
       { piece: 'Text', text: 'Free to cancel until 48 hours before your walk.', size: 14, weight: 700 },
       { piece: 'Button', text: 'Pay £40' },
     ]),
     booked = screen(l, 'Booked', PITCH * 3, 0, [
       { piece: 'Nav bar', title: 'Booked', back: false },
-      { piece: 'Heading', text: 'See you on the bog', sub: 'Thursday 10 July, 10 am, 4 walkers', size: 24 },
       {
-        piece: 'List row',
-        rows: [
+        piece: 'Date card again',
+        over: 'Thursday 10 July',
+        big: 'See you on the bog',
+        under: '10 am, 4 walkers',
+        tag: 'Booked',
+      },
+      {
+        piece: 'Details',
+        lines: [
           { title: 'Meet at the car park', sub: 'By the sign at the end of the bog road', icon: 'car' },
           { title: 'Your deposit', sub: '£40, paid', icon: 'credit-card' },
         ],
@@ -61,11 +78,11 @@ const SCREENS = (l: Lay) => {
       { piece: 'Nav bar', title: 'Pick a date' },
       { piece: 'Text', text: 'Saturday 12 July is full. These dates near it have room:' },
       {
-        piece: 'List row',
-        rows: [
-          { title: 'Friday 11 July', sub: '2 places left' },
-          { title: 'Sunday 13 July', sub: '8 places left' },
-          { title: 'Monday 14 July', sub: '6 places left' },
+        piece: 'Small dates',
+        dates: [
+          { day: 'Friday', date: '11 July', left: '2 left' },
+          { day: 'Sunday', date: '13 July', left: '8 left' },
+          { day: 'Monday', date: '14 July', left: '6 left' },
         ],
       },
       { piece: 'Button', text: 'See more dates', style: 'secondary' },
@@ -73,13 +90,8 @@ const SCREENS = (l: Lay) => {
     dinner = screen(l, 'Dinner taken that evening', PITCH, lower, [
       { piece: 'Nav bar', title: 'Full day' },
       { piece: 'Text', text: 'The cabin dinner on Friday 11 July is taken.' },
-      {
-        piece: 'List row',
-        rows: [
-          { title: 'The walk only, Friday 11 July', sub: '£20 a walker' },
-          { title: 'Full day, Saturday 12 July', sub: '£65 a walker, with dinner' },
-        ],
-      },
+      { piece: 'Way on', title: 'The walk only', sub: 'Friday 11 July', price: '£20' },
+      { piece: 'Way on', title: 'Full day', sub: 'Thursday 10 July, with dinner', price: '£65' },
       { piece: 'Button', text: 'Next' },
     ]);
   return { pick, group, pay, booked, full, dinner };
@@ -100,24 +112,34 @@ const RULES = `## Words to use
 ## Booking
 
 - No account needed to book.
-- Every no on the wires is reached by choosing in the screens: a full date and a date whose dinner is taken are in the list to pick, not behind a switch.
+- Every no on the wires is reached by choosing in the screens: a full date and a date whose dinner is taken are date cards to swipe to, not behind a switch.
 
 ## Everyone
 
 - Every control can be reached by keyboard.
 - Text meets AA contrast.`;
 
-const DESIGN = `## Type
+const DESIGN = `## Look
 
-A humanist sans, such as Source Sans 3, with headings heavier than the body.
-
-## Spacing and corners
-
-Spacing on an 8 px scale. Corners of 12 px.
+Scandinavian minimalism in a soft, raised look. Few surfaces, each with one job: what matters on a screen is one raised card, and everything else sits flat on the ground. Wells are only for what the walker types or switches, and fields that belong together share one well. Details are plain lines with an icon, not boxes.
 
 ## Colour
 
-One job each: Ripe berry for the main action only, Bog moss for spaces left, Lingon red for full. Peat for words on Dusk.
+The ground is a bright cloudberry orange, #f45931. Raised cards and buttons are the ground's own colour, lit from the top left by a pale, soft light and shaded to the bottom right by a deeper, wider shade of the same hue. Wells are a little darker than the ground, shaded inside. Words are near-black, #1b0d0b, never brown.
+
+The main action is one near-black button with cream words, one on each screen. A second action is raised in the ground's colour.
+
+## Dates
+
+Each date is a card, swiped one at a time, with the next card peeking in and dots under it to say where you are. The card holds the day, the date, its places and its price. A splash of the palette's colours in its corner says what kind of day it is: Bog moss and Bog pool for a date with room, Bell heather when the cabin dinner is taken, Lingon red when it is full. The words on the card always say the same, so the colour is never the only sign. The chosen date's card comes with the walker to pay and to Booked.
+
+## Type
+
+A humanist sans, such as Source Sans 3. Dates and amounts large and heavy; the rest small and calm.
+
+## Spacing and corners
+
+Spacing on an 8 px scale. Generous room round each card. Corners of 24 px on cards, 16 px on buttons and wells.
 
 ## Words
 
@@ -125,7 +147,7 @@ Short and warm, as the guide would say them.
 
 ## Pictures
 
-Drawn, in the palette’s colours.`;
+Drawn, in the palette's colours.`;
 
 const QUESTIONS: [string, string][] = [
   ['Decide', 'What does a person need to know to choose? Show it before you ask for anything.'],
@@ -190,12 +212,12 @@ export function bookingScreen(): StoredBoard {
   const told = [
     note(l, {
       w: 300,
-      body: 'Saturday 12 July is full. Picking it opens Date full: a full date is never a dead end, so offer the nearest dates with spaces.',
+      body: 'Saturday 12 July is full. Swiping to it and picking it opens Date full: a full date is never a dead end, so offer the nearest dates with spaces.',
       color: 'white',
     }),
     note(l, {
       w: 300,
-      body: 'Friday 11 July has places, but its cabin dinner is taken. Picking it on Full day opens Dinner taken that evening: offer the walk alone, or another evening with dinner.',
+      body: 'Friday 11 July has places, but its cabin dinner is taken. Picking it on Full day opens Dinner taken that evening: offer the walk alone, or Thursday 10 July with dinner.',
       color: 'white',
     }),
     note(l, {
@@ -207,13 +229,13 @@ export function bookingScreen(): StoredBoard {
   column(told, beside, lower);
 
   const sketches = beside + 360;
-  const list = listSketch(l, sketches + 28, lower + 58),
-    calendar = calendarSketch(l, list.x + list.w + 140 + 28, lower + 58);
+  const cards = cardsSketch(l, sketches + 28, lower + 58),
+    calendar = calendarSketch(l, cards.x + cards.w + 140 + 28, lower + 58);
   note(l, {
-    x: list.x,
-    y: list.y + list.h + 32,
-    w: list.w + 140 + calendar.w,
-    body: 'The list wins: fewer taps, and the spaces left stay in view.',
+    x: cards.x,
+    y: cards.y + cards.h + 32,
+    w: cards.w + 140 + calendar.w,
+    body: 'The cards win: one date at a time, with its places and price in view, and every no is a card to swipe to.',
     color: 'butter',
   });
 
@@ -235,16 +257,19 @@ export function bookingScreen(): StoredBoard {
   ];
   row(refs, 0, refsY, 48);
   const swatchX = Math.max(...refs.map(r => r.x + r.w)) + 84;
-  const swatches = (['Ripe berry', 'Bog moss', 'Lingon red', 'Peat', 'Dusk'] as const).map(name =>
-    l.card('colour', { hex: hexOf(name), name, r: 0 }),
+  const swatches = (['Ripe berry', 'Bog moss', 'Bog pool', 'Bell heather', 'Lingon red', 'Peat', 'Dusk'] as const).map(
+    name => l.card('colour', { hex: hexOf(name), name, r: 0 }),
   );
-  row(swatches, swatchX, refsY, 16);
+  // four to a row, so the Docs beside them stay inside the brief
+  const perRow = 4;
+  row(swatches.slice(0, perRow), swatchX, refsY, 16);
+  row(swatches.slice(perRow), swatchX, refsY + nth(swatches, 0).h + 16, 16);
   sectionAround(l, 'reference: colours', swatches, 24);
   const docs = [
     doc(l, { title: 'Rules', body: RULES, role: 'rules' }),
     doc(l, { title: 'Design', body: DESIGN, role: 'design' }),
   ];
-  column(docs, swatchX + 5 * 136 + 84, refsY, 24);
+  column(docs, swatchX + perRow * 136 + 84, refsY, 24);
 
   const right = Math.max(...l.cards.filter(c => c.x > -100).map(c => c.x + c.w)) + 120;
   column(

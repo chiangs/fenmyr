@@ -22,7 +22,7 @@ const IDEAS: Idea[] = [
   {
     name: 'Sketches with parts',
     idea: 'A sketch can say more than its strokes. Name some strokes of a named sketch and the builder gets each part with its place. Two sketches named alike before “ · ” are alternatives, and Myra asks which to build. She can guess names for a sketch nobody named.',
-    here: 'Pick a date has a list and a calendar, and the list names its Date rows, Walk or Full day and Weather line. The rough sketch by Booked is left unnamed on purpose.',
+    here: 'Pick a date has cards and a calendar, and the cards name their Walk or Full day, Date card and Page dots. The rough sketch by Booked is left unnamed on purpose.',
     look: 'Use these names, when Myra guesses.',
   },
   {
@@ -45,7 +45,7 @@ const IDEAS: Idea[] = [
   {
     name: 'Versions',
     idea: 'A version you can go back to makes it safe to try something bold. A picture of the preview is tied to its version, so two pictures side by side compare two designs.',
-    here: 'Commit the list, try the calendar, take a picture of each, and put them side by side.',
+    here: 'Commit the cards, try the calendar, take a picture of each, and put them side by side.',
     look: 'Undo this build, Commit and the camera.',
   },
   {
