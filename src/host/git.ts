@@ -348,8 +348,9 @@ export async function pull(root: string): Promise<{ kind: 'pulled' } | { kind: '
       );
     await git(s.root, ['add', '-A', '--', BOARD_HOME.top]);
     step = await runGit(s.root, ['rebase', '--continue'], 120, as);
-    // a commit that only changed boards may have nothing left of its own
-    if (step.code !== 0 && !(await git(s.root, ['diff', '--cached', '--quiet'])).code)
+    // a commit that only changed boards may have nothing left of its own. It is skipped only on git's word: git stopped
+    // before it answers has no code, and the commit may hold more
+    if (step.code !== 0 && (await git(s.root, ['diff', '--cached', '--quiet'])).code === 0)
       step = await runGit(s.root, ['rebase', '--skip'], 120, as);
   }
   if (step.code !== 0) {

@@ -1440,6 +1440,7 @@
     "tests/twoComputersBig.ts": "Two computers and a bare remote: a 30 MB picture on a repo board is pushed without blocking the push, and the other computer's card says it was too big for the repo.",
     "tests/repoRead.ts": "Reading in another computer's boards on real git: what is listed and from which version, a pull that reads in first with this computer's boards set aside, and boards left alone until read.",
     "tests/repoBoardsPage.ts": "In the app, a linked project's board moves into the repo at start and lives only there, a save reaches it, and deleting it takes it out as deleted.",
+    "tests/pullStopped.ts": "A pull whose git is stopped before it says whether a commit has anything left loses no commit, on real git (Node).",
     "tests/repoPathForms.ts": "Tests with no window that a repo's folder is read, named, compared and looked inside the same way on Windows and elsewhere, and that no prototype gets a name Windows keeps.",
     "tests/repoPaths.ts": "Paths in a linked repo are built from the table in src/shared/repos.ts and spelled out nowhere else, and a prototype called Assets leaves the assets folder’s name free.",
     "tests/repoSaveMemory.ts": "A repo board's save: its file written in pieces is the same bytes as whole, a board just written is listed without being read back, and a move keeps its time. Node.",

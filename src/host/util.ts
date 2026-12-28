@@ -347,8 +347,8 @@ export function run(
     p.stdin?.end(input);
     let cut = false;
     const stop = () => {
-      // Windows gives a program it ended a code like any other's
-      cut = WINDOWS && p.exitCode === null;
+      // Windows gives a program it ended a code of 1, like one that failed; one that ended well as it was stopped keeps its 0
+      cut ||= WINDOWS && p.exitCode === null;
       stopGroup(p);
     };
     const killer = setTimeout(stop, timeout * 1000);
@@ -365,7 +365,7 @@ export function run(
     });
     p.on('close', code => {
       ended();
-      resolve({ code: cut ? null : code, out: Buffer.concat(out), err: Buffer.concat(err) });
+      resolve({ code: cut && code !== 0 ? null : code, out: Buffer.concat(out), err: Buffer.concat(err) });
     });
   });
 }
