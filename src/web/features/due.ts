@@ -123,7 +123,7 @@ export const dueChip = (c: Card) => {
   return `<div class="due ${state}" data-tip="${tip} ${when}">${icon}<span>${word}${when}</span></div>`;
 };
 
-// A raised or grey card shows its Due in a row of its own under its tags, inside the card, so tags that wrap push it down and it
+// A raised or splash card shows its Due in a row of its own under its tags, inside the card, so tags that wrap push it down and it
 // never hangs into the next card; a flat card, a picture of the board, Clear and Lantern show the chip that hangs below it. Both
 // are drawn, and the card style shows one (web/style.css), so changing the style needs no redraw
 export const dueRow = (c: Card) => {

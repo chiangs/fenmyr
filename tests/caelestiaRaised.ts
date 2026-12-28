@@ -1,6 +1,6 @@
 // Follow Caelestia on a raised theme (#1041): the scheme's surface is the board and its surface container the panel, and what a raised
 // surface is lit and shaded with comes from that board and not from the theme's own. The tokens a raised look reads, the accent's mark
-// and glow, a text field's edge and a Grey card's dot, reach the page as the scheme's, held to the theme's contrast, and a near-black
+// and glow, a text field's edge and a Splash card's colour, reach the page as the scheme's, held to the theme's contrast, and a near-black
 // scheme and a near-white one, where the light or the shade has little room, still keep them.
 import assert from 'node:assert';
 import fs from 'node:fs';

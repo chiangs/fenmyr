@@ -28,8 +28,8 @@ const isChat = (v: unknown): v is Chattiness => v === 'quiet' || v === 'normal' 
 // and the grid's default is any shape, not just 'dot'
 const shape = (s: GridShape) => s;
 // how a note, a list, a section and a kanban's cards sit on the board: flat as they always have, raised off it in their own colours,
-// or raised in the panel's grey with the colour a dot (#1041)
-export const CARD_STYLES = ['flat', 'raised', 'grey'] as const;
+// or raised in the panel's colour with their own as a splash in a corner (#1041)
+export const CARD_STYLES = ['flat', 'raised', 'splash'] as const;
 export type CardStyle = (typeof CARD_STYLES)[number];
 const isCardStyle = (v: unknown): v is CardStyle => CARD_STYLES.some(s => s === v);
 const cardStyle = (s: CardStyle) => s;

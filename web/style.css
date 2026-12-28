@@ -3985,51 +3985,51 @@ body:is(.calm, .myra-calm) .m-pill.vitre::before { transition: none; }
 
 /* ---------- Card style (#1041): Settings, Appearance, Cards and grid ----------
    The cards the table marks `styled` (a note, a list, a section) are drawn by what <body> says: cards-raised lifts the card off the
-   board in its own colour, cards-grey lifts it in the panel's colour with its own colour a 10 px dot at the top right, and Flat, which
+   board in its own colour, cards-splash lifts it in the panel's colour with its own colour a 10 px dot at the top right, and Flat, which
    has no class, is how cards have always been drawn. Clear and Lantern never get the class. A picture of the board (body.exporting)
    is always drawn Flat, so none of these reach it. A card being dragged keeps its lift. */
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled:not(.dragging) > .card-paper {
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled:not(.dragging) > .card-paper {
   box-shadow: var(--card-edge, 0 0 0 0 transparent), -7px -7px 11px var(--lift-hi), -1px -1px 2px var(--lift-hi), 1px 1px 4px var(--lift-lo),
     5px 6px 15px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
 }
 /* a doc a card is being dragged over keeps its ring, now round the lifted paper */
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.doc.drop-in > .card-paper {
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.doc.drop-in > .card-paper {
   box-shadow: 0 0 0 3px var(--select), -7px -7px 11px var(--lift-hi), -1px -1px 2px var(--lift-hi), 1px 1px 4px var(--lift-lo),
     5px 6px 15px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
 }
-/* A raised or grey card shows its Due in a row of its own under its tags, at the bottom right (src/web/features/due.ts): tags that
+/* A raised or splash card shows its Due in a row of its own under its tags, at the bottom right (src/web/features/due.ts): tags that
    wrap push it down, and it never hangs into the gap where the next card's light and paper would wash or cover it. The label above
    still hangs. A flat card, a picture of the board, Clear and Lantern show the chip that hangs below the card */
 .card > .card-content > .due-row { display: none; }
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .due { display: none; }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled > .due { display: none; }
 /* a list, like a note, so its Due row can sit at the bottom. The card's insides say they hold the row with a class (due.ts), not with
    :has(): Chromium keeps one list of what any :has() rule styles and restyles it all whenever a :has() on the page changes, and
    naming every card's insides there restyled a thousand of them on each frame of a drag (tests/perf.ts) */
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled.checklist > .card-content.with-due { display: flex; flex-direction: column; }
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled.checklist > .card-content.with-due .add-item { align-self: flex-start; }
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .due-row { display: flex; justify-content: flex-end; margin-top: auto; padding-top: 8px; }
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .ntags + .due-row { margin-top: 0; padding-top: 6px; }
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .due-row > .due { position: static; rotate: 0deg; box-shadow: none; }
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .due-row > .due:not(.soon, .over) { background: rgb(from var(--card-ink) r g b / .1); color: var(--card-ink); }
-/* Grey: the paper is the panel's colour and its words are the panel's, which the card's own colour variables are put back to */
-body.cards-grey:not(.exporting) .card.styled {
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled.checklist > .card-content.with-due { display: flex; flex-direction: column; }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled.checklist > .card-content.with-due .add-item { align-self: flex-start; }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled > .card-content > .due-row { display: flex; justify-content: flex-end; margin-top: auto; padding-top: 8px; }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled > .card-content > .ntags + .due-row { margin-top: 0; padding-top: 6px; }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled > .card-content > .due-row > .due { position: static; rotate: 0deg; box-shadow: none; }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled > .card-content > .due-row > .due:not(.soon, .over) { background: rgb(from var(--card-ink) r g b / .1); color: var(--card-ink); }
+/* Splash: the paper is the panel's colour and its words are the panel's, which the card's own colour variables are put back to */
+body.cards-splash:not(.exporting) .card.styled {
   --card-ink: var(--ink-page); --card-soft: var(--ink-soft-page); --card-faint: var(--ink-faint-page); --card-link: var(--accent-text);
 }
-body.cards-grey:not(.exporting) .card.styled > .card-paper { background: var(--raised-fill, var(--surface)) !important; }
-body.cards-grey:not(.exporting) .card.styled .due:not(.soon, .over), body.cards-grey:not(.exporting) .card.styled .nt-add.solo { background: var(--raised-fill, var(--surface)); }
+body.cards-splash:not(.exporting) .card.styled > .card-paper { background: var(--raised-fill, var(--surface)) !important; }
+body.cards-splash:not(.exporting) .card.styled .due:not(.soon, .over), body.cards-splash:not(.exporting) .card.styled .nt-add.solo { background: var(--raised-fill, var(--surface)); }
 /* the dot, and the room for it that the words keep clear of (a float for the first line was tried: it pushed every block under it down) */
-body.cards-grey:not(.exporting) .card.styled:not(.section) > .card-paper::before {
+body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-paper::before {
   content: ""; position: absolute; top: 13px; right: 13px; width: 10px; height: 10px; border-radius: 50%;
   background: var(--card-dot); box-shadow: inset 0 0 0 1.5px var(--card-dot-edge, transparent);
 }
-body.cards-grey:not(.exporting) .card.styled:not(.section) > .card-content { padding-right: 28px; }
-/* a doc is a pill that is always Snow, so its words are the panel's as a Grey note's are and its dot, a ring, sits level with them. The
+body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-content { padding-right: 28px; }
+/* a doc is a pill that is always Snow, so its words are the panel's as a Splash note's are and its dot, a ring, sits level with them. The
    dot marking that it has words in it stays clear of the ring: the card's room for the ring is the 28 px above, less the pill's own 16 */
-body.cards-grey:not(.exporting) .card.doc { --ink: var(--ink-page); --ink-soft: var(--ink-soft-page); --ink-faint: var(--ink-faint-page); }
-body.cards-grey:not(.exporting) .card.styled.doc:not(.section) > .card-paper::before { top: 50%; translate: 0 -50%; }
-body.cards-grey:not(.exporting) .card.styled.doc:not(.section) > .card-content { padding-right: 17px; }
+body.cards-splash:not(.exporting) .card.doc { --ink: var(--ink-page); --ink-soft: var(--ink-soft-page); --ink-faint: var(--ink-faint-page); }
+body.cards-splash:not(.exporting) .card.styled.doc:not(.section) > .card-paper::before { top: 50%; translate: 0 -50%; }
+body.cards-splash:not(.exporting) .card.styled.doc:not(.section) > .card-content { padding-right: 17px; }
 /* a section has no paper: its name's own dot takes the colour */
-body.cards-grey:not(.exporting) .card.section .sec-name::before { background: var(--card-dot); box-shadow: inset 0 0 0 1.5px var(--card-dot-edge, transparent); }
+body.cards-splash:not(.exporting) .card.section .sec-name::before { background: var(--card-dot); box-shadow: inset 0 0 0 1.5px var(--card-dot-edge, transparent); }
 
 /* ---------- a kanban in the raised look (#1041) ----------
    Its header bar is a raised pill in the panel's colour, 34 px tall, and the counts on it and on its columns are small raised pills.

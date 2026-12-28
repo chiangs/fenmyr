@@ -1,12 +1,12 @@
 // Settings, Appearance, Cards and grid, Card style: how a note, a list, a section and a kanban's cards sit on the board. Flat is
-// how cards have always been drawn, Raised lifts each in its own colour, and Grey lifts it in the panel's colour with its own
+// how cards have always been drawn, Raised lifts each in its own colour, and Splash lifts it in the panel's colour with its own
 // colour a dot at the top right. Clear and Lantern keep their outlined cards and have no row, and a picture of the
 // board is always drawn Flat. A doc is one of the cards: a pill that is always Snow. The cards are read as they paint: the paper's
 // fill and shadows, the dot's box, and every part of a note's, a list's and a doc's words against what is behind it.
 import assert from 'node:assert';
 import { contrast } from '../src/web/ui/color.ts';
 import {
-  docInGrey,
+  docInSplash,
   flatDrawn,
   has,
   hex,
@@ -27,7 +27,7 @@ const DOC_FILL = { light: '--snow', dark: '--dark-snow' } as const;
 
 const c = checks();
 
-await c.check('Card style is a row of Flat, Raised and Grey, with Flat chosen to begin with', async () => {
+await c.check('Card style is a row of Flat, Raised and Splash, with Flat chosen to begin with', async () => {
   const l = await open({ theme: 'light' });
   try {
     const { page } = l;
@@ -47,7 +47,7 @@ await c.check('Card style is a row of Flat, Raised and Grey, with Flat chosen to
       'and says what it is for',
     );
     const group = page.locator('#settings [data-seg="cardStyle"]');
-    assert.deepStrictEqual(await group.locator('button').allInnerTexts(), ['Flat', 'Raised', 'Grey'], 'its options');
+    assert.deepStrictEqual(await group.locator('button').allInnerTexts(), ['Flat', 'Raised', 'Splash'], 'its options');
     assert.deepStrictEqual(await group.locator('button.on').allInnerTexts(), ['Flat'], 'Flat is chosen');
     const after = await page.evaluate(
       () => document.querySelector('#defaultFontBtn')?.closest('.set-row')?.nextElementSibling?.id,
@@ -130,9 +130,9 @@ await c.check('Raised lifts the card off the board in its own colour, in light a
   }
 });
 
-await c.check('Grey lifts it in the panel colour with its colour as a dot, in light and dark', async () => {
+await c.check('Splash lifts it in the panel colour with its colour as a dot, in light and dark', async () => {
   for (const { mode, settings } of MODES) {
-    const l = await open({ ...settings, cardStyle: 'grey' });
+    const l = await open({ ...settings, cardStyle: 'splash' });
     try {
       const { page } = l;
       for (const [id, colour, dotColour] of [
@@ -141,7 +141,7 @@ await c.check('Grey lifts it in the panel colour with its colour as a dot, in li
         ['k1', '--card-pink', '--dot-pink'],
       ] as const) {
         const got = await look(page, id, colour);
-        assert.deepStrictEqual(got.classes, ['cards-grey'], `${mode} ${id}: <body> says Grey`);
+        assert.deepStrictEqual(got.classes, ['cards-splash'], `${mode} ${id}: <body> says Splash`);
         lifted(got, `${mode} ${id}`);
         same(got.fill, got.panel, `${mode} ${id} is the panel's colour`);
         assert.ok(got.dot, `${mode} ${id}: has a dot`);
@@ -157,7 +157,7 @@ await c.check('Grey lifts it in the panel colour with its colour as a dot, in li
         same(got.dot.fill, want, `${mode} ${id} dot is ${dotColour}`);
         same(got.ink, got.panelInk, `${mode} ${id}: its words are the panel's`);
       }
-      await docInGrey(page, mode, DOC_FILL[mode]);
+      await docInSplash(page, mode, DOC_FILL[mode]);
       // Snow's dot is a ring with nothing inside
       const snow = await look(page, 'n2', '--card-white');
       assert.ok(snow.dot, `${mode}: a Snow card has a dot`);
@@ -186,7 +186,7 @@ await c.check('Grey lifts it in the panel colour with its colour as a dot, in li
 });
 
 await c.check(
-  'Grey keeps every part of a note, a list and a doc that draws words at 4.5:1, in light and dark',
+  'Splash keeps every part of a note, a list and a doc that draws words at 4.5:1, in light and dark',
   async () => {
     const NOTE = {
       title: '.note-title',
@@ -200,7 +200,7 @@ await c.check(
     // a doc's icon is a graphic, held to the non-text 3:1
     const DOC = { title: '.pill .text', icon: '.cic' };
     for (const { mode, settings } of MODES) {
-      const l = await open({ ...settings, cardStyle: 'grey' });
+      const l = await open({ ...settings, cardStyle: 'splash' });
       try {
         const { page } = l;
         await page.evaluate(() => {
@@ -235,7 +235,7 @@ await c.check(
       ['light', 'lightTheme', 'clear', 'Clear'],
       ['dark', 'darkTheme', 'lantern', 'Lantern'],
     ] as const) {
-      const l = await open({ theme, [key]: name, cardStyle: 'grey' });
+      const l = await open({ theme, [key]: name, cardStyle: 'splash' });
       try {
         const { page } = l;
         flatDrawn(await look(page, 'n1', '--card-butter'), rowName);
@@ -253,7 +253,7 @@ await c.check(
         );
         assert.strictEqual(
           (await page.evaluate(() => JSON.parse(localStorage.getItem('fenmyr:settings') || '{}'))).cardStyle,
-          'grey',
+          'splash',
           `${rowName}: the choice is kept for the themes that offer it`,
         );
         await page.click(`#theme${theme === 'light' ? 'Light' : 'Dark'} [data-v="default"]`);
@@ -264,10 +264,10 @@ await c.check(
         );
         assert.deepStrictEqual(
           await page.locator('#settings [data-seg="cardStyle"] button.on').allInnerTexts(),
-          ['Grey'],
-          'with Grey still chosen',
+          ['Splash'],
+          'with Splash still chosen',
         );
-        assert.deepStrictEqual((await look(page, 'n1', '--card-butter')).classes, ['cards-grey'], 'and drawn');
+        assert.deepStrictEqual((await look(page, 'n1', '--card-butter')).classes, ['cards-splash'], 'and drawn');
         assert.deepStrictEqual(l.errors, [], 'no page errors');
       } finally {
         await l.close();
@@ -284,7 +284,7 @@ await c.check('a picture of the board draws Flat whatever is chosen, and the sty
   } finally {
     await flat.close();
   }
-  for (const style of ['raised', 'grey']) {
+  for (const style of ['raised', 'splash']) {
     const l = await open({ theme: 'light', cardStyle: style });
     try {
       const { page } = l;
@@ -353,10 +353,10 @@ await c.check('the choice is kept, and a start from what was saved draws it; an 
     const { page } = first;
     await page.click('#gearBtn');
     await page.click('#setTabs [data-tab="appearance"]');
-    await page.click('#settings [data-seg="cardStyle"] [data-v="grey"]');
-    assert.deepStrictEqual((await look(page, 'n1', '--card-butter')).classes, ['cards-grey'], 'Grey draws at once');
+    await page.click('#settings [data-seg="cardStyle"] [data-v="splash"]');
+    assert.deepStrictEqual((await look(page, 'n1', '--card-butter')).classes, ['cards-splash'], 'Splash draws at once');
     kept = await page.evaluate(() => JSON.parse(localStorage.getItem('fenmyr:settings') || '{}'));
-    assert.strictEqual(kept.cardStyle, 'grey', 'and is saved');
+    assert.strictEqual(kept.cardStyle, 'splash', 'and is saved');
     await page.click('#settings [data-seg="cardStyle"] [data-v="flat"]');
     flatDrawn(await look(page, 'n1', '--card-butter'), 'Flat chosen again');
   } finally {
@@ -368,22 +368,23 @@ await c.check('the choice is kept, and a start from what was saved draws it; an 
     const { page } = again;
     assert.deepStrictEqual(
       (await look(page, 'n1', '--card-butter')).classes,
-      ['cards-grey'],
-      'Grey is drawn after a start',
+      ['cards-splash'],
+      'Splash is drawn after a start',
     );
     await page.click('#gearBtn');
     await page.click('#setTabs [data-tab="appearance"]');
     assert.deepStrictEqual(
       await page.locator('#settings [data-seg="cardStyle"] button.on').allInnerTexts(),
-      ['Grey'],
+      ['Splash'],
       'and chosen in Settings',
     );
   } finally {
     await again.close();
   }
-  const odd = await open({ theme: 'light', cardStyle: 'glittery' });
+  // a value no longer offered, which Splash was once stored as
+  const odd = await open({ theme: 'light', cardStyle: 'grey' });
   try {
-    flatDrawn(await look(odd.page, 'n1', '--card-butter'), 'an unknown style');
+    flatDrawn(await look(odd.page, 'n1', '--card-butter'), 'an unknown style (grey)');
     assert.strictEqual(
       (await odd.page.evaluate(() => JSON.parse(localStorage.getItem('fenmyr:settings') || '{}'))).cardStyle,
       'flat',

@@ -7,10 +7,10 @@ import { segHtml } from '../ui/seg.ts';
 import { CARD_STYLES, type CardStyle, settings } from './settings.ts';
 import type { Theme } from './themes.ts';
 
-export const CARD_STYLE_NAMES: Record<CardStyle, string> = { flat: 'Flat', raised: 'Raised', grey: 'Grey' };
+export const CARD_STYLE_NAMES: Record<CardStyle, string> = { flat: 'Flat', raised: 'Raised', splash: 'Splash' };
 
 // the class each style puts on <body>, none for Flat, which is how cards have always been drawn
-const CLASS: Record<CardStyle, string | null> = { flat: null, raised: 'cards-raised', grey: 'cards-grey' };
+const CLASS: Record<CardStyle, string | null> = { flat: null, raised: 'cards-raised', splash: 'cards-splash' };
 
 /** Draws the group into its row, once, before licences.ts wires Settings' choices, and puts the key that cycles it beside the
  *  row's name, as the keymap spells it. */

@@ -1,4 +1,4 @@
-// The dot on a Grey card says its colour, so it must show on the board the card sits on: every theme's dot holds the non-text
+// The dot on a Splash card says its colour, so it must show on the board the card sits on: every theme's dot holds the non-text
 // target against its board (3:1, 4.5:1 for the themes that promise AAA), for every colour but Snow, which has a ring in the soft
 // ink instead. The page reads each as --dot-<colour>, so cardVars writes one for every colour but Snow and none for it.
 import assert from 'node:assert';

@@ -1,4 +1,4 @@
-// A raised or grey card shows its Due in a row of its own under its tags, inside the card at the bottom right, so tags that wrap
+// A raised or splash card shows its Due in a row of its own under its tags, inside the card at the bottom right, so tags that wrap
 // push it down and it never hangs into the next card; its label above still hangs. A flat card and a picture of the board show the
 // chip that hangs below the card, as it always has. One of the two is shown at a time.
 import assert from 'node:assert';
@@ -74,7 +74,7 @@ const seen = (page: Page, id: string) =>
   }, id);
 
 const c = checks();
-for (const style of ['raised', 'grey', 'flat'] as const) {
+for (const style of ['raised', 'splash', 'flat'] as const) {
   const l = await launch({
     boards: [board],
     open: 'b',

@@ -36,7 +36,7 @@ import { renderWires } from './wires.ts';
 
 // which cards can be tilted by hand: everything except the things that hold other things (sections, screens, collections) and wireframe pieces (they rotate their own way)
 const NO_TILT = typesWith('noTilt');
-// the cards Settings' Card style draws (Flat, Raised or Grey), which web/style.css reads as `.styled`
+// the cards Settings' Card style draws (Flat, Raised or Splash), which web/style.css reads as `.styled`
 const STYLED = typesWith('styled');
 export const TILTS = (c: Card) => !NO_TILT.includes(c.type);
 // strokes: boxes and screens get a border (solid or dashed); titles, wireframe text and icons get an outline around the letters

@@ -1,5 +1,5 @@
 // What tests/cardStyle.ts reads: a board with a note, a list, a doc, a section and a kanban, and what a card's paper draws as it
-// paints (its fill and shadows, the dot's box, its words), with the checks on it that Flat, Raised and Grey share.
+// paints (its fill and shadows, the dot's box, its words), with the checks on it that Flat, Raised and Splash share.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { BOARD_FORMAT } from '../../src/shared/boardFormat.ts';
@@ -213,11 +213,11 @@ export const parts = (page: Page, id: string, selectors: Record<string, string>)
     [id, selectors] as const,
   );
 
-// A doc is a short pill, and always Snow: in Grey its dot is a ring, level with its words, with the marker that it holds words clear of it.
-export const docInGrey = async (page: Page, mode: string, fill: string) => {
+// A doc is a short pill, and always Snow: in Splash its dot is a ring, level with its words, with the marker that it holds words clear of it.
+export const docInSplash = async (page: Page, mode: string, fill: string) => {
   // a doc is a short pill, and always Snow: its dot is a ring, level with its words, with the marker that it holds words clear of it
   const doc = await look(page, 'd1', fill);
-  assert.deepStrictEqual(doc.classes, ['cards-grey'], `${mode} a doc: <body> says Grey`);
+  assert.deepStrictEqual(doc.classes, ['cards-splash'], `${mode} a doc: <body> says Splash`);
   lifted(doc, `${mode} a doc`);
   same(doc.fill, doc.panel, `${mode} a doc is the panel's colour`);
   same(doc.ink, doc.panelInk, `${mode} a doc: its words are the panel's`);

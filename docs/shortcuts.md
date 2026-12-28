@@ -108,7 +108,7 @@ On the selected cards, or the words selected in a note.
 | **Shift+Enter** | **⇧Enter** | Previous match, in the find bar |
 | **Ctrl+,** | **⌘,** | Open Settings |
 | **Ctrl+\\** | **⌘\\** | Just the board: tuck every panel away |
-| **Alt+S** | **⌥S** | Switch the card style: flat, raised or grey |
+| **Alt+S** | **⌥S** | Switch the card style: flat, raised or splash |
 | **Alt+D** | **⌥D** | Switch the theme: light, dark or Follow Caelestia |
 | **Alt+L** | **⌥L** | Fold the left side into a rail, or open it again |
 | **Alt+R** | **⌥R** | Fold the right side into a rail, or open it again |

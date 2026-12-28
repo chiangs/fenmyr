@@ -20,7 +20,7 @@ import {
 export type Mode = 'light' | 'dark';
 export type Target = 'aa' | 'aaa';
 // deep is the fill's own hue made strong enough to show as a mark on the panel: a kanban column's dot is drawn in it. dot is deep
-// held against the board, which is what Grey cards sit on: the mark that says a grey card's colour holds the non-text target there
+// held against the board, which is what a Splash card sits on: the mark that says its colour holds the non-text target there
 export type CardColour = {
   fill: string;
   ink: string;
@@ -109,7 +109,7 @@ export function cardVars(key: string, c: CardColour): [string, string][] {
     [`--card-${key}-faint`, c.faint],
     [`--card-${key}-link`, c.link],
   ];
-  // a kanban column's dot, and the dot on a Grey card (Snow has none: its dot is a ring in the soft ink)
+  // a kanban column's dot, and the splash on a Splash card (Snow has none: its dot is a ring in the soft ink)
   if (key !== 'white') vars.push([`--k-${key}`, c.deep], [`--dot-${key}`, c.dot]);
   return vars;
 }
