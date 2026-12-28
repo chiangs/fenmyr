@@ -29,7 +29,62 @@ async function makeWay<T>(root: string, run: () => Promise<T>): Promise<T> {
 
 const STOPPED = 'Git stopped before the pull was done. Try again in a minute.';
 const HALF_DONE =
-  'Git stopped partway through the pull and couldn’t go back. Run “git rebase --abort” in the project’s folder, then pull again.';
+  'Git stopped partway through the pull. Your boards are as you left them, and Fenmyr puts the rest back when it can. Pull again in a minute.';
+
+// where git keeps a rebase that is under way, or undefined; read from disk, since it is asked when git has just failed
+function rebaseUnderWay(root: string) {
+  const at = path.join(root, '.git');
+  try {
+    const there = fs.statSync(at).isDirectory() ? null : /^gitdir: (.+)$/m.exec(fs.readFileSync(at, 'utf8'))?.[1];
+    const folder = there ? path.resolve(root, there.trim()) : at;
+    return ['rebase-merge', 'rebase-apply'].map(name => path.join(folder, name)).find(f => fs.existsSync(f));
+  } catch {
+    return undefined;
+  }
+}
+// left in git's own folder for the rebase, so it goes when the rebase does and never marks one the person started
+const MARK = 'fenmyr-pull';
+/** Whether a pull of Fenmyr's stopped partway here and couldn't go back. */
+export function halfDone(root: string) {
+  const at = rebaseUnderWay(root);
+  return at !== undefined && fs.existsSync(path.join(at, MARK));
+}
+export function refuseHalfDone(root: string) {
+  if (halfDone(root)) throw new Error(HALF_DONE);
+}
+
+// Everything goes back as it was before the pull. What hung a step can hang this too, so it is tried twice, then marked to
+// be finished later.
+async function abort(root: string) {
+  for (let tries = 0; tries < 2; tries++) {
+    const r = await git(root, ['rebase', '--abort']);
+    if (r.code === 0) return;
+    const at = rebaseUnderWay(root);
+    if (at === undefined) return;
+    fs.writeFileSync(path.join(at, MARK), '');
+  }
+  throw new Error(HALF_DONE);
+}
+
+/** Finishes going back from a pull that stopped partway, with the boards set aside by the caller. Going back resets every
+ *  file git tracks, so a file changed since the pull stopped, as a build may, is kept as it is now. */
+export async function goBack(root: string) {
+  const changed = await git(root, ['diff', '--name-only', '-z', '--', '.', `:(exclude)${BOARD_HOME.top}`]);
+  if (changed.code !== 0) throw new Error(HALF_DONE);
+  const now = changed.out
+    .split('\0')
+    .filter(Boolean)
+    .map(f => path.join(root, f))
+    .map(file => ({ file, body: fs.existsSync(file) ? fs.readFileSync(file) : null }));
+  await abort(root);
+  for (const { file, body } of now) {
+    if (body === null) fs.rmSync(file, { force: true });
+    else {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, body);
+    }
+  }
+}
 
 type Pulled = { kind: 'pulled' } | { kind: 'conflict'; files: string[] };
 // GitHub's branch as last fetched: a fast-forward when only it moved ahead, a rebase when both sides did. It merges what
@@ -48,17 +103,9 @@ async function bringIn(s: Extract<GitStatus, { kind: 'repo' }>): Promise<Pulled>
   if (/would be overwritten|uncommitted|unstaged/i.test(ff.err))
     throw new Error('Commit your changes first, then pull.');
   const as = { GIT_EDITOR: 'true', GIT_COMMITTER_NAME: 'Fenmyr', GIT_COMMITTER_EMAIL: 'fenmyr@localhost' };
-  // Everything goes back as it was. What hung a step can hang this too, so it is tried twice, and says so if it can't.
-  const abort = async () => {
-    for (let tries = 0; tries < 2; tries++) {
-      const r = await git(s.root, ['rebase', '--abort']);
-      if (r.code === 0 || /no rebase in progress/i.test(r.err)) return;
-    }
-    throw new Error(HALF_DONE);
-  };
   // a step below failed, or was stopped and so said and did nothing that can be relied on
   const giveUp = async (said: string) => {
-    await abort();
+    await abort(s.root);
     return new Error(said ? plain(said) : STOPPED);
   };
   let step = await runGit(s.root, ['rebase', '--quiet', '@{u}'], 120, as);
@@ -68,7 +115,7 @@ async function bringIn(s: Extract<GitStatus, { kind: 'repo' }>): Promise<Pulled>
     if (unanswered(clashed)) throw await giveUp('');
     if (!files.length) throw await giveUp(step.err.toString('utf8').trim());
     if (files.some(f => !f.startsWith(`${BOARD_HOME.top}/`))) {
-      await abort();
+      await abort(s.root);
       return { kind: 'conflict', files };
     }
     for (const f of files) {

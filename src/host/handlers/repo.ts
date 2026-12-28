@@ -3,10 +3,10 @@ import { HostError } from '../../shared/hostError.ts';
 import { type CommitScope, PROTO_DIR } from '../../shared/repos.ts';
 import * as gh from '../gh.ts';
 import * as git from '../git.ts';
-import { keepMine } from '../gitPull.ts';
+import { keepMine, refuseHalfDone } from '../gitPull.ts';
 import { packageManager } from '../install.ts';
 import { trashProject } from '../projectTrash.ts';
-import { incoming, pullAfterRead, takeTheirsAfterRead } from '../repoRead.ts';
+import { fetchAfterGoingBack, incoming, pullAfterRead, takeTheirsAfterRead } from '../repoRead.ts';
 import { markRead } from '../repoReadAt.ts';
 import { suggest } from '../repoSuggest.ts';
 import { need } from '../util.ts';
@@ -55,7 +55,7 @@ export const repoHandlers = {
   ghLogin: () => gh.startLogin(r => send('ghLogin', r)),
   ghLoginCancel: () => gh.cancelLogin(),
   ghSetupGit: () => gh.setupGit(),
-  gitFetch: async a => git.fetchOrigin(need.path(a.root, 'root'), await signedInAs(a.account)),
+  gitFetch: async a => fetchAfterGoingBack(need.path(a.root, 'root'), await signedInAs(a.account)),
   gitPull: async a => pullAfterRead(need.path(a.root, 'root'), await signedInAs(a.account)),
   gitKeepMine: async a =>
     keepMine(need.path(a.root, 'root'), need.text(a.branch, 'branch'), await signedInAs(a.account)),
@@ -66,6 +66,8 @@ export const repoHandlers = {
     const root = need.path(a.root, 'root'),
       scope = scopeOf(a.scope),
       message = need.text(a.message, 'message');
+    // a commit made now would go on the half-done pull, and be lost with it
+    refuseHalfDone(root);
     return git.commit(root, scope, message);
   },
   gitPush: async a => git.push(need.path(a.root, 'root'), await signedInAs(a.account)),
