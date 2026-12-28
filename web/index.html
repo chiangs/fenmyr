@@ -12,13 +12,14 @@
 <script src="boot.js"></script>
 </head>
 <body>
-<!-- the window has no title bar of its own: these are its buttons, and a strip at the top of the sidebar to drag it by -->
+<!-- the window has no title bar of its own: this is a strip at its top to drag it by, and its buttons. The strip comes before
+     everything else, because what can be clicked is cut out of it only where it comes later (web/style.css) -->
+<div class="win-drag" id="winDrag"></div>
 <div class="win-ctl" id="winCtl" aria-label="Window">
   <button class="wc-close" data-tip="Close" aria-label="Close"><svg viewBox="0 0 10 10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5"/></svg></button>
   <button class="wc-min" data-tip="Minimise" aria-label="Minimise"><svg viewBox="0 0 10 10"><path d="M2 5h6"/></svg></button>
   <button class="wc-max" data-tip="Maximise" aria-label="Maximise"><svg viewBox="0 0 10 10"><path d="M2.5 6.5v-4h4M7.5 3.5v4h-4"/></svg></button>
 </div>
-<div class="win-drag" id="winDrag"></div>
 
 <aside class="side side-r" id="sideR" aria-label="Right widgets">
   <nav class="rail vitre" id="railR" aria-label="Widgets on the right"></nav>

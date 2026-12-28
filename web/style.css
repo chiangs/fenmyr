@@ -344,6 +344,15 @@ body.following-caelestia [data-seg="theme"], body.following-caelestia .col-grid,
 .win-only { display: none !important; } html:is(.linux, .windows) .win-only { display: flex !important; }
 html:is(.linux, .windows) .win-drag { display: block; position: fixed; left: 76px; top: 0; width: 156px; height: 36px; z-index: 9999; -webkit-app-region: drag; }
 html.mac .win-drag { display: block; position: fixed; left: 76px; top: 0; width: 156px; height: 36px; z-index: 9999; -webkit-app-region: drag; }   /* the Mac draws its own traffic lights to the left of this */
+/* Linux: a bar in the strip, level with the dots and drawn with them, says it is there */
+html.linux:not(.no-win-buttons) body:not(.phone, .exporting) .win-drag::before { content: ""; position: absolute; left: 14px; top: calc(17px + var(--frame-in, 0px)); width: 34px; height: 4px; border-radius: 2px; background: var(--ink-faint); }
+/* Windows: the whole top of the window drags it, as a title bar would. A click there never reaches the page, so what a person can
+   click is cut out of it: the panels and the board's name whole, and each control of a pane, a dialog or a menu. Cards aren't,
+   as they move under it with the board. Home, Settings and setup stay in the page unseen, so theirs count only while they are open.
+   The phone layout's bar fills the top, so it keeps the short strip. tests/windowDrag.ts reads what is left */
+html.windows body:not(.phone) .win-drag { left: 0; right: 0; width: auto; height: calc(36px + var(--frame-in, 0px)); }
+html.windows body:not(.phone) :is(.top, .tools, .side > *, .selbar, .modebar),
+html.windows body:not(.phone) :is(button, input, textarea, select, a, [contenteditable="true"], [role], [tabindex], .seg, .pr-div, .goo-slot):not(.world *, .win-drag, [role="dialog"], :is(.home, .settings, .onboard, .sheet):not(.on) *) { -webkit-app-region: no-drag; }
 
 /* Myra's helpers in the sidebar */
 .conns { display: flex; flex-direction: column; gap: 2px; }
@@ -4183,7 +4192,7 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button { tra
      stop the frosted desk seeing past itself */
   .docview { will-change: opacity; }
   body:is(.proto, .phone) .side, body:is(.proto, .phone) .tools, body:is(.proto, .phone) .top, body:is(.proto, .phone) .keys,
-  body:is(.proto, .phone) .myra, body:is(.proto, .phone) .win-ctl { --frame-in: 0px; }
+  body:is(.proto, .phone) .myra, body:is(.proto, .phone) :is(.win-ctl, .win-drag) { --frame-in: 0px; }
   body:not(.proto, .phone) .side-r { right: calc(-6px + var(--frame-in)); }
   body:not(.proto, .phone) .tools { right: calc(14px + var(--frame-in)); }
   html.native:is(.linux, .windows).no-win-buttons body:not(.proto, .phone) :where(.side):is(.side, #sideR),

@@ -1,5 +1,5 @@
 # What Windows makes of Fenmyr's frameless window, for .github/workflows/windows.yml: whether its edges answer as ones to
-# drag, and whether Win+Left snaps it. Fails when no window opens or an edge doesn't answer as one.
+# drag, whether its top drags it with the board's name left to click, and whether Win+Left snaps it. Fails when no window opens or an edge doesn't answer as one.
 #   powershell -File tools/windows/window.ps1 <path of the exe> [arguments for it]
 param([string]$Exe, [string]$AppArgs = '')
 Add-Type @'
@@ -29,7 +29,7 @@ Write-Output ("window {0},{1} to {2},{3}; WS_THICKFRAME {4}; WS_MAXIMIZEBOX {5}"
 $midX = [int](($r.L + $r.R) / 2); $midY = [int](($r.T + $r.B) / 2)
 # WM_NCHITTEST answers 10 left, 11 right, 12 top, 15 bottom, 17 bottom right for an edge to drag, 2 for a title bar, 1 for the page
 $wrong = 0
-foreach ($at in @(@('left', ($r.L + 1), $midY, 10), @('right', ($r.R - 2), $midY, 11), @('top', $midX, ($r.T + 1), 12), @('bottom', $midX, ($r.B - 2), 15), @('corner', ($r.R - 2), ($r.B - 2), 17), @('drag strip', ($r.L + 120), ($r.T + 18), 2), @('middle', $midX, $midY, 1))) {
+foreach ($at in @(@('left', ($r.L + 1), $midY, 10), @('right', ($r.R - 2), $midY, 11), @('top', $midX, ($r.T + 1), 12), @('bottom', $midX, ($r.B - 2), 15), @('corner', ($r.R - 2), ($r.B - 2), 17), @('top left', ($r.L + 120), ($r.T + 18), 2), @('top middle', $midX, ($r.T + 18), 2), @('top right', ($r.R - 120), ($r.T + 18), 2), @("the board's name", ($r.L + 300), ($r.T + 38), 1), @('close dot', ($r.L + 28), ($r.T + 27), 1), @('middle', $midX, $midY, 1))) {
   $point = [IntPtr]((($at[2] -band 0xffff) -shl 16) -bor ($at[1] -band 0xffff))
   $code = [Win]::SendMessage($h, 0x84, [IntPtr]::Zero, $point).ToInt64()
   Write-Output ("{0}: {1}, wanted {2}" -f $at[0], $code, $at[3])

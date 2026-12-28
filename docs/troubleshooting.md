@@ -4,7 +4,7 @@
 
 - **Blank or flickering window on NVIDIA.** Put extra Electron flags in `~/.config/fenmyr-flags.conf`, one per line, such as `--disable-gpu-compositing` or `--ozone-platform=x11`.
 - **Force Wayland or X11.** The launcher passes `--ozone-platform-hint=auto`, which picks Wayland when it's there. Add `--ozone-platform=wayland` or `--ozone-platform=x11` to the flags file to choose.
-- **No close, minimise or maximise buttons.** The board fills the window with no title bar, and your compositor moves and sizes it. On Windows the buttons are on from the start. To get buttons, switch on Settings → Appearance → Window buttons. Three dots appear at the top left, with a strip beside them to drag the window by.
+- **No close, minimise or maximise buttons.** The board fills the window with no title bar, and your compositor moves and sizes it. On Windows the buttons are on from the start. To get buttons, switch on Settings → Appearance → Window buttons. Three dots appear at the top left, with a bar beside them to drag the window by. On Windows, the empty space along the whole top of the window drags it.
 
 ## Myra
 
