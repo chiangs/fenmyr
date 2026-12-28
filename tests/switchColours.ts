@@ -16,6 +16,11 @@ const HANDLE: Record<string, string> = {
   'lantern-dark': '#754700',
   'fog-light': '#7c4200',
   'fog-dark': '#7c4200',
+  'cranberry-cream-light': '#25130f',
+  'cranberry-jam-light': '#240c05',
+  'cranberry-jam-dark': '#7d4100',
+  'moss-dark': '#7b4300',
+  'pool-dark': '#7b4300',
 };
 
 const OFF_NEED = 3;

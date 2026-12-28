@@ -1,12 +1,15 @@
 // The theme picker in Settings and in setup: a group of radio rows for light and one for dark, each showing the theme's
-// name and a row of its colours. The rows are drawn once in each place; after that only which one is selected changes.
-// Choosing goes through the same data-seg handler as every other choice, so the setting is saved and the page restyled
-// with no reload.
+// name and a row of its colours. Settings lists every theme, setup the few that fit its step. The rows are drawn once in
+// each place; after that only which one is selected changes. Choosing goes through the same data-seg handler as every
+// other choice, so the setting is saved and the page restyled with no reload.
 import { $ } from '../core/dom.ts';
 import { htmlIn, oneIn } from '../ui/dom.ts';
 import { caelestiaFor, themeFor } from './activeTheme.ts';
 import { settings } from './settings.ts';
 import { type Mode, THEMES, type Theme, themeName, themeOf } from './themes.ts';
+
+// the themes setup offers: a row for every theme would not fit its step in a small window
+export const SETUP_THEMES: readonly string[] = ['default', 'fog', 'midsummer', 'clear', 'polar-night', 'lantern'];
 
 // the board (outlined, since it can be as light as the panel), the panel, the accent, then the seven card fills in order
 const chipsOf = (t: Theme) => [
@@ -47,13 +50,14 @@ function moveWithArrows(group: HTMLElement) {
   };
 }
 
-/** Draws the light and dark groups inside `picker` once, then marks the chosen theme in each. */
-export function paintThemePicker(picker: HTMLElement) {
+/** Draws the light and dark groups inside `picker` once, with only the themes in `names` when it is given, then marks the
+ *  chosen theme in each. */
+export function paintThemePicker(picker: HTMLElement, names?: readonly string[]) {
   for (const mode of ['light', 'dark'] as const) {
     const group = groupOf(picker, mode);
     if (!group) continue;
     if (!group.firstElementChild) {
-      group.innerHTML = THEMES.filter(t => t.mode === mode)
+      group.innerHTML = THEMES.filter(t => t.mode === mode && (names?.includes(themeName(t)) ?? true))
         .map(rowOf)
         .join('');
       moveWithArrows(group);
@@ -61,10 +65,12 @@ export function paintThemePicker(picker: HTMLElement) {
     // a name that isn't a theme shows Default as chosen, which is what the page is using
     const chosen = themeOf(mode, mode === 'dark' ? settings.darkTheme : settings.lightTheme),
       current = chosen ? themeName(chosen) : 'default';
-    for (const row of htmlIn(group, '.tp-row')) {
-      const on = row.dataset.v === current;
-      row.setAttribute('aria-checked', String(on));
-      row.tabIndex = on ? 0 : -1;
+    const rows = htmlIn(group, '.tp-row'),
+      // a chosen theme with no row here leaves none checked, and the first row takes the Tab stop so the group can be reached
+      stop = rows.find(row => row.dataset.v === current) ?? rows[0];
+    for (const row of rows) {
+      row.setAttribute('aria-checked', String(row.dataset.v === current));
+      row.tabIndex = row === stop ? 0 : -1;
     }
   }
 }

@@ -24,7 +24,7 @@ const ICON = 3;
 const PIXEL_OFF = 3;
 
 type Look = { name: string; settings: Record<string, unknown> };
-// A raised look (Default, Midsummer, Polar Night and Fog) draws opaque panels, and Clear and Lantern solid ones, until Panels is
+// A raised look draws opaque panels, and Clear and Lantern solid ones, until Panels is
 // set to Glass, which is the glass this test is about. The two raised looks here are Default's, in light and dark, which hold
 // the glass of the looks before them.
 const LOOKS: Look[] = [

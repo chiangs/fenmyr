@@ -72,7 +72,7 @@ async function expectStep(page: Page, k: number) {
 }
 
 // the options a choice offers, by its setting
-const optionsOf = (page: Page, where: string) =>
+const optionsOf = (page: Page, where: string): Promise<Record<string, string[]>> =>
   page.evaluate(
     w =>
       Object.fromEntries(
@@ -134,10 +134,15 @@ await using(fresh, async page => {
     await expectStep(page, k);
   }
 
-  // Make it yours asks what Settings asks, in its words, with both theme groups and their rows
+  // Make it yours asks what Settings asks, in its words. Its theme groups hold fewer rows, each one of Settings' and in its order
   const [mine, theirs] = [await optionsOf(page, '#onboard'), await optionsOf(page, '#settings')];
   for (const [key, options] of Object.entries(mine))
-    if (key !== 'null') assert.deepStrictEqual(options, theirs[key], `setup's ${key} offers what Settings offers`);
+    if (key !== 'null') {
+      const all = theirs[key] ?? [],
+        fewer = key === 'lightTheme' || key === 'darkTheme',
+        offered = fewer ? all.filter(o => options.includes(o)) : all;
+      assert.deepStrictEqual(options, offered, `setup's ${key} offers what Settings offers`);
+    }
   assert.ok(mine.theme?.includes('system: Match my system'), 'Match my system, as Settings words it');
   assert.strictEqual(mine.lightTheme?.length, 4, 'the Light theme rows');
   assert.strictEqual(mine.darkTheme?.length, 4, 'the Dark theme rows');

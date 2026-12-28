@@ -41,8 +41,8 @@ export const DEFAULTS = {
   colourNames: true,
   // whether a theme with a thicker focus ring (Clear, Lantern) draws it, on every control and on a selected card
   thickFocus: true,
-  // whether the panels are glass, which lets the board show through, blurred, in place of the theme's own surface: raised for
-  // Default, Midsummer, Polar Night and Fog, solid for Clear and Lantern
+  // whether the panels are glass, which lets the board show through, blurred, in place of the theme's own surface: solid for
+  // Clear and Lantern, raised for the rest
   glassPanels: false,
   // off, since a tiling compositor closes and places the window itself; on where Windows does neither (readSettings)
   winButtons: false,

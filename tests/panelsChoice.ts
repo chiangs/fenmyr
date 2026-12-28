@@ -1,5 +1,5 @@
-// Every theme has a Panels choice in Settings, Appearance, Look: its own surface (Raised for Default, Midsummer, Polar Night and
-// Fog, Solid for Clear and Lantern) or Glass, which lets the board show through, blurred. The toolbar is read as it paints: its
+// Every theme has a Panels choice in Settings, Appearance, Look: its own surface (Solid for Clear and Lantern,
+// Raised for the rest) or Glass, which lets the board show through, blurred. The toolbar is read as it paints: its
 // blur layer (::before) has a backdrop filter only while it is glass, its fill layer (::after) is opaque only while it is
 // solid, and a raised one has shadows lit from the top left. The choice is one saved setting, and an older Solid panels
 // setting that was off loads as Glass.

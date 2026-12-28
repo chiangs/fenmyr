@@ -1,4 +1,4 @@
-// Follow Caelestia and the raised look (#1041). A raised theme (Default, Midsummer, Polar Night, Fog) draws its rows, wells, fields
+// Follow Caelestia and the raised look (#1041). A raised theme (every one but Clear and Lantern) draws its rows, wells, fields
 // and buttons itself and takes the scheme's colours through its tokens, so under a scheme the board list, Layers, Unsorted and
 // Settings are the same raised pieces as without one: the same radii, shadows and fills, taken from the same tokens. The rules that
 // once tinted them for Caelestia are for Clear, Lantern and Glass panels, which have no raised pieces and keep that skin.

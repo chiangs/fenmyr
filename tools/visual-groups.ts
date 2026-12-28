@@ -145,6 +145,11 @@ export const GROUPS: Record<string, Group> = {
   lantern: themeGroup('lantern', 'dark'),
   fog: themeGroup('fog', 'light'),
   'fog-dark': themeGroup('fog', 'dark'),
+  'cranberry-cream': themeGroup('cranberry-cream', 'light'),
+  'cranberry-jam': themeGroup('cranberry-jam', 'light'),
+  'cranberry-jam-dark': themeGroup('cranberry-jam', 'dark'),
+  moss: themeGroup('moss', 'dark'),
+  pool: themeGroup('pool', 'dark'),
   caelestia: {
     ...themeGroup('default', 'dark'),
     settings: { caelestia: true },

@@ -1,4 +1,4 @@
-// A raised theme (Default, Midsummer, Polar Night and Fog) draws its surfaces opaque, in the panel colour, with a shade worked
+// A raised theme (every one but Clear and Lantern) draws its surfaces opaque, in the panel colour, with a shade worked
 // out from the board's own colour (the toolbar rests in the window's well, so it has no light), so a board with a background of its own moves them. Every other
 // theme draws them as it did before, which Clear and Lantern pin to the values the toolbar had without the raised look. Where
 // transparency is reduced or more contrast is asked for, a raised surface also gets a 1 px edge on its fill layer, which

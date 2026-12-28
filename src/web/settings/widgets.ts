@@ -17,7 +17,7 @@ import { applyCardStyle } from './cardStyleChoice.ts';
 import { applyColors, following } from './colors.ts';
 import { nameOwnPanels } from './panelsChoice.ts';
 import { choiceOf, flagOn, MYRA_COLORS, myraColors, settings } from './settings.ts';
-import { paintThemeNote, paintThemePicker } from './themePicker.ts';
+import { paintThemeNote, paintThemePicker, SETUP_THEMES } from './themePicker.ts';
 import { GLASS_ON, RING_OFF } from './themes.ts';
 
 type Side = { left: string[]; right: string[] };
@@ -258,7 +258,7 @@ export function applySettings() {
   applyTheme(dark ? 'dark' : 'light');
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   paintThemePicker($('themePick'));
-  paintThemePicker($('obThemes'));
+  paintThemePicker($('obThemes'), SETUP_THEMES);
   paintThemeNote();
   for (const g of htmlIn(document, '.seg[data-seg]')) setSeg(g, choiceOf(g.dataset.seg ?? '') ?? null);
   const randomOn = settings.noteColor === 'random' ? 'on' : '',
