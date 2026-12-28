@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
 import { quiet } from './support/settled.ts';
+import { standIn } from './support/standIn.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-packages-')));
 const repo = path.join(work, 'acme'),
@@ -32,9 +33,15 @@ put(
 put('fake-chart/esm/util.js', 'export const twice = n => n * 2;\n');
 put('fake-pad/package.json', JSON.stringify({ name: 'fake-pad', main: 'lib.js' }));
 put('fake-pad/lib.js', "module.exports = s => '[' + s + ']';\n");
-fs.writeFileSync(path.join(bin, 'npm'), `#!/bin/sh\necho "$*" > ${work}/npm-args.txt\n`, { mode: 0o755 });
+standIn(
+  bin,
+  'npm',
+  'node',
+  `require('node:fs').writeFileSync(${JSON.stringify(path.join(work, 'npm-args.txt'))}, process.argv.slice(2).join(' '));
+`,
+);
 
-const l = await launch({ env: { PATH: `${bin}:${process.env.PATH ?? ''}` } });
+const l = await launch({ env: { PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}` } });
 const { page } = l;
 const logText = () => page.evaluate(() => document.querySelector('.pv-log')?.textContent ?? '');
 const problem = () => page.evaluate(() => document.querySelector('.pv-error')?.textContent ?? '');

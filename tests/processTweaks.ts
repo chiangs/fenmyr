@@ -192,7 +192,8 @@ try {
   );
   assert.strictEqual(kept.cases.kind, 'custom', 'a control of its own kind');
   assert.strictEqual(kept[KEY].value, 1001, 'the other control as it was');
-  assert.strictEqual(await page.locator('.kb-keep').count(), 0, 'and there is nothing left to keep');
+  // the page hears that the file is written after it is
+  await until(async () => (await page.locator('.kb-keep').count()) === 0, 'and there is nothing left to keep');
 
   // removing a case, and Reset bringing the kept ones back
   await rows.nth(6).getByRole('button', { name: 'Big purchase' }).waitFor();

@@ -25,7 +25,7 @@ const trashWorks = (works: boolean) =>
     ({ shell }, { trash, works }) => {
       shell.trashItem = async at => {
         if (!works) throw new Error('no trash here');
-        process.getBuiltinModule('node:fs').renameSync(at, `${trash}/${at.split('/').pop()}`);
+        process.getBuiltinModule('node:fs').renameSync(at, `${trash}/${at.split(/[\\/]/).pop()}`);
       };
     },
     { trash, works },
@@ -132,6 +132,8 @@ try {
   });
 
   await c.check('a board whose repo has gone can still be deleted', async () => {
+    // Windows lets nobody move a folder while the app watches one inside it, so it can't go from under the app like this
+    if (process.platform === 'win32') return;
     await addPrototype('p6', 'Lost');
     fs.renameSync(repo, `${repo}-away`);
     await remove(board('Lost'), /prototypes\/lost moves to the trash/);
@@ -146,7 +148,7 @@ try {
       const head = git('rev-parse', 'HEAD');
       await remove(
         page.locator('#boards .node.project > .node-head'),
-        /^Its boards and the code of its 2 prototypes move to the trash\. Everything else in .*\/acme stays\. Its commits and \d+ changed files aren’t pushed yet\. A copy may still be on GitHub at acme\/shop/,
+        /^Its boards and the code of its 2 prototypes move to the trash\. Everything else in .*[\\/]acme stays\. Its commits and \d+ changed files aren’t pushed yet\. A copy may still be on GitHub at acme\/shop/,
       );
       assert(!inRepo('basket') && !inRepo('checkout-flow'));
       assert(inTrash('basket') && inTrash('checkout-flow'));

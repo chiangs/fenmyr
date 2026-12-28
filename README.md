@@ -226,7 +226,7 @@ Everything Fenmyr connects to is in **Settings → Connections**.
 
 **whisper.cpp** writes out voice memos and videos on your computer, when you ask. After a recording Myra offers to, and the card has **Write it out**; nothing is written out until you press one. Without it, they still record and play. Install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) with `sudo pacman -S whisper-cpp` on Arch or `brew install whisper.cpp` on a Mac, or follow the project's instructions on another system. Settings → Connections → whisper.cpp shows whether Fenmyr found it. While it isn't found, there is **Check again** beside that, the command with **Copy** where there is one, and a GitHub icon that opens the project's instructions. The first time you ask, it downloads a speech model of about 140 MB. Set `FENMYR_WHISPER_SIZE=tiny|base|small|medium` for another size, `FENMYR_WHISPER_MODEL` to a model you have, or `FENMYR_WHISPER_BIN` to the path of a whisper.cpp program, and Fenmyr uses that one only.
 
-**Git and GitHub** are for prototyping and for keeping a project in a repo, neither of which works on Windows yet, and are set up once for your computer. Each step checks itself and offers the one thing to do. Fenmyr uses `git` and the `gh` command, so it never holds a GitHub token itself.
+**Git and GitHub** are for prototyping and for keeping a project in a repo, and are set up once for your computer. Each step checks itself and offers the one thing to do. Fenmyr uses `git` and the `gh` command, so it never holds a GitHub token itself.
 
 **Obsidian vaults** connect read-only, in three steps:
 

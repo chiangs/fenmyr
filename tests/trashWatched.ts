@@ -1,5 +1,6 @@
 // Deleting a linked project while Fenmyr watches its boards: Windows won't move a folder one inside of which is watched,
-// so the watch is let go first, and taken up again when the folder couldn't go. A rename stands in for the trash.
+// so the watch is let go first, and taken up again when the folder couldn't go. A rename stands in for the trash. A trash
+// that refuses is asked again on Windows, where a program may hold the folder for a moment, and once everywhere else.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,6 +15,7 @@ process.env.XDG_CONFIG_HOME = path.join(work, 'config');
 const storage = await import('../src/host/storage.ts');
 const { unwatch, watchBoards } = await import('../src/host/boardWatch.ts');
 const { trashProject } = await import('../src/host/projectTrash.ts');
+const { trashWith } = await import('../src/host/trash.ts');
 const { default: P } = await import('../src/host/paths.ts');
 
 const repo = path.join(work, 'repo'),
@@ -45,6 +47,34 @@ await c.check('a watched project’s folder goes to the trash', async () => {
   assert.deepStrictEqual(gone, { kind: 'trashed', folder: true });
   assert.ok(!fs.existsSync(repo));
   assert.ok(fs.existsSync(path.join(trash, 'repo', 'fenmyr', 'boards', 'plan.json')));
+});
+/** Asks a trash that refuses `times` times, and says how it went. */
+async function refusing(platform: NodeJS.Platform, times: number) {
+  let calls = 0,
+    waited = 0;
+  const move = async () => {
+    if (++calls <= times) throw new Error('held');
+  };
+  const wait = async (ms: number) => {
+    waited += ms;
+  };
+  const threw = await trashWith(
+    move,
+    platform,
+    wait,
+  )(path.join(work, 'x')).then(
+    () => null,
+    (e: unknown) => (e instanceof Error ? e.message : e),
+  );
+  return { calls, waited, threw };
+}
+await c.check('Windows asks the trash again while a folder is held, and gives up after about two seconds', async () => {
+  assert.deepStrictEqual(await refusing('win32', 2), { calls: 3, waited: 500, threw: null });
+  assert.deepStrictEqual(await refusing('win32', Infinity), { calls: 8, waited: 1750, threw: 'held' });
+});
+await c.check('Linux and the Mac ask it once', async () => {
+  for (const platform of ['linux', 'darwin'] as const)
+    assert.deepStrictEqual(await refusing(platform, 1), { calls: 1, waited: 0, threw: 'held' });
 });
 c.done();
 // a folder taken away while it is watched keeps Node from ending on Windows

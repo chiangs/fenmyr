@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Launched } from './launch.ts';
 import { logLines } from './logLines.ts';
+import { standIn } from './standIn.ts';
 
 // A stand-in Claude Code for builds, told before each build what to do: the files it writes in the prototype's folder,
 // reported the way stream-json does, whether it waits for a release after each file but the last (`pause`) and before it
@@ -36,11 +37,11 @@ export function writeBuildStandIn(file: string, work: string) {
   // the nth wait goes on once gate-n exists, so a release that comes before its wait isn't lost
   const gate = (n: number) => path.join(work, `gate-${n}`);
   fs.mkdirSync(work, { recursive: true });
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(
-    file,
-    `#!${process.execPath}
-const fs = require('node:fs');
+  standIn(
+    path.dirname(file),
+    path.basename(file),
+    'node',
+    `const fs = require('node:fs');
 const path = require('node:path');
 const say = j => console.log(JSON.stringify(j));
 if (process.argv[2] !== '-p') process.exit(0);
@@ -96,7 +97,6 @@ if (process.argv.includes('stream-json') && process.argv.join(' ').includes('--p
   })();
 }
 `,
-    { mode: 0o755 },
   );
   let released = 0;
   const logged = (file: string): string[] => logLines(file).map(l => String(JSON.parse(l)));
@@ -138,6 +138,8 @@ if (process.argv.includes('stream-json') && process.argv.join(' ').includes('--p
 /** Whether the process is still running. One that has ended but not been reaped still has a /proc entry, in state Z. */
 export const alive = (pid: number) => {
   try {
+    // Windows has no /proc, and no ended process waits to be reaped there
+    if (process.platform === 'win32') return process.kill(pid, 0);
     return !/\) [ZX] /.test(fs.readFileSync(`/proc/${pid}/stat`, 'utf8'));
   } catch {
     return false;

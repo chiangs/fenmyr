@@ -126,9 +126,16 @@ To update that copy, run `git pull` and then the same three lines.
 
 Fenmyr has no title bar. Drag the window by the empty space along its top, beside or above the board's name, or use **⊞ Win** with an arrow key to snap it to a side.
 
+### Linked repos and prototypes
+
+They work as they do on Linux and the Mac. Three things to know:
+
+- **Git and GitHub's `gh`** come from winget. Settings → Connections → Git and GitHub gives the command for each.
+- **A linked project's folder can't be renamed or moved while Fenmyr is open**, since Windows holds on to a folder an app is watching. Close Fenmyr first.
+- **Line endings.** Fenmyr adds a small `prototypes/.gitattributes` to the repo, on every system, so prototype files are the same on each computer. It leaves it out when your own `.gitattributes` at the top of the repo sets its own rules for them. The `* text=auto` that GitHub offers doesn't count as one.
+
 ### What doesn't work on Windows yet
 
-- **Linking a project to a repo**, and so **prototypes**, which keep their code in one. A project you linked on another computer can be unlinked, and its boards don't sync.
 - **Windows 10 and ARM64** aren't tested.
 - **Follow Caelestia** is for Linux.
 

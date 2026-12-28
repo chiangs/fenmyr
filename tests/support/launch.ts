@@ -5,6 +5,7 @@ import { _electron, type BrowserContext, type ElectronApplication, type Page } f
 import { installClock } from './clock.ts';
 import { assertNoStrayPageErrors, type PageErrors } from './pageErrors.ts';
 import { quiet } from './settled.ts';
+import { standIn } from './standIn.ts';
 import { watchTimers } from './timers.ts';
 
 export const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -141,8 +142,7 @@ export async function launch({
   const tmp = path.join(data, 'tmp');
   fs.mkdirSync(tmp, { recursive: true });
   if (claude) {
-    fs.mkdirSync(path.join(data, '.local/bin'), { recursive: true });
-    fs.writeFileSync(path.join(data, '.local/bin/claude'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    standIn(path.join(data, '.local/bin'), 'claude', 'sh', 'exit 0\n');
   }
   for (const b of boards) fs.writeFileSync(path.join(boardsDir, `${b.id}.json`), JSON.stringify(b));
   const version = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).version;

@@ -8,7 +8,7 @@ import { GH_OWNER, type GitHubRepo, githubOf, REPO_NAME } from '../shared/repos.
 import { compareVersions } from '../shared/version.ts';
 import { scrub } from './callLog.ts';
 import { httpsOf, remoteHead, setOrigin } from './ghUse.ts';
-import { status as gitStatus, runGit } from './git.ts';
+import { status as gitStatus, removeGitFolder, runGit } from './git.ts';
 import { log } from './log.ts';
 import { problemWith } from './repoSuggest.ts';
 import { env, isRecord, pathDirs, type RunResult, run, spawnTracked, stopGroup, text, which } from './util.ts';
@@ -290,7 +290,7 @@ export async function cloneRepo(owner: string, name: string, account: string, di
   fs.mkdirSync(path.dirname(dir), { recursive: true });
   const r = await run(as.gh, ['repo', 'clone', `${owner}/${name}`, dir], 600, { ...as.env, GIT_TERMINAL_PROMPT: '0' });
   if (r.code !== 0) {
-    if (!there) fs.rmSync(dir, { recursive: true, force: true });
+    if (!there) await removeGitFolder(dir);
     throw new Error(
       SERVER_TROUBLE.test(lastLine(r.err)) ? NOT_ANSWERING : lastLine(r.err) || "GitHub didn't send the repo.",
     );

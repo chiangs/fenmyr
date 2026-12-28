@@ -103,7 +103,7 @@ try {
     async () => {
       await open('Acme Checkout');
       const first = await screen();
-      assert.match(first, /~\/fenmyr-projects\/acme-checkout/, 'the folder is offered');
+      assert.match(first, /~[\\/]fenmyr-projects[\\/]acme-checkout/, 'the folder is offered');
       assert.match(first, /Its 2 boards go in the repo too/, 'and how many boards go in it');
       await press('useSuggested');
       const dir = path.join(projects, 'acme-checkout');

@@ -5,7 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import type { GitChange, GitIdentity, GitSetup, GitStatus } from '../shared/ops.ts';
 import { ASSETS, BOARD_HOME, type CommitScope, PROTOTYPES } from '../shared/repos.ts';
+import { thrownFields } from './callLog.ts';
 import { realFolder } from './inside.ts';
+import { log } from './log.ts';
 import { type RunResult, run } from './util.ts';
 
 // A repo's own settings can make status run a program (core.fsmonitor). Linking a folder must never run its code.
@@ -326,3 +328,10 @@ export async function fetchOrigin(root: string, credential: Credential) {
   await remote(s.root, credential, ['fetch', '--quiet', 'origin'], 60);
   return status(s.root);
 }
+
+/** Deletes a folder git wrote in. Git makes what it stores read-only, which Windows won't delete as it is: this rm puts
+ *  that right, and rmSync doesn't. One that stays is logged, since a leftover copy is no reason to fail what it was for. */
+export const removeGitFolder = (dir: string) =>
+  fs.promises
+    .rm(dir, { recursive: true, force: true, maxRetries: 3 })
+    .catch(e => log('git-folder-not-removed', thrownFields(e)));
