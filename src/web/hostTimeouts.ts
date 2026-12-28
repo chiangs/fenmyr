@@ -20,7 +20,7 @@ const CLONE = 600; // gh.ts cloneRepo: a repo with many pictures, on a slow line
 const INCOMING = 10 * GIT; // repoRead.ts incoming: ten git calls at most, every board read in one
 const ASIDE = 3 * GIT; // repoRead.ts boardsAside: the boards set aside around git, then put back
 const UPDATE_FETCH = 40; // update.ts: the fetch that looks for a newer version
-const FIND_CLAUDE = 12; // claude.ts claudePath: two tries through the person's shell, 6 s each
+const FIND_CLAUDE = 12; // claudePath.ts: two tries through the person's shell, 6 s each
 
 // On top of the host's own limits: a program that was told to stop gets 5 s before it is killed (util.ts), every call in
 // a chain may spend that again, and a busy host answers late.
@@ -176,7 +176,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   version: LOCAL,
   appBuild: LOCAL,
   assistiveTech: LOCAL,
-  fonts: after(30), // fc-list, or system_profiler on a Mac
+  fonts: after(30), // fc-list, system_profiler on a Mac, or PowerShell on Windows
   reveal: LOCAL,
   openURL: LOCAL,
   log: LOCAL, // one line appended to the log file

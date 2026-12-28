@@ -11,7 +11,7 @@ A canvas for growing ideas, from the first note to a working prototype, with Myr
   <a href="https://github.com/chiangs/fenmyr/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/chiangs/fenmyr?include_prereleases&label=release"></a>
   <a href="https://github.com/chiangs/fenmyr/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/chiangs/fenmyr/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="EUPL-1.2 licence" src="https://img.shields.io/badge/licence-EUPL--1.2-blue"></a>
-  <img alt="Linux and macOS" src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20macOS-lightgrey">
+  <img alt="Linux, macOS and Windows" src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-lightgrey">
   <a href="https://github.com/sponsors/chiangs"><img alt="Sponsor Fenmyr" src="https://img.shields.io/badge/sponsor-%E2%99%A5-ea4aaa?logo=githubsponsors&logoColor=white"></a>
 </p>
 
@@ -24,7 +24,7 @@ A canvas for growing ideas, from the first note to a working prototype, with Myr
 
 <img src="assets/readme/myra-hello.png" align="right" width="102" alt="Myra, a pixel cloudberry, hops and beams">
 
-Fenmyr is a free, open-source canvas for Linux and the Mac. Spread notes, images, links, checklists, docs and wireframes across an endless board, then ask Myra, a pixel cloudberry who thinks with Claude Code on your computer, to sort, plan and build. When an idea is ready, a prototype board turns its cards into a working app, kept in your own git repo.
+Fenmyr is a free, open-source canvas for Linux and the Mac, with an early version for Windows. Spread notes, images, links, checklists, docs and wireframes across an endless board, then ask Myra, a pixel cloudberry who thinks with Claude Code on your computer, to sort, plan and build. When an idea is ready, a prototype board turns its cards into a working app, kept in your own git repo.
 
 Your boards are plain files on your computer. Fenmyr needs no account, and its AI is optional: it runs only when you ask.
 
@@ -79,7 +79,7 @@ Myra reads your board and answers in the chat beside it.
 
 ### <img src="assets/readme/linux.svg" width="22" height="22" alt=""> Made for the Linux desktop
 
-Fenmyr is built for Arch and CachyOS on Wayland, and runs on Hyprland, KDE Plasma, GNOME, Sway and niri. The board fills a window with no title bar, so your compositor's tiling works as it does for any other window. On the [Caelestia](docs/caelestia.md) shell it takes on your desktop's colours and changes with them. It runs on the Mac too. When nobody is looking at it, the window stops drawing, so Fenmyr left open costs almost no battery.
+Fenmyr is built for Arch and CachyOS on Wayland, and runs on Hyprland, KDE Plasma, GNOME, Sway and niri. The board fills a window with no title bar, so your compositor's tiling works as it does for any other window. On the [Caelestia](docs/caelestia.md) shell it takes on your desktop's colours and changes with them. It runs on the Mac too, and an early version runs on [Windows](docs/install.md#windows). When nobody is looking at it, the window stops drawing, so Fenmyr left open costs almost no battery.
 
 ### <img src="assets/readme/access.svg" width="22" height="22" alt=""> Accessible by design
 
@@ -149,7 +149,21 @@ cd fenmyr
 ./install.sh
 ```
 
-On Linux this puts Fenmyr in `~/.local/lib/fenmyr` with an entry in your app launcher. On a Mac it builds `Fenmyr.app` and puts it in Applications, so macOS opens it with no warning. The first time, Myra walks you through setup in five steps, then a six-step tour. To take the tour again, type `/tour` in her chat or choose Settings → About → **Take the tour ✦**.
+On Linux this puts Fenmyr in `~/.local/lib/fenmyr` with an entry in your app launcher. On a Mac it builds `Fenmyr.app` and puts it in Applications, so macOS opens it with no warning.
+
+**On Windows 11** (an early version, see [what doesn't work yet](docs/install.md#what-doesnt-work-on-windows-yet)), in PowerShell:
+
+```powershell
+winget install --id Git.Git -e --scope user    # once, if you don't have git; then open a new PowerShell
+cd ~
+git clone https://github.com/chiangs/fenmyr.git
+cd fenmyr
+.\install.cmd
+```
+
+This builds Fenmyr on your computer and adds it to the Start Menu. It needs no administrator account. Fenmyr isn't signed, so Windows may stop it on some computers: [Installing Fenmyr](docs/install.md#if-windows-stops-it) says what to do.
+
+The first time, Myra walks you through setup in five steps, then a six-step tour, on every system. To take the tour again, type `/tour` in her chat or choose Settings → About → **Take the tour ✦**.
 
 **AppImage** (any x86-64 Linux, needs FUSE 2). The AppImage comes with the first stable release, on the [releases page](https://github.com/chiangs/fenmyr/releases). To run it:
 
@@ -158,7 +172,7 @@ chmod +x Fenmyr-x86_64.AppImage
 ./Fenmyr-x86_64.AppImage
 ```
 
-[Installing Fenmyr](docs/install.md) has the installer's options, a downloaded `.dmg`, and uninstalling.
+[Installing Fenmyr](docs/install.md) has the installer's options, a downloaded `.dmg`, Windows, and uninstalling.
 
 ## Updates and the beta
 
@@ -182,6 +196,8 @@ To install the beta on Linux or a Mac, run:
 git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.5
 ```
 
+On Windows, clone it as [above](#install), then run `.\install.cmd -To` with the version, once there is a beta that runs there.
+
 A beta follows the Beta channel until you choose another, so later betas arrive with **Update now**. To switch an install you already have:
 
 1. [Install from the code](#install).
@@ -197,7 +213,7 @@ Everything Fenmyr connects to is in **Settings → Connections**.
 
 **Claude Code.** Myra thinks with [Claude Code](https://docs.claude.com/en/docs/claude-code) on your computer. Without it, the canvas still works, but Myra can't do the AI parts.
 
-1. Install it: `curl -fsSL https://claude.ai/install.sh | bash`, or see the [setup guide](https://docs.claude.com/en/docs/claude-code/setup).
+1. Install it: `curl -fsSL https://claude.ai/install.sh | bash`, or `irm https://claude.ai/install.ps1 | iex` in PowerShell on Windows, or see the [setup guide](https://docs.claude.com/en/docs/claude-code/setup).
 2. Run `claude` once in a terminal and sign in with your Claude account.
 3. Open Settings → Connections. Under Myra's helpers, Claude Code shows **ready** as soon as Fenmyr finds it.
 
@@ -210,7 +226,7 @@ Everything Fenmyr connects to is in **Settings → Connections**.
 
 **whisper.cpp** writes out voice memos and videos on your computer, when you ask. After a recording Myra offers to, and the card has **Write it out**; nothing is written out until you press one. Without it, they still record and play. Install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) with `sudo pacman -S whisper-cpp` on Arch or `brew install whisper.cpp` on a Mac, or follow the project's instructions on another system. Settings → Connections → whisper.cpp shows whether Fenmyr found it. While it isn't found, there is **Check again** beside that, the command with **Copy** where there is one, and a GitHub icon that opens the project's instructions. The first time you ask, it downloads a speech model of about 140 MB. Set `FENMYR_WHISPER_SIZE=tiny|base|small|medium` for another size, `FENMYR_WHISPER_MODEL` to a model you have, or `FENMYR_WHISPER_BIN` to the path of a whisper.cpp program, and Fenmyr uses that one only.
 
-**Git and GitHub** are for prototyping and for keeping a project in a repo, and are set up once for your computer. Each step checks itself and offers the one thing to do. Fenmyr uses `git` and the `gh` command, so it never holds a GitHub token itself.
+**Git and GitHub** are for prototyping and for keeping a project in a repo, neither of which works on Windows yet, and are set up once for your computer. Each step checks itself and offers the one thing to do. Fenmyr uses `git` and the `gh` command, so it never holds a GitHub token itself.
 
 **Obsidian vaults** connect read-only, in three steps:
 
@@ -236,17 +252,17 @@ Open Settings with **Ctrl+,** or the ⚙ in the Boards panel. **Ctrl+F** there s
 
 ## Your data
 
-- Boards are JSON files in `~/.local/share/fenmyr/boards`, except those of a project linked to a repo (below), with folders in `folders.json`, pictures, voice memos and videos in `media/`, each kept once, and your templates in `templates/`. Back them up or copy them like any other files. `vaults.json` holds the vaults connected on this computer and the folders put off-limits in each. App settings live in `~/.config/Fenmyr`, or in `~/Library/Application Support/Fenmyr` on a Mac.
+- Boards are JSON files in `~/.local/share/fenmyr/boards`, or `%LOCALAPPDATA%\Fenmyr\boards` on Windows, except those of a project linked to a repo (below), with folders in `folders.json`, pictures, voice memos and videos in `media/`, each kept once, and your templates in `templates/`. Back them up or copy them like any other files. `vaults.json` holds the vaults connected on this computer and the folders put off-limits in each. App settings live in `~/.config/Fenmyr`, in `~/Library/Application Support/Fenmyr` on a Mac, or in `%APPDATA%\Fenmyr` on Windows.
 - A project linked to a git repo keeps its prototypes' code there, under `prototypes/`, and its boards under `fenmyr/`, except the boards in its Not synced folder, which stay in Fenmyr's folder. Each board's view and chat stay in Fenmyr's folder too, so they never go in the repo. A picture over 25 MB stays on the computer it was added on. Nothing reaches GitHub until you push.
 - Myra thinks only when you ask her something or start a build. Then Claude Code on your computer sends the board and your words to Claude, Anthropic's cloud service, the same as when you ask Claude yourself. A vault's notes go along only when AI reading is allowed and you've added the vault under **Myra sees**, and only the notes that board may read.
 - Chats are kept the way you choose in Settings → Myra: on each board, until you quit, or not at all. Prototype boards always keep theirs.
-- Linux has no per-app camera and microphone prompt. A voice memo or video card turns them on when you add or use it, and only Fenmyr's own window can use the microphone, clipboard and notifications.
+- Linux and Windows don't ask you before Fenmyr uses the camera or microphone. A voice memo or video card turns them on when you add or use it, and only Fenmyr's own window can use the microphone, clipboard and notifications.
 - Chromium's spell check fetches its dictionary from Google once, then works offline.
 
 <details>
 <summary><b>Keep a history of your boards with git</b></summary>
 
-The Fenmyr folder can be a git repository of its own, on your computer only. Run this once:
+The Fenmyr folder can be a git repository of its own, on your computer only. Run this once (on Linux or a Mac; on Windows, in Git Bash, the folder is `"$LOCALAPPDATA/Fenmyr"`):
 
 ```bash
 cd ~/.local/share/fenmyr

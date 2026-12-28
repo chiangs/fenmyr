@@ -16,6 +16,7 @@ import { vibeSection } from '../src/host/vibePrompt.ts';
 import { readOffer } from '../src/shared/chat.ts';
 import { parseReply, vibeOffer } from '../src/shared/myraReply.ts';
 import { keepColours, readingParts, readingText, type VibeReading, vibeRequest } from '../src/shared/vibe.ts';
+import { claudeStandIn } from './support/claudeStandIn.ts';
 
 const reading: VibeReading = {
   mood: 'Quiet, wintry, a little hopeful',
@@ -348,19 +349,13 @@ assert(withVibe.includes('only when they ask you to follow the design'), 'and wh
 
 // the host: what it is sent is narrowed where it comes in, and a stand-in Claude Code shows what it asked
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-vibe-reading-')));
-// read as the host modules load: the stand-in is found at ~/.local/bin/claude, and usage is kept under XDG_DATA_HOME
-process.env.HOME = work;
-process.env.XDG_DATA_HOME = work;
 const whole = path.join(work, 'prompt.txt');
-fs.mkdirSync(path.join(work, '.local/bin'), { recursive: true });
-fs.writeFileSync(
-  path.join(work, '.local/bin/claude'),
-  `#!${process.execPath}
-const fs = require('node:fs');
+claudeStandIn(
+  work,
+  `const fs = require('node:fs');
 fs.writeFileSync(${JSON.stringify(whole)}, fs.readFileSync(0, 'utf8'));
 console.log(JSON.stringify({ type: 'result', is_error: false, result: JSON.stringify({ say: 'ok' }) }));
 `,
-  { mode: 0o755 },
 );
 const { ask } = await import('../src/host/claude.ts');
 

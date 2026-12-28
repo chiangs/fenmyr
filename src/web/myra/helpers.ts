@@ -91,6 +91,7 @@ export async function showConnections(force = false) {
     // Connect clears the 5-minute wait, so the app looks again the moment they come back from claude.ai
     b.onclick = () => {
       lastConn = 0;
+      if (k === 'claude' && c?.claudeWhy) return say(c.claudeWhy, 0);
       Fenmyr.openURL(url);
       say(
         k === 'claude'

@@ -1,4 +1,4 @@
-// Draws the app icon (assets/icon.png, 1024 px) and the browser tab icon (web/favicon.png, 128 px):
+// Draws the app icon (assets/icon.png, 1024 px, and assets/icon.ico for Windows) and the browser tab icon (web/favicon.png, 128 px):
 // the duotone cloudberry mark on a warm birch squircle. Needs Playwright's Chromium: node tools/make-icon.ts
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,13 +29,43 @@ const targets = [
   [path.join(ROOT, 'assets', 'icon.png'), 1024],
   [path.join(ROOT, 'web', 'favicon.png'), 128],
 ] as const;
+// the sizes Windows asks a shortcut's icon for: the taskbar and lists up to 48 px, File Explorer's large views 256
+const ICO_SIZES = [16, 24, 32, 48, 64, 256];
+
+// An .ico is a list of pictures: a 6-byte header, 16 bytes on each (a side of 256 is written as 0), then the PNGs
+function ico(pictures: { size: number; png: Buffer }[]): Buffer {
+  const head = Buffer.alloc(6 + 16 * pictures.length);
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(pictures.length, 4);
+  let offset = head.length;
+  for (const [i, { size, png }] of pictures.entries()) {
+    const at = 6 + 16 * i;
+    head.writeUInt8(size % 256, at);
+    head.writeUInt8(size % 256, at + 1);
+    head.writeUInt16LE(1, at + 4);
+    head.writeUInt16LE(32, at + 6);
+    head.writeUInt32LE(png.length, at + 8);
+    head.writeUInt32LE(offset, at + 12);
+    offset += png.length;
+  }
+  return Buffer.concat([head, ...pictures.map(p => p.png)]);
+}
+
 const browser = await chromium.launch();
-for (const [file, size] of targets) {
+async function draw(size: number): Promise<Buffer> {
   const page = await browser.newPage({ viewport: { width: size, height: size } });
   const drawing = svg(size);
   await page.setContent(`<html><body style="margin:0;background:transparent">${drawing}</body></html>`);
-  fs.writeFileSync(file, await page.screenshot({ omitBackground: true, type: 'png' }));
+  const png = await page.screenshot({ omitBackground: true, type: 'png' });
   await page.close();
+  return png;
+}
+for (const [file, size] of targets) {
+  fs.writeFileSync(file, await draw(size));
   console.log('wrote', path.relative(ROOT, file), size);
 }
+const pictures: { size: number; png: Buffer }[] = [];
+for (const size of ICO_SIZES) pictures.push({ size, png: await draw(size) });
+fs.writeFileSync(path.join(ROOT, 'assets', 'icon.ico'), ico(pictures));
+console.log('wrote assets/icon.ico', ICO_SIZES.join(', '));
 await browser.close();

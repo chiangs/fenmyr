@@ -1,4 +1,5 @@
-// The Linux window has no title bar of its own, so the page draws these three buttons and asks the host to act.
+// On Linux and Windows the window has no title bar of its own, so the page draws these three buttons and asks the host
+// to act.
 const buttons: [selector: string, act: 'close' | 'minimize' | 'maximize'][] = [
   ['.wc-close', 'close'],
   ['.wc-min', 'minimize'],
@@ -10,8 +11,8 @@ const MAC_AT = { x: 14, y: 12 };
 let asked = '';
 
 // A Mac draws its own buttons. In a raised look the window is a well with a rim, and they move in by --frame-in, as the
-// Linux dots do (web/style.css), so they don't sit on the rim's round corner. A prototype board and the phone layout have
-// no rim. The host moves them only on a Mac, so the page asks on every system and a test sees what it asked.
+// page's own dots do (web/style.css), so they don't sit on the rim's round corner. A prototype board and the phone
+// layout have no rim. The host moves them only on a Mac, so the page asks on every system and a test sees what it asked.
 function placeMacButtons() {
   const body = document.body;
   const inset = body.matches('.proto, .phone')

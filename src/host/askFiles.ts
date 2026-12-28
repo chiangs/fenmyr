@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -21,7 +21,14 @@ import { isRecord, strings, text } from './util.ts';
 // The files a person added to one message, checked by their bytes and written where only that request's Claude Code
 // can read them. Every request runs in the same folder, so Claude Code keeps one project for Myra rather than one per
 // question.
-export const ASK_ROOT = path.join(os.tmpdir(), `fenmyr-ask-${os.userInfo().uid}`);
+export const ASK_ROOT = path.join(os.tmpdir(), askFolder(os.userInfo()));
+
+/** The name of that folder, one for each person on the computer. Windows gives everyone the uid -1, so there it comes from
+ *  the user name, as a sum and not as it is, since the path can end up in the log that goes with a bug report. */
+export function askFolder({ uid, username }: { uid: number; username: string }) {
+  if (uid !== -1) return `fenmyr-ask-${uid}`;
+  return `fenmyr-ask-${createHash('sha256').update(username).digest('hex').slice(0, 16)}`;
+}
 
 export type Added = { name: string; kind: FileKind; ext: string; bytes: Buffer };
 /** A picture of a card on the board, with the card's id. */

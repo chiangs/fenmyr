@@ -7,11 +7,11 @@ import { pathToFileURL } from 'node:url';
 import { app, BrowserWindow, dialog, type PrintToPDFOptions, type WebContents } from 'electron';
 import type { Ops } from '../shared/ops.ts';
 import P from './paths.ts';
+import { suggestedName } from './suggestedName.ts';
 import { isRecord, text, type Untrusted } from './util.ts';
 
 type Rect = { x: number; y: number; width: number; height: number };
 
-const clean = (s: unknown, fallback: string) => (text(s) || fallback).replace(/\//g, '-');
 const FILTERS: Record<string, { name: string; extensions: string[] }[]> = {
   png: [{ name: 'PNG image', extensions: ['png'] }],
   pdf: [{ name: 'PDF', extensions: ['pdf'] }],
@@ -99,7 +99,7 @@ export async function exportRect(win: BrowserWindow, a: Untrusted<Ops['export'][
     width: Math.max(1, Number(a.w) || 1),
     height: Math.max(1, Number(a.h) || 1),
   };
-  const name = clean(a.name, 'Fenmyr');
+  const name = suggestedName(a.name, 'Fenmyr');
   const png = await snapshot(win.webContents, r, Number(a.scale) || 2);
   if (!png?.length) throw new Error("Couldn't capture that area.");
   if (!a.pdf) return saveAs(win, `${name}.png`, 'png', png);
@@ -126,13 +126,13 @@ export async function exportRect(win: BrowserWindow, a: Untrusted<Ops['export'][
 export async function saveFile(win: BrowserWindow, a: Untrusted<Ops['saveFile']['args']>) {
   if (!a.data) throw new Error('Nothing to save');
   const ext = text(a.ext) || 'docx';
-  return saveAs(win, `${clean(a.name, 'Document')}.${ext}`, ext, Buffer.from(text(a.data), 'base64'));
+  return saveAs(win, `${suggestedName(a.name, 'Document')}.${ext}`, ext, Buffer.from(text(a.data), 'base64'));
 }
 
 // a doc as a real, paged PDF: Chromium's print engine lays the pages out (proper page breaks, sharp selectable text)
 export async function docPDF(win: BrowserWindow, a: Untrusted<Ops['docPDF']['args']>) {
   const webFolder = pathToFileURL(path.join(app.getAppPath(), 'web')).href;
-  return saveAs(win, `${clean(a.name, 'Document')}.pdf`, 'pdf', async () => {
+  return saveAs(win, `${suggestedName(a.name, 'Document')}.pdf`, 'pdf', async () => {
     // the doc points at the app's own fonts ("__WEB__/fonts/…"); it loads from a file so it's allowed to read them
     const f = tmpFile('html');
     fs.writeFileSync(f, text(a.html).replace(/__WEB__\//g, `${webFolder}/`));

@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileName, opFields, pageFields, scrub, thrownFields, trimStack } from '../src/host/callLog.ts';
 import { createLog } from '../src/host/log.ts';
+import { withoutHome } from '../src/shared/diagnosticsText.ts';
 import { ERROR_CODES, HostError } from '../src/shared/hostError.ts';
 import { errorLimit } from '../src/web/app/errorLimit.ts';
 import { checks } from './support/checks.ts';
@@ -142,6 +143,93 @@ await c.check('a stack keeps its frames, and none of the folders or the message 
   const stack = trimStack(new Error('secret words').stack ?? '');
   assert(stack.split(' | ').length <= 6 && /hostLog\.ts:\d+:\d+/.test(stack), stack);
   assert(!stack.includes('/') && !stack.includes('secret'), 'no folder and no message');
+});
+
+await c.check('on Windows the home folder is ~ however it is written', () => {
+  const home = 'C:\\Users\\Ada';
+  const written = [
+    'C:\\Users\\Ada\\Notes\\a.md',
+    'C:/Users/Ada/Notes/a.md',
+    'c:\\users\\ADA\\Notes\\a.md',
+    'C:\\Users/Ada\\Notes/a.md',
+    'C:\\\\Users\\\\Ada\\\\Notes\\\\a.md',
+    'C:\\Users\\ADASMI~1\\Notes\\a.md',
+    'C%3A%5CUsers%5CAda%5CNotes%5Ca.md',
+  ];
+  for (const at of written) {
+    const out = withoutHome(`cannot open '${at}'`, home);
+    assert(out.startsWith("cannot open '~") && !/ada/i.test(out), `${at} became ${out}`);
+  }
+  assert.strictEqual(withoutHome('file:///C:/Users/Ada/web/app.js', home), 'file:///~/web/app.js');
+  assert.strictEqual(withoutHome('file:///c:/users/ada', home), 'file:///~');
+  assert.strictEqual(withoutHome('in C:\\Users\\Ada, then C:\\Users\\Ada.', home), 'in ~, then ~.');
+  assert.strictEqual(withoutHome('C:\\Users\\Ada is full', home), '~ is full');
+  assert.strictEqual(withoutHome('C:\\Users\\Ada\\x', 'C:/Users/Ada/'), '~\\x', 'whichever way the home is given');
+});
+
+await c.check('a Windows user name with a space, an accent or a sign in it goes too', () => {
+  assert.strictEqual(withoutHome('file:///C:/Users/Ada%20Smith/a.js', 'C:\\Users\\Ada Smith'), 'file:///~/a.js');
+  assert.strictEqual(withoutHome('C:\\Users\\ada smith\\a.js', 'C:\\Users\\Ada Smith'), '~\\a.js');
+  for (const at of ['file:///C:/Users/Zo%C3%AB/a.js', 'file:///c:/users/ZO%c3%8b/a.js', 'file:///C:/Users/ZOË/a.js'])
+    assert.strictEqual(withoutHome(at, 'C:\\Users\\Zoë'), 'file:///~/a.js', at);
+  const both = 'C:\\Users\\a.b(1)\\x C:\\Users\\aXb(1)\\x';
+  assert.strictEqual(withoutHome(both, 'C:\\Users\\a.b(1)'), '~\\x C:\\Users\\aXb(1)\\x', 'a dot is only a dot');
+  assert.strictEqual(withoutHome('\\\\files\\home\\ada\\x', '\\\\Files\\home\\Ada'), '~\\x', 'a home on a server');
+});
+
+await c.check('a short name goes whatever is in it, and so does the way Git writes a drive', () => {
+  const liam = "C:\\Users\\Liam O'Brien";
+  assert.strictEqual(withoutHome("C:\\Users\\LIAMO'~1\\AppData\\x", liam), '~\\AppData\\x');
+  assert.strictEqual(withoutHome("file:///C:/Users/LIAMO'%7E1/x", liam), 'file:///~/x');
+  assert.strictEqual(withoutHome('file:///C:/Users/M%C3%9CLLER%7E1/x', 'C:\\Users\\Müller Bo'), 'file:///~/x');
+  const wang = encodeURIComponent('王芳王芳王芳');
+  assert.strictEqual(withoutHome(`file:///C:/Users/${wang}~1/x`, 'C:\\Users\\王芳王芳王芳王芳王'), 'file:///~/x');
+  assert.strictEqual(withoutHome('key /c/Users/Ada Smith/.ssh/id', 'C:\\Users\\Ada Smith'), 'key ~/.ssh/id');
+  assert.strictEqual(withoutHome('/abc/Users/Ada/x', 'C:\\Users\\Ada'), '/abc/Users/Ada/x');
+});
+
+await c.check('a long run of slashes is read once', () => {
+  const began = performance.now();
+  for (const slash of ['\\', '%5C']) withoutHome(slash.repeat(60_000), '\\\\srv\\home\\Ada');
+  assert.ok(performance.now() - began < 1000, `${Math.round(performance.now() - began)} ms`);
+});
+
+await c.check('a longer Windows folder name is not the home folder, and neither is a drive', () => {
+  const others = [
+    'C:\\Users\\Adam\\x',
+    'C:\\Users\\Ada.WORK\\x',
+    'C:\\Users\\Ada-2\\x',
+    'C:\\Users\\Ada_2\\x',
+    'C:\\Users\\Adaë\\x',
+    'file:///C:/Users/Ada%20Smith/x',
+    'file:///C:/Users/Ada%C3%AB/x',
+    'D:\\Users\\Ada\\x',
+  ];
+  for (const at of others) assert.strictEqual(withoutHome(at, 'C:\\Users\\Ada'), at);
+  assert.strictEqual(withoutHome('C:\\Windows\\x', 'C:\\'), 'C:\\Windows\\x');
+});
+
+await c.check('a file’s name is all that is kept of a Windows path, and of a frame in one', () => {
+  assert.strictEqual(fileName('C:\\Users\\Ada\\fenmyr\\main.js'), 'main.js');
+  assert.strictEqual(fileName('C:\\Users\\Ada/fenmyr\\main.js'), 'main.js');
+  assert.strictEqual(fileName('C:\\Users\\Ada#1\\main.js'), 'main.js', 'a # in a folder’s name ends nothing');
+  assert.strictEqual(fileName('app.js?from=/home/ada'), 'app.js');
+  assert.strictEqual(fileName('file:///C:/Users/Ada/web/dist/app.js?from=C:\\Users\\Ada'), 'app.js');
+  const stack = [
+    "Error: ENOENT, open 'C:\\Users\\Ada\\a.md'",
+    '    at draw (C:\\Users\\Ada\\fenmyr\\dist\\main.js:12:5)',
+    '    at C:\\Users\\Ada\\fenmyr\\dist\\main.js:13:5',
+    '    at async load (file:///C:/Users/Ada/fenmyr/dist/main.js:14:5)',
+    '    at file:///C:/Users/Ada/fenmyr/dist/main.js:15:5',
+    '    at C:\\Users\\Ada\\my (old) work\\main.js:16:5',
+    '    at async file:///C:/Users/Ada/my%20(old)/main.js:17:5',
+  ];
+  assert.strictEqual(
+    trimStack(stack.join('\n')),
+    'draw main.js:12:5 | main.js:13:5 | async load main.js:14:5 | main.js:15:5 | main.js:16:5 | main.js:17:5',
+  );
+  const bracketed = ['Error: x', '    at /home/ada (old)/main.js:1:2', '    at \\\\srv\\ada (old)\\main.js:3:4'];
+  assert.strictEqual(trimStack(bracketed.join('\n')), 'main.js:1:2 | main.js:3:4', 'on Linux and on a server too');
 });
 
 await c.check('what a page error leaves, from whatever the page sent', () => {

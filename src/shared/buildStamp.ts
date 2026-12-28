@@ -52,10 +52,13 @@ const RELEASES = 'https://github.com/chiangs/fenmyr/releases';
 export const releaseUrl = (b: AppBuild) =>
   b.install === 'checkout' || b.changes ? RELEASES : `${RELEASES}/tag/v${b.version}`;
 
-function installLine(install: AppInstall) {
+/** What a person types in their Fenmyr folder to update it. PowerShell starts nothing from the folder it is in without `.\`. */
+export const updateCommand = (windows: boolean) => (windows ? '.\\install.cmd -Update' : './install.sh --update');
+
+function installLine({ install, platform }: AppBuild) {
   switch (install) {
     case 'clone':
-      return 'Installed from a clone (install.sh)';
+      return `Installed from a clone (${platform === 'win32' ? 'install.cmd' : 'install.sh'})`;
     case 'appimage':
       return 'Installed as an AppImage';
     case 'mac':
@@ -99,7 +102,7 @@ export function detailsText(b: AppBuild) {
     `Fenmyr ${b.version}${b.prerelease ? ' (Beta)' : ''}`.trim(),
     commit,
     b.builtAt && builtLine(b.builtAt),
-    installLine(b.install),
+    installLine(b),
     [system, b.electron && `Electron ${b.electron}`, b.chrome && `Chrome ${b.chrome}`].filter(Boolean).join(' · '),
   ]
     .filter(Boolean)

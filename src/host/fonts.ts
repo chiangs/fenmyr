@@ -1,5 +1,6 @@
 import { parseMacFonts } from './macFonts.ts';
 import { run } from './util.ts';
+import { answeredFonts, FONT_ARGS, powershell } from './winFonts.ts';
 
 // the font families installed on this computer, for notes, docs and Myra's type specimens
 let fontCache: Promise<string[]> | null = null;
@@ -13,6 +14,7 @@ async function installed(): Promise<string[] | null> {
     const r = await run('system_profiler', ['SPFontsDataType', '-json', '-detailLevel', 'mini'], 30);
     return r.code === 0 ? parseMacFonts(r.out.toString('utf8')) : null;
   }
+  if (process.platform === 'win32') return answeredFonts(await run(powershell(), FONT_ARGS, 30));
   const r = await run('fc-list', [':', 'family'], 10);
   if (r.code !== 0) return null;
   return r.out

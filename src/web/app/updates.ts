@@ -1,3 +1,4 @@
+import { updateCommand } from '../../shared/buildStamp.ts';
 import type { UpdateInfo } from '../../shared/ops.ts';
 import { messageOf } from '../core/base.ts';
 import { $, stage } from '../core/dom.ts';
@@ -18,12 +19,14 @@ let answered = false;
 // while Update now runs, a check must not cover its progress or re-enable its button
 let updating = false;
 const button = (id: string) => elementById(id, HTMLButtonElement);
-// A Mac rebuilds the whole app, which takes minutes; Linux reinstalls in about half a minute.
-const howLong = () => (OS === 'mac' ? 'in a few minutes' : 'in about 30 seconds');
+// A Mac and Windows rebuild the whole app, which takes minutes; Linux reinstalls in about half a minute.
+const howLong = () => (OS === 'mac' || OS === 'windows' ? 'in a few minutes' : 'in about 30 seconds');
 // The installer runs apart from this copy and closes it when the update works, so this only settles when it stopped
 // early, and then what it said takes the place of "Updating…". Until then the step it is on shows, asked for every 2 s,
 // so a wait of minutes is seen to move; `then` is what follows the step.
+// The bar and Settings each have the button, and a second installer would build over the first.
 function updateNow(show: (words: string) => void, then: string) {
+  if (updating) return Promise.reject(new Error('Fenmyr is already updating.'));
   updating = true;
   return Fenmyr.updateNow(currentChannel())
     .then(
@@ -88,7 +91,7 @@ function updateLine(u: ReturnType<typeof readUpdate>, have: string) {
   const n = u.behind;
   const stay = 'Your boards and settings stay just as they are.';
   if (!u.repo && !u.release)
-    return 'To get updates, run ./install.sh --update once in a terminal from your Fenmyr folder. After that it works from here.';
+    return `To get updates, run ${updateCommand(OS === 'windows')} once in a terminal from your Fenmyr folder. After that it works from here.`;
   if (u.offline) return 'I couldn’t reach GitHub just now. I’ll try again later.';
   if (n > 0 && u.latest)
     return `Version ${u.latest.replace(/^v/, '')} is ready${have ? ` (you have ${have})` : ''}. ${stay}`;

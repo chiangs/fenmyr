@@ -9,7 +9,7 @@ import { joinBoard, splitBoard } from '../shared/herePart.ts';
 import { parseLibrary } from '../shared/model.ts';
 import { BOARD_HOME } from '../shared/repos.ts';
 import P from './paths.ts';
-import { isRecord, jsonSafe, readJSON, readJSONKeeping, writeAtomic } from './util.ts';
+import { isRecord, jsonSafe, readJSON, readJSONKeeping, renameOver, writeAtomic } from './util.ts';
 
 export type Library = ReturnType<typeof parseLibrary>;
 
@@ -130,7 +130,7 @@ export function copyFile(from: string, to: string) {
   fs.mkdirSync(path.dirname(to), { recursive: true });
   const tmp = `${to}.tmp`;
   fs.copyFileSync(from, tmp);
-  fs.renameSync(tmp, to);
+  renameOver(tmp, to);
 }
 
 /** Moves a file: a rename on one drive; across drives a whole copy first and the old one taken away after, so a stop
@@ -138,7 +138,7 @@ export function copyFile(from: string, to: string) {
 export function moveFile(from: string, to: string) {
   fs.mkdirSync(path.dirname(to), { recursive: true });
   try {
-    fs.renameSync(from, to);
+    renameOver(from, to);
   } catch (e) {
     if (!isRecord(e) || e.code !== 'EXDEV') throw e;
     copyFile(from, to);

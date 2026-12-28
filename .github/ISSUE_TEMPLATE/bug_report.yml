@@ -60,6 +60,7 @@ body:
         - Linux, AppImage
         - Mac, from the code with install.sh
         - Mac, a downloaded .dmg
+        - Windows, from the code with install.cmd
         - Running from a checkout (npm start)
     validations:
       required: true
@@ -93,8 +94,8 @@ body:
     id: system
     attributes:
       label: Computer
-      description: Your Linux distribution or macOS version, and for a Mac whether it's Apple Silicon or Intel.
-      placeholder: CachyOS (Hyprland), or macOS 15 on Apple Silicon
+      description: Your Linux distribution, or your macOS or Windows version, and for a Mac whether it's Apple Silicon or Intel.
+      placeholder: CachyOS (Hyprland), macOS 15 on Apple Silicon, or Windows 11 24H2
     validations:
       required: true
   - type: textarea
@@ -102,4 +103,4 @@ body:
     attributes:
       label: Screenshots or logs
       description: |
-        Drag in screenshots or a screen recording. For problems installing or updating, the end of ~/.local/share/fenmyr/update.log helps (and on a Mac, build/install-mac.log in your Fenmyr folder).
+        Drag in screenshots or a screen recording. For problems installing or updating, the end of ~/.local/share/fenmyr/update.log helps (and on a Mac, build/install-mac.log in your Fenmyr folder). On Windows it is %LOCALAPPDATA%\Fenmyr\update.log, with build\install-windows.log in your Fenmyr folder.

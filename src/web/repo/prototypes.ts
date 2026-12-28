@@ -25,12 +25,14 @@ const SCREENS_NOTE =
   'React suits screens with state and reusable parts. Plain HTML suits a simple page anyone can edit.';
 const PROCESS_NOTE = 'A process: people, steps and the messages between them, which you can walk through case by case.';
 
+// on Windows the dialog says why not, so Myra doesn't ask for a repo beside it
+const canLink = () => Fenmyr.platform !== 'windows';
 const projectOf = (f: Folder) => appState.projects.find(p => p.id === f.project);
 
 // Prototypes live in prototyping folders, and their code in the project's repo, so a project needs a repo first.
 export async function newPrototypingFolder(p: Project) {
   if (!p.repo) {
-    chirp(`Link “${p.name}” to a repo first. Its prototypes are saved there ✦`, 4000);
+    if (canLink()) chirp(`Link “${p.name}” to a repo first. Its prototypes are saved there ✦`, 4000);
     return linkRepo(p);
   }
   const f = makeFolder(uniqueName(appState.folders, 'Prototypes'), p.id);
@@ -129,7 +131,7 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = '', first?: Proto[
   const p = projectOf(f);
   if (!p?.repo) {
     if (p) linkRepo(p);
-    chirp('This project needs a repo before it can hold prototypes ✦', 4000);
+    if (canLink()) chirp('This project needs a repo before it can hold prototypes ✦', 4000);
     return false;
   }
   const root = p.repo.path,

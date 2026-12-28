@@ -32,6 +32,8 @@ import { send, setWin, win } from './windowState.ts';
 
 app.setName('Fenmyr');
 if (process.platform === 'linux') app.setDesktopName('fenmyr.desktop');
+// the taskbar groups the window with the Start Menu shortcut that carries the same id (appId in package.json)
+if (process.platform === 'win32') app.setAppUserModelId('io.github.chiangs.fenmyr');
 // one Fenmyr at a time: opening it again brings the open one forward
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -78,8 +80,8 @@ function createWindow() {
     // narrow enough to sit beside other apps; below 700 wide it switches to the phone layout
     minWidth: 380,
     minHeight: 520,
-    // Linux: no frame, and the page draws its own dots. Mac: the real traffic lights, where those dots would be, which the page
-    // moves inside a raised look's rim (src/web/platform/windowButtons.ts)
+    // Linux and Windows: no frame, and the page draws its own dots. Mac: the real traffic lights, where
+    // those dots would be, which the page moves inside a raised look's rim (src/web/platform/windowButtons.ts)
     ...(process.platform === 'darwin'
       ? { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 14, y: 12 } }
       : { frame: false }),
@@ -232,5 +234,6 @@ app.on('window-all-closed', () => app.quit());
 app.on('before-quit', saveBounds);
 // not in before-quit, which runs before the windows close: the page can cancel the close, and the quit with it
 app.on('will-quit', update.onQuit);
-app.on('will-quit', stopCodeAgents);
+// first, since on Windows it waits until everything has ended, and stopCodeAgents doesn't
 app.on('will-quit', stopChildren);
+app.on('will-quit', stopCodeAgents);

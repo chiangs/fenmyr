@@ -79,7 +79,8 @@ export type MyraOps = {
     args: { text: string; how: string; title: string; around: string; myraModel?: ModelChoice };
     result: string;
   };
-  connections: { args: None; result: Connections };
+  // claudeWhy: why the Claude Code that is here can't be used, in words for the person
+  connections: { args: None; result: Connections & { claudeWhy?: string } };
   models: { args: None; result: ProviderModels[] };
   // model: the Higgsfield image model; myraModel: the one Claude Code runs on
   higgsQuote: { args: { model?: string; myraModel?: ModelChoice }; result: string };

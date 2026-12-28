@@ -1,4 +1,5 @@
 // The screens of the Repo… dialog (link.ts), one for each step, drawn from what the step holds.
+import { NO_LINKING } from '../../shared/linkOff.ts';
 import type { Project } from '../../shared/model.ts';
 import type { GhRepo, GhUse, GitStatus, RepoSuggestion } from '../../shared/ops.ts';
 import type { GitHubRepo } from '../../shared/repos.ts';
@@ -21,7 +22,7 @@ export type Step =
   | { kind: 'clash'; other: string }
   // problem: why the last try was refused, shown above the form
   | { kind: 'identity'; root: string; name: string; email: string; problem: string }
-  | { kind: 'unlink'; path: string }
+  | { kind: 'unlink'; path: string; off?: boolean }
   | { kind: 'error'; message: string }
   // existing: the GitHub repo its origin already points at, used instead of making one
   | {
@@ -290,8 +291,9 @@ export function screen(s: Step): string {
     }
     case 'unlink': {
       const path = esc(s.path),
+        why = s.off ? `<p class="set-note">${NO_LINKING}</p>` : '',
         actions = btns(button('back', 'Cancel') + button('unlinkYes', 'Unlink', 'danger solid'));
-      return `<p class="set-note">Unlink this project from its repo? Its boards move back to Fenmyr’s folder. The prototypes’ code stays in <span class="rl-path">${path}</span>.</p>${actions}`;
+      return `${why}<p class="set-note">Unlink this project from its repo? Its boards move back to Fenmyr’s folder. The prototypes’ code stays in <span class="rl-path">${path}</span>.</p>${actions}`;
     }
     case 'error': {
       const message = esc(s.message),
