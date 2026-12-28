@@ -26,11 +26,19 @@ export function fit(l: Layout, windowWidth: number): Foldable[] {
   return FOLD_ORDER.filter(p => closed.has(p));
 }
 
-// The preview's page, `width` wide, scaled down to the room its pane has. It is a whole number of pixels tall and ends on
-// a whole pixel of the window, so down is a hair off across: an edge between two pixels lets each layer under it show
-// through, and the row below the page changed colour from one opening to the next.
+// The preview's page, `width` wide, shrunk to the room its pane has and as tall as that room. It is zoomed rather than
+// scaled where it can be: a page scaled by a transform is drawn at full size and shrunk, so its text blurred while it
+// scrolled. But a zoomed page keeps its scrollbar and its 1 px borders at their size on screen, so they take more of the
+// page the further it is zoomed out, and at a third of its size a page lost about 30 px of its width to its scrollbar.
+// So it is zoomed down to ZOOM_FLOOR, where that costs at most 5 px, and scaled the rest of the way, where it is too
+// small to read anyway. Its height is a whole number of pixels once zoomed, and the scale down is worked out from it,
+// so the page ends on whole pixels of the window: an edge between two pixels lets each layer under it show through,
+// and the row below the page changed colour from one opening to the next.
+export const ZOOM_FLOOR = 0.75;
 export function fitPage(width: number, roomWide: number, roomHigh: number) {
   const across = Math.min(1, roomWide / width),
-    tall = Math.round(roomHigh / across);
-  return { across, down: roomHigh / tall || across, tall };
+    zoom = Math.max(across, ZOOM_FLOOR),
+    rest = across / zoom,
+    zoomedHigh = Math.round(roomHigh / rest);
+  return { across, zoom, rest, down: roomHigh / zoomedHigh || rest, tall: zoomedHigh / zoom };
 }

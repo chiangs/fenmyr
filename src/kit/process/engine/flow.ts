@@ -176,9 +176,7 @@ export type Cond =
   | { kind: 'knows'; person: string; field: string };
 
 export type Trigger =
-  | { kind: 'enter'; step: string }
-  | { kind: 'reminder'; reminder: string }
-  | { kind: 'end'; end: string };
+  { kind: 'enter'; step: string } | { kind: 'reminder'; reminder: string } | { kind: 'end'; end: string };
 
 type Part = { id: string; cards: string[] };
 

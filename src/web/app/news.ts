@@ -1,19 +1,27 @@
 import { compareVersions } from '../../shared/version.ts';
 import { $ } from '../core/dom.ts';
+import { addDemoProject, demoProjectId } from '../library/demoProject.ts';
+import { openHome } from '../library/home.ts';
 import { esc } from '../ui/dom.ts';
 import { openBetaBoard } from './betaBoardMaker.ts';
 import { NEWS, type NewsItem } from './newsItems.ts';
 import { startTourHere } from './tour.ts';
 
 // ---------- what's new: a little card, once, the first time a new version opens ----------
+// the demo project, shown in Home: the one there is, else one added first
+async function showDemoProject() {
+  const project = demoProjectId() ?? (await addDemoProject());
+  if (project) openHome(`project:${project}`);
+}
+
 // the button on each version's card, to try the headline thing; a version takes the newest entry up to it, and null
 // is a card with no button
 const NEWS_TRY: Record<string, [label: string, run: () => void] | null> = {
   '1.0.0': ['Take the tour', startTourHere],
   // someone who upgraded to the beta was onboarded long ago, so this is their way to the board
   '1.1.0-beta.1': ['Open the Beta testing board', () => void openBetaBoard()],
-  // the Beta testing board is for beta builds only
-  '1.1.0': null,
+  // someone who already has boards is offered the demo here, and never gets it without asking
+  '1.1.0': ['Add the demo project', () => void showDemoProject()],
 };
 
 export const newsKey = 'fenmyr:newsSeen';

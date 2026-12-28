@@ -40,7 +40,16 @@ export type SayAction = {
 // a prototype board shows everything in its docked chat, never in the bubble
 export const inChat = () => chatOpen() || document.body.classList.contains('proto');
 
+// The close button of a bubble that waits, which nothing else takes away until the chat opens. It hides the bubble as the
+// timer of a timed one does, and does nothing else: no hop, no chat, none of its buttons.
+function closeBubble(e: Event) {
+  e.stopPropagation();
+  clearTimeout(sayT);
+  $('mBubble').classList.remove('on');
+}
+
 // keep: an answer to something you asked, so it also goes into the chat even when the chat window is closed
+// ms 0: the bubble waits for a choice and stays until the chat opens or someone closes it, so it shows a close button
 export function say(text: string, ms = 6000, acts: Act[] = [], keep = false) {
   if (text && window.fenmyrHost?.test) said.push({ text, acts: acts.map(a => ('label' in a ? a.label : a.kind)) });
   $('mBubble').classList.remove('party');
@@ -53,6 +62,8 @@ export function say(text: string, ms = 6000, acts: Act[] = [], keep = false) {
   drawActs($('mActs'), kept, acts, after => {
     if (after !== 'stay') $('mBubble').classList.remove('on');
   });
+  $('mClose').onclick = closeBubble;
+  $('mBubble').classList.toggle('waits', !ms);
   $('mBubble').classList.add('on');
   hopMyra();
   clearTimeout(sayT);

@@ -5,9 +5,7 @@ import type { Folder, Project } from './model.ts';
 // repo, so crossing to another project copies it rather than moving it, and prototypes stay in prototyping folders,
 // out of Not synced. A Not synced folder stays at the top of its own project.
 export type Placement =
-  | { kind: 'move' }
-  | { kind: 'copy'; to: Project }
-  | { kind: 'blocked'; why: string; link?: Project };
+  { kind: 'move' } | { kind: 'copy'; to: Project } | { kind: 'blocked'; why: string; link?: Project };
 type Library = { projects: Project[]; folders: Folder[] };
 
 const MOVE: Placement = { kind: 'move' };

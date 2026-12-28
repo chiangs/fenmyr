@@ -94,8 +94,7 @@ async function exportCards(cs: Card[], name: string, pdf: boolean) {
 
 // '-' draws a divider; a label may hold markup (a tick, an icon)
 export type MenuItem =
-  | '-'
-  | { label: string; run: () => unknown; danger?: boolean; disabled?: boolean; checked?: boolean };
+  '-' | { label: string; run: () => unknown; danger?: boolean; disabled?: boolean; checked?: boolean };
 // menu items that only show sometimes
 export const when = (on: boolean, items: MenuItem[]) => (on ? items : []);
 /** A menu at the pointer, or at `e`'s place. Given the `opener` that opened it, a second press on that button closes it

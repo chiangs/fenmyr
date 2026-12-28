@@ -1,12 +1,13 @@
 // Every path to a place in Settings ("Settings", an arrow, a tab, then more arrows and places) a person or a contributor can read names a place that exists: the first step one of the
 // tabs, and each step after it a heading, a row's name or a button inside that tab in web/index.html. It reads the
-// app's code and comments (and the words of the Beta testing board), the tests and tools, the docs, the issue forms, the skills, and only the newest section of
-// WHATSNEW.md, whose older lines are left as they were written. A rename of a tab or a heading fails here until every
-// path that names it moves too. Another program's settings ("System Settings → Privacy & Security") are not ours.
+// app's code and comments (and the words of the Beta testing board and of the demo project's boards), the tests and tools, the
+// docs, the issue forms, the skills, and only the newest section of WHATSNEW.md, whose older lines are left as they were
+// written. A rename of a tab or a heading fails here until every path that names it moves too. Another program's settings ("System Settings → Privacy & Security") are not ours.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { boardWords } from './support/demoBoards.ts';
 import { newestSection } from './support/newestSection.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -76,15 +77,23 @@ const tracked = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], {
       /^\.github\/.*\.ya?ml$/.test(f) ||
       /^\.claude\/skills\/.*\.md$/.test(f) ||
       f === 'src/web/content/betaBoard.json' ||
+      /^web\/demo\/boards\/[a-z-]+\.json$/.test(f) ||
       f === 'web/index.html',
   )
   .filter(f => !f.startsWith('tools/editor/') && fs.existsSync(path.join(ROOT, f)));
+
+// what a file is read as, line by line: only the newest section of WHATSNEW.md, and for a demo board only the words on its cards
+// and wires, a line of the file at a time
+function linesOf(file: string, body: string) {
+  if (file === 'WHATSNEW.md') return newestSection(body);
+  return file.startsWith('web/demo/') ? boardWords(body) : body.split('\n');
+}
 
 const wrong: string[] = [];
 let read = 0;
 for (const file of tracked) {
   const body = fs.readFileSync(path.join(ROOT, file), 'utf8');
-  const lines = file === 'WHATSNEW.md' ? newestSection(body) : body.split('\n');
+  const lines = linesOf(file, body);
   lines.forEach((line, i) => {
     for (const m of line.matchAll(/(\w+ )?Settings(?=\s*\**\s*→)/g)) {
       if (m[1] && /^(System|Windows|macOS) $/.test(m[1])) continue;

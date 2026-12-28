@@ -1,0 +1,22 @@
+{
+  "id": "fx-three",
+  "v": 13,
+  "name": "Three",
+  "color": "butter",
+  "cards": [
+    {
+      "id": "three-1",
+      "type": "note",
+      "x": 0,
+      "y": 0,
+      "w": 220,
+      "h": 140,
+      "r": 0,
+      "color": "white",
+      "body": "The Three board"
+    }
+  ],
+  "wires": [],
+  "tray": [],
+  "folder": "demo-boards"
+}

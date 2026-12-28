@@ -42,6 +42,7 @@ import { initIcons } from './icons.ts';
 import { initShortcuts } from './input/shortcuts.ts';
 import { initTouch } from './input/touch.ts';
 import { initDeleting } from './library/deleting.ts';
+import { initDemoProject } from './library/demoProject.ts';
 import { initHome } from './library/home.ts';
 import { initRowMenu } from './library/rowMenu.ts';
 import { initLibrary } from './library/tree.ts';
@@ -142,6 +143,7 @@ const STEPS: Step[] = [
   ['library row menu', initRowMenu],
   ['deleting', initDeleting],
   ['tooltips', initTipLayer],
+  ['demo project', initDemoProject],
   ['home', initHome],
   ['resize handles', initHandles],
   ['cards far from the view', initOffView],

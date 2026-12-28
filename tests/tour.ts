@@ -1,7 +1,7 @@
 // The tour on today's layouts: every step that shows rings a visible element, its card sits inside the window and clear
 // of the ring, and the counter counts the steps that show. At three window sizes, on a phone, on a prototype board,
 // with Unsorted in the left column, and while panels change mid-step. Each try-it is done for real, and the connect
-// step's waits for a second card. A replayed setup has no first-board row. Back and the arrow keys move between steps,
+// step's waits for a second card. A replayed setup has no start row. Back and the arrow keys move between steps,
 // and ending the tour gives focus back. tests/tourEnd.ts has how it ends.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
@@ -319,7 +319,7 @@ await check('a new prototype board: Myra and connect are skipped, and no card co
   });
 });
 
-await check('setup replayed from Settings → About: "Your first board" is not shown', async () => {
+await check('setup replayed from Settings → About: "Start with" is not shown', async () => {
   await using(await launch(), async page => {
     await page.click('#gearBtn');
     await page.click('#setTabs [data-tab="about"]');
@@ -328,7 +328,7 @@ await check('setup replayed from Settings → About: "Your first board" is not s
     while (!(await page.locator('#onboard.last').count())) await page.click('#obNext');
     await still(page);
     assert.ok(await page.locator('#obTour').isVisible(), 'the last step shows');
-    assert.ok(!(await page.locator('#obFirstRow').isVisible()), 'and no first-board row');
+    assert.ok(!(await page.locator('#obFirstRow').isVisible()), 'and no start row');
   });
 });
 

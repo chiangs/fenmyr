@@ -10,9 +10,7 @@ import { groupsOf } from './walkWords.ts';
 /** A step the person took in a walk: let time pass until an hour, made the choice that finishes a step, or carried on, which
  *  finishes it without taking an optional path. */
 export type Op =
-  | { kind: 'to'; at: Hours }
-  | { kind: 'act'; step: string; choice: string }
-  | { kind: 'carry'; step: string };
+  { kind: 'to'; at: Hours } | { kind: 'act'; step: string; choice: string } | { kind: 'carry'; step: string };
 
 const apply = (s: State, op: Op): State => {
   switch (op.kind) {

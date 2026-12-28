@@ -340,8 +340,8 @@ try {
     assert.ok(b.kind === 'prototype');
     assert.deepStrictEqual(
       [b.proto.dir, b.proto.stack, b.proto.kind, b.proto.device, b.proto.purpose],
-      ['prototypes/clearance-flow', 'react', 'process', 'desktop', 'Try the clearance process'],
-      'a process is React on the desktop, whatever stack and device she named',
+      ['prototypes/clearance-flow', 'react', 'process', 'tablet', 'Try the clearance process'],
+      'a process is React on the tablet, whatever stack and device she named',
     );
     await holdsTheProcess('from the offer');
     await page.waitForFunction(() => document.querySelector('#mcList')?.textContent?.includes('I built it.'));

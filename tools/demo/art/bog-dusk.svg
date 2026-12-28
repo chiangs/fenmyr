@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" role="img" aria-label="A bog at dusk, with pools, a boardwalk and ripe cloudberries">
+  <rect width="800" height="500" fill="#f6d9b8"/>
+  <rect width="800" height="150" fill="#eec39a"/>
+  <rect width="800" height="70" fill="#e4ad86"/>
+  <circle cx="560" cy="205" r="46" fill="#f2a541"/>
+  <path d="M0 230 L30 180 L45 205 L70 150 L95 210 L120 170 L140 212 L170 160 L200 214 L230 186 L250 216 L290 172 L320 218 L350 190 L380 220 L420 200 L470 222 L520 208 L620 224 L680 196 L700 220 L730 176 L760 218 L800 190 L800 250 L0 250 Z" fill="#3d4a3a"/>
+  <rect y="236" width="800" height="264" fill="#7d9b4f"/>
+  <path d="M0 236 H800 V290 C640 274 480 300 320 284 C200 272 90 292 0 280 Z" fill="#8fab5c"/>
+  <ellipse cx="140" cy="300" rx="110" ry="16" fill="#3f5e7a"/>
+  <ellipse cx="150" cy="298" rx="44" ry="5" fill="#f2a541"/>
+  <ellipse cx="610" cy="330" rx="150" ry="22" fill="#3f5e7a"/>
+  <ellipse cx="575" cy="326" rx="52" ry="6" fill="#f2a541"/>
+  <ellipse cx="330" cy="420" rx="90" ry="14" fill="#3f5e7a"/>
+  <path d="M370 500 L430 500 L408 250 L398 250 Z" fill="#efe8dc"/>
+  <path d="M379 470 H422 M384 420 H418 M388 370 H414 M391 330 H411 M394 295 H408 M396 270 H406" stroke="#c9b89b" stroke-width="3"/>
+  <g fill="#5a4632">
+    <path d="M60 380 l8 -40 l6 40 Z"/><path d="M72 382 l12 -34 l2 36 Z"/><path d="M230 350 l6 -30 l6 30 Z"/>
+    <path d="M520 420 l9 -44 l5 44 Z"/><path d="M534 422 l12 -36 l1 38 Z"/><path d="M700 400 l7 -36 l6 36 Z"/>
+  </g>
+  <g fill="#f2a541">
+    <circle cx="90" cy="430" r="9"/><circle cx="120" cy="456" r="8"/><circle cx="200" cy="470" r="10"/><circle cx="250" cy="390" r="7"/>
+    <circle cx="470" cy="455" r="9"/><circle cx="520" cy="480" r="10"/><circle cx="600" cy="420" r="7"/><circle cx="690" cy="460" r="9"/>
+    <circle cx="740" cy="390" r="7"/><circle cx="300" cy="330" r="5"/><circle cx="480" cy="360" r="6"/><circle cx="660" cy="372" r="5"/>
+  </g>
+  <g fill="#b689a8"><circle cx="40" cy="470" r="6"/><circle cx="160" cy="400" r="5"/><circle cx="760" cy="480" r="6"/><circle cx="560" cy="380" r="5"/></g>
+  <g fill="#b8323a"><circle cx="60" cy="446" r="5"/><circle cx="70" cy="452" r="5"/><circle cx="640" cy="470" r="5"/><circle cx="650" cy="462" r="5"/><circle cx="270" cy="458" r="5"/><circle cx="280" cy="466" r="5"/></g>
+</svg>

@@ -51,8 +51,9 @@ export type Seed = { cards: Card[]; wires: Wire[] };
 // open.
 export async function createPrototype(f: Folder, root: string, w: Wish, seed?: Seed, saved?: () => void) {
   const made = await Fenmyr.protoCreate({ root, name: w.name, stack: w.stack, ...(w.kind ? { kind: w.kind } : {}) });
-  // a process is a flow read on a wide page, so it starts on the desktop device, where screens start on the phone
-  const device = w.device ?? (w.kind ? 'desktop' : undefined);
+  // a process is a flow read on a wide page, so it starts on the tablet device, which a preview beside the board can show
+  // near its full size, where screens start on the phone
+  const device = w.device ?? (w.kind ? 'tablet' : undefined);
   const proto: Proto = {
     ...made,
     ...(w.purpose ? { purpose: w.purpose } : {}),
@@ -109,8 +110,7 @@ export async function adoptPrototypes(p: Project) {
 // What adding a board to a folder did: a board made and opened, or a prototype asked for. `asked` is false when the
 // project had no repo, so it was sent to link one first.
 export type Added =
-  | { kind: 'board'; board: Board; into: Folder | undefined }
-  | { kind: 'prototype'; into: Folder; asked: boolean };
+  { kind: 'board'; board: Board; into: Folder | undefined } | { kind: 'prototype'; into: Folder; asked: boolean };
 
 // What adding a board to a folder means: a prototype in a prototyping folder, which holds nothing else, and an
 // ordinary board everywhere else. A name that was given is the board's, so there is nothing left to type over; with

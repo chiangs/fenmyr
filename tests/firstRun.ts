@@ -172,7 +172,7 @@ await using(fresh, async page => {
     await expectStep(page, k);
   }
 
-  // the last step: the first board's label starts where a row starts, and the small print names the key for Settings
+  // the last step: the start row's label starts where a row starts, and the small print names the key for Settings
   const label = await page.evaluate(() => {
     const row = document.getElementById('obFirstRow'),
       b = row?.querySelector('b');
@@ -181,10 +181,7 @@ await using(fresh, async page => {
     if (b) words.selectNodeContents(b);
     return row && b ? { row: row.getBoundingClientRect().left, b: words.getBoundingClientRect().left } : null;
   });
-  assert.ok(
-    label && Math.abs(label.b - label.row) < 1,
-    `"Your first board" lines up with the row: ${JSON.stringify(label)}`,
-  );
+  assert.ok(label && Math.abs(label.b - label.row) < 1, `"Start with" lines up with the row: ${JSON.stringify(label)}`);
   assert.match(
     await page.locator('.ob-step.on .ob-small').innerText(),
     /^You can find all of this in Settings \(Ctrl\+,\), the ⚙ next to Fenmyr, including this tour\.$/,
@@ -243,7 +240,7 @@ await using(fresh, async page => {
   await page.locator('#obNext').focus();
   for (let k = 1; k < STEPS; k++) await page.keyboard.press('ArrowRight');
   await expectStep(page, STEPS - 1);
-  assert.ok(!(await page.locator('#obFirstRow').isVisible()), 'a replay shows no first-board row');
+  assert.ok(!(await page.locator('#obFirstRow').isVisible()), 'a replay shows no start row');
 
   // Esc is Skip setup, even in the name field, and keeps the name typed
   for (let k = STEPS - 2; k >= 0; k--) await page.keyboard.press('ArrowLeft');

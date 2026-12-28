@@ -24,16 +24,7 @@ type Said = { cards: string[]; source?: Source };
 // the keys that live in the volume, and not in a list of parts
 export type InVolume = 'volume' | 'busy' | 'inProgress' | 'arrive';
 export type Key =
-  | InVolume
-  | 'takes'
-  | 'takesRange'
-  | 'work'
-  | 'mix'
-  | 'share'
-  | 'handles'
-  | 'meets'
-  | 'people'
-  | 'hours';
+  InVolume | 'takes' | 'takesRange' | 'work' | 'mix' | 'share' | 'handles' | 'meets' | 'people' | 'hours';
 export const inVolume = (key: Key): key is InVolume =>
   key === 'volume' || key === 'busy' || key === 'inProgress' || key === 'arrive';
 export type Slot = { key: Key; id: string };

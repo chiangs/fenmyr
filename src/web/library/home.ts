@@ -10,10 +10,11 @@ import { showLastChange } from '../proto/homeInfo.ts';
 import { addBoardTo } from '../repo/prototypes.ts';
 import { exitDraw } from '../tools/draw.ts';
 import { stopPlacing } from '../tools/place.ts';
-import { child, esc } from '../ui/dom.ts';
+import { child, elementById, esc } from '../ui/dom.ts';
 import { removeOnOutsidePress } from '../ui/popover.ts';
 import { boardClashMark, idsUnder, waitingAmong } from './clashMark.ts';
 import { createFolder, currentPlace } from './create.ts';
+import { demoAdd, demoHeld } from './demoPort.ts';
 import { afterName, ago, EMPTY_LINE, markLinked, mini, miniCache, plural, tile } from './homeTiles.ts';
 import { draggable, dropZone, inlineRename, nestBoard } from './nesting.ts';
 import { openNewProject } from './newProject.ts';
@@ -92,6 +93,8 @@ export function renderHome(): void {
     if (b) b.textContent = x.name;
   });
   $('home').classList.toggle('deep', level !== 'all');
+  // offered while no project is the demo, so deleting it brings the button back
+  $('homeDemo').hidden = demoHeld() !== null;
   $('homeTitle').textContent = f ? f.name : p ? p.name : 'Your projects';
   const nothingHere = f
     ? !subFolders(f.id).length && !boardsIn(f.id).length
@@ -350,6 +353,18 @@ export function initHome() {
   };
 
   $('homeClose').onclick = closeHome;
+
+  $('homeDemo').onclick = async () => {
+    const button = elementById('homeDemo', HTMLButtonElement);
+    // adding takes a moment, and another press then would make a second copy
+    button.disabled = true;
+    try {
+      const project = await demoAdd();
+      if (project) openHome(`project:${project}`);
+    } finally {
+      button.disabled = false;
+    }
+  };
 
   $('homeImport').onclick = () => importZip(currentPlace());
 
