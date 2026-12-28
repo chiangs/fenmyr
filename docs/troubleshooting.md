@@ -15,7 +15,7 @@
 ## Camera, microphone and whisper.cpp
 
 - **Camera or microphone not found.** Fenmyr uses the same camera and microphone as your browser, through PipeWire on Linux. On Windows, look at **Camera** and **Microphone** under **Windows Settings → Privacy & security**, which each have a switch for desktop apps. On Linux, check `pavucontrol` or your sound settings, and that nothing else holds the camera.
-- **whisper.cpp not found.** Settings → Connections → whisper.cpp says **Not found** and gives the command to install it, where there is one. Run it, then choose **Check again**. Fenmyr looks for a program named `whisper-cli`, `whisper-cpp`, `whisper.cpp` or `whisper-main` on your `PATH` and in `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`. On Windows there is no command to install it: download it from the project's releases and put its folder on your `PATH`. If yours is somewhere else, set `FENMYR_WHISPER_BIN` to its full path before you start Fenmyr.
+- **whisper.cpp not found.** Settings → Connections → whisper.cpp says **Not found** and gives the command to install it, where there is one. Run it, then choose **Check again**. Fenmyr looks for a program named `whisper-cli`, `whisper-cpp`, `whisper.cpp` or `whisper-main` on your `PATH` and in `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`. On Windows, [Scoop](https://scoop.sh) has it: run `scoop install whisper-cpp` in PowerShell. Or download it from the project's releases and put its folder on your `PATH`. If yours is somewhere else, set `FENMYR_WHISPER_BIN` to its full path before you start Fenmyr.
 
 ## Theme
 

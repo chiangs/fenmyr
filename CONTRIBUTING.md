@@ -30,7 +30,7 @@ npm test               # builds, then runs every test headless
 ./make-release.sh --dry             # print the release command (a stable version builds its AppImage into build/release/ first)
 ```
 
-On Windows, install your copy with `.\install.cmd`. The full suite runs on Linux. The Windows workflow (`.github/workflows/windows.yml`) runs the tests that start no window with `node tools/windows-tests.ts`, opens the app, and installs, updates and removes it. `tools/windows-fails.json` lists the tests known to fail there, with why: take a test out when it passes, or the job fails.
+On Windows, install your copy with `.\install.cmd`. The full suite runs on Linux. The Windows workflow (`.github/workflows/windows.yml`) runs the tests that start no window with `node tools/windows-tests.ts` and those of linked repos and prototypes in the app itself, opens the app, and installs, updates and removes it. `tools/windows-fails.json` lists the tests known to fail there, with why: take a test out when it passes, or the job fails.
 
 The smoke test uses a throwaway data folder and stand-in `claude` and `whisper-cli` programs, so it never touches your boards or spends Claude usage.
 

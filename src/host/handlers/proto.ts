@@ -11,6 +11,7 @@ import { kitFiles } from '../protoKit.ts';
 import { removeProto } from '../protoRemove.ts';
 import * as prototypes from '../prototypes.ts';
 import { keepBuild, undo } from '../snapshots.ts';
+import { trashWith } from '../trash.ts';
 import { need, text } from '../util.ts';
 import { send, theWindow } from '../windowState.ts';
 import type { Handlers } from './types.ts';
@@ -35,7 +36,12 @@ export const protoHandlers = {
     return prototypes.create(at, text(a.name), stack, kit);
   },
   protoCopy: a => prototypes.copy(need.path(a.fromRoot, 'fromRoot'), dir(a), need.path(a.toRoot, 'toRoot')),
-  protoRemove: a => removeProto(root(a), dir(a), at => shell.trashItem(at)),
+  protoRemove: a =>
+    removeProto(
+      root(a),
+      dir(a),
+      trashWith(at => shell.trashItem(at)),
+    ),
   protoExists: a => prototypes.exists(root(a), dir(a)),
   protoFind: a => prototypes.find(root(a)),
   protoAtCommit: a =>

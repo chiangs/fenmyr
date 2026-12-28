@@ -2,16 +2,17 @@ import { dialog, shell } from 'electron';
 import { HostError } from '../../shared/hostError.ts';
 import { type CommitScope, PROTO_DIR } from '../../shared/repos.ts';
 import * as gh from '../gh.ts';
+import { useRepo } from '../ghUse.ts';
 import * as git from '../git.ts';
 import { keepMine, refuseMidRebase } from '../gitPull.ts';
 import { packageManager } from '../install.ts';
 import { trashProject } from '../projectTrash.ts';
 import { incoming, pullAfterRead, takeTheirsAfterRead } from '../repoRead.ts';
 import { markRead } from '../repoReadAt.ts';
-import { suggest } from '../repoSuggest.ts';
+import { makeFolder, suggest } from '../repoSuggest.ts';
+import { trashWith } from '../trash.ts';
 import { need } from '../util.ts';
 import { send, theWindow } from '../windowState.ts';
-import { linkHandlers } from './repoLink.ts';
 import type { Handlers } from './types.ts';
 
 // the gh sign-in a call reaches GitHub with: none when the project has no GitHub copy yet
@@ -33,7 +34,12 @@ function scopeOf(x: unknown): CommitScope {
 export const repoHandlers = {
   gitStatus: a => git.status(need.path(a.path, 'path')),
   repoSuggest: a => suggest(need.text(a.name, 'name')),
-  projectTrash: a => trashProject(need.path(a.root, 'root'), need.id(a.id, 'id'), at => shell.trashItem(at)),
+  projectTrash: a =>
+    trashProject(
+      need.path(a.root, 'root'),
+      need.id(a.id, 'id'),
+      trashWith(at => shell.trashItem(at)),
+    ),
   gitSetIdentity: a =>
     git.setIdentity(
       need.path(a.path, 'path'),
@@ -73,5 +79,29 @@ export const repoHandlers = {
   ghRepoVisibility: a =>
     gh.visibility(need.id(a.owner, 'owner'), need.id(a.name, 'name'), need.id(a.account, 'account')),
   ghRepoList: a => gh.listRepos(need.text(a.account, 'account')),
-  ...linkHandlers(process.platform),
+  gitInit: a => {
+    const dir = need.path(a.path, 'path');
+    if (a.make === true) makeFolder(dir);
+    return git.init(dir);
+  },
+  ghRepoClone: a =>
+    gh.cloneRepo(
+      need.id(a.owner, 'owner'),
+      need.id(a.name, 'name'),
+      need.text(a.account, 'account'),
+      need.path(a.path, 'path'),
+    ),
+  ghRepoUse: async a => {
+    const dir = need.path(a.path, 'path'),
+      owner = need.id(a.owner, 'owner'),
+      name = need.id(a.name, 'name');
+    return useRepo(dir, owner, name, await gh.ghAs(need.text(a.account, 'account')));
+  },
+  ghRepoCreate: a =>
+    gh.createRepo(
+      need.path(a.path, 'path'),
+      need.text(a.account, 'account'),
+      need.text(a.name, 'name'),
+      a.private !== false,
+    ),
 } satisfies Partial<Handlers>;

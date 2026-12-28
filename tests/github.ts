@@ -8,6 +8,7 @@ import path from 'node:path';
 import { launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { standIn } from './support/standIn.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-github-')));
 const bin = path.join(work, 'bin'),
@@ -30,28 +31,28 @@ git(flaky, 'config', 'user.name', 'Ann Lee');
 git(flaky, 'config', 'user.email', 'ann@example.com');
 const accounts =
   '{"hosts":{"github.com":[{"state":"success","active":true,"host":"github.com","login":"ann-lee"},{"state":"success","active":false,"host":"github.com","login":"ann-work"}]}}';
-fs.writeFileSync(
-  path.join(bin, 'gh'),
-  `#!/bin/sh
-case "$*" in
+standIn(
+  bin,
+  'gh',
+  'sh',
+  `case "$*" in
   "auth status --json hosts") echo '${accounts}' ;;
   "auth token --hostname github.com --user "*) echo "tok-$6" ;;
   "repo create flaky "*)
     echo "HTTP 502: Bad Gateway (https://api.github.com/graphql)" >&2; exit 1 ;;
   "api repos/"*) echo "HTTP 404: Not Found" >&2; exit 1 ;;
   "api --method POST user/repos "*)
-    echo "$GH_TOKEN $*" >> ${calls}
+    echo "$GH_TOKEN $*" >> ${calls.replaceAll('\\', '/')}
     echo "ann-work/flaky" ;;
   "repo create "*)
-    echo "$GH_TOKEN $*" >> ${calls}
+    echo "$GH_TOKEN $*" >> ${calls.replaceAll('\\', '/')}
     git -C "$6" remote add origin "git@github.com:ann-work/$3.git"
     echo "https://github.com/ann-work/$3" ;;
 esac
 `,
-  { mode: 0o755 },
 );
 
-const l = await launch({ env: { PATH: `${bin}:${process.env.PATH ?? ''}` } });
+const l = await launch({ env: { PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}` } });
 const { page } = l;
 const library = () => fs.readFileSync(path.join(l.data, 'fenmyr', 'folders.json'), 'utf8');
 const screen = () => page.evaluate(() => document.querySelector('.rl-body')?.textContent ?? '');
