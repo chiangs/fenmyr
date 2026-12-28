@@ -19,8 +19,9 @@ async function asked() {
     const real = window.Fenmyr.gitStatus;
     window.Fenmyr.gitStatus = async path => {
       window.Fenmyr.gitStatus = real;
-      const s = await real(path);
-      await new Promise(done => addEventListener('git-answers', done, { once: true }));
+      const held = new Promise(done => addEventListener('git-answers', done, { once: true })),
+        s = await real(path);
+      await held;
       return s;
     };
   });
