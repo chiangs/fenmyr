@@ -6,9 +6,11 @@ import path from 'node:path';
 import type { FileDiff } from '../shared/build.ts';
 import { HostError } from '../shared/hostError.ts';
 import { COMMIT, PROTO_DIR, PROTOTYPES, type Proto, protoDir, protoSlug, SHARED } from '../shared/repos.ts';
+import { thrownFields } from './callLog.ts';
 import { runGit, topLevel } from './git.ts';
 import { isInside, realFolder } from './inside.ts';
-import { SHARED_FILES, STARTERS } from './protoStarter.ts';
+import { log } from './log.ts';
+import { ATTRIBUTES, SHARED_FILES, STARTERS } from './protoStarter.ts';
 
 function write(root: string, files: Record<string, string>, overwrite: boolean) {
   for (const [rel, body] of Object.entries(files)) {
@@ -16,6 +18,17 @@ function write(root: string, files: Record<string, string>, overwrite: boolean) 
     if (!overwrite && fs.existsSync(f)) continue;
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, body);
+  }
+}
+
+// prototypes/.gitattributes where the repo has none, and none of the other shared files: a repo whose prototypes were made
+// before the file came, or by someone else, would otherwise have git change their line endings when it puts a file back.
+// A person's own is never written over. One that can't be written is logged, and the work goes on without it.
+function keepEndings(repo: string) {
+  try {
+    write(repo, { [SHARED.attributes]: ATTRIBUTES }, false);
+  } catch (e) {
+    log('attributes-not-written', thrownFields(e));
   }
 }
 
@@ -71,6 +84,7 @@ export async function copy(fromRoot: string, dir: string, toRoot: string) {
   const [from, to] = await Promise.all([repoRoot(fromRoot), repoRoot(toRoot)]);
   const src = path.join(from, dir);
   if (!fs.existsSync(src)) throw new Error(`The code for this prototype isn't in ${dir} any more.`);
+  keepEndings(to);
   const made = freeDir(to, path.basename(dir));
   let files = 0;
   fs.cpSync(src, path.join(to, made), {
@@ -140,6 +154,7 @@ export async function restore(
   kit: Record<string, string> | null = null,
 ) {
   const repo = await inRepo(root, dir);
+  keepEndings(repo);
   const commit = await lastWith(repo, dir);
   if (commit) {
     const r = await runGit(repo, ['checkout', commit, '--', dir]);
@@ -238,8 +253,9 @@ async function stage(repo: string, dir: string) {
 
 // Before every change Myra makes, the prototype's folder is saved on a hidden git ref, so the change can be undone.
 export async function snapshot(root: string, dir: string) {
-  const repo = await inRepo(root, dir),
-    tree = await stage(repo, dir);
+  const repo = await inRepo(root, dir);
+  keepEndings(repo);
+  const tree = await stage(repo, dir);
   const head = await runGit(repo, ['rev-parse', '--verify', '-q', 'HEAD']);
   const parent = head.code === 0 ? ['-p', head.out.toString('utf8').trim()] : [];
   const commit = (await git(repo, ['commit-tree', tree, ...parent, '-m', `Before Myra's change to ${dir}`])).trim();

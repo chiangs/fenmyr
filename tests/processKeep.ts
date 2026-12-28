@@ -232,9 +232,10 @@ await c.check('a screens build keeps what it changes, and puts nothing back', as
   assert.deepStrictEqual(end.files.map(f => f.path).toSorted(), ['src/App.tsx', 'src/extra.ts'], 'both are its change');
 });
 
-// a folder nobody may write into holds a file that can't be removed, which the user running this can't do as root
+// a folder nobody may write into holds a file that can't be removed, which the user running this can't do as root, and
+// which chmod can't make on Windows, where it changes nothing but a file's read-only flag
 await c.check('a file that can’t be put back fails the build, naming it, and the call with a code', async () => {
-  if (process.getuid?.() === 0) return;
+  if (process.getuid?.() === 0 || process.platform === 'win32') return;
   const p = repoWith(),
     locked = path.join(p.repo, dir, 'src/locked');
   try {

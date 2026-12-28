@@ -1397,6 +1397,7 @@
     "tests/protoThread.ts": "Tests that a prototype board keeps one chat: no New chat, /clear answers, earlier chats open read-only, and 500 messages kept.",
     "tests/protoNeeds.ts": "Checks that without Myra's thinking or Claude Code, Templates → Prototype and a prototyping folder ask first in one dialog and make nothing, and putting it right goes on to the repo step.",
     "tests/prototype.ts": "Tests prototyping folders and new prototypes, names and shared files.",
+    "tests/protoLineEndings.ts": "Real git with core.autocrlf=true, no window: undo, files put back, a pull and a copy leave a prototype's files as git holds them, and a person's own prototypes/.gitattributes stays.",
     "tests/protoKind.ts": "Tests with no app that a board keeps a prototype's kind and a process is always React, making one writes the kit over the starter, finding names it, and restoring puts the kit back.",
     "tests/processPrototype.ts": "Tests a process prototype: its dialog choice and name hint, the kit in its folder, welcome notes and skeletons, a preview on Cases with a card for each person under Walk, and what Myra is told.",
     "tests/processBuild.ts": "Checks, with no window, the prompt a process build is sent (only the flow and its controls written, cards read as a process, edited in place) and that only a process build gets it.",
