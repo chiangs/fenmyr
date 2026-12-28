@@ -122,11 +122,14 @@ npm.cmd start
 
 To update that copy, run `git pull` and then the same three lines.
 
+### Moving the window
+
+Fenmyr has no title bar. Drag the window by the empty space along its top, beside or above the board's name, or use **⊞ Win** with an arrow key to snap it to a side.
+
 ### What doesn't work on Windows yet
 
 - **Linking a project to a repo**, and so **prototypes**, which keep their code in one. A project you linked on another computer can be unlinked, and its boards don't sync.
 - **Windows 10 and ARM64** aren't tested.
-- **Dragging the window to an edge** to snap it hasn't been tested. The keys, **⊞ Win** with an arrow, are the ones to try first.
 - **Follow Caelestia** is for Linux.
 
 Tell us [what else goes wrong](https://github.com/chiangs/fenmyr/issues/new/choose).

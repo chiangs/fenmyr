@@ -1,6 +1,6 @@
-// Fenmyr draws the window's dots and drag strip itself where the window has no title bar: on Linux and on Windows. The
-// html element's class says which system it is (web/boot.js), so this switches it and compares what is drawn: Windows gets
-// what Linux gets, and a Mac, which has its own buttons, gets no dots.
+// Fenmyr draws the window's dots itself where the window has no title bar: on Linux and on Windows. The html element's
+// class says which system it is (web/boot.js), so this switches it and compares what is drawn: Windows gets what Linux
+// gets, and a Mac, which has its own buttons, gets no dots. The strip that drags the window differs: tests/windowDrag.ts.
 import assert from 'node:assert';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
@@ -13,7 +13,6 @@ const DRAWN = [
   '.win-ctl .wc-min',
   '.win-ctl .wc-max',
   '.win-ctl .wc-close svg',
-  '.win-drag',
   '.win-only',
   '#side',
   '.tools',
@@ -50,7 +49,11 @@ for (const [look, theme] of [
             selector,
             box: { x, y, width, height },
             // and where the columns start, which a folded one places its panels by
-            css: Object.fromEntries([...css, '--tools-t'].map(name => [name, css.getPropertyValue(name)])),
+            css: Object.fromEntries(
+              [...css, '--tools-t']
+                .filter(name => name !== 'app-region') // what the strip leaves to click: tests/windowDrag.ts
+                .map(name => [name, css.getPropertyValue(name)]),
+            ),
           };
         }),
       DRAWN,
@@ -59,10 +62,9 @@ for (const [look, theme] of [
   const display = (parts: Awaited<ReturnType<typeof drawn>>, selector: string) =>
     parts.find(p => p.selector === selector)?.css.display;
   try {
-    await c.check(`${look}: Windows draws the dots and the drag strip as Linux does`, async () => {
+    await c.check(`${look}: Windows draws the dots as Linux does`, async () => {
       const linux = await drawn('linux');
       assert.strictEqual(display(linux, '.win-ctl'), 'flex', 'Linux draws the dots');
-      assert.strictEqual(display(linux, '.win-drag'), 'block', 'and the drag strip');
       assert.strictEqual(display(linux, '.win-only'), 'flex', 'and lists Window buttons in Settings');
       assert.deepStrictEqual(await drawn('windows'), linux);
     });
@@ -97,7 +99,8 @@ for (const [look, theme] of [
       const mac = await drawn('mac');
       assert.strictEqual(display(mac, '.win-ctl'), 'none');
       assert.strictEqual(display(mac, '.win-only'), 'none');
-      assert.strictEqual(display(mac, '.win-drag'), 'block');
+      const { x, width } = await rect(page, '.win-drag');
+      assert.deepStrictEqual([x, width], [76, 156]);
     });
   } finally {
     await l.close();
