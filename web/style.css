@@ -4014,12 +4014,12 @@ body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled > .card-conte
 /* Splash: the paper is the panel's colour and its words are the panel's, which the card's own colour variables are put back to */
 body.cards-splash:not(.exporting) .card.styled {
   --card-ink: var(--ink-page); --card-soft: var(--ink-soft-page); --card-faint: var(--ink-faint-page); --card-link: var(--accent-text);
-  --card-splash: var(--card-dot);
+  --card-splash: var(--card-dot); --splash-tip: var(--m-splash-tip);
 }
-body.cards-splash:not(.exporting) .card.styled:is(.c-white, .doc) { --card-splash: var(--splash-white); }
+body.cards-splash:not(.exporting) .card.styled:is(.c-white, .doc) { --card-splash: var(--splash-white); --splash-tip: 0; }
 body.cards-splash:not(.exporting) .card.styled > .card-paper { background: var(--raised-fill, var(--surface)) !important; }
 body.cards-splash:not(.exporting) .card.styled .due:not(.soon, .over), body.cards-splash:not(.exporting) .card.styled .nt-add.solo { background: var(--raised-fill, var(--surface)); }
-/* the splash: a hill of the card's colour in the top right corner, darker towards the corner, and two contour lines beside it. Each is
+/* the splash: a hill of the card's colour in the top right corner, lighter at its foot in a light look and darker towards the corner, and two contour lines beside it. Each is
    a box with the paper's own corner, cut to its shape by a mask. Settings' Splash corner
    can put it at the bottom right (body.splash-bottom), where the same art is turned upside down. tests/splashWords.ts reads the hill's path from here */
 body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-paper::before, body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-paper::after {
@@ -4027,7 +4027,7 @@ body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-paper::befo
   border-top-right-radius: inherit; corner-shape: inherit; pointer-events: none;
 }
 body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-paper::before {
-  background: linear-gradient(20deg, var(--card-splash) 30%, oklch(from var(--card-splash) calc(l - .09) c h));
+  background: linear-gradient(20deg, oklch(from var(--card-splash) calc(l + var(--splash-tip)) c h) 30%, oklch(from var(--card-splash) calc(l - .09) c h));
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 130' preserveAspectRatio='none'%3E%3Cpath d='M48 0 C74 8 84 30 98 56 C112 82 128 92 150 94 V0 Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 }
 body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-paper::after {
@@ -4048,7 +4048,7 @@ body.cards-splash:not(.exporting, .splash-bottom) .card.styled.note :is(.nm-head
 body.cards-splash.splash-bottom:not(.exporting) .card.styled.note > .card-content { padding-right: 49px; }
 body.cards-splash.splash-bottom:not(.exporting) .card.styled > .card-content > .due-row > .due:not(.soon, .over) { background: var(--raised-fill, var(--surface)); }
 /* a title that wraps keeps its height in a full note, or its second line would be drawn over the body */
-body.cards-splash:not(.exporting) .card.styled.note .note-title { flex: none; }
+body.cards-splash:not(.exporting) .card.styled.note > .card-content > .note-title { flex: none; }
 /* a doc is a pill that is always Snow, so its words are the panel's as a Splash note's are. Its splash is as tall as the pill, and takes
    both right corners, or its own would be rounder than the pill's */
 body.cards-splash:not(.exporting) .card.doc { --ink: var(--ink-page); --ink-soft: var(--ink-soft-page); --ink-faint: var(--ink-faint-page); }

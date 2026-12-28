@@ -57,6 +57,8 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
     '0 0 0 3px rgb(from var(--hilite) r g b / .9), inset 0 0 0 2px rgb(from var(--hilite) r g b / .9), 0 4px 14px rgb(from var(--select) r g b / .18)',
     '0 0 0 3px rgb(from var(--dark-ring) r g b / .85), inset 0 0 0 2px rgb(from var(--dark-ring) r g b / .85), 0 4px 14px rgb(from var(--select) r g b / .25)',
   ],
+  // how much lighter a splash starts than the card's colour: a light look's colours are deep, and read as flat without it
+  '--m-splash-tip': ['.14', '0'],
   // the two contour lines beside a Splash card's colour: nearly the light's white in a light look, a wash of the ink in a dark one
   '--m-splash-line': ['color-mix(in oklab, var(--lift-hi) 85%, white)', 'rgb(from var(--ink) r g b / .28)'],
   '--m-clean-back-bg': ['rgb(from var(--hilite) r g b / .92)', 'rgb(from var(--clean-bg-2) r g b / .94)'],

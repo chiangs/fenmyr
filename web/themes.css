@@ -1737,6 +1737,7 @@ body {
   --m-card-section-sec-name-bg: rgb(from var(--hilite) r g b / .78);
   --m-card-section-sec-name-shadow: 0 2px 8px rgb(from var(--sec-shadow) r g b / .1), inset 0 0 0 1px rgb(from var(--hilite) r g b / .9);
   --m-card-sel-ring: 0 0 0 3px rgb(from var(--hilite) r g b / .9), inset 0 0 0 2px rgb(from var(--hilite) r g b / .9), 0 4px 14px rgb(from var(--select) r g b / .18);
+  --m-splash-tip: .14;
   --m-splash-line: color-mix(in oklab, var(--lift-hi) 85%, white);
   --m-clean-back-bg: rgb(from var(--hilite) r g b / .92);
   --m-clean-back-ink: var(--ink, var(--vd-ink));
@@ -2068,6 +2069,7 @@ body.dark {
   --m-card-section-sec-name-bg: rgb(from var(--hilite) r g b / .1);
   --m-card-section-sec-name-shadow: inset 0 0 0 1px rgb(from var(--hilite) r g b / .16);
   --m-card-sel-ring: 0 0 0 3px rgb(from var(--dark-ring) r g b / .85), inset 0 0 0 2px rgb(from var(--dark-ring) r g b / .85), 0 4px 14px rgb(from var(--select) r g b / .25);
+  --m-splash-tip: 0;
   --m-splash-line: rgb(from var(--ink) r g b / .28);
   --m-clean-back-bg: rgb(from var(--clean-bg-2) r g b / .94);
   --m-clean-back-ink: var(--clean-ink);

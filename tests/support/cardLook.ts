@@ -80,7 +80,7 @@ export type Look = {
   shadows: { offsets: [number, number, number]; colour: Rgba }[];
   // the card's colour in a corner of its paper: the hill's box in the paper's own pixels, the colour it starts from and the one it
   // ends on in the corner, the corner's radius, and the box of the two lines beside it, as "left top width height"
-  splash: { box: Box; fill: Rgba; end: Rgba; radius: string; lines: string; cut: boolean } | null;
+  splash: { box: Box; own: Rgba; fill: Rgba; end: Rgba; radius: string; lines: string; cut: boolean } | null;
   ink: Rgba;
   panelInk: Rgba;
 };
@@ -137,6 +137,7 @@ export const look = (page: Page, id: string, colour: string): Promise<Look> =>
                 cardW: el.offsetWidth,
                 cardH: el.offsetHeight,
               },
+              own: window.__paint(getComputedStyle(el).getPropertyValue('--card-splash')),
               fill: window.__paint(colours[0] ?? ''),
               end: window.__paint(colours.at(-1) ?? ''),
               radius: hill.borderTopRightRadius,
@@ -179,8 +180,8 @@ export const flatDrawn = (l: Look, why: string) => {
   assert.strictEqual(l.splash, null, `${why}: no splash`);
 };
 // the splash sits in the paper's top right corner in its own colour, darker towards the corner: `w` by `h` px, at most 60% of the
-// card's width and 80% of its height, and a doc's as tall as the doc
-export const splashed = (l: Look, colour: Rgba, why: string, size = { w: 114, h: 98, tall: 0.8 }) => {
+// card's width and 80% of its height, and a doc's as tall as the doc. In a light look a card's own colour starts lighter (`lighter`)
+export const splashed = (l: Look, colour: Rgba, why: string, size = { w: 114, h: 98, tall: 0.8 }, lighter = false) => {
   const { splash } = l;
   assert.ok(splash, `${why}: has a splash`);
   const { box } = splash,
@@ -193,7 +194,9 @@ export const splashed = (l: Look, colour: Rgba, why: string, size = { w: 114, h:
   assert.strictEqual(splash.lines, 'in the same box', `${why}: its two lines are beside it`);
   assert.ok(splash.cut, `${why}: both are cut to their shape`);
   assert.notStrictEqual(Number.parseFloat(splash.radius), 0, `${why}: it takes the paper's round corner`);
-  same(splash.fill, colour, `${why}: the splash is the card's colour`);
+  same(splash.own, colour, `${why}: the splash is the card's colour`);
+  if (lighter) assert.ok(lum(splash.fill) > lum(colour) * 1.3, `${why}: it starts lighter than that`);
+  else same(splash.fill, colour, `${why}: it starts as that colour`);
   assert.ok(lum(splash.end) < lum(splash.fill), `${why}: and darker towards the corner`);
 };
 export const hex = (c: Rgba) =>

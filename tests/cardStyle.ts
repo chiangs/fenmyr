@@ -149,7 +149,13 @@ await c.check(
           assert.deepStrictEqual(got.classes, ['cards-splash'], `${mode} ${id}: <body> says Splash`);
           lifted(got, `${mode} ${id}`);
           same(got.fill, got.panel, `${mode} ${id} is the panel's colour`);
-          splashed(got, await named(page, splashColour), `${mode} ${id}`);
+          splashed(
+            got,
+            await named(page, splashColour),
+            `${mode} ${id}`,
+            undefined,
+            mode === 'light' && splashColour !== '--splash-white',
+          );
           same(got.ink, got.panelInk, `${mode} ${id}: its words are the panel's`);
         }
         await docInSplash(page, mode, DOC_FILL[mode]);

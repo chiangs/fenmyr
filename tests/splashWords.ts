@@ -207,6 +207,49 @@ for (const { mode, settings } of MODES)
           await l.close();
         }
       });
+await c.check(
+  'a title that wraps keeps its lines, off the body in a full note and on the card beside Myra',
+  async () => {
+    const note = (id: string, x: number, more: object) => ({
+      ...{ id, type: 'note', x, y: 0, w: 240, h: 130, r: 0, color: 'mint', title: TITLE, body: WORDS.slice(0, 300) },
+      ...more,
+    });
+    const l = await launch({
+      boards: [
+        {
+          id: 'b',
+          name: 'Words',
+          v: BOARD_FORMAT,
+          cards: [note('full', 0, {}), note('myra', 300, { myra: true, title: `${TITLE} and once more` })],
+          links: [],
+          tray: [],
+        },
+      ],
+      open: 'b',
+      settings: { theme: 'light', cardStyle: 'splash' },
+    });
+    try {
+      await still(l.page);
+      const [full, myra] = await l.page.evaluate(() =>
+        ['full', 'myra'].map(id => {
+          const box = (sel: string) => {
+            const el = document.querySelector(`#cards [data-id="${id}"] ${sel}`);
+            if (!el) throw new Error(`${id} has no ${sel}`);
+            const words = document.createRange();
+            words.selectNodeContents(el);
+            return words.getBoundingClientRect();
+          };
+          const paper = document.querySelector(`#cards [data-id="${id}"] .card-paper`)?.getBoundingClientRect();
+          return { title: box('.note-title'), body: box('.note-body'), right: paper?.right ?? 0 };
+        }),
+      );
+      assert.ok(full && full.title.bottom <= full.body.top + 1, `off the body: ${JSON.stringify(full)}`);
+      assert.ok(myra && myra.title.right < myra.right, `on the card: ${JSON.stringify(myra)}`);
+    } finally {
+      await l.close();
+    }
+  },
+);
 await c.check('a note is typed in as ever, and its saved words have nothing of the room for the splash', async () => {
   const l = await launch({
     boards: [
