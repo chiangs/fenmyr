@@ -10,6 +10,7 @@ import { PROCESS_FILES } from '../processFiles.ts';
 import { kitFiles } from '../protoKit.ts';
 import { removeProto } from '../protoRemove.ts';
 import * as prototypes from '../prototypes.ts';
+import { keepBuild, undo } from '../snapshots.ts';
 import { need, text } from '../util.ts';
 import { send, theWindow } from '../windowState.ts';
 import type { Handlers } from './types.ts';
@@ -78,11 +79,11 @@ export const protoHandlers = {
   },
   protoLastChange: a => prototypes.lastChange(root(a), dir(a)),
   protoUndo: async a => {
-    await prototypes.undo(root(a), dir(a), need.text(a.snapshot, 'snapshot'));
+    await undo(root(a), dir(a), need.text(a.snapshot, 'snapshot'));
     return { kind: 'undone' } as const;
   },
   protoKeepBuild: async a => {
-    await prototypes.keepBuild(root(a), dir(a), need.text(a.commit, 'commit'), PROCESS_FILES);
+    await keepBuild(root(a), dir(a), need.text(a.commit, 'commit'), PROCESS_FILES);
     return { kind: 'kept' } as const;
   },
   protoExplain: a => {

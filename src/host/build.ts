@@ -20,8 +20,9 @@ import { buildProcess } from './processPrompt.ts';
 import { missedTries, readAsked } from './processTries.ts';
 import { putBackUnasked } from './processUnasked.ts';
 import { cannotFinish, misreadIn } from './processWires.ts';
-import { filesSince, installed, putBackExcept, snapshot } from './prototypes.ts';
+import { installed } from './prototypes.ts';
 import { ensureUiFiles } from './protoUi.ts';
+import { filesSince, putBackExcept, snapshot } from './snapshots.ts';
 import { isRecord, strings, text, type Untrusted } from './util.ts';
 
 // A stray huge file must not be read whole. This is only the edge of what is read: fitBuild makes the real cut, by what

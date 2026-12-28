@@ -52,9 +52,9 @@ function diverged(name: string) {
   return here;
 }
 
-const { pull } = await import('../src/host/git.ts');
+const { pull } = await import('../src/host/gitPull.ts');
 const { incoming } = await import('../src/host/repoRead.ts');
-const prototypes = await import('../src/host/prototypes.ts');
+const snapshots = await import('../src/host/snapshots.ts');
 
 const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
 const bin = path.join(work, 'bin');
@@ -132,13 +132,13 @@ if (process.platform !== 'win32') {
       fs.mkdirSync(repo);
       git(repo, 'init', '-q', '-b', 'main');
       put(repo, { [app]: 'old\n', [`${dir}/same.js`]: 'same\n' }, 'Start');
-      const commit = await prototypes.snapshot(repo, dir);
+      const commit = await snapshots.snapshot(repo, dir);
       fs.writeFileSync(path.join(repo, app), 'new\n');
       const LS = `*"ls-tree -r -z --name-only ${commit} "*`;
-      assert.ok((await stopping(LS, () => prototypes.undo(repo, dir, commit))) instanceof Error);
-      assert.ok((await stopping(LS, () => prototypes.putBackExcept(repo, dir, commit, []))) instanceof Error);
+      assert.ok((await stopping(LS, () => snapshots.undo(repo, dir, commit))) instanceof Error);
+      assert.ok((await stopping(LS, () => snapshots.putBackExcept(repo, dir, commit, []))) instanceof Error);
       assert.strictEqual(read(repo, app) + read(repo, `${dir}/same.js`), 'new\nsame\n');
-      await prototypes.undo(repo, dir, commit);
+      await snapshots.undo(repo, dir, commit);
       assert.strictEqual(read(repo, app) + read(repo, `${dir}/same.js`), 'old\nsame\n');
     },
   );

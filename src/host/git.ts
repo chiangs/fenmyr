@@ -3,11 +3,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { HostError } from '../shared/hostError.ts';
 import type { GitChange, GitIdentity, GitSetup, GitStatus } from '../shared/ops.ts';
-import { ASSETS, BOARD_HOME, type CommitScope, PROTOTYPES, SHARED } from '../shared/repos.ts';
+import { ASSETS, BOARD_HOME, type CommitScope, PROTOTYPES } from '../shared/repos.ts';
 import { realFolder } from './inside.ts';
-import { ATTRIBUTES } from './protoStarter.ts';
 import { type RunResult, run } from './util.ts';
 
 // A repo's own settings can make status run a program (core.fsmonitor). Linking a folder must never run its code.
@@ -28,7 +26,8 @@ export function runGit(
   return run('git', [...SAFE, ...DEEP, '-C', dir, ...args], timeout, extraEnv, undefined, input);
 }
 
-async function git(dir: string, args: string[]) {
+/** The same, with its answer as text and only the first line of what it says went wrong. */
+export async function git(dir: string, args: string[]) {
   const r = await runGit(dir, args);
   return { code: r.code, out: r.out.toString('utf8'), err: r.err.toString('utf8').trim().split('\n')[0] ?? '' };
 }
@@ -212,7 +211,7 @@ const firstLine = (err: string) => {
   return (lines.find(l => /^(error|fatal):/.test(l)) ?? lines[0] ?? '').replace(/^(error|fatal):\s*/, '');
 };
 
-const plain = (err: string) =>
+export const plain = (err: string) =>
   /author identity unknown|tell me who you are/i.test(err)
     ? 'Git doesn’t know who is committing. Add your name and email in Settings → Connections → Git and GitHub.'
     : /conflict/i.test(err)
@@ -311,7 +310,7 @@ export async function push(root: string, credential: Credential) {
   return status(s.root);
 }
 
-const remote = async (root: string, credential: Credential, args: string[], timeout = 120) => {
+export const remote = async (root: string, credential: Credential, args: string[], timeout = 120) => {
   const as = asCredential(credential);
   const r = await runGit(root, [...as.flags, ...args], timeout, as.env);
   return { code: r.code, out: r.out.toString('utf8'), err: r.err.toString('utf8').trim() };
@@ -322,104 +321,5 @@ export async function fetchOrigin(root: string, credential: Credential) {
   const s = await status(root);
   if (s.kind !== 'repo' || !s.remotes.some(x => x.name === 'origin')) return s;
   await remote(s.root, credential, ['fetch', '--quiet', 'origin'], 60);
-  return status(s.root);
-}
-
-// Two computers can each write prototypes/.gitattributes before either pushes it, and git won't bring in a file over one
-// it doesn't track. Ours goes first when GitHub has one, unless a person has changed it, and is back when `run` didn't
-// bring GitHub's in.
-async function makeWay<T>(root: string, run: () => Promise<T>): Promise<T> {
-  const ours = path.join(root, SHARED.attributes),
-    had = fs.existsSync(ours) ? fs.readFileSync(ours, 'utf8') : '';
-  if (
-    had.replaceAll('\r\n', '\n') !== ATTRIBUTES ||
-    (await git(root, ['ls-files', '--error-unmatch', '--', SHARED.attributes])).code !== 1 ||
-    (await git(root, ['cat-file', '-e', `@{u}:${SHARED.attributes}`])).code !== 0
-  )
-    return run();
-  fs.rmSync(ours, { force: true });
-  try {
-    return await run();
-  } finally {
-    if (!fs.existsSync(ours)) fs.writeFileSync(ours, had);
-  }
-}
-
-type Pulled = { kind: 'pulled' } | { kind: 'conflict'; files: string[] };
-// GitHub's branch as last fetched: a fast-forward when only it moved ahead, a rebase when both sides did. It merges what
-// was fetched and fetches nothing, so it brings in exactly the commits the caller has looked at. A rebase that stops only
-// on the boards under fenmyr/ takes GitHub's for them and goes on, since this computer's boards, with GitHub's changes
-// read in already, are put back after (repoRead.ts); any other clash stops at once and leaves the files as they were,
-// naming the ones that clashed.
-export async function pull(root: string): Promise<Pulled> {
-  const s = await status(root);
-  if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy to pull from.');
-  return makeWay(s.root, () => bringIn(s));
-}
-async function bringIn(s: Extract<GitStatus, { kind: 'repo' }>): Promise<Pulled> {
-  const ff = await git(s.root, ['merge', '--ff-only', '--quiet', '@{u}']);
-  if (ff.code === 0) return { kind: 'pulled' };
-  if (/would be overwritten|uncommitted|unstaged/i.test(ff.err))
-    throw new Error('Commit your changes first, then pull.');
-  const as = { GIT_EDITOR: 'true', GIT_COMMITTER_NAME: 'Fenmyr', GIT_COMMITTER_EMAIL: 'fenmyr@localhost' };
-  // one of the steps below failed or was stopped, so what it was to say or do is unknown: everything goes back
-  const giveUp = async (said: string) => {
-    await git(s.root, ['rebase', '--abort']);
-    return new Error(plain(said) || 'Git stopped before the pull was done. Try again in a minute.');
-  };
-  let step = await runGit(s.root, ['rebase', '--quiet', '@{u}'], 120, as);
-  for (let left = 1000; step.code !== 0 && left > 0; left--) {
-    const files = (await git(s.root, ['diff', '--name-only', '--diff-filter=U'])).out.split('\n').filter(Boolean);
-    if (!files.length) throw await giveUp(step.err.toString('utf8').trim());
-    if (files.some(f => !f.startsWith(`${BOARD_HOME.top}/`))) {
-      await git(s.root, ['rebase', '--abort']);
-      return { kind: 'conflict', files };
-    }
-    for (const f of files) {
-      const theirs = await git(s.root, ['ls-tree', '--name-only', 'HEAD', '--', f]);
-      if (theirs.code !== 0) throw await giveUp(theirs.err);
-      const took = await git(s.root, theirs.out.trim() ? ['checkout', 'HEAD', '--', f] : ['rm', '-q', '--', f]);
-      if (took.code !== 0) throw await giveUp(took.err);
-    }
-    const added = await git(s.root, ['add', '-A', '--', BOARD_HOME.top]);
-    if (added.code !== 0) throw await giveUp(added.err);
-    step = await runGit(s.root, ['rebase', '--continue'], 120, as);
-    if (step.code === null) throw await giveUp('');
-    // a commit that only changed boards may have nothing left of its own. It is skipped only on git's word: git stopped
-    // before it answers has no code, and the commit may hold more
-    if (step.code !== 0 && (await git(s.root, ['diff', '--cached', '--quiet'])).code === 0)
-      step = await runGit(s.root, ['rebase', '--skip'], 120, as);
-  }
-  if (step.code !== 0) throw await giveUp(step.err.toString('utf8').trim());
-  return { kind: 'pulled' };
-}
-
-// After a conflict: this computer's version goes to a new branch on GitHub, so nothing is lost.
-export async function keepMine(root: string, branch: string, credential: Credential) {
-  if (!/^(prototype|project)\/[a-z0-9-]+$/.test(branch))
-    throw new HostError('bad-args', "That isn't a branch name Fenmyr makes.");
-  const s = await status(root);
-  if (s.kind !== 'repo') throw new Error("This repo isn't there any more.");
-  const sw = await git(s.root, ['switch', '-c', branch]);
-  if (sw.code !== 0) throw new Error(plain(sw.err));
-  const r = await remote(s.root, credential, ['push', '-u', 'origin', branch]);
-  if (r.code !== 0) throw new Error(plain(r.err));
-  return status(s.root);
-}
-
-// After a conflict: GitHub's version. This computer's commit is kept on a hidden ref first, so it can be found again.
-// --keep, not --hard: work that isn't committed stays, and git refuses, changing nothing, when it would be overwritten.
-export async function takeTheirs(root: string) {
-  const s = await status(root);
-  if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy.');
-  const kept = await git(s.root, ['update-ref', `refs/fenmyr/before-pull/${Date.now()}`, 'HEAD']);
-  if (kept.code !== 0) throw new Error(plain(kept.err));
-  const r = await makeWay(s.root, () => git(s.root, ['reset', '--keep', '@{u}']));
-  if (r.code !== 0)
-    throw new Error(
-      /not uptodate|would be overwritten/i.test(r.err)
-        ? 'GitHub’s version would replace changes you haven’t committed. Commit them first, then pull again.'
-        : plain(r.err),
-    );
   return status(s.root);
 }

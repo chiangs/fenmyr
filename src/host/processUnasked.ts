@@ -4,7 +4,8 @@ import { readBoardBrief } from '../kit/process/engine/board.ts';
 import { unasked } from '../kit/process/engine/unasked.ts';
 import type { UnaskedNote } from '../shared/unasked.ts';
 import { BOARD_FILE, FLOW_FILE, fileNow, PROCESS_FILES, parsedJson, TWEAKS_FILE } from './processFiles.ts';
-import { atCommit, filesSince, snapshot } from './prototypes.ts';
+import { atCommit } from './prototypes.ts';
+import { filesSince, snapshot } from './snapshots.ts';
 
 // `value` written as `text` was: its indent and its last line end, so a file put back keeps its layout
 const dump = (text: string | undefined, value: unknown) => {

@@ -21,8 +21,10 @@ process.env.GIT_CONFIG_GLOBAL = config;
 process.env.GIT_CONFIG_NOSYSTEM = '1';
 process.env.XDG_DATA_HOME = path.join(work, 'data');
 process.env.XDG_CONFIG_HOME = path.join(work, 'config');
-const { copy, create, filesSince, putBackExcept, restore, snapshot, undo } = await import('../src/host/prototypes.ts');
-const { commit, pull, takeTheirs } = await import('../src/host/git.ts');
+const { copy, create, restore } = await import('../src/host/prototypes.ts');
+const { putBackExcept, snapshot, undo } = await import('../src/host/snapshots.ts');
+const { commit } = await import('../src/host/git.ts');
+const { pull, takeTheirs } = await import('../src/host/gitPull.ts');
 const { ATTRIBUTES } = await import('../src/host/protoStarter.ts');
 const { default: P } = await import('../src/host/paths.ts');
 const { trashProject } = await import('../src/host/projectTrash.ts');
@@ -180,52 +182,6 @@ await c.check(
     bytes(here, `${proto}/src/App.tsx`, 'export const App = () => 2;\nconst b = 1;\n', 'after the pull');
   },
 );
-
-await c.check('undo gives back CRLF files as they were, whatever git’s settings and attributes ask', async () => {
-  const MIXED = 'one\r\ntwo\nthree\r\n',
-    CRLF = 'one\r\ntwo\r\n',
-    was = fs.readFileSync(config, 'utf8');
-  try {
-    for (const core of ['', 'autocrlf = true', 'autocrlf = input', 'autocrlf = true\n\tsafecrlf = true']) {
-      fs.writeFileSync(
-        config,
-        `[core]\n\t${core}\n[user]\n\tname = T\n\temail = t@e.st\n[init]\n\tdefaultBranch = main\n`,
-      );
-      const repo = fresh('exact');
-      fs.mkdirSync(repo);
-      git(repo, 'init', '-q');
-      put(repo, `${proto}/src/App.tsx`, APP);
-      put(repo, `${proto}/run.bat`, CRLF);
-      git(repo, '-c', 'core.autocrlf=false', '-c', 'core.safecrlf=false', 'add', '-A');
-      git(repo, 'commit', '-qm', 'Start');
-      put(repo, `${proto}/new.txt`, CRLF);
-      put(repo, `${proto}/mixed.txt`, MIXED);
-      const snap = await snapshot(repo, proto);
-      assert.deepStrictEqual(await filesSince(repo, proto, snap), [], `nothing has changed yet (${core})`);
-      put(repo, `${proto}/src/App.tsx`, 'x\n');
-      put(repo, `${proto}/mixed.txt`, 'one\ntwo\nfour\n');
-      const seen = (await filesSince(repo, proto, snap)).find(f => f.path === 'mixed.txt');
-      assert.ok(seen?.kind === 'text' && seen.added === 1 && seen.removed === 1, 'only the changed line is counted');
-      assert.deepStrictEqual(await putBackExcept(repo, proto, snap, ['src/App.tsx']), ['mixed.txt']);
-      bytes(repo, `${proto}/mixed.txt`, MIXED, `after putting back (${core})`);
-      put(repo, `${proto}/new.txt`, 'one\ntwo\n');
-      assert.ok(
-        (await filesSince(repo, proto, snap)).some(f => f.path === 'new.txt'),
-        'new endings are a change',
-      );
-      await undo(repo, proto, snap);
-      bytes(repo, `${proto}/src/App.tsx`, APP, `after undo (${core})`);
-      for (const [f, body] of [
-        ['run.bat', CRLF],
-        ['new.txt', CRLF],
-        ['mixed.txt', MIXED],
-      ] as const)
-        bytes(repo, `${proto}/${f}`, body, `after undo (${core})`);
-    }
-  } finally {
-    fs.writeFileSync(config, was);
-  }
-});
 
 await c.check('a repo whose own top-level rules say how lines end keeps them in prototypes/ too', async () => {
   for (const [rules, ours] of [

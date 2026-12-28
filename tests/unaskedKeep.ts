@@ -19,7 +19,7 @@ const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-unask
 process.env.XDG_DATA_HOME = work;
 const { startBuild } = await import('../src/host/build.ts');
 const { PROCESS_FILES } = await import('../src/host/processFiles.ts');
-const { keepBuild } = await import('../src/host/prototypes.ts');
+const { keepBuild } = await import('../src/host/snapshots.ts');
 
 const dir = 'prototypes/leave';
 const STARTER = '{"v":1,"name":"Leave"}\n';

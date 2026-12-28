@@ -20,7 +20,7 @@ const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-proce
 process.env.XDG_DATA_HOME = work;
 const { startBuild } = await import('../src/host/build.ts');
 const { PROCESS_FILES } = await import('../src/host/processFiles.ts');
-const { putBackExcept, undo } = await import('../src/host/prototypes.ts');
+const { putBackExcept, undo } = await import('../src/host/snapshots.ts');
 
 const dir = 'prototypes/leave';
 // the flow a prototype has once a build has written it, and the same with another name: a build that leaves a flow as it is
