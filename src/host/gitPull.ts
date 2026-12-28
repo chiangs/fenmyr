@@ -32,7 +32,7 @@ const STOPPED = 'Git stopped before the pull was done. Try again in a minute.';
 export class HalfDone extends Error {
   constructor() {
     super(
-      'Git stopped partway through the pull and couldn’t go back. Run “git rebase --abort” in the project’s folder, then pull again. A copy of your boards is kept in Fenmyr’s folder.',
+      'Git stopped partway through the pull and couldn’t go back. Run “git rebase --abort” in the project’s folder, then pull again. That undoes changes you haven’t committed, so copy those files first. Fenmyr’s folder has a copy of your boards as they are now.',
     );
   }
 }
@@ -52,7 +52,7 @@ function rebaseUnderWay(root: string) {
 export function refuseMidRebase(root: string) {
   if (rebaseUnderWay(root))
     throw new Error(
-      'Git is partway through a rebase in this project’s folder. Finish it there, or run “git rebase --abort”, then try again.',
+      'Git is partway through a rebase in this project’s folder. Finish it there, or run “git rebase --abort”, then try again. Aborting undoes changes you haven’t committed, boards included, so copy the project’s folder first.',
     );
 }
 

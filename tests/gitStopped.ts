@@ -172,7 +172,9 @@ if (process.platform !== 'win32') {
     const said = await stopping(stuck, () => pullAfterRead(repo, null));
     assert.ok(said instanceof Error && /git rebase --abort/.test(said.message), JSON.stringify(said));
     assert.strictEqual(read(repo, BOARD), mine);
-    await assert.rejects(pullAfterRead(repo, null), /partway through a rebase/);
+    assert.match(said.message, /copy those files first/);
+    // a board changed since is in no copy, so the refusal says what aborting undoes
+    await assert.rejects(pullAfterRead(repo, null), /partway through a rebase.*boards included, so copy/);
     assert.throws(() => refuseMidRebase(repo), /partway through a rebase/, 'and nothing is committed on it');
     // what the message says to run resets the board, and the copy still has it
     git(repo, 'rebase', '--abort');
