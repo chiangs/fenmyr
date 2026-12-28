@@ -1,3 +1,4 @@
+import { srcsIn } from '../../shared/docImages.ts';
 import { type CardOf, isRecord } from '../../shared/model.ts';
 import { session } from '../core/state.ts';
 import { cardIn, changeBoard } from '../library/boardWrites.ts';
@@ -18,15 +19,6 @@ function withSrcs(node: unknown, to: Srcs): unknown {
   const src = node.type === 'image' && isRecord(node.attrs) ? to.get(String(node.attrs.src)) : undefined;
   if (src !== undefined) return { ...node, attrs: { ...(isRecord(node.attrs) ? node.attrs : {}), src } };
   return 'content' in node ? { ...node, content: withSrcs(node.content, to) } : node;
-}
-
-function srcsIn(node: unknown, found = new Set<string>()): Set<string> {
-  if (Array.isArray(node)) for (const n of node) srcsIn(n, found);
-  else if (isRecord(node)) {
-    if (node.type === 'image' && isRecord(node.attrs) && typeof node.attrs.src === 'string') found.add(node.attrs.src);
-    srcsIn(node.content, found);
-  }
-  return found;
 }
 
 /** Moves the pictures in the open doc, in place and out of the undo history, so Undo goes on taking back what the person

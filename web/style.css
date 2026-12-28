@@ -687,7 +687,8 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 .card.doc .text, .card.canvas .text { font: 600 14px/1.25 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; min-width: 2em; }
 .card.doc .text:empty::before { content: "Title"; color: var(--ink-faint); }
 .card.doc .guide-tag { flex: none; padding: 3px 8px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: color-mix(in oklab, var(--ink) 8%, transparent); color: var(--ink-soft); font: 600 11px/1.2 var(--font); white-space: nowrap; }
-.card.doc.has-body .pill::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-soft); margin-left: auto; flex: none; }
+.card.doc .doc-ico { display: grid; flex: none; }
+.card.doc .doc-ico.empty .cic { color: color-mix(in oklab, var(--ink-soft) 78%, transparent); }
 /* a canvas card: a board inside this board */
 .card.canvas .cv-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 8px; }
 .card.canvas .text:empty::before { content: "Title"; color: var(--ink-faint); }

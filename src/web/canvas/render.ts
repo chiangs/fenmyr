@@ -192,7 +192,6 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     el.classList.toggle(`t-${k}`, c[k] === true);
     el.classList.toggle(`t-no${k}`, c[k] === false);
   }
-  if (c.type === 'doc') el.classList.toggle('has-body', !!(c.body || '').trim());
   if (c.type === 'voiceMemo') {
     el.classList.toggle('paused', !!c.paused);
     if (!c.rec) requestAnimationFrame(() => fitVoiceMemo(c, el));
