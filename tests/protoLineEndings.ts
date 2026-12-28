@@ -20,10 +20,13 @@ fs.writeFileSync(
 process.env.GIT_CONFIG_GLOBAL = config;
 process.env.GIT_CONFIG_NOSYSTEM = '1';
 process.env.XDG_DATA_HOME = path.join(work, 'data');
+process.env.XDG_CONFIG_HOME = path.join(work, 'config');
 const { copy, create, putBackExcept, restore, snapshot, undo } = await import('../src/host/prototypes.ts');
 const { pull } = await import('../src/host/git.ts');
 const { ATTRIBUTES } = await import('../src/host/protoStarter.ts');
 const { default: P } = await import('../src/host/paths.ts');
+const { trashProject } = await import('../src/host/projectTrash.ts');
+const storage = await import('../src/host/storage.ts');
 
 const git = (dir: string, ...args: string[]) =>
   execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -243,6 +246,24 @@ await c.check('a copy writes the file into the repo it lands in, and none of the
   git(target, 'checkout', '--', `${dir}/src/App.tsx`);
   bytes(target, `${dir}/src/App.tsx`, APP, 'put back in the copy');
 });
+
+await c.check(
+  'a repo with only what Fenmyr put there, the file among it, is still the project’s own to trash whole',
+  async () => {
+    const repo = madeBefore();
+    // the prototype's code has gone, as a project's delete takes it first, and the build before left the file
+    await snapshot(repo, proto);
+    fs.rmSync(path.join(repo, proto), { recursive: true });
+    for (const d of [P.boardsDir, P.templatesDir, P.mediaDir]) fs.mkdirSync(d, { recursive: true });
+    storage.saveFolders({
+      projects: [{ id: 'p', name: 'P', repo: { path: repo, made: true } }],
+      folders: [],
+      order: {},
+    });
+    const gone = await trashProject(repo, 'p', async at => fs.rmSync(at, { recursive: true }));
+    assert.deepStrictEqual(gone, { kind: 'trashed', folder: true });
+  },
+);
 
 // a folder nobody may write into, which the user running this can't make as root, and chmod can't make on Windows
 await c.check('a file that can’t be written is logged, and the snapshot goes on', async () => {
