@@ -181,14 +181,14 @@ export const flatDrawn = (l: Look, why: string) => {
 };
 // the splash sits in the paper's top right corner in its own colour, darker towards the corner: `w` by `h` px, at most 60% of the
 // card's width and 80% of its height, and a doc's as tall as the doc. In a light look a card's own colour starts lighter (`lighter`)
-export const splashed = (l: Look, colour: Rgba, why: string, size = { w: 114, h: 98, tall: 0.8 }, lighter = false) => {
+export const splashed = (l: Look, colour: Rgba, why: string, { w = 114, h = 98, tall = 0.8, lighter = false } = {}) => {
   const { splash } = l;
   assert.ok(splash, `${why}: has a splash`);
   const { box } = splash,
     near = (got: number, want: number, what: string) =>
       assert.ok(Math.abs(got - want) <= 0.5, `${why}: the splash's ${what} is ${got}, not ${want}`);
-  near(box.w, Math.min(size.w, box.cardW * 0.6), 'width');
-  near(box.h, Math.min(size.h, box.cardH * size.tall), 'height');
+  near(box.w, Math.min(w, box.cardW * 0.6), 'width');
+  near(box.h, Math.min(h, box.cardH * tall), 'height');
   near(box.left + box.w, box.cardW, 'right edge');
   near(box.top, 0, 'top edge');
   assert.strictEqual(splash.lines, 'in the same box', `${why}: its two lines are beside it`);

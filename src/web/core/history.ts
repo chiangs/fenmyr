@@ -204,7 +204,7 @@ export function takeEdits(edits: readonly Edit[], redraw: () => void) {
 /** Lays the board out again for a change that is not one to the board, such as another card style. It is no step of its own:
  *  the change this computer was making is taken as its step first, and that step then holds the new layout. */
 export function layoutAgain(redraw: () => void) {
-  if (!session.board || appState.drag) return; // a drag lays the board out when it lands
+  if (!session.board || appState.drag) return;
   clearTimeout(snapT);
   remember();
   redraw();
