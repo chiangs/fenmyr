@@ -2,6 +2,7 @@
 // and the seven card fills. Everything else is worked out from those by rules, so the contrast the theme promises holds
 // for the derived colours too: text and status colours are moved in lightness until they read, and the rest are mixes.
 import {
+  apart,
   bestInk,
   contrast,
   hexOfOklch,
@@ -136,13 +137,22 @@ const dimOf = (accent: string, onAccent: string, target: Target) => {
 
 // The colour of a Splash card's splash is its deep mark, and on a light board its colour is turned up to at least DOT_CHROMA first, so
 // butter reads as butter and not olive once it is darkened to hold against the board. A dark board's dots are light
-// pastels that read as they are. Snow has a ring, not a dot, and peach is the near-grey colour of the set, which turned up
+// pastels that read as they are. Snow has a colour of its own (snowSplash), and peach is the near-grey colour of the set, which turned up
 // would read as a second butter.
 const DOT_CHROMA = 0.12;
 const dotHue = (mode: Mode, key: string, deep: string) => {
   const [L, C, H] = oklchOf(deep);
-  return mode === 'dark' || key === 'white' || key === 'peach' ? deep : hexOfOklch([L, Math.max(C, DOT_CHROMA), H]);
+  return mode === 'dark' || key === 'peach' ? deep : hexOfOklch([L, Math.max(C, DOT_CHROMA), H]);
 };
+
+// How far Snow's splash stands from the panel it is drawn on, in OKLab
+export const SPLASH_APART = 0.09;
+// and how much of the soft ink goes into the panel where Snow's own white doesn't
+const SNOW_SHADE = 0.35;
+
+// The colour of a Snow card's splash, and a doc's: its own white on a panel tinted enough to show it, and else a shade of the panel
+const snowSplash = (mode: Mode, snow: string, panel: string, inkSoft: string) =>
+  mode === 'light' && apart(snow, panel, 'typical') >= SPLASH_APART ? snow : mixOklab(panel, inkSoft, SNOW_SHADE);
 
 export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
   const text = TEXT[target],
@@ -200,7 +210,10 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
             ...quiet(ink, fill),
             link: c.links?.[key] ?? readableShade(c.accent, [fill], text),
             deep,
-            dot: readableShade(dotHue(mode, key, deep), [c.bg], NON_TEXT[target]),
+            dot:
+              key === 'white'
+                ? snowSplash(mode, fill, c.panel, c.inkSoft)
+                : readableShade(dotHue(mode, key, deep), [c.bg], NON_TEXT[target]),
           },
         ];
       }),

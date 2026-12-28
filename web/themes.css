@@ -52,6 +52,7 @@
   --card-white-soft: #625c56;
   --card-white-faint: #9d9893;
   --card-white-link: #b55c00;
+  --splash-white: #bdb6ae;
   --card-butter: #ffe3bd;
   --card-butter-ink: #3b342d;
   --card-butter-soft: #62574a;
@@ -220,6 +221,7 @@ body.dark {
   --card-white-soft: #cbc4bd;
   --card-white-faint: #968f88;
   --card-white-link: #f5c694;
+  --splash-white: #5a534d;
   --card-pink: #e2b0ac;
   --card-pink-ink: #26211c;
   --card-pink-soft: #4c3e39;
@@ -351,6 +353,7 @@ body.theme-fog {
   --card-white-soft: #615c56;
   --card-white-faint: #9b9894;
   --card-white-link: #b55c00;
+  --splash-white: #b3b7bc;
   --card-butter: #ffe3bd;
   --card-butter-ink: #3b342d;
   --card-butter-soft: #62574a;
@@ -482,6 +485,7 @@ body.dark.theme-fog {
   --card-white-soft: #cac4bc;
   --card-white-faint: #938e87;
   --card-white-link: #e88a24;
+  --splash-white: #4d5156;
   --card-pink: #e2b0ac;
   --card-pink-ink: #26211c;
   --card-pink-soft: #4c3e39;
@@ -613,6 +617,7 @@ body.theme-midsummer {
   --card-white-soft: #505955;
   --card-white-faint: #929895;
   --card-white-link: #c4502a;
+  --splash-white: #adb6ae;
   --card-butter: #f6d39d;
   --card-butter-ink: #24302a;
   --card-butter-soft: #4e5141;
@@ -744,6 +749,7 @@ body.theme-cranberry-cream {
   --card-white-soft: #625c56;
   --card-white-faint: #9d9893;
   --card-white-link: #483731;
+  --splash-white: #fffcf8;
   --card-butter: #ffe2b2;
   --card-butter-ink: #3b342d;
   --card-butter-soft: #625748;
@@ -875,6 +881,7 @@ body.theme-cranberry-jam {
   --card-white-soft: #625c56;
   --card-white-faint: #9d9893;
   --card-white-link: #483731;
+  --splash-white: #fffcf8;
   --card-butter: #ffe2b2;
   --card-butter-ink: #3b342d;
   --card-butter-soft: #625748;
@@ -1007,6 +1014,7 @@ body.theme-clear {
   --card-white-soft: #43413e;
   --card-white-faint: #8a8887;
   --card-white-link: #8a3d00;
+  --splash-white: #b4b1ab;
   --card-butter: #fdc563;
   --card-butter-ink: #14110e;
   --card-butter-soft: #43351f;
@@ -1138,6 +1146,7 @@ body.dark.theme-polar-night {
   --card-white-soft: #c7ccd2;
   --card-white-faint: #8d949d;
   --card-white-link: #6fe0c0;
+  --splash-white: #4a5765;
   --card-butter: #6b4b16;
   --card-butter-ink: #eef2f6;
   --card-butter-soft: #d4d1c9;
@@ -1269,6 +1278,7 @@ body.dark.theme-cranberry-jam {
   --card-white-soft: #cdc4bd;
   --card-white-faint: #9b8f89;
   --card-white-link: #eb8d28;
+  --splash-white: #6f5047;
   --card-pink: #e2b0ac;
   --card-pink-ink: #26211c;
   --card-pink-soft: #4c3e39;
@@ -1400,6 +1410,7 @@ body.dark.theme-moss {
   --card-white-soft: #c8c4bc;
   --card-white-faint: #8f8f87;
   --card-white-link: #eb8d28;
+  --splash-white: #4b5748;
   --card-pink: #e2b0ac;
   --card-pink-ink: #26211c;
   --card-pink-soft: #4c3e39;
@@ -1531,6 +1542,7 @@ body.dark.theme-pool {
   --card-white-soft: #c7c6c1;
   --card-white-faint: #8c9492;
   --card-white-link: #ee902d;
+  --splash-white: #3e6067;
   --card-pink: #e2b0ac;
   --card-pink-ink: #26211c;
   --card-pink-soft: #4c3e39;
@@ -1662,6 +1674,7 @@ body.dark.theme-lantern {
   --card-white-soft: #383b3d;
   --card-white-faint: #75787b;
   --card-white-link: #733200;
+  --splash-white: #565657;
   --card-butter: #f2ce9b;
   --card-butter-ink: #101214;
   --card-butter-soft: #3d382f;
@@ -1724,6 +1737,7 @@ body {
   --m-card-section-sec-name-bg: rgb(from var(--hilite) r g b / .78);
   --m-card-section-sec-name-shadow: 0 2px 8px rgb(from var(--sec-shadow) r g b / .1), inset 0 0 0 1px rgb(from var(--hilite) r g b / .9);
   --m-card-sel-ring: 0 0 0 3px rgb(from var(--hilite) r g b / .9), inset 0 0 0 2px rgb(from var(--hilite) r g b / .9), 0 4px 14px rgb(from var(--select) r g b / .18);
+  --m-splash-line: color-mix(in oklab, var(--lift-hi) 85%, white);
   --m-clean-back-bg: rgb(from var(--hilite) r g b / .92);
   --m-clean-back-ink: var(--ink, var(--vd-ink));
   --m-clean-back-shadow: 0 8px 24px rgba(var(--sh), calc(.16 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)));
@@ -2054,6 +2068,7 @@ body.dark {
   --m-card-section-sec-name-bg: rgb(from var(--hilite) r g b / .1);
   --m-card-section-sec-name-shadow: inset 0 0 0 1px rgb(from var(--hilite) r g b / .16);
   --m-card-sel-ring: 0 0 0 3px rgb(from var(--dark-ring) r g b / .85), inset 0 0 0 2px rgb(from var(--dark-ring) r g b / .85), 0 4px 14px rgb(from var(--select) r g b / .25);
+  --m-splash-line: rgb(from var(--ink) r g b / .28);
   --m-clean-back-bg: rgb(from var(--clean-bg-2) r g b / .94);
   --m-clean-back-ink: var(--clean-ink);
   --m-clean-back-shadow: 0 8px 24px rgb(from var(--shade) r g b / .4), 0 0 0 1px rgb(from var(--hilite) r g b / .06);

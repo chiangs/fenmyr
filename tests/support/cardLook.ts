@@ -1,5 +1,5 @@
 // What tests/cardStyle.ts reads: a board with a note, a list, a doc, a section and a kanban, and what a card's paper draws as it
-// paints (its fill and shadows, the dot's box, its words), with the checks on it that Flat, Raised and Splash share.
+// paints (its fill and shadows, the splash's box, its words), with the checks on it that Flat, Raised and Splash share.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { BOARD_FORMAT } from '../../src/shared/boardFormat.ts';
@@ -70,6 +70,7 @@ export const open = async (settings: Record<string, unknown>) => {
 };
 
 export type Rgba = [number, number, number, number];
+type Box = { left: number; top: number; w: number; h: number; cardW: number; cardH: number };
 export type Look = {
   classes: string[];
   fill: Rgba;
@@ -77,16 +78,9 @@ export type Look = {
   cardColour: Rgba;
   panel: Rgba;
   shadows: { offsets: [number, number, number]; colour: Rgba }[];
-  dot: {
-    shown: boolean;
-    w: string;
-    h: string;
-    top: string;
-    right: string;
-    radius: string;
-    fill: Rgba;
-    ring: string;
-  } | null;
+  // the card's colour in a corner of its paper: the hill's box in the paper's own pixels, the colour it starts from and the one it
+  // ends on in the corner, the corner's radius, and the box of the two lines beside it, as "left top width height"
+  splash: { box: Box; fill: Rgba; end: Rgba; radius: string; lines: string; cut: boolean } | null;
   ink: Rgba;
   panelInk: Rgba;
 };
@@ -120,8 +114,12 @@ export const look = (page: Page, id: string, colour: string): Promise<Look> =>
         const offsets: [number, number, number] = [Number(m[2]), Number(m[3]), Number(m[4])];
         return [{ offsets, colour: window.__paint(m[1] ?? '') }];
       });
-      const before = getComputedStyle(paper, '::before'),
-        shown = before.content !== 'none' && before.content !== 'normal';
+      const hill = getComputedStyle(paper, '::before'),
+        lines = getComputedStyle(paper, '::after'),
+        shown = hill.content !== 'none' && hill.content !== 'normal',
+        // from the first colour to the last, whatever form the browser writes each in
+        colours = hill.backgroundImage.match(/[a-z]+\((?!\d+deg)[^()]*\)/g) ?? [],
+        places = (css: CSSStyleDeclaration) => [css.left, css.top, css.width, css.height].join(' ');
       const text1 = el.querySelector('.note-body, .checklist-title, .sec-name .text, .pill .text');
       return {
         classes: [...document.body.classList].filter(c => c.startsWith('cards-')),
@@ -129,16 +127,21 @@ export const look = (page: Page, id: string, colour: string): Promise<Look> =>
         cardColour: window.__paint(body.getPropertyValue(colour)),
         panel: window.__paint(body.getPropertyValue('--surface')),
         shadows,
-        dot: shown
+        splash: shown
           ? {
-              shown,
-              w: before.width,
-              h: before.height,
-              top: before.top,
-              right: before.right,
-              radius: before.borderRadius,
-              fill: window.__paint(before.backgroundColor),
-              ring: before.boxShadow,
+              box: {
+                left: Number.parseFloat(hill.left),
+                top: Number.parseFloat(hill.top),
+                w: Number.parseFloat(hill.width),
+                h: Number.parseFloat(hill.height),
+                cardW: el.offsetWidth,
+                cardH: el.offsetHeight,
+              },
+              fill: window.__paint(colours[0] ?? ''),
+              end: window.__paint(colours.at(-1) ?? ''),
+              radius: hill.borderTopRightRadius,
+              lines: places(lines) === places(hill) ? 'in the same box' : places(lines),
+              cut: hill.maskImage.startsWith('url(') && lines.maskImage.startsWith('url('),
             }
           : null,
         ink: text1 ? window.__paint(getComputedStyle(text1).color) : [0, 0, 0, 0],
@@ -173,7 +176,25 @@ export const lifted = (l: Look, why: string) => {
 export const flatDrawn = (l: Look, why: string) => {
   assert.deepStrictEqual(l.classes, [], `${why}: nothing on <body> asks for a card style`);
   assert.ok(!has(l, LIGHT) && !has(l, SHADE), `${why}: no light and shade (${JSON.stringify(l.shadows)})`);
-  assert.strictEqual(l.dot, null, `${why}: no dot`);
+  assert.strictEqual(l.splash, null, `${why}: no splash`);
+};
+// the splash sits in the paper's top right corner in its own colour, darker towards the corner: `w` by `h` px, at most 60% of the
+// card's width and 80% of its height, and a doc's as tall as the doc
+export const splashed = (l: Look, colour: Rgba, why: string, size = { w: 114, h: 98, tall: 0.8 }) => {
+  const { splash } = l;
+  assert.ok(splash, `${why}: has a splash`);
+  const { box } = splash,
+    near = (got: number, want: number, what: string) =>
+      assert.ok(Math.abs(got - want) <= 0.5, `${why}: the splash's ${what} is ${got}, not ${want}`);
+  near(box.w, Math.min(size.w, box.cardW * 0.6), 'width');
+  near(box.h, Math.min(size.h, box.cardH * size.tall), 'height');
+  near(box.left + box.w, box.cardW, 'right edge');
+  near(box.top, 0, 'top edge');
+  assert.strictEqual(splash.lines, 'in the same box', `${why}: its two lines are beside it`);
+  assert.ok(splash.cut, `${why}: both are cut to their shape`);
+  assert.notStrictEqual(Number.parseFloat(splash.radius), 0, `${why}: it takes the paper's round corner`);
+  same(splash.fill, colour, `${why}: the splash is the card's colour`);
+  assert.ok(lum(splash.end) < lum(splash.fill), `${why}: and darker towards the corner`);
 };
 export const hex = (c: Rgba) =>
   `#${c
@@ -213,50 +234,25 @@ export const parts = (page: Page, id: string, selectors: Record<string, string>)
     [id, selectors] as const,
   );
 
-// A doc is a short pill, and always Snow: in Splash its dot is a ring, level with its words, with the marker that it holds words clear of it.
+// A colour the page names, as it paints
+export const named = (page: Page, name: string): Promise<Rgba> =>
+  page.evaluate(n => window.__paint(getComputedStyle(document.body).getPropertyValue(n)), name);
+
+// A doc is a short pill, and always Snow: in Splash its colour is Snow's, as tall as the pill, with the marker that it holds words clear
+// of it.
 export const docInSplash = async (page: Page, mode: string, fill: string) => {
-  // a doc is a short pill, and always Snow: its dot is a ring, level with its words, with the marker that it holds words clear of it
-  const doc = await look(page, 'd1', fill);
-  assert.deepStrictEqual(doc.classes, ['cards-splash'], `${mode} a doc: <body> says Splash`);
-  lifted(doc, `${mode} a doc`);
-  same(doc.fill, doc.panel, `${mode} a doc is the panel's colour`);
-  same(doc.ink, doc.panelInk, `${mode} a doc: its words are the panel's`);
-  assert.ok(doc.dot, `${mode} a doc has a dot`);
-  assert.strictEqual(doc.dot.fill[3], 0, `${mode} a doc: a ring, not a fill`);
-  assert.ok(doc.dot.ring.includes('inset') && doc.dot.ring.includes('1.5px'), `${mode} a doc: drawn 1.5 px wide`);
-  assert.deepStrictEqual(
-    [doc.dot.w, doc.dot.h, doc.dot.right, doc.dot.radius],
-    ['10px', '10px', '13px', '50%'],
-    `${mode} a doc: the dot is 10 px, 13 px in from the right`,
-  );
-  const level = await page.evaluate(() => {
-    const card = document.querySelector('#cards [data-id="d1"]'),
-      paper = card?.querySelector(':scope > .card-paper'),
-      content = card?.querySelector(':scope > .card-content'),
-      pill = card?.querySelector('.pill');
-    if (!paper || !content || !pill) throw new Error('no doc');
-    if (!(paper instanceof HTMLElement)) throw new Error('no doc paper');
-    // layout pixels, since the board is fitted to the window; the lift is a share of the dot's own height
-    const dot = getComputedStyle(paper, '::before'),
-      height = Number.parseFloat(dot.height),
-      shift = dot.translate.split(' ')[1] ?? '0px',
-      lift = shift.endsWith('%') ? (Number.parseFloat(shift) / 100) * height : Number.parseFloat(shift);
-    return {
-      centre: Number.parseFloat(dot.top) + lift + height / 2,
-      middle: paper.offsetHeight / 2,
-      // how far in from the paper's right edge the marker that the doc has words ends, and where the ring begins
-      marker:
-        Number.parseFloat(getComputedStyle(content).paddingRight) +
-        Number.parseFloat(getComputedStyle(pill).paddingRight),
-      ring: Number.parseFloat(dot.right) + Number.parseFloat(dot.width),
-    };
+  const doc = await look(page, 'd1', fill),
+    why = `${mode} a doc`;
+  assert.deepStrictEqual(doc.classes, ['cards-splash'], `${why}: <body> says Splash`);
+  lifted(doc, why);
+  same(doc.fill, doc.panel, `${why} is the panel's colour`);
+  same(doc.ink, doc.panelInk, `${why}: its words are the panel's`);
+  splashed(doc, await named(page, '--splash-white'), why, { w: 82, h: Number.POSITIVE_INFINITY, tall: 1 });
+  const room = await page.evaluate(() => {
+    const content = document.querySelector('#cards [data-id="d1"] > .card-content'),
+      pill = content?.querySelector('.pill');
+    if (!content || !pill) throw new Error('no doc');
+    return [content, pill].reduce((sum, e) => sum + Number.parseFloat(getComputedStyle(e).paddingRight), 0);
   });
-  assert.ok(
-    Math.abs(level.centre - level.middle) <= 1,
-    `${mode} a doc: the ring is level with its words (${level.centre} of ${level.middle})`,
-  );
-  assert.ok(
-    level.marker >= level.ring + 6,
-    `${mode} a doc: the marker that it has words ends ${level.marker} px in, clear of the ring (${level.ring})`,
-  );
+  assert.strictEqual(room, 40, `${why}: its words and the marker that it has some end 40 px from its right edge`);
 };
