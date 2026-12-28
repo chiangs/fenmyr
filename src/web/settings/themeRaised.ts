@@ -181,7 +181,7 @@ const TINTED_LIGHT_FILLS = {
 };
 
 // The accent of these two is as near black as it can be: a main action darkens by at most 10% under the pointer, and on a
-// darker one that would not show
+// darker one that would not show. Any greyer, and Chrome would drop its hue and paint the mixes made from it pink (isGrey)
 export const CRANBERRY_CREAM_LIGHT = raised('cranberry-cream-light', 'Cranberry Cream', 'light', {
   bg: '#f7d5cc',
   dot: '#e0bfb6',
@@ -189,7 +189,7 @@ export const CRANBERRY_CREAM_LIGHT = raised('cranberry-cream-light', 'Cranberry 
   surface2: '#edccc3',
   ink: '#1c110e',
   inkSoft: '#4c3832',
-  accent: '#493934',
+  accent: '#483731',
   onAccent: '#fff6ea',
   focus: '#0061c2',
   border: '#c5aea8',
@@ -204,7 +204,7 @@ export const CRANBERRY_JAM_LIGHT = raised('cranberry-jam-light', 'Cranberry Jam'
   surface2: '#f0af9e',
   ink: '#1c110e',
   inkSoft: '#4c3832',
-  accent: '#493934',
+  accent: '#483731',
   onAccent: '#fff6ea',
   focus: '#0061c2',
   border: '#c2968a',

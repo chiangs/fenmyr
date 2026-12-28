@@ -1,7 +1,7 @@
 // The theme picker in Settings and in setup: a group of radio rows for light and one for dark, each showing the theme's
-// name and a row of its colours. Settings lists every theme, setup the few that fit its step. The rows are drawn once in each place; after that only which one is selected changes.
-// Choosing goes through the same data-seg handler as every other choice, so the setting is saved and the page restyled
-// with no reload.
+// name and a row of its colours. Settings lists every theme, setup the few that fit its step. The rows are drawn once in
+// each place; after that only which one is selected changes. Choosing goes through the same data-seg handler as every
+// other choice, so the setting is saved and the page restyled with no reload.
 import { $ } from '../core/dom.ts';
 import { htmlIn, oneIn } from '../ui/dom.ts';
 import { caelestiaFor, themeFor } from './activeTheme.ts';
