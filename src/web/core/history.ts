@@ -1,9 +1,9 @@
 import { type Edit, editBoard } from '../../shared/boardEdits.ts';
-import { check } from '../../shared/boardInvariants.ts';
 import { syncBoardTags } from '../../shared/boardTags.ts';
 import { shareStrings } from '../../shared/changes.ts';
 import type { Board, CardOf } from '../../shared/model.ts';
 import { keepOrder } from '../../shared/orderOnBoard.ts';
+import { assertBoardInvariants } from './assertBoard.ts';
 import { messageOf } from './base.ts';
 import { $ } from './dom.ts';
 import { appState, session } from './state.ts';
@@ -201,6 +201,17 @@ export function takeEdits(edits: readonly Edit[], redraw: () => void) {
   save();
 }
 
+/** Lays the board out again for a change that is not one to the board, such as another card style. It is no step of its own:
+ *  the change this computer was making is taken as its step first, and that step then holds the new layout. */
+export function layoutAgain(redraw: () => void) {
+  if (!session.board || appState.drag) return; // a drag lays the board out when it lands
+  clearTimeout(snapT);
+  remember();
+  redraw();
+  if (past.pop()) past.push(step(stateOf()));
+  visitStep = undefined;
+}
+
 /** Puts the board back a step (-1) or forward one (1) and saves it. `redraw` runs once the board holds that step, before
  *  the save. False when there is no step that way. */
 export function restoreStep(dir: -1 | 1, redraw: () => void) {
@@ -217,12 +228,13 @@ export function restoreStep(dir: -1 | 1, redraw: () => void) {
   restoring = true;
   Object.assign(session.board, st);
   if (!st.trayWires) delete session.board.trayWires;
-  // the step as it is now, with what landed since it was taken
-  if (to) past[past.length - 1] = step(stateOf());
   session.sel.clear();
   session.selWire = null;
   redraw();
   save();
+  // the step as it is now, with what landed since it was taken and as a kanban's cards are drawn today: heights kept from
+  // another card style would read as a change of this computer's own, and Undo would only ever take that back
+  if (to) past[past.length - 1] = step(stateOf());
   restoring = false;
   return true;
 }
@@ -242,22 +254,11 @@ function cleanNumbers() {
 /** Goes up by one on every save, so something drawn from the board can tell it changed. */
 export const boardRevision = () => revision;
 
-// Only a test run looks: a save that leaves a wire, kid, column or screen link naming a card that isn't there fails the
-// page, so the path that left it is found where it happens. The throw is queued so the save itself still finishes.
-function assertBoardInvariants() {
-  if (!window.fenmyrHost?.test || !session.board) return;
-  const found = check(session.board);
-  if (found.length)
-    queueMicrotask(() => {
-      throw new Error(`The board broke an invariant on save: ${JSON.stringify(found)}`);
-    });
-}
-
 export function save() {
   // before the count goes up, so that write holds only the changes made before this one
   void writeLeftBoard();
   revision++;
-  assertBoardInvariants();
+  if (session.board) assertBoardInvariants(session.board);
   for (const fn of onSaved) fn({ now: false });
   if (!appState.drag && session.board) {
     layout();
