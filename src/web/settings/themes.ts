@@ -135,7 +135,6 @@ export const THEMES: Theme[] = [
   DEFAULT_DARK,
   FOG_LIGHT,
   FOG_DARK,
-  // the four themes from #251: a pair for light and a pair for dark, one made for looks and one for accessibility
   MIDSUMMER_LIGHT,
   CRANBERRY_CREAM_LIGHT,
   CRANBERRY_JAM_LIGHT,

@@ -16,7 +16,7 @@ const ORDER: Record<Mode, string[]> = {
 };
 const MODES = ['light', 'dark'] as const;
 const VISIONS: Vision[] = ['typical', 'protan', 'deutan', 'tritan'];
-// the strongest ground whose raised light and shade both stay inside sRGB
+// the strongest ground the raised formulas are meant for: on a much stronger one the shade clips to a harsh colour (#1344)
 const MOST_CHROMA: Record<Mode, number> = { light: 0.085, dark: 0.128 };
 
 const themeById = (id: string) => {
@@ -41,7 +41,7 @@ await c.check("the five are raised, AA, and between their mode's other raised th
   }
 });
 
-await c.check('no ground is stronger than its raised light and shade can be drawn', () => {
+await c.check('no ground is stronger than the raised formulas are meant for', () => {
   for (const t of allTinted()) {
     const chroma = oklchOf(t.tokens.bg)[1],
       most = MOST_CHROMA[t.mode];

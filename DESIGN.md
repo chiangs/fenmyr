@@ -12,7 +12,7 @@ Fenmyr has thirteen themes. The six for light are Default, Fog, Midsummer, Cranb
 
 Cranberry Cream, Cranberry Jam, Moss and Pool are **tinted**: raised themes whose ground has a colour of its own. Three things hold in each, and `tests/tintedThemes.ts` checks them:
 
-- **The ground is one OKLCH lightness and chroma at a hue**, with a chroma of at most 0.085 in light and 0.128 in dark. Within that the light and the shade worked out from it stay inside sRGB.
+- **The ground is one OKLCH lightness and chroma at a hue**, with a chroma of at most 0.085 in light and 0.128 in dark. The formulas that work out its light and shade are meant for grounds up to there: on a much stronger one the shade clips to a harsh colour (#1344).
 - **Words are near-black in the ground's hue in light, and near-white in dark.** They hold 11:1 on the board, and the soft ink holds 6.5:1, because a coloured ground takes more from words than putty or fog does.
 - **No card is the ground's own colour.** A fill stays at least 0.02 away in OKLab, for every kind of colour blindness. Default's pink is Cranberry Cream's ground, so the light tinted themes turn Pink to a rose.
 
@@ -63,11 +63,11 @@ The main variables:
 | `--on-danger`, `--danger-fill`, `--danger-hover` | `#ffffff`, `#b23f3d`, `#9e2b2c` (worked out per theme) | What a destructive button wears: the label, the fill (`--danger` itself when the label holds the theme's target on it, else moved in lightness until it does) and the hover, one step further from the label, so the label gains contrast |
 | `--sh` | `150, 95, 35` | The shadow colour, warm amber in light mode |
 
-People can change the board, dots, panels and accent per light and dark mode, and Follow Caelestia can replace them. New UI must therefore read its colours from these variables and must work in all six themes, light and dark.
+People can change the board, dots, panels and accent per light and dark mode, and Follow Caelestia can replace them. New UI must therefore read its colours from these variables and must work in every theme, light and dark.
 
 ### Colour roles
 
-A control takes its colour from one of these roles, and does not get a token of its own. A role is a few tokens that move together from look to look, so a label reads on its fill at rest and on hover in all six. Pick the role by what the control does. Make a new token only when no role fits, and say why in the pull request.
+A control takes its colour from one of these roles, and does not get a token of its own. A role is a few tokens that move together from look to look, so a label reads on its fill at rest and on hover in every one. Pick the role by what the control does. Make a new token only when no role fits, and say why in the pull request.
 
 | Role | Rest | Hover | Label | In a raised look | For |
 |---|---|---|---|---|---|
@@ -98,7 +98,7 @@ What is not a role, and stays as it is:
 - Washes over pictures and cards, which take their colour from the card or picture under them.
 - The selection bar's dark-mode washes (the open dropdown trigger, the size and Case lists, the alignment and weight chips). In the dark looks the lit fill reads weaker than the white wash against the rest of a popover list, so these keep their `body.dark` rules (#853).
 
-`tests/buttonHover.ts` holds every control to its look's contrast target, at rest and on hover, in all six looks, and fails when a hover shows nothing. `tests/support/buttonHoverKnown.ts` lists the controls that still fall short and why, and fails on an entry that no longer does, so a change that fixes one has to remove its entry. `tools/token-check.ts` fails on a token nothing reads and on a `var()` of one nothing defines, so a role can't be left behind with copies of it.
+`tests/buttonHover.ts` holds every control to its look's contrast target, at rest and on hover, in six looks (Default light and dark, Midsummer, Polar Night, Clear and Lantern), and fails when a hover shows nothing. `tests/support/buttonHoverKnown.ts` lists the controls that still fall short and why, and fails on an entry that no longer does, so a change that fixes one has to remove its entry. `tools/token-check.ts` fails on a token nothing reads and on a `var()` of one nothing defines, so a role can't be left behind with copies of it.
 
 ## Accessibility
 

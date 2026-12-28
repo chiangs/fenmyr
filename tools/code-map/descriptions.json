@@ -1650,7 +1650,7 @@
     "tests/testHooksFlag.ts": "Tests that the test hooks exist only in a launch with --fenmyr-test.",
     "tests/theme.ts": "Tests following the Caelestia colour scheme.",
     "tests/themes.ts": "Every colour theme keeps its contrast and colour-blindness promise, and its known gaps are still real.",
-    "tests/tintedThemes.ts": "The five tinted themes sit in the picker's order, and words, cards and the hover of their near-black accent stand out on grounds no stronger than the raised light and shade allow (plain Node test).",
+    "tests/tintedThemes.ts": "The five tinted themes sit in the picker's order, and words, cards and the hover of their near-black accent stand out on grounds no stronger than the raised formulas are meant for (plain Node test).",
     "tests/toolKeys.ts": "Alt+T opens Templates and closes it again, and does nothing while typing, in quick capture or with another modifier; plain T is still Big title.",
     "tests/softAccentInk.ts": "Myra's send arrow, its stop square and the phone's Unsorted count are drawn in --on-accent-soft and read on the soft accent in Default dark, Polar Night and Clear.",
     "tests/toolHover.ts": "A tool fills its icon in the accent under the pointer or focus (85% pressed, always on the tool in hand) with no fade when motion is off; the library +s and zoom turn accent and stay readable.",

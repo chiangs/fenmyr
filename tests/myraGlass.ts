@@ -1,7 +1,7 @@
 // Myra's button and her floating chat are frosted glass on a desktop: a blur of the board behind them and a tinted fill
 // over it, with no fill on the element itself. They are solid where the board is not behind them (the chat docked on a
 // prototype board, everything on a phone), where the theme shows glass solid (Clear until Panels is set to Glass) and where it
-// is raised (Default, Midsummer, Polar Night and Fog, which draw no glass). Soft ink on the glass is the glass ink.
+// is raised (every theme but Clear and Lantern, which draws no glass). Soft ink on the glass is the glass ink.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Page } from 'playwright';
