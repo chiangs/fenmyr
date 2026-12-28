@@ -82,9 +82,14 @@ async function destroy(kind: Kind, obj: Thing) {
 async function ask(m: HTMLElement, kind: Kind, obj: Thing, n: number) {
   const project = kind === 'project' ? appState.projects.find(x => x.id === obj.id) : undefined,
     code = codeWords(goesWith(kind, obj.id).boards, project);
+  let shown = '';
   const show = ({ unpushed, online }: RepoNotes) => {
-    const said = [code, unpushed, online].filter(Boolean).join(' ');
-    m.innerHTML = confirmDelete(kind, obj, n, said, unpushed !== '');
+    const said = [code, unpushed, online].filter(Boolean).join(' '),
+      question = confirmDelete(kind, obj, n, said, unpushed !== '');
+    // git often adds nothing, and a button drawn again under a press loses its click
+    if (question === shown) return;
+    shown = question;
+    m.innerHTML = question;
     keepOnScreen(m);
   };
   // git is asked while the question shows, and what it says joins it
@@ -104,6 +109,7 @@ async function ask(m: HTMLElement, kind: Kind, obj: Thing, n: number) {
     if (at?.dataset.m !== 'push' || !project) return;
     for (const b of m.querySelectorAll('button')) b.disabled = true;
     at.textContent = 'Pushing…';
+    shown = '';
     // when it can't push, the chat says why, and the question is asked again as git now sees it either way
     await pushFirst(project).catch((e: unknown) => say(messageOf(e), 8000));
     return askGit();

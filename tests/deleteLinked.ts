@@ -10,7 +10,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
-import { tellMissedPress } from './support/missedPress.ts';
 import { heardLine, saidMark } from './support/said.ts';
 import { quiet } from './support/settled.ts';
 
@@ -35,7 +34,6 @@ const repoAt = (name: string, files: Record<string, string> = {}) => {
 
 const l = await launch();
 const { app, page } = l;
-await tellMissedPress(page);
 // what is trashed lands in a folder the test can read, never the computer's own trash
 await app.evaluate(({ shell }, trash) => {
   shell.trashItem = async at => {

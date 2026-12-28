@@ -6,6 +6,7 @@ import type { FrameLocator, Page } from 'playwright';
 import { READ_BACK_FILE } from '../../src/host/processFiles.ts';
 import { parseFlow } from '../../src/kit/process/engine/parse.ts';
 import { readBackOf } from '../../src/kit/process/views/readBack.ts';
+import { quiet } from './settled.ts';
 
 // a fresh git repo named acme, the name the git bar shows
 export function freshRepo(prefix: string) {
@@ -16,8 +17,9 @@ export function freshRepo(prefix: string) {
   return { work, repo };
 }
 
-// Push, Pull and Open on GitHub, from the git bar's More menu
+// Push, Pull and Open on GitHub, from the git bar's More menu, which closes when what git answers changes its items
 export async function fromGitMenu(page: Page, label: string | RegExp) {
+  await quiet(page, { motion: false });
   await page.click('#prGit [data-git="more"]');
   await page.locator('#rowMenu button', { hasText: label }).click();
 }
