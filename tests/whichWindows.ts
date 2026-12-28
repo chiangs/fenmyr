@@ -51,12 +51,13 @@ const dirs = [
   'C:\\Program Files\\nodejs',
   'C:\\Program Files\\GitHub CLI',
   'C:\\Users\\Ada\\AppData\\Local\\Microsoft\\WinGet\\Links',
+  'C:\\Users\\Ada\\scoop\\shims',
 ];
 assert.deepStrictEqual(programDirs(windows(env)), dirs, "Windows' folders are PATH, then its usual install spots");
 assert.deepStrictEqual(
   programDirs(windows({ PATH: 'D:\\tools' })),
-  ['D:\\tools', 'C:\\Users\\Ada\\.local\\bin'],
-  'a folder whose variable is missing is left out',
+  ['D:\\tools', 'C:\\Users\\Ada\\.local\\bin', 'C:\\Users\\Ada\\scoop\\shims'],
+  'a folder whose variable is missing is left out, and Scoop’s is in the home folder',
 );
 
 // one PATH, whatever Windows called it

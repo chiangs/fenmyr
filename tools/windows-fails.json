@@ -1,10 +1,7 @@
 {
   "Linked repos aren't on Windows yet: git answers with C:/ paths and node builds C:\\ ones (#1350)": [
     "tests/buildUndo.ts",
-    "tests/ghStatus.ts",
-    "tests/git.ts",
     "tests/ownCasesStore.ts",
-    "tests/processAccess.ts",
     "tests/processKeep.ts",
     "tests/protoKind.ts",
     "tests/readBackStore.ts",

@@ -53,11 +53,12 @@ await c.check('no file but the table writes a repo path by hand', () => {
   assert.equal(found.length, 0, `${found.join(', ')}: build these from the paths in src/shared/repos.ts`);
 });
 // A folder's path has \ on Windows, so one cut or compared with / is right on the other systems only
-// `folder` and `top` are left out: here they name a place inside a repo, which has / everywhere
-const FOLDER = '(root|base|picked|(repo\\??\\.|folder\\.)path)';
+// `folder` is left out: here it names a place inside a repo, which has / everywhere
+const FOLDER = '(root|base|repo|picked|(repo\\??\\.|folder\\.)path)';
 const CUT = [
   new RegExp(`\\b${FOLDER}\\.(split|lastIndexOf)\\('/'\\)`),
   new RegExp(`\\bstartsWith\\(\`\\$\\{([\\w.?]+\\.)?${FOLDER}\\}/\``),
+  /\bstartsWith\(`\$\{top\}\/`/,
   new RegExp(`\\bstartsWith\\(([\\w.?]+\\.)?${FOLDER} ?\\+ ?'/'`),
 ];
 // git's paths have / and path.relative gives \ on Windows, which inside.ts turns. The other two never meet git's
@@ -76,6 +77,7 @@ await c.check('no folder’s path is cut or compared with /', () => {
     'f.startsWith(`$' + '{base}/`)',
     'f.startsWith(`$' + '{p.repo.path}/`)',
     "f.startsWith(s.root + '/')",
+    'f.startsWith(`$' + '{top}/`)',
   ];
   for (const line of cut) assert.deepEqual(cutHere(line), [1], line);
   assert.deepEqual(cutHere("file.split('/')\nf.startsWith(`$" + '{scope.dir}/`)'), []);

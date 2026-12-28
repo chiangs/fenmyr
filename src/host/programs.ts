@@ -43,6 +43,8 @@ export function programDirs(machine: Machine): string[] {
     ...under('LOCALAPPDATA', 'Programs\\Fenmyr-node', 'Programs\\Git\\cmd'),
     ...under('ProgramFiles', 'Git\\cmd', 'nodejs', 'GitHub CLI'),
     ...under('LOCALAPPDATA', 'Microsoft\\WinGet\\Links'),
+    // whisper.cpp comes from Scoop, which puts what it installs here
+    path.win32.join(home, 'scoop\\shims'),
   ];
 }
 

@@ -89,6 +89,12 @@ const until = async (ok: () => boolean, ms: number) => {
   return ok();
 };
 
+// what gh's sign-in check and a new repo on GitHub go by to tell a program that took too long from one that failed
+const slow = await run(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], 0.5);
+assert.strictEqual(slow.code, null, 'a program stopped for taking too long has no code, on Windows too');
+const failed = await run(process.execPath, ['-e', 'process.exit(1)'], 20);
+assert.strictEqual(failed.code, 1, 'one that failed by itself has its own');
+
 // A program that starts another, says its pid and waits. Both are Node, which every system the tests run on has.
 const WAITS = 'setTimeout(() => {}, 60000)';
 const STARTS = `

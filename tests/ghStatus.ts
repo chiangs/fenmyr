@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { errorReply } from '../src/shared/hostError.ts';
 import { checks } from './support/checks.ts';
+import { standIn } from './support/standIn.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-gh-status-')));
 process.env.XDG_DATA_HOME = path.join(work, 'data');
@@ -17,19 +18,18 @@ const signedIn = '{"hosts":{"github.com":[{"state":"success","active":true,"host
 // a gh that answers `auth status --json hosts` with `answer` and `--version` with `version`
 function gh(name: string, version: string, answer: string) {
   const bin = path.join(work, name);
-  fs.mkdirSync(bin);
-  fs.writeFileSync(
-    path.join(bin, 'gh'),
-    `#!/bin/sh
-case "$*" in
+  const at = standIn(
+    bin,
+    'gh',
+    'sh',
+    `case "$*" in
   "--version") echo "gh version ${version}"; echo "https://github.com/cli/cli/releases/tag/v${version}" ;;
   "auth status --json hosts") ${answer} ;;
 esac
 `,
-    { mode: 0o755 },
   );
-  process.env.PATH = `${bin}:${PATH}`;
-  return path.join(bin, 'gh');
+  process.env.PATH = `${bin}${path.delimiter}${PATH}`;
+  return at;
 }
 
 const thrown = async () => {
@@ -77,12 +77,15 @@ try {
     );
   });
 
-  await c.check('a gh that is stopped before it answers is a timeout', async () => {
-    gh('stopped', '2.89.0', 'kill -TERM $$');
-    const e = await thrown();
-    assert.strictEqual(errorReply(e).code, 'timeout');
-    assert.match(wordsOf(e), /took more than 30 seconds/);
-  });
+  // a program ended by a signal has no exit code, which only Linux and the Mac have; Windows' stand-in is a launcher that
+  // answers with the code of what it ran
+  if (process.platform !== 'win32')
+    await c.check('a gh that is stopped before it answers is a timeout', async () => {
+      gh('stopped', '2.89.0', 'kill -TERM $$');
+      const e = await thrown();
+      assert.strictEqual(errorReply(e).code, 'timeout');
+      assert.match(wordsOf(e), /took more than 30 seconds/);
+    });
 
   await c.check(
     'a gh that prints something other than its list, and says nothing, is still not "too old"',
