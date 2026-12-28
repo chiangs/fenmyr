@@ -4,7 +4,7 @@ import path from 'node:path';
 import { HostError } from '../shared/hostError.ts';
 import type { GitStatus } from '../shared/ops.ts';
 import { BOARD_HOME, SHARED } from '../shared/repos.ts';
-import { type Credential, git, plain, remote, runGit, status } from './git.ts';
+import { type Credential, git, plain, remote, runGit, status, unanswered } from './git.ts';
 import { ATTRIBUTES } from './protoStarter.ts';
 
 // Two computers can each write prototypes/.gitattributes before either pushes it, and git won't bring in a file over one
@@ -27,6 +27,10 @@ async function makeWay<T>(root: string, run: () => Promise<T>): Promise<T> {
   }
 }
 
+const STOPPED = 'Git stopped before the pull was done. Try again in a minute.';
+const HALF_DONE =
+  'Git stopped partway through the pull and couldn’t go back. Run “git rebase --abort” in the project’s folder, then pull again.';
+
 type Pulled = { kind: 'pulled' } | { kind: 'conflict'; files: string[] };
 // GitHub's branch as last fetched: a fast-forward when only it moved ahead, a rebase when both sides did. It merges what
 // was fetched and fetches nothing, so it brings in exactly the commits the caller has looked at. A rebase that stops only
@@ -44,17 +48,27 @@ async function bringIn(s: Extract<GitStatus, { kind: 'repo' }>): Promise<Pulled>
   if (/would be overwritten|uncommitted|unstaged/i.test(ff.err))
     throw new Error('Commit your changes first, then pull.');
   const as = { GIT_EDITOR: 'true', GIT_COMMITTER_NAME: 'Fenmyr', GIT_COMMITTER_EMAIL: 'fenmyr@localhost' };
-  // one of the steps below failed or was stopped, so what it was to say or do is unknown: everything goes back
+  // Everything goes back as it was. What hung a step can hang this too, so it is tried twice, and says so if it can't.
+  const abort = async () => {
+    for (let tries = 0; tries < 2; tries++) {
+      const r = await git(s.root, ['rebase', '--abort']);
+      if (r.code === 0 || /no rebase in progress/i.test(r.err)) return;
+    }
+    throw new Error(HALF_DONE);
+  };
+  // a step below failed, or was stopped and so said and did nothing that can be relied on
   const giveUp = async (said: string) => {
-    await git(s.root, ['rebase', '--abort']);
-    return new Error(plain(said) || 'Git stopped before the pull was done. Try again in a minute.');
+    await abort();
+    return new Error(said ? plain(said) : STOPPED);
   };
   let step = await runGit(s.root, ['rebase', '--quiet', '@{u}'], 120, as);
   for (let left = 1000; step.code !== 0 && left > 0; left--) {
-    const files = (await git(s.root, ['diff', '--name-only', '--diff-filter=U'])).out.split('\n').filter(Boolean);
+    const clashed = await git(s.root, ['diff', '--name-only', '--diff-filter=U']),
+      files = clashed.out.split('\n').filter(Boolean);
+    if (unanswered(clashed)) throw await giveUp('');
     if (!files.length) throw await giveUp(step.err.toString('utf8').trim());
     if (files.some(f => !f.startsWith(`${BOARD_HOME.top}/`))) {
-      await git(s.root, ['rebase', '--abort']);
+      await abort();
       return { kind: 'conflict', files };
     }
     for (const f of files) {
@@ -63,10 +77,10 @@ async function bringIn(s: Extract<GitStatus, { kind: 'repo' }>): Promise<Pulled>
       const took = await git(s.root, theirs.out.trim() ? ['checkout', 'HEAD', '--', f] : ['rm', '-q', '--', f]);
       if (took.code !== 0) throw await giveUp(took.err);
     }
-    const added = await git(s.root, ['add', '-A', '--', BOARD_HOME.top]);
-    if (added.code !== 0) throw await giveUp(added.err);
+    // it fails when GitHub has nothing left under fenmyr/ or ignores it, and then there is nothing to add
+    if (unanswered(await git(s.root, ['add', '-A', '--', BOARD_HOME.top]))) throw await giveUp('');
     step = await runGit(s.root, ['rebase', '--continue'], 120, as);
-    if (step.code === null) throw await giveUp('');
+    if (unanswered(step)) throw await giveUp('');
     // a commit that only changed boards may have nothing left of its own. It is skipped only on git's word: git stopped
     // before it answers has no code, and the commit may hold more
     if (step.code !== 0 && (await git(s.root, ['diff', '--cached', '--quiet'])).code === 0)

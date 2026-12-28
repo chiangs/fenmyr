@@ -26,6 +26,9 @@ export function runGit(
   return run('git', [...SAFE, ...DEEP, '-C', dir, ...args], timeout, extraEnv, undefined, input);
 }
 
+/** Whether git was stopped (null) or never started (-1), so it has answered nothing, which is never a no. */
+export const unanswered = (r: { code: number | null }) => r.code === null || r.code === -1;
+
 /** The same, with its answer as text and only the first line of what it says went wrong. */
 export async function git(dir: string, args: string[]) {
   const r = await runGit(dir, args);

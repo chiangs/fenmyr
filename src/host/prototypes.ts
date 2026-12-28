@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { HostError } from '../shared/hostError.ts';
 import { COMMIT, PROTO_DIR, PROTOTYPES, type Proto, protoDir, protoSlug, SHARED } from '../shared/repos.ts';
-import { runGit, topLevel } from './git.ts';
+import { runGit, topLevel, unanswered } from './git.ts';
 import { isInside, realFolder } from './inside.ts';
 import { keepEndings } from './lineEndings.ts';
 import { SHARED_FILES, STARTERS } from './protoStarter.ts';
@@ -124,8 +124,13 @@ export async function rename(root: string, dir: string, name: string) {
 // The newest commit that holds the folder: the last one, or the one before the folder was taken out. null when git
 // never had it.
 async function lastWith(repo: string, dir: string) {
-  if ((await runGit(repo, ['rev-parse', '--verify', '-q', `HEAD:${dir}`])).code === 0) return 'HEAD';
-  const removed = (await runGit(repo, ['log', '-1', '--format=%H', '--', dir])).out.toString('utf8').trim();
+  const here = await runGit(repo, ['rev-parse', '--verify', '-q', `HEAD:${dir}`]);
+  if (here.code === 0) return 'HEAD';
+  const last = await runGit(repo, ['log', '-1', '--format=%H', '--', dir]);
+  // never committed is only on git's word: a starter would otherwise go where the real files should
+  if (unanswered(here) || unanswered(last))
+    throw new Error('Git couldn’t look for this folder. Try again in a minute.');
+  const removed = last.out.toString('utf8').trim();
   return removed ? `${removed}^` : null;
 }
 
@@ -166,7 +171,7 @@ export async function atCommit(root: string, dir: string, commit: string, only?:
     if (p.split('/').some(part => SKIP.has(part)) || (only && !only.includes(p.slice(dir.length + 1)))) continue;
     const r = await runGit(repo, ['show', `${commit}:${p}`]);
     // stopped, or never started: the file is there, and leaving it out would read as one the version lacks
-    if (r.code === null || r.code === -1) throw new Error('Git couldn’t read that version. Try again in a minute.');
+    if (unanswered(r)) throw new Error('Git couldn’t read that version. Try again in a minute.');
     total += r.out.length;
     if (r.code !== 0 || total > MAX_AT_COMMIT) break;
     out[p.slice(dir.length + 1)] = r.out.toString('utf8');

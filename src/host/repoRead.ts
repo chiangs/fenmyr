@@ -10,7 +10,7 @@ import { BOARD_HOME, tooBigFile } from '../shared/repos.ts';
 import { hold } from './aside.ts';
 import { noteFile } from './bigPictures.ts';
 import { boardFilesIn, findMedia, inRepo, isFile, readBoardFile, repoBoards, repoMedia } from './boardPlaces.ts';
-import { fetchOrigin, runGit } from './git.ts';
+import { fetchOrigin, runGit, unanswered } from './git.ts';
 import { pull, takeTheirs } from './gitPull.ts';
 import { gitPath } from './inside.ts';
 import { keepOriginal } from './oldPictures.ts';
@@ -20,11 +20,10 @@ import * as storage from './storage.ts';
 import { isRecord, readJSON, readJSONKeeping } from './util.ts';
 
 const NO_ANSWER = 'Git couldn’t read this project’s repo. Try again in a minute.';
-// Git that was stopped (null) or never started (-1) has answered nothing. Taken for a no, it would have what GitHub has
-// marked as read when it never was.
+// An answer that never came, taken for a no, would have what GitHub has marked as read when it never was.
 const ask = async (root: string, args: string[], input?: string) => {
   const r = await runGit(root, args, 30, {}, input);
-  if (r.code === null || r.code === -1) throw new Error(NO_ANSWER);
+  if (unanswered(r)) throw new Error(NO_ANSWER);
   return r;
 };
 // the output of a git command, or null when it failed

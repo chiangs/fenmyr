@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { FileDiff } from '../shared/build.ts';
 import { HostError } from '../shared/hostError.ts';
-import { runGit } from './git.ts';
+import { runGit, unanswered } from './git.ts';
 import { keepEndings } from './lineEndings.ts';
 import { inRepo } from './prototypes.ts';
 
@@ -21,7 +21,8 @@ async function git(repo: string, args: string[], extraEnv: Record<string, string
 // for an empty snapshot would delete every file the prototype has.
 async function heldBy(repo: string, commit: string, dir: string) {
   const r = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
-  if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t read the snapshot.');
+  if (unanswered(r)) throw new Error('Git couldn’t read the snapshot. Try again in a minute.');
+  if (r.code !== 0) throw new Error('That version isn’t in this repo any more.');
   return new Set(r.out.toString('utf8').split('\0').filter(Boolean));
 }
 

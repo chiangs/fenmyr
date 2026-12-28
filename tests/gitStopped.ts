@@ -53,7 +53,8 @@ function diverged(name: string) {
 }
 
 const { pull } = await import('../src/host/gitPull.ts');
-const { incoming } = await import('../src/host/repoRead.ts');
+const { atCommit, restore } = await import('../src/host/prototypes.ts');
+const { incoming, pullAfterRead } = await import('../src/host/repoRead.ts');
 const snapshots = await import('../src/host/snapshots.ts');
 
 const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
@@ -86,10 +87,25 @@ await c.check('a pull keeps the code of each commit whose board GitHub’s repla
   assert.strictEqual(read(repo, 'one.txt') + read(repo, 'two.txt'), '1\n2\n');
   assert.strictEqual(read(repo, BOARD), named('theirs'));
 });
+await c.check(
+  'a pull comes in when GitHub has nothing left in fenmyr/, as after unlinking on the other computer',
+  async () => {
+    const repo = diverged('emptied'),
+      there = path.join(work, 'emptied', 'there');
+    git(there, 'rm', '-rq', 'fenmyr');
+    git(there, 'commit', '-qm', 'Unlinked');
+    git(there, 'push', '-q');
+    git(repo, 'fetch', '-q');
+    assert.deepStrictEqual(await pull(repo), { kind: 'pulled' });
+    assert.strictEqual(read(repo, 'one.txt') + read(repo, 'two.txt'), '1\n2\n');
+    assert.ok(!fs.existsSync(path.join(repo, BOARD)));
+  },
+);
 // Windows has no signals to end a program with, so the stopped ones run on Linux and the Mac
 if (process.platform !== 'win32') {
   for (const [name, pattern] of [
     ['whether a commit has anything left', '*"diff --cached --quiet"'],
+    ['which files clash', '*"diff --name-only --diff-filter=U"'],
     ['whether GitHub has the board', '*"ls-tree --name-only HEAD -- "*'],
     ['taking GitHub’s board', '*"checkout HEAD -- "*'],
     ['staging the boards', '*"add -A -- "*'],
@@ -105,6 +121,7 @@ if (process.platform !== 'win32') {
         assert.strictEqual(read(repo, 'one.txt') + read(repo, 'two.txt'), '1\n2\n');
         return;
       }
+      assert.match(said.message, /^Git stopped before the pull was done/);
       assert.strictEqual(git(repo, 'rev-parse', 'HEAD'), before);
       assert.strictEqual(git(repo, 'status', '--porcelain'), '');
       assert.strictEqual(git(repo, 'branch', '--show-current'), 'main', 'and no rebase is left half done');
@@ -123,6 +140,41 @@ if (process.platform !== 'win32') {
       assert.ok(next.kind === 'read' && next.boards.some(b => b.id === 'b'), JSON.stringify(next));
     });
 
+  await c.check('a pull that can’t go back either says how to', async () => {
+    const repo = diverged('stuck');
+    const said = await stopping('*"checkout HEAD -- "*|*"rebase --abort"', () => pull(repo));
+    assert.ok(said instanceof Error && /git rebase --abort/.test(said.message), String(said));
+    git(repo, 'rebase', '--abort');
+    assert.deepStrictEqual(await pull(repo), { kind: 'pulled' }, 'and then it pulls');
+  });
+
+  for (const which of ['others', 'deleted'])
+    await c.check(`setting the boards aside, stopped at the ${which} files, leaves what isn’t committed`, async () => {
+      const repo = diverged(`aside-${which}`);
+      git(repo, 'reset', '-q', '--hard', '@{u}');
+      fs.writeFileSync(path.join(repo, 'fenmyr/notes.txt'), 'mine\n');
+      const said = await stopping(`*"ls-files -z --${which}"*`, () => pullAfterRead(repo, null));
+      assert.ok(said instanceof Error, JSON.stringify(said));
+      assert.strictEqual(read(repo, 'fenmyr/notes.txt'), 'mine\n');
+    });
+
+  await c.check('a removed prototype is never taken for one that was never committed', async () => {
+    const repo = path.join(work, 'removed'),
+      dir = 'prototypes/shop';
+    fs.mkdirSync(repo);
+    git(repo, 'init', '-q', '-b', 'main');
+    put(repo, { [`${dir}/index.html`]: 'real\n' }, 'Start');
+    const first = git(repo, 'rev-parse', 'HEAD');
+    assert.ok((await stopping('*" show "*', () => atCommit(repo, dir, first))) instanceof Error, 'a file is left out');
+    git(repo, 'rm', '-rq', dir);
+    git(repo, 'commit', '-qm', 'Remove');
+    const said = await stopping('*"log -1 --format=%H"*', () => restore(repo, dir, 'Shop', 'html'));
+    assert.ok(said instanceof Error, String(said));
+    assert.ok(!fs.existsSync(path.join(repo, dir)), 'and no starter is written');
+    assert.strictEqual(await restore(repo, dir, 'Shop', 'html'), 'restored');
+    assert.strictEqual(read(repo, `${dir}/index.html`), 'real\n');
+  });
+
   await c.check(
     'undoing a build or putting files back, stopped at what the snapshot holds, deletes nothing',
     async () => {
@@ -138,6 +190,8 @@ if (process.platform !== 'win32') {
       assert.ok((await stopping(LS, () => snapshots.undo(repo, dir, commit))) instanceof Error);
       assert.ok((await stopping(LS, () => snapshots.putBackExcept(repo, dir, commit, []))) instanceof Error);
       assert.strictEqual(read(repo, app) + read(repo, `${dir}/same.js`), 'new\nsame\n');
+      const kept = await stopping(LS, () => snapshots.keepBuild(repo, dir, commit, ['app.js']));
+      assert.ok(kept instanceof Error && /Try again/.test(kept.message), String(kept));
       await snapshots.undo(repo, dir, commit);
       assert.strictEqual(read(repo, app) + read(repo, `${dir}/same.js`), 'old\nsame\n');
     },
