@@ -42,6 +42,34 @@ const board: Board = {
       items: [{ t: 'Tent' }],
       due: '2030-04-02T12:00',
     },
+    {
+      id: 'kan',
+      type: 'collection',
+      x: 0,
+      y: 300,
+      w: 300,
+      h: 300,
+      r: 0,
+      title: 'Week',
+      kanban: true,
+      kids: ['held'],
+      colOf: { held: 0 },
+      cols: 1,
+      colNames: ['To do'],
+      colLimit: [0],
+    },
+    {
+      id: 'held',
+      type: 'note',
+      x: 10,
+      y: 360,
+      w: 260,
+      h: 80,
+      r: 0,
+      color: 'mint',
+      text: 'Bday',
+      due: '2030-04-02T12:00',
+    },
   ],
   links: [],
   tray: [],
@@ -104,6 +132,10 @@ for (const style of ['raised', 'splash', 'flat'] as const) {
             assert.ok(s.due.top >= s.tags.bottom, `under the last row of tags: ${s.due.top} under ${s.tags.bottom}`);
         },
       );
+    await c.check(`${style}: a one-line note in a kanban shows its Due whole, from the first draw`, async () => {
+      const s = await seen(l.page, 'held');
+      assert.ok(s.due && s.paper && s.due.bottom <= s.paper.bottom, JSON.stringify(s));
+    });
     await c.check(`${style}: tags that wrap push the Due down rather than run into it`, async () => {
       const few = await seen(l.page, 'few'),
         many = await seen(l.page, 'many');

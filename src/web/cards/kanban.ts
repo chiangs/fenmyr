@@ -8,6 +8,7 @@ import { layoutOnSave, remember, save } from '../core/history.ts';
 import { byId, session } from '../core/state.ts';
 import { editField } from '../edit/text.ts';
 import { boardMenu, type MenuItem, when } from '../features/export.ts';
+import { layoutOnRestyle } from '../settings/cardStyleChoice.ts';
 import { cardEl, esc } from '../ui/dom.ts';
 import {
   CGAP,
@@ -176,6 +177,10 @@ export function layoutAll() {
 
 export function initKanban() {
   layoutOnSave(layoutAll);
+  layoutOnRestyle(() => {
+    layoutAll();
+    renderWires();
+  });
 }
 
 // which collection is under a point (or just to its right: dropping there adds a column)

@@ -1,6 +1,6 @@
 // The Card style row in Settings, Appearance, Cards and grid: how notes, lists, sections and a kanban's cards sit on the board, and
-// under it Splash corner, where a Splash card's colour sits. They are drawn here and wired by licenses.ts through their data-seg, as the Panels row is, and
-// this is the one place that says what they do to the page: classes on <body> that web/style.css reads, or none for Flat.
+// under it Splash corner, where a Splash card's colour sits. They are drawn here and wired by licenses.ts through their data-seg, as
+// the Panels row is, and this is the one place that says what they do to the page: classes on <body> that web/style.css reads, or none for Flat.
 import { $ } from '../core/dom.ts';
 import { SHORTCUTS } from '../input/keymap.ts';
 import { segHtml } from '../ui/seg.ts';
@@ -32,16 +32,26 @@ export function initCardStyleChoice() {
   $('cardStyleKey').textContent = SHORTCUTS.find(s => s.id === 'cardStyle')?.keys ?? '';
 }
 
+let restyled = () => {};
+/** What lays the board out again once a style has changed: kanban.ts sets it, as importing it here would join a cycle. */
+export const layoutOnRestyle = (fn: () => void) => {
+  restyled = fn;
+};
+
 /** Puts the chosen style and corner on the page. Clear and Lantern keep their outlined cards whatever is chosen, so they have no
  *  class and no row to choose from, and the corner has one only with Splash. */
 export function applyCardStyle(surface: Theme['surface']) {
-  const offered = surface !== 'solid';
+  const { classList } = document.body,
+    before = classList.value,
+    offered = surface !== 'solid';
   $('cardStyleRow').hidden = !offered;
   for (const style of CARD_STYLES) {
     const name = CLASS[style];
-    if (name) document.body.classList.toggle(name, offered && settings.cardStyle === style);
+    if (name) classList.toggle(name, offered && settings.cardStyle === style);
   }
   const splash = offered && settings.cardStyle === 'splash';
   $('splashCornerRow').hidden = !splash;
-  document.body.classList.toggle('splash-bottom', splash && settings.splashCorner === 'bottom');
+  classList.toggle('splash-bottom', splash && settings.splashCorner === 'bottom');
+  // a kanban's cards are as tall as what they draw, and each style gives the words and the Due their own room
+  if (classList.value !== before) restyled();
 }
