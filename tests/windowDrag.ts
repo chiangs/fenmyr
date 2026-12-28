@@ -21,7 +21,8 @@ const onSystem = async (page: Page, system: 'linux' | 'windows') => {
   await still(page);
 };
 
-// what a click in the strip can't reach, the share of the strip that drags, and whether its far end does
+// what a click in the strip can't reach, the share of the strip that drags, what
+// cuts it unseen, and whether all of the space beside the dots drags
 const top = (page: Page) =>
   page.evaluate(() => {
     const regions = [...document.querySelectorAll('body *')].flatMap(e => {
@@ -52,7 +53,28 @@ const top = (page: Page) =>
         if (control || !['auto', 'default', 'none'].includes(shows))
           lost.add(`${(control ?? hit).outerHTML.slice(0, 90)} (${shows}) at ${x},${y}`);
       }
-    return { lost: [...lost], share: dragged / points, corner: drags(innerWidth - 40, 12) };
+    // what cuts a hole in the strip without being seen, such as a closed popup that only has no opacity
+    const unseen = [...document.querySelectorAll('body *')]
+      .filter(e => {
+        const box = e.getBoundingClientRect(),
+          cuts = (el: Element | null) =>
+            el !== null && getComputedStyle(el).getPropertyValue('-webkit-app-region') === 'no-drag';
+        // what is inside something seen that cuts the strip, such as a dot's sign, inherits it and cuts nothing more
+        return (
+          cuts(e) &&
+          !cuts(e.parentElement) &&
+          box.top < deep &&
+          box.bottom > 0 &&
+          box.width > 0 &&
+          e.checkVisibility({ visibilityProperty: true }) &&
+          !e.checkVisibility({ opacityProperty: true })
+        );
+      })
+      .map(e => e.outerHTML.slice(0, 90));
+    // the space beside the dots, where people first try
+    let beside = true;
+    for (let x = 80; x < 230; x += 5) for (let y = 9; y < 36; y += 3) beside &&= drags(x, y);
+    return { lost: [...lost], share: dragged / points, unseen, beside };
   });
 
 // how far down the middle of the bar in the strip is, or null with no bar
@@ -65,8 +87,9 @@ const barMiddle = (page: Page) =>
 const reachable = (page: Page, where: string, least: number) =>
   c.check(`Windows, ${where}: the top drags the window, and nothing to click is under it`, async () => {
     await still(page);
-    const { lost, share } = await top(page);
+    const { lost, share, unseen } = await top(page);
     assert.deepStrictEqual(lost, []);
+    assert.deepStrictEqual(unseen, [], 'nothing unseen cuts it');
     assert.ok(share >= least, `${Math.round(share * 100)}% of the top drags the window`);
   });
 
@@ -93,8 +116,8 @@ for (const [look, theme] of [
     });
     await onSystem(page, 'windows');
     await reachable(page, `${look}, a board`, 0.6);
-    await c.check(`${look}: Windows, setup and Settings leave no hole while they are closed`, async () =>
-      assert.ok((await top(page)).corner),
+    await c.check(`${look}: Windows, all the space beside the dots drags the window`, async () =>
+      assert.ok((await top(page)).beside),
     );
     await page.evaluate(() => document.documentElement.classList.add('no-win-buttons'));
     await reachable(page, `${look}, a board with the dots off`, 0.4);

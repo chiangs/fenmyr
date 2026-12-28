@@ -348,11 +348,12 @@ html.mac .win-drag { display: block; position: fixed; left: 76px; top: 0; width:
 html.linux:not(.no-win-buttons) body:not(.phone, .exporting) .win-drag::before { content: ""; position: absolute; left: 14px; top: calc(17px + var(--frame-in, 0px)); width: 34px; height: 4px; border-radius: 2px; background: var(--ink-faint); }
 /* Windows: the whole top of the window drags it, as a title bar would. A click there never reaches the page, so what a person can
    click is cut out of it: the panels and the board's name whole, and each control of a pane, a dialog or a menu. Cards aren't,
-   as they move under it with the board. Home, Settings and setup stay in the page unseen, so theirs count only while they are open.
+   as they move under it with the board, and nor is a doc's text, which scrolls behind its bar. A closed popup or page stays where it
+   was, unseen, so its controls count only while it is open.
    The phone layout's bar fills the top, so it keeps the short strip. tests/windowDrag.ts reads what is left */
 html.windows body:not(.phone) .win-drag { left: 0; right: 0; width: auto; height: calc(36px + var(--frame-in, 0px)); }
 html.windows body:not(.phone) :is(.top, .tools, .side > *, .selbar, .modebar),
-html.windows body:not(.phone) :is(button, input, textarea, select, a, [contenteditable="true"], [role], [tabindex], .seg, .pr-div, .goo-slot):not(.world *, .win-drag, [role="dialog"], :is(.home, .settings, .onboard, .sheet):not(.on) *) { -webkit-app-region: no-drag; }
+html.windows body:not(.phone) :is(button, input, textarea, select, a, [contenteditable="true"], [role], [tabindex], .seg, .pr-div, .goo-slot):not(.world *, .win-drag, .dv-prose, [role="dialog"], [role="tooltip"], :is(.home, .docview, .wheel-stamps, .stamp-pick, .tplpick, .shapepick, .capture, .onboard, .settings, .sheet):not(.on) *) { -webkit-app-region: no-drag; }
 
 /* Myra's helpers in the sidebar */
 .conns { display: flex; flex-direction: column; gap: 2px; }
