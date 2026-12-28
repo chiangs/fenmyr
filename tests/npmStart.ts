@@ -29,12 +29,12 @@ const c = checks();
 try {
   await c.check('on Windows npm.cmd is started as Node running npm’s own script, and Node is the one beside it', () => {
     const ask = machine([SCRIPT, `${FOLDER}\\node.exe`], { node: 'D:\\other\\node.exe' });
-    assert.deepStrictEqual(npmStart('win32', `${FOLDER}\\npm.cmd`, ask), {
+    assert.deepStrictEqual(npmStart('win32', [`${FOLDER}\\npm.cmd`], ask), {
       file: `${FOLDER}\\node.exe`,
       lead: [SCRIPT],
     });
     assert.deepStrictEqual(
-      npmStart('win32', `${FOLDER}\\NPM.CMD`, ask).lead,
+      npmStart('win32', [`${FOLDER}\\NPM.CMD`], ask).lead,
       [SCRIPT],
       'whatever the case of its ending',
     );
@@ -42,19 +42,30 @@ try {
 
   await c.check('with no node.exe beside it, the Node on the PATH is started', () => {
     const ask = machine([SCRIPT], { node: 'D:\\other\\node.exe' });
-    assert.deepStrictEqual(npmStart('win32', `${FOLDER}\\npm.cmd`, ask), {
+    assert.deepStrictEqual(npmStart('win32', [`${FOLDER}\\npm.cmd`], ask), {
       file: 'D:\\other\\node.exe',
       lead: [SCRIPT],
     });
   });
 
   await c.check('an npm.exe is started as it is', () => {
-    assert.deepStrictEqual(npmStart('win32', 'C:\\tools\\npm.exe', nowhere), { file: 'C:\\tools\\npm.exe', lead: [] });
+    assert.deepStrictEqual(npmStart('win32', ['C:\\tools\\npm.exe'], nowhere), {
+      file: 'C:\\tools\\npm.exe',
+      lead: [],
+    });
   });
 
   await c.check('without npm’s script, or without any Node, it says Node.js is to be installed', () => {
     for (const ask of [machine([`${FOLDER}\\node.exe`]), machine([SCRIPT])])
-      assert.throws(() => npmStart('win32', `${FOLDER}\\npm.cmd`, ask), { message: CANT_START });
+      assert.throws(() => npmStart('win32', [`${FOLDER}\\npm.cmd`], ask), { message: CANT_START });
+  });
+
+  await c.check('an npm that can’t be started doesn’t hide a later one that can', () => {
+    const ask = machine([SCRIPT, `${FOLDER}\\node.exe`]);
+    assert.deepStrictEqual(npmStart('win32', ['C:\\shims\\npm.cmd', `${FOLDER}\\npm.cmd`], ask), {
+      file: `${FOLDER}\\node.exe`,
+      lead: [SCRIPT],
+    });
   });
 
   await c.check('on Linux and a Mac npm is started as it is, and nothing is looked for', () => {
@@ -63,7 +74,7 @@ try {
       which: () => assert.fail('nothing should be looked for'),
     };
     for (const platform of ['linux', 'darwin'] as const)
-      assert.deepStrictEqual(npmStart(platform, '/usr/bin/npm', never), { file: '/usr/bin/npm', lead: [] });
+      assert.deepStrictEqual(npmStart(platform, ['/usr/bin/npm'], never), { file: '/usr/bin/npm', lead: [] });
   });
 
   await c.check(
