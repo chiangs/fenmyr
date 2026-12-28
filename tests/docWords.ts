@@ -1,4 +1,4 @@
-// A doc card says whether anything is in it by its icon: a page with lines once it has words or an image, and a blank, fainter page
+// A doc card says whether anything is in it by its icon: a page with lines once it holds something, and a blank, fainter page
 // until then. Pointing at it says which, and it turns as the doc is typed in. The dot that said so before is gone.
 import assert from 'node:assert';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
@@ -25,6 +25,19 @@ const cards = [
   doc('words', 0, { body: 'Some words' }),
   doc('empty', 100, {}),
   doc('spaces', 200, { body: ' \n ' }),
+  doc('table', 400, {
+    doc: {
+      type: 'doc',
+      content: [
+        {
+          type: 'table',
+          content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [{ type: 'paragraph' }] }] }],
+        },
+      ],
+    },
+  }),
+  doc('divider', 500, { doc: { type: 'doc', content: [{ type: 'horizontalRule' }, { type: 'paragraph' }] } }),
+  doc('blank', 600, { doc: { type: 'doc', content: [{ type: 'paragraph' }] } }),
   doc('image', 300, { body: '', doc: { type: 'doc', content: [{ type: 'image', attrs: { src: PIXEL } }] } }),
 ];
 const start = (settings: Record<string, unknown>) =>
@@ -49,11 +62,13 @@ const LINES = { draws: 'doc', dot: 'none' },
 try {
   await still(page);
   await c.check(
-    'the icon has lines with words or an image in the doc, and is blank without, and there is no dot',
+    'the icon has lines when the doc holds something, and is blank when it holds nothing, and there is no dot',
     async () => {
       assert.deepStrictEqual(await icon('words'), { says: 'Has words', ...LINES });
       assert.deepStrictEqual(await icon('image'), { says: 'Has images', ...LINES });
-      assert.deepStrictEqual(await icon('empty'), BLANK);
+      for (const id of ['table', 'divider'])
+        assert.deepStrictEqual(await icon(id), { says: 'Has content', ...LINES }, id);
+      for (const id of ['empty', 'blank']) assert.deepStrictEqual(await icon(id), BLANK, id);
       assert.deepStrictEqual(await icon('spaces'), BLANK, 'spaces are no words');
     },
   );

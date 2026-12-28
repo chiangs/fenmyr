@@ -1,8 +1,13 @@
-import { srcsIn } from '../../shared/docImages.ts';
 import { isIgnored } from '../../shared/ignoreTag.ts';
-import type { CardOf } from '../../shared/model.ts';
+import { type CardOf, isRecord } from '../../shared/model.ts';
 import { CIC } from '../cards/shapes.ts';
 import { esc } from '../ui/dom.ts';
+
+// whether a doc, as the editor writes it, has one of these somewhere inside
+const holds = (node: unknown, types: readonly string[]): boolean =>
+  Array.isArray(node)
+    ? node.some(n => holds(n, types))
+    : isRecord(node) && (types.includes(String(node.type)) || holds(node.content, types));
 
 const hasWords = (c: CardOf<'doc'>) => !!(c.body ?? '').trim();
 
@@ -11,11 +16,13 @@ const hasWords = (c: CardOf<'doc'>) => !!(c.body ?? '').trim();
 const repoTag = (c: CardOf<'doc'>) =>
   c.role && c.ignoreRepo && !isIgnored(c) ? '<span class="guide-tag">Repo ignored</span>' : '';
 
-// A page with lines once the doc holds something, and a blank, fainter one until then. Pointing at it says which. A doc of
-// images alone has no words, and isn't empty.
+// A page with lines once the doc holds something, and a blank, fainter one until then. Pointing at it says which. A doc
+// can have no words and still not be empty.
 function docIcon(c: CardOf<'doc'>) {
   if (hasWords(c)) return `<span class="doc-ico" data-tip="Has words">${CIC.doc}</span>`;
-  if (srcsIn(c.doc).size) return `<span class="doc-ico" data-tip="Has images">${CIC.doc}</span>`;
+  if (holds(c.doc, ['image'])) return `<span class="doc-ico" data-tip="Has images">${CIC.doc}</span>`;
+  if (holds(c.doc, ['table', 'horizontalRule']))
+    return `<span class="doc-ico" data-tip="Has content">${CIC.doc}</span>`;
   return `<span class="doc-ico empty" data-tip="Empty">${CIC.docEmpty}</span>`;
 }
 
