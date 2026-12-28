@@ -1864,7 +1864,7 @@
     "tools/sleeps.ts": "Finds the fixed sleeps in a test file for the budget: waitForTimeout, T.wait, a promise on setTimeout and settle(page, ms), minus those marked as the point of the test.",
     "tools/readme-art.ts": "Writes the README's art: Myra as looping animated PNGs drawn by her own sprite, and the heading icons in cloudberry colours.",
     "tools/readme-frame.ts": "What the README's screenshot tools share: opening the app at the picture size, grabbing the window or a part of it, and scaling or joining grabs into assets/readme/.",
-    "tools/readme-scenes.ts": "The README's scene pictures: Myra's plan on the board, the six themes joined, Clear and Lantern's accessibility options, and Point at work on a prototype.",
+    "tools/readme-scenes.ts": "The README's scene pictures: Myra's plan on the board, the themes joined, Clear and Lantern's accessibility options, and Point at work on a prototype.",
     "tools/readme-shots.ts": "Takes the README's screenshots of the app, the example board and the scene pictures, in light and dark, scaled for GitHub.",
     "tools/run-tests.ts": "Runs every test in tests/ or the ones named, each alone and past failures, and one CI shard of them balanced on recorded times.",
     "tools/test-parts.ts": "Splits the tests into CI's parts by their recorded times, predicts each part's seconds, and says when a run's times have drifted enough to refresh.",

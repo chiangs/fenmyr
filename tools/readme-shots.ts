@@ -1,5 +1,5 @@
 // Takes the README's screenshots of the app into assets/readme/, in light and dark: the example board, "My first board",
-// and the pictures that need a scene made first (tools/readme-scenes.ts): Myra's plan, the six themes, the
+// and the pictures that need a scene made first (tools/readme-scenes.ts): Myra's plan, the themes, the
 // accessibility options and Point.
 //
 //   npm run build && node tools/readme-shots.ts [board plan themes access point]

@@ -136,3 +136,13 @@ token and lowers the budget's `darkRules` count. Use the tools in this order:
 One entry in `THEMES` (`themes.ts`): the colours the theme chooses (board, panel, ink, accent, focus and the seven card fills), passed through `derive()`, which works out the rest at the theme's target. Run `node tools/themes-css.ts`.
 `tests/themes.ts` checks its contrast and colour-blind separation, `tests/themesCss.ts` that the page computes it, and
 `tests/themeAudit.ts` that no text is left behind. Its `glass` numbers are held by `tests/glassContrast.ts`, which reads text and icons on every glass surface. Add its four states to `tools/visual-groups.ts`.
+
+Two things the tinted themes taught, both held by `tests/tintedThemes.ts`:
+
+- **A near-black accent can't show its hover.** A main action darkens by at most 10% under the pointer, and a colour
+  that starts near black has nowhere to go: `#251613` failed `tests/accentGlow.ts`, which wants 1.15:1 between rest and
+  hover. `#493934` is the darkest of that hue that passes.
+- **A fill of the ground's hue has to move off it.** On a coloured ground a card fill can be the ground's own colour, as
+  Default's pink is on Cranberry Cream. Turn its hue until it is 0.02 or more away in OKLab for every kind of colour
+  blindness, then run `tests/themes.ts`: lifting every fill to one lightness brought butter and peach within 0.003 of
+  each other for tritan vision.
