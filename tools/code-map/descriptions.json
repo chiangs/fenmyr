@@ -1315,6 +1315,7 @@
     "tests/offView.ts": "Checks cards more than a window from the view are not drawn and return as it moves, that Find’s glide, a selected or edited card and a picture draw them, and that a pass is quick.",
     "tests/offViewTab.ts": "Checks that Tab and Shift+Tab reach a card that is not drawn by drawing it first, in the order they go through the cards when every card is drawn.",
     "tests/newCardsSharp.ts": "A new note and a pasted picture keep no animation after their pop, and drawn without the pop class they are the same pixels, so a tilted card is not soft.",
+    "tests/npmStart.ts": "Tests how npm is started on Windows, as Node running npm’s own script, and that a real install through a stand-in npm in a folder with a space hands over every argument whole (Node).",
     "tests/packages.ts": "Tests installing packages into a prototype and bundling them in the preview.",
     "tests/orderOnBoard.ts": "A board’s lists get order keys in their order, keep them, and only what moved is rekeyed; columns and items get ids (plain Node test).",
     "tests/orderOnBoardPage.ts": "Order keys in the app: a save keys every list, and bringing to front, moving a kanban column, Myra’s checklist rewrite and paste change only what moved.",
