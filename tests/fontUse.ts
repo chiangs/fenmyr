@@ -52,6 +52,7 @@ const select = async (ids: string[]) => {
 };
 // the picker puts the keyboard in its search a moment after it opens
 const openFonts = async (button = '#selbar [data-sbfont="1"]') => {
+  await page.locator(button).scrollIntoViewIfNeeded();
   await page.locator(button).evaluate(b => (b instanceof HTMLElement ? b.click() : null));
   await page.waitForFunction(() => document.activeElement?.matches('#fontPop .dp-search'));
 };

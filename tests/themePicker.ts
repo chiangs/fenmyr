@@ -1,6 +1,7 @@
 // The theme picker in Settings: a radio row for each theme with its name and ten colours, choosing one restyles the page
 // at once (the class on <body>, the board's colour, the card colours) and is kept, the arrow keys move between rows,
-// light and dark are chosen apart, a saved name that isn't a theme shows Default, and colours of your own say so.
+// light and dark are chosen apart, a saved name that isn't a theme shows Default, and colours of your own say so. Setup's
+// picker lists fewer, and can still be used when the chosen theme is not one of them.
 import assert from 'node:assert';
 import { THEMES } from '../src/web/settings/themes.ts';
 import { launch } from './support/launch.ts';
@@ -41,9 +42,11 @@ assert.deepStrictEqual(
     ['default', 'Default', 10],
     ['fog', 'Fog', 10],
     ['midsummer', 'Midsummer', 10],
+    ['cranberry-cream', 'Cranberry Cream', 10],
+    ['cranberry-jam', 'Cranberry Jam', 10],
     ['clear', 'Clear, accessible', 10],
   ],
-  'the light group: Default, Fog, the rest, and the accessible theme last',
+  'the light group: the raised themes, the tinted ones, and the accessible one last',
 );
 assert.deepStrictEqual(
   rows[1],
@@ -51,9 +54,12 @@ assert.deepStrictEqual(
     ['default', 'Default', 10],
     ['fog', 'Fog', 10],
     ['polar-night', 'Polar Night', 10],
+    ['cranberry-jam', 'Cranberry Jam', 10],
+    ['moss', 'Moss', 10],
+    ['pool', 'Pool', 10],
     ['lantern', 'Lantern, accessible', 10],
   ],
-  'the dark group: Default, Fog, the rest, and the accessible theme last',
+  'the dark group: the raised themes, the tinted ones, and the accessible one last',
 );
 assert.deepStrictEqual((await state()).checked, ['default', 'default'], 'Default is chosen in both');
 assert.deepStrictEqual((await state()).classes, [], 'and no theme class is on the page');
@@ -74,14 +80,18 @@ assert.strictEqual(swatch, 'rgb(246, 211, 157)', "the note colour swatches show 
 
 // the arrow keys move between rows and choose as they go, and wrap round
 await row('themeLight', 'midsummer').focus();
-await page.keyboard.press('ArrowDown');
-assert.deepStrictEqual((await state()).classes, ['theme-clear'], 'ArrowDown chooses the next row, the last');
+for (const next of ['cranberry-cream', 'cranberry-jam', 'clear']) {
+  await page.keyboard.press('ArrowDown');
+  assert.deepStrictEqual((await state()).classes, [`theme-${next}`], `ArrowDown chooses the next row, ${next}`);
+}
 await page.keyboard.press('ArrowDown');
 assert.deepStrictEqual((await state()).classes, [], 'and wraps to Default');
 await page.keyboard.press('ArrowUp');
 assert.deepStrictEqual((await state()).classes, ['theme-clear'], 'ArrowUp goes back the other way');
-await page.keyboard.press('ArrowUp');
-assert.deepStrictEqual((await state()).classes, ['theme-midsummer'], 'and on to the one before');
+for (const before of ['cranberry-jam', 'cranberry-cream', 'midsummer']) {
+  await page.keyboard.press('ArrowUp');
+  assert.deepStrictEqual((await state()).classes, [`theme-${before}`], `and on to the one before, ${before}`);
+}
 assert.strictEqual(
   await page.evaluate(() => document.querySelectorAll('#themeLight .tp-row[tabindex="0"]').length),
   1,
@@ -114,5 +124,59 @@ assert.deepStrictEqual(s.classes, [], 'and uses it');
 assert.strictEqual(await page.locator('#themeNote').isVisible(), true, 'your own colours say they sit on top');
 await page.click('#themeReset');
 assert.strictEqual(await page.locator('#themeNote').isVisible(), false, 'Reset to theme clears them and the note');
+await l.close();
+
+// setup, opened again with a theme chosen that it doesn't list: no row says it is chosen, and the first can be reached and used
+l = await launch({ boards: [board], open: 'b', settings: { theme: 'dark', darkTheme: 'moss' } });
+page = l.page;
+await l.app.context().addInitScript(() => localStorage.removeItem('fenmyr:onboarded'));
+await page.reload();
+await page.waitForFunction(() => document.getElementById('onboard')?.classList.contains('on'));
+await page.click('#obNext');
+await page.waitForFunction(() => document.querySelector('.ob-step.on[data-step="1"]'));
+const setupRows = (key: string) =>
+  page.evaluate(
+    k =>
+      [...document.querySelectorAll(`#obThemes [data-seg="${k}"] .tp-row`)].map(r => ({
+        v: r.getAttribute('data-v'),
+        checked: r.getAttribute('aria-checked'),
+        tab: r.getAttribute('tabindex'),
+      })),
+    key,
+  );
+const [light, dark] = [await setupRows('lightTheme'), await setupRows('darkTheme')];
+assert.deepStrictEqual(
+  light.map(r => r.v),
+  ['default', 'fog', 'midsummer', 'clear'],
+  "setup's light rows",
+);
+assert.deepStrictEqual(
+  dark.map(r => r.v),
+  ['default', 'fog', 'polar-night', 'lantern'],
+  "setup's dark rows",
+);
+assert.deepStrictEqual((await state()).classes, ['dark', 'theme-moss'], 'Moss is on');
+assert.ok(
+  dark.every(r => r.checked === 'false'),
+  'and no dark row in setup is checked',
+);
+assert.deepStrictEqual(
+  dark.filter(r => r.tab === '0').map(r => r.v),
+  ['default'],
+  'the first dark row is the stop in the Tab order',
+);
+await page.locator('#obThemes [data-seg="lightTheme"] [tabindex="0"]').focus();
+await page.keyboard.press('Tab');
+await page.keyboard.press('ArrowDown');
+assert.deepStrictEqual(
+  (await state()).classes,
+  ['dark', 'theme-fog'],
+  'Tab reaches it, and ArrowDown chooses the next',
+);
+assert.deepStrictEqual(
+  (await setupRows('darkTheme')).filter(r => r.checked === 'true' && r.tab === '0').map(r => r.v),
+  ['fog'],
+  'whose row is then checked and the stop',
+);
 await l.close();
 console.log('THEME PICKER OK');

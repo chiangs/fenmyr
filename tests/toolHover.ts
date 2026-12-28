@@ -2,7 +2,8 @@
 // (#607): 55%, 85% while pressed, and the tool in hand keeps the 55%. Nothing changes size or moves. The "+" of the
 // library's New Project, Folder and Board pills and the Zoom percentage turn the accent text colour in the same way and
 // stay readable on their pill. With motion off (body.calm) or reduced motion the fill appears at once, with no fade.
-// Polar Night's accent is mint and a Caelestia scheme's can be any colour, so there the fill is Default's amber.
+// Polar Night's accent is mint, a Caelestia scheme's can be any colour and the light Cranberry themes' is charcoal, so there
+// the fill is Default's amber.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -27,6 +28,8 @@ const LOOKS: Look[] = [
   { name: 'Clear', settings: { theme: 'light', lightTheme: 'clear' }, text: true },
   { name: 'Lantern', settings: { theme: 'dark', darkTheme: 'lantern' }, text: true },
   { name: 'Polar Night', settings: { theme: 'dark', darkTheme: 'polar-night' }, fill: '--tool-amber' },
+  { name: 'Cranberry Cream', settings: { theme: 'light', lightTheme: 'cranberry-cream' }, fill: '--tool-amber' },
+  { name: 'Cranberry Jam', settings: { theme: 'light', lightTheme: 'cranberry-jam' }, fill: '--tool-amber' },
   {
     name: 'Caelestia',
     settings: { theme: 'dark', darkTheme: 'default', caelestia: true },

@@ -1,4 +1,4 @@
-// The README's pictures that need a scene made before the shot: Myra's plan waiting on the board, the six themes side by
+// The README's pictures that need a scene made before the shot: Myra's plan waiting on the board, the themes side by
 // side, Clear and Lantern's accessibility options, and Point at work on a prototype. tools/readme-shots.ts runs them.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -92,15 +92,20 @@ async function planShot(mode: (typeof MODES)[number]) {
   }
 }
 
-// The eight looks, four for each mode, in the order the README names them: light on the top row, dark below.
+// Every look, in the order the README names them: the light ones, then the dark.
 const LOOKS: [(typeof MODES)[number], string][] = [
   ['light', 'default'],
-  ['light', 'fog-light'],
+  ['light', 'fog'],
   ['light', 'midsummer'],
+  ['light', 'cranberry-cream'],
+  ['light', 'cranberry-jam'],
   ['light', 'clear'],
   ['dark', 'default'],
-  ['dark', 'fog-dark'],
+  ['dark', 'fog'],
   ['dark', 'polar-night'],
+  ['dark', 'cranberry-jam'],
+  ['dark', 'moss'],
+  ['dark', 'pool'],
   ['dark', 'lantern'],
 ];
 const CELL: [number, number] = [1100, 690];
@@ -123,7 +128,7 @@ async function themeShots() {
   try {
     const looks: string[] = [];
     for (const [mode, look] of LOOKS) looks.push(await lookShot(mode, look));
-    await saveJoined(l.page, 'themes', looks, 4);
+    await saveJoined(l.page, 'themes', looks, 5);
   } finally {
     await l.close();
   }
