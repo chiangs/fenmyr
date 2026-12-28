@@ -331,32 +331,35 @@ export async function pull(root: string): Promise<{ kind: 'pulled' } | { kind: '
   if (/would be overwritten|uncommitted|unstaged/i.test(ff.err))
     throw new Error('Commit your changes first, then pull.');
   const as = { GIT_EDITOR: 'true', GIT_COMMITTER_NAME: 'Fenmyr', GIT_COMMITTER_EMAIL: 'fenmyr@localhost' };
+  // one of the steps below failed or was stopped, so what it was to say or do is unknown: everything goes back
+  const giveUp = async (said: string) => {
+    await git(s.root, ['rebase', '--abort']);
+    return new Error(plain(said) || 'Git stopped before the pull was done. Try again in a minute.');
+  };
   let step = await runGit(s.root, ['rebase', '--quiet', '@{u}'], 120, as);
   for (let left = 1000; step.code !== 0 && left > 0; left--) {
     const files = (await git(s.root, ['diff', '--name-only', '--diff-filter=U'])).out.split('\n').filter(Boolean);
-    if (!files.length || files.some(f => !f.startsWith(`${BOARD_HOME.top}/`))) {
+    if (!files.length) throw await giveUp(step.err.toString('utf8').trim());
+    if (files.some(f => !f.startsWith(`${BOARD_HOME.top}/`))) {
       await git(s.root, ['rebase', '--abort']);
-      if (!files.length) throw new Error(plain(step.err.toString('utf8').trim()));
       return { kind: 'conflict', files };
     }
-    for (const f of files)
-      await git(
-        s.root,
-        (await git(s.root, ['cat-file', '-e', `HEAD:${f}`])).code === 0
-          ? ['checkout', 'HEAD', '--', f]
-          : ['rm', '-q', '--', f],
-      );
-    await git(s.root, ['add', '-A', '--', BOARD_HOME.top]);
+    for (const f of files) {
+      const theirs = await git(s.root, ['ls-tree', '--name-only', 'HEAD', '--', f]);
+      if (theirs.code !== 0) throw await giveUp(theirs.err);
+      const took = await git(s.root, theirs.out.trim() ? ['checkout', 'HEAD', '--', f] : ['rm', '-q', '--', f]);
+      if (took.code !== 0) throw await giveUp(took.err);
+    }
+    const added = await git(s.root, ['add', '-A', '--', BOARD_HOME.top]);
+    if (added.code !== 0) throw await giveUp(added.err);
     step = await runGit(s.root, ['rebase', '--continue'], 120, as);
+    if (step.code === null) throw await giveUp('');
     // a commit that only changed boards may have nothing left of its own. It is skipped only on git's word: git stopped
     // before it answers has no code, and the commit may hold more
     if (step.code !== 0 && (await git(s.root, ['diff', '--cached', '--quiet'])).code === 0)
       step = await runGit(s.root, ['rebase', '--skip'], 120, as);
   }
-  if (step.code !== 0) {
-    await git(s.root, ['rebase', '--abort']);
-    throw new Error(plain(step.err.toString('utf8').trim()));
-  }
+  if (step.code !== 0) throw await giveUp(step.err.toString('utf8').trim());
   return { kind: 'pulled' };
 }
 

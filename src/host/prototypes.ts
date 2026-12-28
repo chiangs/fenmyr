@@ -166,6 +166,8 @@ export async function atCommit(root: string, dir: string, commit: string, only?:
   for (const p of ls.out.toString('utf8').split('\0').filter(Boolean)) {
     if (p.split('/').some(part => SKIP.has(part)) || (only && !only.includes(p.slice(dir.length + 1)))) continue;
     const r = await runGit(repo, ['show', `${commit}:${p}`]);
+    // stopped, or never started: the file is there, and leaving it out would read as one the version lacks
+    if (r.code === null || r.code === -1) throw new Error('Git couldn’t read that version. Try again in a minute.');
     total += r.out.length;
     if (r.code !== 0 || total > MAX_AT_COMMIT) break;
     out[p.slice(dir.length + 1)] = r.out.toString('utf8');
@@ -212,6 +214,14 @@ async function git(repo: string, args: string[], extraEnv: Record<string, string
   const r = await runGit(repo, ['-c', 'user.name=Fenmyr', '-c', 'user.email=fenmyr@localhost', ...args], 30, extraEnv);
   if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t save a snapshot.');
   return r.out.toString('utf8');
+}
+
+// The files a snapshot holds, from the repo's top. A git that fails or is stopped says nothing about them, and taking that
+// for an empty snapshot would delete every file the prototype has.
+async function heldBy(repo: string, commit: string, dir: string) {
+  const r = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
+  if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t read the snapshot.');
+  return new Set(r.out.toString('utf8').split('\0').filter(Boolean));
 }
 
 // The folder as it is now, as a git tree. It goes through an index of its own, so nothing the person has staged is
@@ -261,8 +271,7 @@ const SNAPSHOT = /^[0-9a-f]{40,64}$/;
 export async function undo(root: string, dir: string, commit: string) {
   if (!SNAPSHOT.test(commit)) throw new HostError('bad-args', "That isn't a snapshot.");
   const repo = await inRepo(root, dir);
-  const listed = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
-  const kept = new Set(listed.out.toString('utf8').split('\0').filter(Boolean));
+  const kept = await heldBy(repo, commit, dir);
   const seen = await git(repo, ['ls-tree', '-r', '-z', '--name-only', await stage(repo, dir), '--', dir]);
   for (const f of seen.split('\0').filter(Boolean)) if (!kept.has(f)) fs.rmSync(path.join(repo, f), { force: true });
   if (kept.size) {
@@ -282,8 +291,7 @@ export async function putBackExcept(root: string, dir: string, commit: string, k
     base = path.join(repo, dir),
     others = (await filesSince(root, dir, commit)).map(f => f.path).filter(p => !keep.includes(p));
   if (!others.length) return [];
-  const listed = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]),
-    had = new Set(listed.out.toString('utf8').split('\0').filter(Boolean));
+  const had = await heldBy(repo, commit, dir);
   const cannot = (p: string) => new HostError('failed', `${p} couldn’t be put back.`);
   // the added files first, so one that stands where the snapshot had a folder is gone before what the folder held returns
   for (const p of others.filter(p => !had.has(`${dir}/${p}`))) {
@@ -316,8 +324,7 @@ export async function putBackExcept(root: string, dir: string, commit: string, k
 export async function keepBuild(root: string, dir: string, commit: string, names: readonly string[]) {
   if (!SNAPSHOT.test(commit)) throw new HostError('bad-args', "That isn't a snapshot.");
   const repo = await inRepo(root, dir);
-  const listed = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
-  const had = new Set(listed.out.toString('utf8').split('\0').filter(Boolean));
+  const had = await heldBy(repo, commit, dir);
   const back = names.map(n => `${dir}/${n}`).filter(p => had.has(p));
   if (!back.length) throw new Error('That version isn’t in this repo any more.');
   const r = await runGit(repo, ['--literal-pathspecs', 'restore', `--source=${commit}`, '--worktree', '--', ...back]);

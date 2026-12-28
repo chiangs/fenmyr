@@ -18,14 +18,27 @@ import { markRead, readAt } from './repoReadAt.ts';
 import * as storage from './storage.ts';
 import { isRecord, readJSON, readJSONKeeping } from './util.ts';
 
+const NO_ANSWER = 'Git couldn’t read this project’s repo. Try again in a minute.';
+// Git that was stopped (null) or never started (-1) has answered nothing. Taken for a no, it would have what GitHub has
+// marked as read when it never was.
+const ask = async (root: string, args: string[], input?: string) => {
+  const r = await runGit(root, args, 30, {}, input);
+  if (r.code === null || r.code === -1) throw new Error(NO_ANSWER);
+  return r;
+};
 // the output of a git command, or null when it failed
 const text = async (root: string, args: string[]) => {
-  const r = await runGit(root, args);
+  const r = await ask(root, args);
   return r.code === 0 ? r.out.toString('utf8') : null;
 };
+// the names a git command lists, where failing is never the same as listing none
+const list = async (root: string, args: string[]) => {
+  const out = await text(root, args);
+  if (out === null) throw new Error(NO_ANSWER);
+  return out.split('\0').filter(Boolean);
+};
 const isAncestor = async (root: string, a: string, b: string) =>
-  (await runGit(root, ['merge-base', '--is-ancestor', a, b])).code === 0;
-const names = (out: string | null) => (out ?? '').split('\0').filter(Boolean);
+  (await ask(root, ['merge-base', '--is-ancestor', a, b])).code === 0;
 
 // The version both computers last had: the newer of where this computer last read and where its branch meets GitHub's,
 // since the branch only ever moves past the last read by this computer's own commits (a pull reads in first). `first`:
@@ -52,12 +65,13 @@ function goneHere(root: string): Set<string> {
 // Many files at given commits (`<commit>:<path>`), read by one git call: each its bytes, or null when it isn't there.
 async function blobs(root: string, specs: readonly string[]): Promise<(Buffer | null)[]> {
   if (!specs.length) return [];
-  const r = await runGit(root, ['cat-file', '--batch'], 30, {}, specs.map(spec => `${spec}\n`).join(''));
+  const r = await ask(root, ['cat-file', '--batch'], specs.map(spec => `${spec}\n`).join(''));
+  if (r.code !== 0) throw new Error(NO_ANSWER);
   const found: (Buffer | null)[] = [];
   let at = 0;
   for (let i = 0; i < specs.length; i++) {
     const end = r.out.indexOf(10, at);
-    if (r.code !== 0 || end < 0) found.push(null);
+    if (end < 0) found.push(null);
     else {
       const head = r.out.toString('utf8', at, end).split(' ');
       at = end + 1;
@@ -142,8 +156,8 @@ export async function incoming(root: string): Promise<Incoming> {
   if (!base.first && base.at === theirs) return { kind: 'none' };
   const where = [BOARD_HOME.boards, BOARD_HOME.project],
     changed = new Set([
-      ...(base.at ? names(await text(root, ['diff', '--name-only', '-z', base.at, theirs, '--', ...where])) : []),
-      ...(base.first ? names(await text(root, ['ls-tree', '-r', '--name-only', '-z', theirs, '--', ...where])) : []),
+      ...(base.at ? await list(root, ['diff', '--name-only', '-z', base.at, theirs, '--', ...where]) : []),
+      ...(base.first ? await list(root, ['ls-tree', '-r', '--name-only', '-z', theirs, '--', ...where]) : []),
     ]);
   // On the first read, a board this computer has, or took out, shares the merge base with GitHub's; any other is new.
   const here = storage.ownBoards(),
@@ -201,7 +215,7 @@ async function boardsAside<T>(root: string, run: () => Promise<T>): Promise<T> {
   let files: string[] = [],
     deleted: string[] = [];
   if (there) {
-    const uncommitted = names(await text(root, ['ls-files', '-z', '--others', '--modified', '--', top]));
+    const uncommitted = await list(root, ['ls-files', '-z', '--others', '--modified', '--', top]);
     files = [
       ...new Set([
         ...boardFilesIn(repoBoards(root), false).map(f => gitPath(root, f)),
@@ -209,7 +223,7 @@ async function boardsAside<T>(root: string, run: () => Promise<T>): Promise<T> {
         ...uncommitted,
       ]),
     ].filter(rel => isFile(path.join(root, rel)));
-    deleted = names(await text(root, ['ls-files', '-z', '--deleted', '--', top]));
+    deleted = await list(root, ['ls-files', '-z', '--deleted', '--', top]);
   }
   hold(root, files, deleted);
   try {
