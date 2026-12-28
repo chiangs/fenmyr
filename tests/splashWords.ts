@@ -1,12 +1,13 @@
 // No word is drawn over the colour of a Splash card. A card's own colour is a hill in a corner, and the words step aside for it: a
 // title and the first lines of a note, a list's title, a doc's. Each letter that shows is walked, on notes from 160 to 380 px
-// wide with and without a title, at each text size, with a label, tags and a Due, in a kanban, on lists and on docs, and the check
+// wide with and without a title, at each text size, with words and with lines filled to their edge, with a label, tags and a Due, in a kanban, on lists and on docs, and the check
 // fails when a letter's box is inside the hill's own path, which is read from the mask web/style.css cuts it with.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
+import { installPaint } from './support/paint.ts';
 import { still } from './support/settled.ts';
 
 const WORDS =
@@ -18,10 +19,18 @@ const TITLE = 'The walk out and the way home again';
 const DUE = '2099-01-01';
 
 type Made = Record<string, unknown> & { id: string; w: number };
-const lefts = WIDTHS.map((_, i) => WIDTHS.slice(0, i).reduce((a, b) => a + b + 40, 0));
 // one card of each width in a row, `y` down the board
-const row = (name: string, y: number, h: number, more: Record<string, unknown>): Made[] =>
-  WIDTHS.map((w, i) => ({ id: `${name}-${w}`, x: lefts[i], y, w, h, r: 0, color: 'mint', ...more }));
+const row = (name: string, y: number, h: number, more: Record<string, unknown>, widths = WIDTHS): Made[] =>
+  widths.map((w, i) => ({
+    id: `${name}-${w}`,
+    x: widths.slice(0, i).reduce((a, b) => a + b + 40, 0),
+    y,
+    w,
+    h,
+    r: 0,
+    color: 'mint',
+    ...more,
+  }));
 
 const inColumn = (id: string, more: Record<string, unknown>): Made => ({
   id,
@@ -52,6 +61,14 @@ const notes = [
 const sized = [0.8, 1.4, 2].flatMap((fs, i) => [
   ...row(`size-${fs}`, i * 1500, 90, { type: 'note', body: WORDS.slice(0, 110), fs }),
   ...row(`size-${fs}-titled`, i * 1500 + 750, 90, { type: 'note', title: TITLE, body: WORDS.slice(0, 80), fs }),
+]);
+// Letters with a place to break after each, so every line runs as far right as the note lets it, at the widths where the last line
+// came nearest the colour
+const packed = (letters: number) => [...'nilt'.repeat(30)].slice(0, letters).join('\u200b');
+const TIGHT = [160, 174, 193, 199, 223, 286];
+const full = [0.8, 1, 1.4, 2].flatMap((fs, i) => [
+  ...row(`full-${fs}`, i * 1500, 90, { type: 'note', body: packed(90), fs }, TIGHT),
+  ...row(`full-${fs}-titled`, i * 1500 + 750, 90, { type: 'note', title: packed(44), body: packed(90), fs }, TIGHT),
 ]);
 const others = [
   ...row('list', 0, 90, {
@@ -118,14 +135,17 @@ const read = (page: Page): Promise<Struck> =>
         over = (x: number, y: number) => {
           const px = (((x - box.left) / zoom - left) * 150) / w,
             py = (((y - box.top) / zoom - top) * 130) / h;
-          return ctx.isPointInPath(path, px, py);
+          // at the bottom the hill is turned upside down
+          return ctx.isPointInPath(path, px, hill.scale === '1 -1' ? 130 - py : py);
         },
         clip = content.getBoundingClientRect(),
         walk = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         const holder = n.parentElement,
           words = n.textContent ?? '';
-        if (!holder) continue;
+        // a Due is drawn over the colour at the bottom right, on a fill of its own
+        const chip = holder?.closest('.due');
+        if (!holder || (chip && window.__paint(getComputedStyle(chip).backgroundColor)[3] === 1)) continue;
         // a title cut off at the end shows its letters up to the "…", which is drawn in the room it leaves
         const cut = holder.scrollWidth > holder.clientWidth && getComputedStyle(holder).textOverflow === 'ellipsis';
         let end = clip.right;
@@ -164,27 +184,29 @@ const MODES = [
   { mode: 'light', settings: { theme: 'light', lightTheme: 'default' } },
   { mode: 'dark', settings: { theme: 'dark', darkTheme: 'default' } },
 ];
-const BOARDS = { notes, sized, others };
+const BOARDS = { notes, sized, full, others };
 for (const { mode, settings } of MODES)
-  for (const [name, cards] of Object.entries(BOARDS))
-    await c.check(`${mode}, ${name}`, async () => {
-      const l = await launch({
-        boards: [{ id: 'b', name: 'Words', v: BOARD_FORMAT, cards, links: [], tray: [] }],
-        open: 'b',
-        settings: { ...settings, cardStyle: 'splash' },
+  for (const corner of ['top', 'bottom'])
+    for (const [name, cards] of Object.entries(BOARDS))
+      await c.check(`${mode}, ${corner} right, ${name}`, async () => {
+        const l = await launch({
+          boards: [{ id: 'b', name: 'Words', v: BOARD_FORMAT, cards, links: [], tray: [] }],
+          open: 'b',
+          settings: { ...settings, cardStyle: 'splash', splashCorner: corner },
+        });
+        try {
+          await installPaint(l.page);
+          await still(l.page);
+          const got = await read(l.page);
+          assert.deepStrictEqual(got.struck, [], 'no letter is over the colour');
+          assert.strictEqual(got.hills, got.cards, 'every card has a splash to read');
+          assert.ok(got.cards === cards.length - (name === 'others' ? 1 : 0), `every card was read (${got.cards})`);
+          assert.ok(got.letters > got.cards * 5, `their letters were read (${got.letters})`);
+          assert.deepStrictEqual(l.errors, [], 'no page errors');
+        } finally {
+          await l.close();
+        }
       });
-      try {
-        await still(l.page);
-        const got = await read(l.page);
-        assert.deepStrictEqual(got.struck, [], 'no letter is over the colour');
-        assert.strictEqual(got.hills, got.cards, 'every card has a splash to read');
-        assert.ok(got.cards === cards.length - (name === 'others' ? 1 : 0), `every card was read (${got.cards})`);
-        assert.ok(got.letters > got.cards * 5, `their letters were read (${got.letters})`);
-        assert.deepStrictEqual(l.errors, [], 'no page errors');
-      } finally {
-        await l.close();
-      }
-    });
 await c.check('a note is typed in as ever, and its saved words have nothing of the room for the splash', async () => {
   const l = await launch({
     boards: [

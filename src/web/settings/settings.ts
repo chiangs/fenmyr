@@ -33,6 +33,11 @@ export const CARD_STYLES = ['flat', 'raised', 'splash'] as const;
 export type CardStyle = (typeof CARD_STYLES)[number];
 const isCardStyle = (v: unknown): v is CardStyle => CARD_STYLES.some(s => s === v);
 const cardStyle = (s: CardStyle) => s;
+// which corner of a Splash card its colour sits in, at the right
+export const SPLASH_CORNERS = ['top', 'bottom'] as const;
+export type SplashCorner = (typeof SPLASH_CORNERS)[number];
+const isSplashCorner = (v: unknown): v is SplashCorner => SPLASH_CORNERS.some(c => c === v);
+const splashCorner = (c: SplashCorner) => c;
 
 export const DEFAULTS = {
   defaultFont: '',
@@ -74,6 +79,7 @@ export const DEFAULTS = {
   tilt: true,
   tiltClear: false,
   cardStyle: cardStyle('flat'),
+  splashCorner: splashCorner('top'),
   motion: true,
   keys: true,
   theme: 'system',
@@ -102,10 +108,10 @@ type Defaults = typeof DEFAULTS;
 export const myraColors = (name: string) => MYRA_COLORS[name] ?? GOLDEN;
 // the switches in Settings (data-set) and the choices (data-seg) name these
 type Flag = { [K in keyof Defaults]: Defaults[K] extends boolean ? K : never }[keyof Defaults];
-// how chatty she is, the grid's shape and the card style have their own values, so they're set through their own checks
+// how chatty she is, the grid's shape, the card style and the splash's corner have their own values, so they're set through their own checks
 type Choice = Exclude<
   { [K in keyof Defaults]: Defaults[K] extends string ? K : never }[keyof Defaults],
-  'chat' | 'gridShape' | 'cardStyle'
+  'chat' | 'gridShape' | 'cardStyle' | 'splashCorner'
 >;
 type Colors = Record<string, string>;
 
@@ -164,6 +170,7 @@ export function readSettings(raw: unknown, platform: string): Settings {
   out.gridShape = saved.grid === false ? 'none' : isGridShape(saved.gridShape) ? saved.gridShape : DEFAULTS.gridShape;
   out.gridSize = nearestGridSize(saved.gridSize);
   out.cardStyle = isCardStyle(saved.cardStyle) ? saved.cardStyle : DEFAULTS.cardStyle;
+  out.splashCorner = isSplashCorner(saved.splashCorner) ? saved.splashCorner : DEFAULTS.splashCorner;
   if (typeof saved.winButtons !== 'boolean') out.winButtons = platform === 'windows';
   // Icon size had a Large, which no rule draws now: it opens as Default, with Default chosen
   if (saved.tbSize === 'l') out.tbSize = 'm';
@@ -201,6 +208,7 @@ const isChoice = (k: string): k is Choice =>
   k !== 'chat' &&
   k !== 'gridShape' &&
   k !== 'cardStyle' &&
+  k !== 'splashCorner' &&
   Object.hasOwn(DEFAULTS, k) &&
   typeof Reflect.get(DEFAULTS, k) === 'string';
 
@@ -213,6 +221,7 @@ export function setFlag(k: string, on: boolean) {
 export function choiceOf(k: string) {
   if (k === 'chat') return settings.chat;
   if (k === 'cardStyle') return settings.cardStyle;
+  if (k === 'splashCorner') return settings.splashCorner;
   if (k === 'panels') return settings.glassPanels ? PANELS.glass : PANELS.own;
   return isChoice(k) ? settings[k] : undefined;
 }
@@ -221,6 +230,8 @@ export function setChoice(k: string, v: string) {
     if (isChat(v)) settings.chat = v;
   } else if (k === 'cardStyle') {
     if (isCardStyle(v)) settings.cardStyle = v;
+  } else if (k === 'splashCorner') {
+    if (isSplashCorner(v)) settings.splashCorner = v;
   } else if (k === 'panels') settings.glassPanels = v === PANELS.glass;
   else if (isChoice(k)) settings[k] = v;
 }

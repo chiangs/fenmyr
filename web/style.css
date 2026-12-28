@@ -4020,7 +4020,8 @@ body.cards-splash:not(.exporting) .card.styled:is(.c-white, .doc) { --card-splas
 body.cards-splash:not(.exporting) .card.styled > .card-paper { background: var(--raised-fill, var(--surface)) !important; }
 body.cards-splash:not(.exporting) .card.styled .due:not(.soon, .over), body.cards-splash:not(.exporting) .card.styled .nt-add.solo { background: var(--raised-fill, var(--surface)); }
 /* the splash: a hill of the card's colour in the top right corner, darker towards the corner, and two contour lines beside it. Each is
-   a box with the paper's own corner, cut to its shape by a mask. tests/splashWords.ts reads the hill's path from here */
+   a box with the paper's own corner, cut to its shape by a mask. Settings' Splash corner
+   can put it at the bottom right (body.splash-bottom), where the same art is turned upside down. tests/splashWords.ts reads the hill's path from here */
 body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-paper::before, body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-paper::after {
   content: ""; display: block; position: absolute; left: auto; right: 0; top: 0; bottom: auto; width: min(114px, 60%); height: min(98px, 80%);
   border-top-right-radius: inherit; corner-shape: inherit; pointer-events: none;
@@ -4033,13 +4034,19 @@ body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-paper::afte
   background: var(--m-splash-line);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 130' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='currentColor' stroke-width='1.1'%3E%3Cpath d='M26 0 C54 8 68 36 83 64 C98 94 120 108 150 110'/%3E%3Cpath stroke-opacity='.6' d='M4 0 C36 8 54 42 69 72 C86 106 112 123 150 125'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 }
-/* The room the words keep clear of it. A note has a fixed height, so a wide margin all the way down would cut off its last lines: only
+/* turned upside down about its own middle, so the round corner turns with it */
+body.cards-splash.splash-bottom:not(.exporting) .card.styled:not(.section) > .card-paper::before, body.cards-splash.splash-bottom:not(.exporting) .card.styled:not(.section) > .card-paper::after { top: auto; bottom: 0; scale: 1 -1; }
+/* The room the words keep clear of it at the top right. A note has a fixed height, so a wide margin all the way down would cut off its last lines: only
    the title and the first lines give way, the lines round a float at the start of the body, a smaller one where a title is above it.
    An empty body has its placeholder in the same pseudo-element, and no words to move */
 body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-content { padding-right: 28px; }
-body.cards-splash:not(.exporting) .card.styled:is(.note, .checklist) :is(.note-title, .checklist-title) { padding-right: 28px; }
-body.cards-splash:not(.exporting) .card.styled.note .note-body:not(:empty)::before { content: ""; float: right; width: 24px; height: 40px; }
-body.cards-splash:not(.exporting) .card.styled.note :is(.nm-head, .note-title:not(:empty)) ~ .note-body:not(:empty)::before { width: 16px; height: 22px; }
+body.cards-splash:not(.exporting, .splash-bottom) .card.styled:is(.note, .checklist) :is(.note-title, .checklist-title) { padding-right: 28px; }
+body.cards-splash:not(.exporting, .splash-bottom) .card.styled.note .note-body:not(:empty)::before { content: ""; float: right; width: 24px; height: 40px; }
+body.cards-splash:not(.exporting, .splash-bottom) .card.styled.note :is(.nm-head, .note-title:not(:empty)) ~ .note-body:not(:empty)::before { width: 16px; height: 22px; }
+/* at the bottom right nothing can say which lines are the last, so a note keeps the same room all the way down. Its Due sits over the
+   splash, on a fill of its own */
+body.cards-splash.splash-bottom:not(.exporting) .card.styled.note > .card-content { padding-right: 49px; }
+body.cards-splash.splash-bottom:not(.exporting) .card.styled > .card-content > .due-row > .due:not(.soon, .over) { background: var(--raised-fill, var(--surface)); }
 /* a title that wraps keeps its height in a full note, or its second line would be drawn over the body */
 body.cards-splash:not(.exporting) .card.styled.note .note-title { flex: none; }
 /* a doc is a pill that is always Snow, so its words are the panel's as a Splash note's are. Its splash is as tall as the pill, and takes
