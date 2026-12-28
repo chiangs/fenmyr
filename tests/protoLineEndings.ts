@@ -209,6 +209,32 @@ await c.check(
   },
 );
 
+await c.check(
+  'a pull comes in when both computers wrote the file, and a person’s own stops it as any file does',
+  async () => {
+    for (const [own, comes] of [
+      [ATTRIBUTES, true],
+      ['* -text\n', false],
+    ] as const) {
+      const here = madeBefore(),
+        bare = fresh('github'),
+        there = fresh('there');
+      git(work, 'init', '-q', '--bare', bare);
+      git(here, 'remote', 'add', 'origin', bare);
+      git(here, 'push', '-q', '-u', 'origin', 'main');
+      git(work, 'clone', '-q', bare, there);
+      put(there, SHARED.attributes, ATTRIBUTES);
+      git(there, 'add', '-A');
+      git(there, 'commit', '-qm', 'Line endings');
+      git(there, 'push', '-q');
+      git(here, 'fetch', '-q');
+      put(here, SHARED.attributes, own);
+      if (comes) assert.deepStrictEqual(await pull(here), { kind: 'pulled' });
+      else await assert.rejects(pull(here));
+      bytes(here, SHARED.attributes, own, 'after the pull');
+    }
+  },
+);
 await c.check('a person’s own prototypes/.gitattributes is left as it is', async () => {
   const own = '*.png binary\n*.tsx text eol=crlf\n';
   const repo = madeBefore();

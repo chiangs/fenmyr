@@ -170,8 +170,9 @@ export function startBuild(
     // before the snapshot, so a prototype older than the slider gains its files without them showing as this build's
     // change, and Undo this build leaves them
     if (stack === 'react') ensureUiFiles(path.join(s.root, dir));
-    const before = new Set(await outside(s.root, dir));
     const snap = await snapshot(s.root, dir);
+    // after the snapshot, which writes prototypes/.gitattributes where the repo lacks it: that isn't this build's change
+    const before = new Set(await outside(s.root, dir));
     saved = { repo: s.root, snapshot: snap };
     // the window decides how much of the board the builder is sent, and the start says what that was
     const model = await parseChoice(a.myraModel);

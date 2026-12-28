@@ -5,8 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { HostError } from '../shared/hostError.ts';
 import type { GitChange, GitIdentity, GitSetup, GitStatus } from '../shared/ops.ts';
-import { ASSETS, BOARD_HOME, type CommitScope, PROTOTYPES } from '../shared/repos.ts';
+import { ASSETS, BOARD_HOME, type CommitScope, PROTOTYPES, SHARED } from '../shared/repos.ts';
 import { realFolder } from './inside.ts';
+import { ATTRIBUTES } from './protoStarter.ts';
 import { type RunResult, run } from './util.ts';
 
 // A repo's own settings can make status run a program (core.fsmonitor). Linking a folder must never run its code.
@@ -318,6 +319,16 @@ export async function fetchOrigin(root: string, credential: Credential) {
   return status(s.root);
 }
 
+// Two computers can each write prototypes/.gitattributes before either pushes it, and git won't bring in a file over one
+// it doesn't track. Ours goes first when GitHub has one, unless a person has changed it.
+async function makeWay(root: string) {
+  const ours = path.join(root, SHARED.attributes);
+  if (!fs.existsSync(ours) || fs.readFileSync(ours, 'utf8') !== ATTRIBUTES) return;
+  const tracked = await git(root, ['ls-files', '--error-unmatch', '--', SHARED.attributes]);
+  if (tracked.code === 0) return;
+  if ((await git(root, ['cat-file', '-e', `@{u}:${SHARED.attributes}`])).code === 0) fs.rmSync(ours, { force: true });
+}
+
 // GitHub's branch as last fetched: a fast-forward when only it moved ahead, a rebase when both sides did. It merges what
 // was fetched and fetches nothing, so it brings in exactly the commits the caller has looked at. A rebase that stops only
 // on the boards under fenmyr/ takes GitHub's for them and goes on, since this computer's boards, with GitHub's changes
@@ -326,6 +337,7 @@ export async function fetchOrigin(root: string, credential: Credential) {
 export async function pull(root: string): Promise<{ kind: 'pulled' } | { kind: 'conflict'; files: string[] }> {
   const s = await status(root);
   if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy to pull from.');
+  await makeWay(s.root);
   const ff = await git(s.root, ['merge', '--ff-only', '--quiet', '@{u}']);
   if (ff.code === 0) return { kind: 'pulled' };
   if (/would be overwritten|uncommitted|unstaged/i.test(ff.err))

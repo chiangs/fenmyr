@@ -12,6 +12,7 @@ import type { CodeAgent } from '../src/host/codeAgent.ts';
 import type { Untrusted } from '../src/host/util.ts';
 import { type BuildEvent, type FileDiff, readBuildEvent, STOPPED_BY_YOU } from '../src/shared/build.ts';
 import type { Ops } from '../src/shared/ops.ts';
+import { SHARED } from '../src/shared/repos.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-build-host-')));
 // the host keeps its own files under XDG_DATA_HOME, read when its modules load
@@ -59,6 +60,8 @@ const edits: CodeAgent = async ({ cwd }, edited) => {
 const first = await build(edits);
 const [start] = first,
   done = first.at(-1);
+assert.ok(fs.existsSync(path.join(repo, SHARED.attributes)), 'a repo without it gets the line endings file');
+assert.deepEqual(done?.type === 'done' && done.outside, [], 'which the build isn’t said to have changed');
 assert.deepStrictEqual(
   first.map(e => e.type),
   ['start', 'edit', 'edit', 'edit', 'done'],
