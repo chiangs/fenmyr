@@ -6,7 +6,8 @@ import { thrownFields } from './callLog.ts';
 import { log } from './log.ts';
 import { ATTRIBUTES } from './protoStarter.ts';
 
-// Whether the person's own .gitattributes at the top of the repo says how some files' lines end. Ours in prototypes/ would
+// Whether the person's own .gitattributes at the top of the repo says how some files' lines end, or has git keep some in
+// another form (a filter, $Id$, an encoding). Ours in prototypes/ would
 // win over it there, so theirs is left to decide alone. `* text=auto`, which GitHub offers, and
 // what Git LFS writes for the files it keeps ask for nothing ours undoes.
 function ownEndings(repo: string) {
@@ -18,7 +19,8 @@ function ownEndings(repo: string) {
     .map(line => line.trim())
     .some(
       line =>
-        !/^(#|\*\s+text=auto(\s+eol=lf)?$)|\sfilter=lfs\b/.test(line) && /\s[-!]?(text|eol|binary|crlf)\b/.test(line),
+        !/^(#|\*\s+text=auto(\s+eol=lf)?$)|\sfilter=lfs\b/.test(line) &&
+        /\s[-!]?(text|eol|binary|crlf|filter|ident|working-tree-encoding)\b/.test(line),
     );
 }
 

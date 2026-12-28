@@ -190,6 +190,8 @@ await c.check('a repo whose own top-level rules say how lines end keeps them in 
     ['*.pdf binary\n', false],
     ['# text files\n* text=auto\n', true],
     ['*.psd filter=lfs diff=lfs merge=lfs -text\n', true],
+    ['*.key filter=rot\n', false],
+    ['*.txt ident\n', false],
     ['*.ts linguist-generated\n', true],
   ] as const) {
     const repo = fresh('rules');
