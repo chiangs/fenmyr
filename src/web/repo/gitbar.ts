@@ -2,7 +2,7 @@ import { boardCount } from '../../shared/boardCopy.ts';
 import { homeOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
 import type { GitChange, GitStatus, KeptAside } from '../../shared/ops.ts';
-import { BOARD_HOME, githubOf, inCommit, PROTOTYPES } from '../../shared/repos.ts';
+import { BOARD_HOME, folderName, githubOf, inCommit, PROTOTYPES } from '../../shared/repos.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { boardMenu, type MenuItem, when } from '../features/export.ts';
@@ -170,7 +170,7 @@ export async function renderGitBar() {
   const mine = s.changed.filter(c => inCommit(scopeOf(here), c.path)),
     elsewhere = s.changed.length - mine.length,
     sync = syncOf(s);
-  const name = s.root.split('/').pop() ?? s.root,
+  const name = folderName(s.root),
     repo = esc(name),
     where = esc(s.root),
     repoTip = esc(`${name} · ${s.root}`),

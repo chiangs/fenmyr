@@ -6,6 +6,7 @@ import type { Ops } from '../shared/ops.ts';
 import { PROTO_DIR } from '../shared/repos.ts';
 import { claudeCode, quitting } from './claudeCode.ts';
 import { topLevel } from './git.ts';
+import { isInside } from './inside.ts';
 import { parseChoice } from './models.ts';
 import * as prompts from './prompts.ts';
 import { text, type Untrusted } from './util.ts';
@@ -22,7 +23,7 @@ export async function explainCode(a: Untrusted<Ops['protoExplain']['args']>) {
   const base = path.join(repo, dir),
     files = (Array.isArray(a.files) ? a.files : []).slice(0, MAX_EXPLAINED).map(text);
   // a control character, such as a newline, would add a line of its own to her instructions
-  if (files.some(f => !f || /\p{Cc}/u.test(f) || path.isAbsolute(f) || !path.resolve(base, f).startsWith(`${base}/`)))
+  if (files.some(f => !f || /\p{Cc}/u.test(f) || path.isAbsolute(f) || !isInside(base, path.resolve(base, f))))
     throw new HostError('bad-args', "That file isn't part of this prototype.");
   if (!fs.existsSync(base)) throw new Error("This prototype's folder isn't there any more.");
   const model = await parseChoice(a.myraModel);

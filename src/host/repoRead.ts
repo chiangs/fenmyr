@@ -11,6 +11,7 @@ import { hold } from './aside.ts';
 import { noteFile } from './bigPictures.ts';
 import { boardFilesIn, findMedia, inRepo, isFile, readBoardFile, repoBoards, repoMedia } from './boardPlaces.ts';
 import { fetchOrigin, pull, runGit, takeTheirs } from './git.ts';
+import { gitPath } from './inside.ts';
 import { keepOriginal } from './oldPictures.ts';
 import P from './paths.ts';
 import { markRead, readAt } from './repoReadAt.ts';
@@ -203,7 +204,7 @@ async function boardsAside<T>(root: string, run: () => Promise<T>): Promise<T> {
     const uncommitted = names(await text(root, ['ls-files', '-z', '--others', '--modified', '--', top]));
     files = [
       ...new Set([
-        ...boardFilesIn(repoBoards(root), false).map(f => path.relative(root, f)),
+        ...boardFilesIn(repoBoards(root), false).map(f => gitPath(root, f)),
         BOARD_HOME.project,
         ...uncommitted,
       ]),

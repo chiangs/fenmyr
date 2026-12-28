@@ -3,6 +3,7 @@ import { HostError } from '../../shared/hostError.ts';
 import { startBuild, stopBuild } from '../build.ts';
 import { explainCode } from '../explain.ts';
 import { kitStateOf, updateKit } from '../kitUpdate.ts';
+import { install as installPackages } from '../packages.ts';
 import { keepPage } from '../previewPages.ts';
 import { ownCases, readBackYes, writeOwnCases, writeReadBackYes } from '../processChecks.ts';
 import { PROCESS_FILES } from '../processFiles.ts';
@@ -91,7 +92,7 @@ export const protoHandlers = {
     return explainCode(a);
   },
   protoModule: a => prototypes.moduleFile(root(a), need.rel(a.file, 'file')),
-  protoInstall: a => prototypes.install(root(a), need.strings(a.packages, 'packages')),
+  protoInstall: a => installPackages(root(a), need.strings(a.packages, 'packages')),
   protoWriteTweaks: a => prototypes.writeTweaks(root(a), dir(a), need.text(a.json, 'json')),
   protoReadBack: a => readBackYes(root(a), dir(a)),
   protoWriteReadBack: a => writeReadBackYes(root(a), dir(a), need.strings(a.yes, 'yes')),

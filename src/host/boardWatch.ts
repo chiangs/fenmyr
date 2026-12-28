@@ -7,6 +7,7 @@ import path from 'node:path';
 import { isAside } from './aside.ts';
 import { heardOutside } from './boardOutside.ts';
 import { boardDirs, fromOutside, inRepo, isFile, rootOf } from './boardPlaces.ts';
+import { isInside } from './inside.ts';
 
 let heard: ((ids: string[]) => void) | null = null;
 const watching = new Map<string, fs.FSWatcher>();
@@ -37,6 +38,16 @@ function look() {
 export function watchBoards(onChange: (ids: string[]) => void) {
   heard = onChange;
   rewatch();
+}
+
+/** Lets go of the folders watched inside this one until the next rewatch(). Windows won't move a folder to the trash, or
+ *  rename it, while one inside it is watched. */
+export function unwatch(folder: string) {
+  for (const [dir, w] of watching)
+    if (isInside(folder, dir)) {
+      w.close();
+      watching.delete(dir);
+    }
 }
 
 /** The folders boards can be in changed: a project was linked or let go, or a repo's boards folder was made. */

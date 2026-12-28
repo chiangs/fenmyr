@@ -1,7 +1,7 @@
 import { namedList } from '../../shared/changeSummary.ts';
 import type { ChatAction, ProtoOffer } from '../../shared/chat.ts';
 import type { Project } from '../../shared/model.ts';
-import { protoSlug } from '../../shared/repos.ts';
+import { folderName, protoSlug } from '../../shared/repos.ts';
 import { VIBE_LINE } from '../../shared/vibe.ts';
 import { appState, session } from '../core/state.ts';
 import type { Button, Piece } from '../myra/acts.ts';
@@ -29,7 +29,7 @@ const FOR: Record<NonNullable<ProtoOffer['device']>, string> = {
 function codeLine(o: ProtoOffer, p: Project | undefined) {
   if (!p) return 'Code goes in the repo of a project you choose';
   if (!p.repo) return `Code goes in a repo linked to “${p.name}”`;
-  const repo = p.repo.path.split('/').filter(Boolean).pop() ?? p.repo.path;
+  const repo = folderName(p.repo.path);
   return `Code goes in ${repo}/prototypes/${protoSlug(o.name)}`;
 }
 
