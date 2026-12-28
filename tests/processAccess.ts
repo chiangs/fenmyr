@@ -10,20 +10,16 @@ import os from 'node:os';
 import path from 'node:path';
 import type { BuildEvent } from '../src/shared/build.ts';
 import { checks } from './support/checks.ts';
+import { claudeStandIn } from './support/claudeStandIn.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-process-access-')));
-// read as the host modules load: the stand-in is found at ~/.local/bin/claude, and usage is kept under XDG_DATA_HOME
-process.env.HOME = work;
-process.env.XDG_DATA_HOME = work;
 const log = path.join(work, 'runs.jsonl');
-fs.mkdirSync(path.join(work, '.local/bin'), { recursive: true });
-fs.writeFileSync(
-  path.join(work, '.local/bin/claude'),
-  `#!${process.execPath}
-require('node:fs').appendFileSync(${JSON.stringify(log)}, JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd() }) + '\\n');
+// read as the host modules load: the stand-in is found at ~/.local/bin/claude, and usage is kept under XDG_DATA_HOME
+claudeStandIn(
+  work,
+  `require('node:fs').appendFileSync(${JSON.stringify(log)}, JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd() }) + '\\n');
 console.log(JSON.stringify({ type: 'result', is_error: false, result: 'ok' }));
 `,
-  { mode: 0o755 },
 );
 const { startBuild } = await import('../src/host/build.ts');
 

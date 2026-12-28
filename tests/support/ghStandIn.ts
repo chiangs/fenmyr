@@ -6,22 +6,26 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { standIn } from './standIn.ts';
 
 export type StandInRepo = { owner: string; name: string; private: boolean };
 
 /** Writes gh into `bin`, with `github` as GitHub's folder of bare repos (`<owner>/<name>.git`). Returns what the app's
  *  environment needs: gh first on PATH, git's address for GitHub, and a name and email for every repo. */
 export function ghStandIn(bin: string, github: string, login: string, repos: StandInRepo[]) {
-  fs.mkdirSync(bin, { recursive: true });
+  // the script is read by a shell, which takes a backslash in a path for its own
+  const here = bin.replaceAll('\\', '/'),
+    there = github.replaceAll('\\', '/');
   const list = JSON.stringify(repos),
     seen = repos.map(r => `  "api repos/${r.owner}/${r.name} --jq .private") echo ${r.private} ;;`).join('\n'),
     hosts = JSON.stringify({
       hosts: { 'github.com': [{ state: 'success', active: true, host: 'github.com', login }] },
     });
-  fs.writeFileSync(
-    path.join(bin, 'gh'),
-    `#!/bin/sh
-echo "$*" >> "${bin}/gh.log"
+  standIn(
+    bin,
+    'gh',
+    'sh',
+    `echo "$*" >> "${here}/gh.log"
 case "$*" in
   "auth status --json hosts") echo '${hosts}' ;;
   "auth token --hostname github.com --user "*) echo "tok-$6" ;;
@@ -31,11 +35,11 @@ ${seen}
   "repo clone "*) git clone -q "https://github.com/$3.git" "$4" && git -C "$4" remote set-url origin "git@github.com:$3.git" ;;
   "api repos/"*" --jq .full_name")
     full=\${2#repos/}
-    if [ -d "${github}/$full.git" ]; then echo "$full"; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;
+    if [ -d "${there}/$full.git" ]; then echo "$full"; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;
   "repo create "*)
-    bare="${github}/${login}/$3.git"
+    bare="${there}/${login}/$3.git"
     if [ -d "$bare" ]; then echo "GraphQL: Name already exists on this account (createRepository)" >&2; exit 1; fi
-    fails=$(cat "${bin}/graphql" 2>/dev/null)
+    fails=$(cat "${here}/graphql" 2>/dev/null)
     case "$fails" in *made) git init -q --bare -b main "$bare" ;; esac
     if [ -n "$fails" ]; then echo "HTTP \${fails% made}: Server Error (https://api.github.com/graphql)" >&2; exit 1; fi
     git init -q --bare -b main "$bare"
@@ -43,12 +47,12 @@ ${seen}
     echo "https://github.com/${login}/$3" ;;
   "api --method POST user/repos -f name="*)
     name=\${6#name=}
-    bare="${github}/${login}/$name.git"
+    bare="${there}/${login}/$name.git"
     if [ -d "$bare" ]; then
       echo '{"message":"Repository creation failed.","errors":[{"resource":"Repository","code":"custom","field":"name","message":"name already exists on this account"}],"status":"422"}'
       echo "gh: Repository creation failed. (HTTP 422)" >&2; echo "name already exists on this account" >&2; exit 1
     fi
-    fails=$(cat "${bin}/rest" 2>/dev/null)
+    fails=$(cat "${here}/rest" 2>/dev/null)
     case "$fails" in *made) git init -q --bare -b main "$bare" ;; esac
     if [ -n "$fails" ]; then echo "HTTP \${fails% made} (https://api.github.com/user/repos)" >&2; exit 1; fi
     git init -q --bare -b main "$bare"
@@ -56,7 +60,6 @@ ${seen}
   *) echo "gh: this is a stand-in" >&2; exit 1 ;;
 esac
 `,
-    { mode: 0o755 },
   );
   return standInEnv(bin, github);
 }
@@ -65,7 +68,7 @@ esac
  *  address for GitHub, and a name and email for every repo. */
 export function standInEnv(bin: string, github: string) {
   return {
-    PATH: `${bin}:${process.env.PATH ?? ''}`,
+    PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}`,
     GIT_CONFIG_COUNT: '3',
     GIT_CONFIG_KEY_0: `url.${github}/.insteadOf`,
     GIT_CONFIG_VALUE_0: 'https://github.com/',
