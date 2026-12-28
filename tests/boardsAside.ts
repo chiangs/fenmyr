@@ -128,7 +128,8 @@ await c.check('a save or a removal made while git pulls is kept, and isn’t wri
   assert.strictEqual(storage.load('gone'), null);
   assert.strictEqual(nameIn('gone'), null);
   assert.ok(!storage.list().some(b => b.id === 'gone'));
-  assert.strictEqual(fs.readFileSync(path.join(repo, 'README.md'), 'utf8'), `push ${pushes}\n`);
+  // the person's own file, so its line endings are as their git has them
+  assert.strictEqual(fs.readFileSync(path.join(repo, 'README.md'), 'utf8').trimEnd(), `push ${pushes}`);
   assert.deepStrictEqual(asideLeft(), []);
 });
 

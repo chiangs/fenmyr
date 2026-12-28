@@ -2,7 +2,6 @@
 // computer last read, each with the version both last had, so the page can merge them through its own save. The host
 // only reads git here, and keeps a copy of each board before the page merges into it; it never writes a board's content.
 // How far this computer has read is its own, kept in a file of its own, never in the repo.
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { mediaUsed } from '../shared/fenmyrStrip.ts';

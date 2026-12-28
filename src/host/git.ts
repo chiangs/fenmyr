@@ -1,11 +1,13 @@
 // Git for linked projects: what a folder is to git, making it a repo, and who commits. Every call names its folder
 // with -C, so a repo inside another repo is never mistaken for its parent.
+
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { HostError } from '../shared/hostError.ts';
 import type { GitChange, GitIdentity, GitSetup, GitStatus } from '../shared/ops.ts';
 import { ASSETS, BOARD_HOME, type CommitScope, PROTOTYPES } from '../shared/repos.ts';
+import { realFolder } from './inside.ts';
 import { type RunResult, run } from './util.ts';
 
 // A repo's own settings can make status run a program (core.fsmonitor). Linking a folder must never run its code.
@@ -134,7 +136,9 @@ function whyNotInit(s: GitStatus, dir: string): string | null {
     case 'noGit':
       return "Git isn't installed on this computer yet.";
     case 'repo':
-      return s.root === dir ? 'This folder is already a git repo.' : `This folder is inside the git repo at ${s.root}.`;
+      return realFolder(s.root) === realFolder(dir)
+        ? 'This folder is already a git repo.'
+        : `This folder is inside the git repo at ${s.root}.`;
     default: {
       const unhandled: never = s;
       return unhandled;

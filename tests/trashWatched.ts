@@ -12,7 +12,7 @@ const work = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmy
 process.env.XDG_DATA_HOME = path.join(work, 'data');
 process.env.XDG_CONFIG_HOME = path.join(work, 'config');
 const storage = await import('../src/host/storage.ts');
-const { watchBoards } = await import('../src/host/boardWatch.ts');
+const { unwatch, watchBoards } = await import('../src/host/boardWatch.ts');
 const { trashProject } = await import('../src/host/projectTrash.ts');
 const { default: P } = await import('../src/host/paths.ts');
 
@@ -47,4 +47,6 @@ await c.check('a watched project’s folder goes to the trash', async () => {
   assert.ok(fs.existsSync(path.join(trash, 'repo', 'fenmyr', 'boards', 'plan.json')));
 });
 c.done();
+// a folder taken away while it is watched keeps Node from ending on Windows
+unwatch(work);
 fs.rmSync(work, { recursive: true, force: true });

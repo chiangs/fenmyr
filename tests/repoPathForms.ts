@@ -1,7 +1,7 @@
 // A linked repo's folder is C:\Users\ann\acme on Windows and /home/ann/acme elsewhere, and a path inside it always has /.
 // Both forms are read back, named, compared and looked inside the same way, whichever system this runs on.
 import assert from 'node:assert';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -74,4 +74,21 @@ await c.check('a folder reached through a link is the folder it leads to', async
     fs.rmSync(work, { recursive: true, force: true });
   }
 });
+if (process.platform === 'win32')
+  await c.check('a folder reached by its short name, as C:\\Users\\RUNNER~1 is, is the same folder', async () => {
+    const work = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-short-name-')));
+    try {
+      execFileSync('git', ['init', '-q', work]);
+      fs.mkdirSync(path.join(work, 'prototypes', 'leave'), { recursive: true });
+      const short = spawnSync('cmd', ['/d', '/s', '/c', `for %I in ("${work}") do @echo %~sI`], {
+        encoding: 'utf8',
+        windowsVerbatimArguments: true,
+      }).stdout.trim();
+      assert.match(short, /~\d/, 'the drive gives short names');
+      assert.equal(realFolder(short), work);
+      assert.ok(await exists(short, 'prototypes/leave'));
+    } finally {
+      fs.rmSync(work, { recursive: true, force: true });
+    }
+  });
 c.done();

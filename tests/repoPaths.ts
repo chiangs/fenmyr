@@ -52,21 +52,41 @@ await c.check('no file but the table writes a repo path by hand', () => {
     .flatMap(f => byHand(fs.readFileSync(path.join(SRC, f), 'utf8')).map(n => `src/${f}:${n}`));
   assert.equal(found.length, 0, `${found.join(', ')}: build these from the paths in src/shared/repos.ts`);
 });
-// A folder's path has \\ on Windows, so one cut or compared with / is right on the other systems only
+// A folder's path has \ on Windows, so one cut or compared with / is right on the other systems only
+// `folder` and `top` are left out: here they name a place inside a repo, which has / everywhere
+const FOLDER = '(root|base|picked|(repo\\??\\.|folder\\.)path)';
 const CUT = [
-  /\b(root|repo\.path|place\.root|s\.root)\.split\('\/'\)/,
-  /\.startsWith\(`\$\{(root|base|top|repo|folder\.path)\}\/`\)/,
+  new RegExp(`\\b${FOLDER}\\.(split|lastIndexOf)\\('/'\\)`),
+  new RegExp(`\\bstartsWith\\(\`\\$\\{([\\w.?]+\\.)?${FOLDER}\\}/\``),
+  new RegExp(`\\bstartsWith\\(([\\w.?]+\\.)?${FOLDER} ?\\+ ?'/'`),
 ];
-const cutHere = (text: string) => text.split('\n').flatMap((line, i) => (CUT.some(p => p.test(line)) ? [i + 1] : []));
+// git's paths have / and path.relative gives \ on Windows, which inside.ts turns. The other two never meet git's
+const RELATIVE = /\bpath\.relative\(/;
+const MAY_RELATIVE = ['host/inside.ts', 'host/repoSuggest.ts', 'host/vault.ts'];
+const cutHere = (text: string, relativeToo = false) =>
+  text
+    .split('\n')
+    .flatMap((line, i) => (CUT.some(p => p.test(line)) || (relativeToo && RELATIVE.test(line)) ? [i + 1] : []));
 await c.check('no folder’s path is cut or compared with /', () => {
-  assert.deepEqual(
-    cutHere(["root.split('/').pop()", 'f.startsWith(`$' + '{base}/`)', "file.split('/')"].join('\n')),
-    [1, 2],
-  );
+  const cut = [
+    "root.split('/').pop()",
+    "p.repo?.path.split('/')",
+    "picked.split('/')",
+    "s.root.lastIndexOf('/')",
+    'f.startsWith(`$' + '{base}/`)',
+    'f.startsWith(`$' + '{p.repo.path}/`)',
+    "f.startsWith(s.root + '/')",
+  ];
+  for (const line of cut) assert.deepEqual(cutHere(line), [1], line);
+  assert.deepEqual(cutHere("file.split('/')\nf.startsWith(`$" + '{scope.dir}/`)'), []);
+  assert.deepEqual(cutHere('path.relative(root, file)', true), [1]);
   const found = fs
     .readdirSync(SRC, { recursive: true, encoding: 'utf8' })
     .filter(f => /\.tsx?$/.test(f))
-    .flatMap(f => cutHere(fs.readFileSync(path.join(SRC, f), 'utf8')).map(n => `src/${f}:${n}`));
+    .map(f => f.split(path.sep).join('/'))
+    .flatMap(f =>
+      cutHere(fs.readFileSync(path.join(SRC, f), 'utf8'), !MAY_RELATIVE.includes(f)).map(n => `src/${f}:${n}`),
+    );
   assert.equal(found.length, 0, `${found.join(', ')}: use folderName or placeIn (repos.ts), or isInside (inside.ts)`);
 });
 await c.check('everything of Fenmyr’s in a repo is in prototypes/ or fenmyr/', () => {

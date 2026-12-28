@@ -1,5 +1,4 @@
 // A prototype's own folder of code, under prototypes/ in its project's repo.
-
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,7 +19,7 @@ function write(root: string, files: Record<string, string>, overwrite: boolean) 
   }
 }
 
-// the project's repo, still a repo and still rooted where it was linked; it runs on every file read, so one git call
+// the project's repo, still the top of a repo, by its real path; it runs on every file read, so one git call
 export async function repoRoot(root: string) {
   const top = fs.existsSync(root) ? await topLevel(root) : null;
   if (!top || realFolder(top) !== realFolder(root)) throw new Error("This project's repo isn't there any more.");

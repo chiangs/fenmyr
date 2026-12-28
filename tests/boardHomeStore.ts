@@ -336,4 +336,6 @@ await c.check('a number JSON can’t hold reads back the same from either home',
 });
 
 c.done();
+// a folder taken away while it is watched keeps Node from ending on Windows
+unwatch(work);
 fs.rmSync(work, { recursive: true, force: true });

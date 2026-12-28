@@ -129,7 +129,9 @@ export async function trashProject(root: string, id: string, toTrash: (at: strin
     inRepo = whole ? root : path.join(root, BOARD_HOME.top);
   if (fs.existsSync(inRepo))
     try {
-      unwatch(inRepo);
+      // Windows won't move a folder while one inside it is watched. Elsewhere the watch goes with the folder, and hears of
+      // it again if the person puts it back
+      if (process.platform === 'win32') unwatch(inRepo);
       await toTrash(inRepo);
     } catch {
       rewatch();

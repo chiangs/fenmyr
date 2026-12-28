@@ -1,6 +1,5 @@
 // A process prototype's copy of the kit read against the app's, and brought up to it when its owner says so. The kit is
 // passed in, so nothing here needs the app and Node can run it.
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { HostError } from '../shared/hostError.ts';
