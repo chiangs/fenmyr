@@ -29,23 +29,57 @@ async function heldBy(repo: string, commit: string, dir: string) {
 // git changes no line ending of its own accord, whatever the person's settings say
 const AS_THEY_ARE = ['-c', 'core.autocrlf=false', '-c', 'core.safecrlf=false'];
 
+// The files git keeps in another form than the one on disk: through a filter (Git LFS, encryption), in another encoding or
+// with $Id$ filled in. Putting one back turns git's form into the one on disk, so git's form is what a snapshot has to
+// hold, and what a filter encrypts is never kept in plain text.
+async function storedByGit(repo: string, files: readonly string[]) {
+  if (!files.length) return new Set<string>();
+  const asked = ['check-attr', '-z', '--stdin', 'filter', 'working-tree-encoding', 'ident'],
+    said = (await git(repo, asked, {}, files.map(f => `${f}\0`).join(''))).split('\0'),
+    kept = new Set<string>();
+  // each answer is a path, an attribute and its value
+  for (let i = 0; i + 2 < said.length; i += 3)
+    if (!['unspecified', 'unset'].includes(said[i + 2] ?? '')) kept.add(said[i] ?? '');
+  return kept;
+}
+
+// Each file's id in git, stored byte for byte.
+async function store(repo: string, files: readonly string[]) {
+  const ids = new Map<string, string>(),
+    hash = ['hash-object', '-w', '--no-filters'],
+    // git reads the names a line at a time and drops a carriage return at a line's end, as in the file macOS calls "Icon\r"
+    oddly = (f: string) => /[\r\n]/.test(f),
+    plain = files.filter(f => !oddly(f));
+  if (plain.length) {
+    const out = await git(repo, [...hash, '--stdin-paths'], {}, plain.map(f => `${f}\n`).join(''));
+    for (const [i, id] of out.trim().split('\n').entries()) ids.set(plain[i] ?? '', id);
+  }
+  for (const f of files.filter(oddly)) ids.set(f, (await git(repo, [...hash, '--', f])).trim());
+  return ids;
+}
+
 // The folder as it is now, as a git tree. It goes through an index of its own, so nothing the person has staged is
-// touched. `add` says which files count, and gives some of them other line endings, as the repo's attributes ask; each is
-// then stored again byte for byte, so what is put back is what was there.
+// touched. `add` says which files count, and gives some of them other line endings, as the repo's attributes ask; each
+// is then stored again byte for byte, so what is put back is what was there.
 async function stage(repo: string, dir: string) {
   const own = { GIT_INDEX_FILE: path.join(os.tmpdir(), `fenmyr-index-${randomUUID()}`) };
   try {
     await git(repo, [...AS_THEY_ARE, 'add', '-A', '--', dir], own);
     const files = (await git(repo, ['ls-files', '-s', '-z'], own)).split('\0').flatMap(line => {
-      const m = /^(100\d{3}) [0-9a-f]+ 0\t([^\n]+)$/.exec(line);
+      const m = /^(100\d{3}) [0-9a-f]+ 0\t([\s\S]+)$/.exec(line);
       return m?.[1] && m[2] ? [{ mode: m[1], file: m[2] }] : [];
     });
-    if (files.length) {
-      const names = files.map(f => `${f.file}\n`).join(''),
-        ids = (await git(repo, ['hash-object', '-w', '--no-filters', '--stdin-paths'], {}, names)).trim().split('\n'),
-        entries = files.map((f, i) => `${f.mode} ${ids[i]} 0\t${f.file}\0`).join('');
-      await git(repo, ['update-index', '-z', '--index-info'], own, entries);
-    }
+    const asGit = await storedByGit(
+        repo,
+        files.map(f => f.file),
+      ),
+      exact = files.filter(f => !asGit.has(f.file)),
+      ids = await store(
+        repo,
+        exact.map(f => f.file),
+      ),
+      entries = exact.map(f => `${f.mode} ${ids.get(f.file)} 0\t${f.file}\0`).join('');
+    if (entries) await git(repo, ['update-index', '-z', '--index-info'], own, entries);
     return (await git(repo, ['write-tree'], own)).trim();
   } finally {
     fs.rmSync(own.GIT_INDEX_FILE, { force: true });

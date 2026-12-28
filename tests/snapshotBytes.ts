@@ -68,5 +68,49 @@ await c.check('undo gives back CRLF files as they were, whatever git’s setting
   }
 });
 
+await c.check('a file git keeps in another form comes back right, and what a filter hides stays hidden', async () => {
+  // a stand-in for encryption: letters go one on in git, and one back on disk
+  fs.writeFileSync(
+    config,
+    `[user]\n\tname = T\n\temail = t@e.st\n[filter "rot"]\n\tclean = tr a-y b-z\n\tsmudge = tr b-z a-y\n\trequired = true\n`,
+  );
+  const repo = fresh('filter'),
+    wide = '\ufeffone\r\ntwo\r\n';
+  fs.mkdirSync(repo);
+  git(repo, 'init', '-q');
+  put(repo, '.gitattributes', '*.key filter=rot\n*.txt text working-tree-encoding=UTF-16LE-BOM eol=crlf\n');
+  put(repo, `${proto}/s.key`, 'secret\n');
+  fs.writeFileSync(path.join(repo, proto, 'w.txt'), Buffer.from(wide, 'utf16le'));
+  put(repo, `${proto}/App.tsx`, APP);
+  const snap = await snapshot(repo, proto);
+  assert.strictEqual(git(repo, 'show', `${snap}:${proto}/s.key`).toString(), 'tfdsfu\n', 'git holds the filtered form');
+  assert.deepStrictEqual(await filesSince(repo, proto, snap), []);
+  put(repo, `${proto}/App.tsx`, 'x\n');
+  put(repo, `${proto}/s.key`, 'changed\n');
+  assert.deepStrictEqual(await putBackExcept(repo, proto, snap, ['App.tsx']), ['s.key']);
+  bytes(repo, `${proto}/s.key`, 'secret\n', 'after putting back');
+  await undo(repo, proto, snap);
+  bytes(repo, `${proto}/s.key`, 'secret\n', 'after undo');
+  bytes(repo, `${proto}/App.tsx`, APP, 'after undo');
+  assert.ok(fs.readFileSync(path.join(repo, proto, 'w.txt')).equals(Buffer.from(wide, 'utf16le')), 'after undo: w.txt');
+});
+
+// Windows has no such names
+if (process.platform !== 'win32')
+  await c.check(
+    'a name with a carriage return or a line break in it, as macOS gives a folder’s icon, is kept too',
+    async () => {
+      fs.writeFileSync(config, '[user]\n\tname = T\n\temail = t@e.st\n');
+      const repo = fresh('names'),
+        odd = ['Icon\r', 'two\nlines.txt'];
+      fs.mkdirSync(repo);
+      git(repo, 'init', '-q');
+      for (const f of odd) put(repo, `${proto}/${f}`, 'a\r\nb\r\n');
+      const snap = await snapshot(repo, proto);
+      for (const f of odd) put(repo, `${proto}/${f}`, 'x\n');
+      await undo(repo, proto, snap);
+      for (const f of odd) bytes(repo, `${proto}/${f}`, 'a\r\nb\r\n', 'after undo');
+    },
+  );
 c.done();
 fs.rmSync(work, { recursive: true, force: true });
