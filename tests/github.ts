@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { tellMissedPress } from './support/missedPress.ts';
 import { fromGitMenu } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 import { standIn } from './support/standIn.ts';
@@ -54,6 +55,7 @@ esac
 
 const l = await launch({ env: { PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}` } });
 const { page } = l;
+await tellMissedPress(page);
 const library = () => fs.readFileSync(path.join(l.data, 'fenmyr', 'folders.json'), 'utf8');
 const screen = () => page.evaluate(() => document.querySelector('.rl-body')?.textContent ?? '');
 // the dialog turns its buttons off while a step runs and draws the next screen when it's done

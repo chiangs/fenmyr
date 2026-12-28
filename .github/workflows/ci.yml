@@ -125,7 +125,7 @@ jobs:
     needs: plan
     if: needs.plan.result == 'success' && needs.plan.outputs.tests != '0'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25   # a change that picks nearly every test is split into 8 parts at most, which take 13 to 20 minutes
     container: *container
     strategy:
       fail-fast: false
