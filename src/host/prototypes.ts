@@ -21,12 +21,28 @@ function write(root: string, files: Record<string, string>, overwrite: boolean) 
   }
 }
 
+// Whether the person's own .gitattributes at the top of the repo says how some files' lines end. Ours in prototypes/ would
+// win over it there, so theirs is left to decide alone. `* text=auto`, which GitHub offers, and
+// what Git LFS writes for the files it keeps ask for nothing ours undoes.
+function ownEndings(repo: string) {
+  const file = path.join(repo, '.gitattributes');
+  if (!fs.existsSync(file)) return false;
+  return fs
+    .readFileSync(file, 'utf8')
+    .split('\n')
+    .map(line => line.trim())
+    .some(
+      line =>
+        !/^(#|\*\s+text=auto(\s+eol=lf)?$)|\sfilter=lfs\b/.test(line) && /\s[-!]?(text|eol|binary|crlf)\b/.test(line),
+    );
+}
+
 // prototypes/.gitattributes where the repo has none, and none of the other shared files: a repo whose prototypes were made
 // before the file came, or by someone else, would otherwise have git change their line endings when it puts a file back.
 // A person's own is never written over. One that can't be written is logged, and the work goes on without it.
 function keepEndings(repo: string) {
   try {
-    write(repo, { [SHARED.attributes]: ATTRIBUTES }, false);
+    if (!ownEndings(repo)) write(repo, { [SHARED.attributes]: ATTRIBUTES }, false);
   } catch (e) {
     log('attributes-not-written', thrownFields(e));
   }
@@ -63,16 +79,14 @@ export async function create(
 ): Promise<Proto> {
   const repo = await repoRoot(root);
   const dir = freeDir(repo, protoSlug(name));
-  write(
-    path.join(repo, PROTOTYPES),
-    SHARED_FILES(
-      path
-        .basename(repo)
-        .toLowerCase()
-        .replace(/[^a-z0-9._-]+/g, '-'),
-    ),
-    false,
+  const { '.gitattributes': _, ...shared } = SHARED_FILES(
+    path
+      .basename(repo)
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, '-'),
   );
+  write(path.join(repo, PROTOTYPES), shared, false);
+  keepEndings(repo);
   write(path.join(repo, dir), startFiles(stack, name, kit), true);
   return { dir, stack, ...(kit ? { kind: 'process' as const } : {}) };
 }
@@ -225,8 +239,9 @@ export function previewFile(html: string, name: string) {
   return f;
 }
 
-async function git(repo: string, args: string[], extraEnv: Record<string, string> = {}) {
-  const r = await runGit(repo, ['-c', 'user.name=Fenmyr', '-c', 'user.email=fenmyr@localhost', ...args], 30, extraEnv);
+async function git(repo: string, args: string[], extraEnv: Record<string, string> = {}, input?: string) {
+  const as = ['-c', 'user.name=Fenmyr', '-c', 'user.email=fenmyr@localhost'];
+  const r = await runGit(repo, [...as, ...args], 30, extraEnv, input);
   if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t save a snapshot.');
   return r.out.toString('utf8');
 }
@@ -239,12 +254,26 @@ async function heldBy(repo: string, commit: string, dir: string) {
   return new Set(r.out.toString('utf8').split('\0').filter(Boolean));
 }
 
+// git changes no line ending of its own accord, whatever the person's settings say
+const AS_THEY_ARE = ['-c', 'core.autocrlf=false', '-c', 'core.safecrlf=false'];
+
 // The folder as it is now, as a git tree. It goes through an index of its own, so nothing the person has staged is
-// touched.
+// touched. `add` says which files count, and gives some of them other line endings, as the repo's attributes ask; each is
+// then stored again byte for byte, so what is put back is what was there.
 async function stage(repo: string, dir: string) {
   const own = { GIT_INDEX_FILE: path.join(os.tmpdir(), `fenmyr-index-${randomUUID()}`) };
   try {
-    await git(repo, ['add', '-A', '--', dir], own);
+    await git(repo, [...AS_THEY_ARE, 'add', '-A', '--', dir], own);
+    const files = (await git(repo, ['ls-files', '-s', '-z'], own)).split('\0').flatMap(line => {
+      const m = /^(100\d{3}) [0-9a-f]+ 0\t([^\n]+)$/.exec(line);
+      return m?.[1] && m[2] ? [{ mode: m[1], file: m[2] }] : [];
+    });
+    if (files.length) {
+      const names = files.map(f => `${f.file}\n`).join(''),
+        ids = (await git(repo, ['hash-object', '-w', '--no-filters', '--stdin-paths'], {}, names)).trim().split('\n'),
+        entries = files.map((f, i) => `${f.mode} ${ids[i]} 0\t${f.file}\0`).join('');
+      await git(repo, ['update-index', '-z', '--index-info'], own, entries);
+    }
     return (await git(repo, ['write-tree'], own)).trim();
   } finally {
     fs.rmSync(own.GIT_INDEX_FILE, { force: true });
@@ -268,16 +297,22 @@ export async function snapshot(root: string, dir: string) {
 export async function filesSince(root: string, dir: string, commit: string): Promise<FileDiff[]> {
   const repo = await inRepo(root, dir),
     tree = await stage(repo, dir);
-  const out = await git(repo, ['diff-tree', '-r', '--numstat', '--no-renames', '-z', commit, tree, '--', dir]);
-  return out.split('\0').flatMap((entry): FileDiff[] => {
-    const m = entry.match(/^(\d+|-)\t(\d+|-)\t([\s\S]+)$/);
-    if (!m?.[1] || !m[2] || !m[3]?.startsWith(`${dir}/`)) return [];
-    const file = m[3].slice(dir.length + 1);
-    // git prints - for the counts of a file it takes for binary
-    return m[1] === '-'
-      ? [{ kind: 'binary', path: file }]
-      : [{ kind: 'text', path: file, added: +m[1], removed: +m[2] }];
-  });
+  const counted = async (...flags: string[]) => {
+    const how = ['diff-tree', '-r', '--numstat', '--no-renames', ...flags, '-z', commit, tree, '--', dir];
+    return (await git(repo, how)).split('\0').flatMap((entry): FileDiff[] => {
+      const m = entry.match(/^(\d+|-)\t(\d+|-)\t([\s\S]+)$/);
+      if (!m?.[1] || !m[2] || !m[3]?.startsWith(`${dir}/`)) return [];
+      const file = m[3].slice(dir.length + 1);
+      // git prints - for the counts of a file it takes for binary
+      return m[1] === '-'
+        ? [{ kind: 'binary', path: file }]
+        : [{ kind: 'text', path: file, added: +m[1], removed: +m[2] }];
+    });
+  };
+  // Without the lines whose only change is their ending, so one edit in a file with CRLF doesn't read as the whole file.
+  // A file where nothing else changed isn't in that count, so it keeps the full one.
+  const words = new Map((await counted('--ignore-cr-at-eol')).map(f => [f.path, f]));
+  return (await counted()).map(f => words.get(f.path) ?? f);
 }
 
 const SNAPSHOT = /^[0-9a-f]{40,64}$/;
@@ -292,7 +327,15 @@ export async function undo(root: string, dir: string, commit: string) {
   for (const f of seen.split('\0').filter(Boolean)) if (!kept.has(f)) fs.rmSync(path.join(repo, f), { force: true });
   if (kept.size) {
     // overlay, because without it restore removes a file the index tracks and the snapshot lacks
-    const r = await runGit(repo, ['restore', `--source=${commit}`, '--worktree', '--overlay', '--', dir]);
+    const r = await runGit(repo, [
+      ...AS_THEY_ARE,
+      'restore',
+      `--source=${commit}`,
+      '--worktree',
+      '--overlay',
+      '--',
+      dir,
+    ]);
     if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t put the snapshot back.');
   }
   return true as const;
@@ -323,6 +366,7 @@ export async function putBackExcept(root: string, dir: string, commit: string, k
   if (back.length) {
     // literal, so a file named with * or [ is that file
     const r = await runGit(repo, [
+      ...AS_THEY_ARE,
       '--literal-pathspecs',
       'restore',
       `--source=${commit}`,
@@ -343,7 +387,15 @@ export async function keepBuild(root: string, dir: string, commit: string, names
   const had = await heldBy(repo, commit, dir);
   const back = names.map(n => `${dir}/${n}`).filter(p => had.has(p));
   if (!back.length) throw new Error('That version isn’t in this repo any more.');
-  const r = await runGit(repo, ['--literal-pathspecs', 'restore', `--source=${commit}`, '--worktree', '--', ...back]);
+  const r = await runGit(repo, [
+    ...AS_THEY_ARE,
+    '--literal-pathspecs',
+    'restore',
+    `--source=${commit}`,
+    '--worktree',
+    '--',
+    ...back,
+  ]);
   if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t put the build back.');
   return true as const;
 }

@@ -21,8 +21,8 @@ process.env.GIT_CONFIG_GLOBAL = config;
 process.env.GIT_CONFIG_NOSYSTEM = '1';
 process.env.XDG_DATA_HOME = path.join(work, 'data');
 process.env.XDG_CONFIG_HOME = path.join(work, 'config');
-const { copy, create, putBackExcept, restore, snapshot, undo } = await import('../src/host/prototypes.ts');
-const { pull } = await import('../src/host/git.ts');
+const { copy, create, filesSince, putBackExcept, restore, snapshot, undo } = await import('../src/host/prototypes.ts');
+const { commit, pull, takeTheirs } = await import('../src/host/git.ts');
 const { ATTRIBUTES } = await import('../src/host/protoStarter.ts');
 const { default: P } = await import('../src/host/paths.ts');
 const { trashProject } = await import('../src/host/projectTrash.ts');
@@ -181,6 +181,82 @@ await c.check(
   },
 );
 
+await c.check('undo gives back CRLF files as they were, whatever git’s settings and attributes ask', async () => {
+  const MIXED = 'one\r\ntwo\nthree\r\n',
+    CRLF = 'one\r\ntwo\r\n',
+    was = fs.readFileSync(config, 'utf8');
+  try {
+    for (const core of ['', 'autocrlf = true', 'autocrlf = input', 'autocrlf = true\n\tsafecrlf = true']) {
+      fs.writeFileSync(
+        config,
+        `[core]\n\t${core}\n[user]\n\tname = T\n\temail = t@e.st\n[init]\n\tdefaultBranch = main\n`,
+      );
+      const repo = fresh('exact');
+      fs.mkdirSync(repo);
+      git(repo, 'init', '-q');
+      put(repo, `${proto}/src/App.tsx`, APP);
+      put(repo, `${proto}/run.bat`, CRLF);
+      git(repo, '-c', 'core.autocrlf=false', '-c', 'core.safecrlf=false', 'add', '-A');
+      git(repo, 'commit', '-qm', 'Start');
+      put(repo, `${proto}/new.txt`, CRLF);
+      put(repo, `${proto}/mixed.txt`, MIXED);
+      const snap = await snapshot(repo, proto);
+      assert.deepStrictEqual(await filesSince(repo, proto, snap), [], `nothing has changed yet (${core})`);
+      put(repo, `${proto}/src/App.tsx`, 'x\n');
+      put(repo, `${proto}/mixed.txt`, 'one\ntwo\nfour\n');
+      const seen = (await filesSince(repo, proto, snap)).find(f => f.path === 'mixed.txt');
+      assert.ok(seen?.kind === 'text' && seen.added === 1 && seen.removed === 1, 'only the changed line is counted');
+      assert.deepStrictEqual(await putBackExcept(repo, proto, snap, ['src/App.tsx']), ['mixed.txt']);
+      bytes(repo, `${proto}/mixed.txt`, MIXED, `after putting back (${core})`);
+      put(repo, `${proto}/new.txt`, 'one\ntwo\n');
+      assert.ok(
+        (await filesSince(repo, proto, snap)).some(f => f.path === 'new.txt'),
+        'new endings are a change',
+      );
+      await undo(repo, proto, snap);
+      bytes(repo, `${proto}/src/App.tsx`, APP, `after undo (${core})`);
+      for (const [f, body] of [
+        ['run.bat', CRLF],
+        ['new.txt', CRLF],
+        ['mixed.txt', MIXED],
+      ] as const)
+        bytes(repo, `${proto}/${f}`, body, `after undo (${core})`);
+    }
+  } finally {
+    fs.writeFileSync(config, was);
+  }
+});
+
+await c.check('a repo whose own top-level rules say how lines end keeps them in prototypes/ too', async () => {
+  for (const [rules, ours] of [
+    ['*.bat text eol=crlf\n', false],
+    ['* -text\n', false],
+    ['*.pdf binary\n', false],
+    ['# text files\n* text=auto\n', true],
+    ['*.psd filter=lfs diff=lfs merge=lfs -text\n', true],
+    ['*.ts linguist-generated\n', true],
+  ] as const) {
+    const repo = fresh('rules');
+    fs.mkdirSync(repo);
+    git(repo, 'init', '-q');
+    put(repo, '.gitattributes', rules);
+    const { dir } = await create(repo, 'Checkout', 'html');
+    await snapshot(repo, dir);
+    assert.strictEqual(fs.existsSync(path.join(repo, SHARED.attributes)), ours, rules);
+  }
+});
+
+await c.check('a prototype commits in a repo that ignores dotfiles', async () => {
+  const repo = madeBefore();
+  put(repo, '.gitignore', '.*\n!.gitignore\n');
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-qm', 'Ignore');
+  await snapshot(repo, proto);
+  put(repo, `${proto}/src/App.tsx`, 'x\n');
+  await commit(repo, { kind: 'prototype', dir: proto }, 'Change');
+  assert.strictEqual(git(repo, 'show', '--name-only', '--format='), `${proto}/src/App.tsx`);
+});
+
 await c.check(
   'a clone with CRLF files on disk shows nothing changed in prototypes/ once the file is there',
   async () => {
@@ -235,6 +311,30 @@ await c.check(
     }
   },
 );
+await c.check('a pull that clashes leaves the file there, and taking GitHub’s version brings GitHub’s in', async () => {
+  const here = madeBefore(),
+    bare = fresh('github'),
+    there = fresh('there');
+  git(work, 'init', '-q', '--bare', bare);
+  git(here, 'remote', 'add', 'origin', bare);
+  git(here, 'push', '-q', '-u', 'origin', 'main');
+  git(work, 'clone', '-q', bare, there);
+  put(there, SHARED.attributes, ATTRIBUTES);
+  put(there, `${proto}/src/App.tsx`, 'theirs\n');
+  git(there, 'add', '-A');
+  git(there, 'commit', '-qm', 'Theirs');
+  git(there, 'push', '-q');
+  put(here, `${proto}/src/App.tsx`, 'mine\n');
+  git(here, 'commit', '-qam', 'Mine');
+  git(here, 'fetch', '-q');
+  put(here, SHARED.attributes, ATTRIBUTES);
+  assert.deepStrictEqual(await pull(here), { kind: 'conflict', files: [`${proto}/src/App.tsx`] });
+  bytes(here, SHARED.attributes, ATTRIBUTES, 'after the clash');
+  await takeTheirs(here);
+  bytes(here, `${proto}/src/App.tsx`, 'theirs\n', 'after taking GitHub’s');
+  assert.strictEqual(git(here, 'status', '--porcelain'), '');
+});
+
 await c.check('a person’s own prototypes/.gitattributes is left as it is', async () => {
   const own = '*.png binary\n*.tsx text eol=crlf\n';
   const repo = madeBefore();

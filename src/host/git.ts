@@ -264,7 +264,13 @@ export async function commit(root: string, scope: CommitScope, message: string) 
   if (s.kind !== 'repo') throw new Error("This project's repo isn't there any more.");
   const m = message.trim();
   if (!m) throw new Error('Write a few words about what changed.');
-  const paths = pathsOf(scope, s);
+  // a repo that ignores dotfiles ignores some of the shared files, and git refuses to add one named to it
+  const shared = sharedFiles(s.root),
+    asked = shared.length
+      ? (await git(s.root, ['-c', 'core.quotePath=false', 'check-ignore', '--', ...shared])).out
+      : '',
+    ignored = new Set(asked.split('\n')),
+    paths = pathsOf(scope, s).filter(p => !ignored.has(p));
   if (!paths.length) throw new Error(NOTHING_NEW);
   const add = await git(s.root, ['add', '-A', '--', ...paths]);
   if (add.code !== 0) throw new Error(plain(add.err));
@@ -320,24 +326,37 @@ export async function fetchOrigin(root: string, credential: Credential) {
 }
 
 // Two computers can each write prototypes/.gitattributes before either pushes it, and git won't bring in a file over one
-// it doesn't track. Ours goes first when GitHub has one, unless a person has changed it.
-async function makeWay(root: string) {
-  const ours = path.join(root, SHARED.attributes);
-  if (!fs.existsSync(ours) || fs.readFileSync(ours, 'utf8') !== ATTRIBUTES) return;
-  const tracked = await git(root, ['ls-files', '--error-unmatch', '--', SHARED.attributes]);
-  if (tracked.code === 0) return;
-  if ((await git(root, ['cat-file', '-e', `@{u}:${SHARED.attributes}`])).code === 0) fs.rmSync(ours, { force: true });
+// it doesn't track. Ours goes first when GitHub has one, unless a person has changed it, and is back when `run` didn't
+// bring GitHub's in.
+async function makeWay<T>(root: string, run: () => Promise<T>): Promise<T> {
+  const ours = path.join(root, SHARED.attributes),
+    had = fs.existsSync(ours) ? fs.readFileSync(ours, 'utf8') : '';
+  if (
+    had.replaceAll('\r\n', '\n') !== ATTRIBUTES ||
+    (await git(root, ['ls-files', '--error-unmatch', '--', SHARED.attributes])).code !== 1 ||
+    (await git(root, ['cat-file', '-e', `@{u}:${SHARED.attributes}`])).code !== 0
+  )
+    return run();
+  fs.rmSync(ours, { force: true });
+  try {
+    return await run();
+  } finally {
+    if (!fs.existsSync(ours)) fs.writeFileSync(ours, had);
+  }
 }
 
+type Pulled = { kind: 'pulled' } | { kind: 'conflict'; files: string[] };
 // GitHub's branch as last fetched: a fast-forward when only it moved ahead, a rebase when both sides did. It merges what
 // was fetched and fetches nothing, so it brings in exactly the commits the caller has looked at. A rebase that stops only
 // on the boards under fenmyr/ takes GitHub's for them and goes on, since this computer's boards, with GitHub's changes
 // read in already, are put back after (repoRead.ts); any other clash stops at once and leaves the files as they were,
 // naming the ones that clashed.
-export async function pull(root: string): Promise<{ kind: 'pulled' } | { kind: 'conflict'; files: string[] }> {
+export async function pull(root: string): Promise<Pulled> {
   const s = await status(root);
   if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy to pull from.');
-  await makeWay(s.root);
+  return makeWay(s.root, () => bringIn(s));
+}
+async function bringIn(s: Extract<GitStatus, { kind: 'repo' }>): Promise<Pulled> {
   const ff = await git(s.root, ['merge', '--ff-only', '--quiet', '@{u}']);
   if (ff.code === 0) return { kind: 'pulled' };
   if (/would be overwritten|uncommitted|unstaged/i.test(ff.err))
@@ -395,7 +414,7 @@ export async function takeTheirs(root: string) {
   if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy.');
   const kept = await git(s.root, ['update-ref', `refs/fenmyr/before-pull/${Date.now()}`, 'HEAD']);
   if (kept.code !== 0) throw new Error(plain(kept.err));
-  const r = await git(s.root, ['reset', '--keep', '@{u}']);
+  const r = await makeWay(s.root, () => git(s.root, ['reset', '--keep', '@{u}']));
   if (r.code !== 0)
     throw new Error(
       /not uptodate|would be overwritten/i.test(r.err)

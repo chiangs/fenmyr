@@ -88,7 +88,7 @@ export const SHARED = {
   rules: `${PROTOTYPES}/myra.md`,
   design: `${PROTOTYPES}/design.md`,
   packages: `${PROTOTYPES}/package.json`,
-  // `* text=auto eol=lf`: git puts every prototype file back with \n on any system, so Undo gives the bytes a file had
+  // `* text=auto eol=lf`: git puts every prototype file back with \n on any system, so a checkout or a pull gives the bytes git holds
   attributes: `${PROTOTYPES}/.gitattributes`,
 } as const;
 export const protoDir = (slug: string) => `${PROTOTYPES}/${slug}`;
