@@ -72,7 +72,7 @@ async function expectStep(page: Page, k: number) {
 }
 
 // the options a choice offers, by its setting
-const optionsOf = (page: Page, where: string) =>
+const optionsOf = (page: Page, where: string): Promise<Record<string, string[]>> =>
   page.evaluate(
     w =>
       Object.fromEntries(
