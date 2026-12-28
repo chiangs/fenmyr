@@ -13,6 +13,7 @@ import { buildPrototype } from './buildPrompt.ts';
 import { claudeCode, quitting } from './claudeCode.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { status } from './git.ts';
+import { realFolder } from './inside.ts';
 import { listModels, parseChoice } from './models.ts';
 import { flowIsBlank, PROCESS_FILES, writeBoard } from './processFiles.ts';
 import { buildProcess } from './processPrompt.ts';
@@ -70,13 +71,7 @@ const outside = async (repo: string, dir: string) => {
 // the repos with a build running, by their real folder: two builds in one folder would write over each other, and a
 // symlink to it is the same folder
 const busy = new Set<string>();
-const keyOf = (root: string) => {
-  try {
-    return fs.realpathSync(root);
-  } catch {
-    return path.resolve(root);
-  }
-};
+const keyOf = realFolder;
 // the way to stop each running build, by the id startBuild answered
 const stops = new Map<string, AbortController>();
 

@@ -1,4 +1,5 @@
 import type { Card } from '../../shared/model.ts';
+import { folderName } from '../../shared/repos.ts';
 import { COLORS } from '../core/base.ts';
 import { session } from '../core/state.ts';
 import { child } from '../ui/dom.ts';
@@ -95,7 +96,7 @@ export function afterName(t: HTMLElement, mark: HTMLElement) {
 export function markLinked(t: HTMLElement, root: string) {
   const sign = document.createElement('span');
   sign.className = 'tile-repo';
-  sign.dataset.tip = `Linked to the repo ${root.split('/').pop() ?? root}`;
+  sign.dataset.tip = `Linked to the repo ${folderName(root)}`;
   sign.setAttribute('role', 'img');
   sign.setAttribute('aria-label', sign.dataset.tip);
   sign.innerHTML = Icon('git-branch', { size: 13 });

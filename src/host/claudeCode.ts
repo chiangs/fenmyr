@@ -3,6 +3,7 @@ import path from 'node:path';
 import { FOLDER_ONLY, hookArgs, noteUsage } from './claude.ts';
 import { claudePath, onlyNpmClaude } from './claudePath.ts';
 import type { CodeAgent } from './codeAgent.ts';
+import { gitPath } from './inside.ts';
 import { modelArgs, noteDefaultWindow } from './models.ts';
 import { env, isRecord, spawnTracked, stopGroup, text } from './util.ts';
 
@@ -118,7 +119,7 @@ export const claudeCode: CodeAgent = async ({ cwd, prompt, readable, access, mod
       const content = isRecord(j.message) && Array.isArray(j.message.content) ? j.message.content : [];
       for (const c of content)
         if (isRecord(c) && c.type === 'tool_use' && EDITS.has(text(c.name)) && isRecord(c.input))
-          edited(path.relative(cwd, path.resolve(cwd, text(c.input.file_path))));
+          edited(gitPath(cwd, path.resolve(cwd, text(c.input.file_path))));
       if (j.type !== 'result') return;
       noteUsage(j);
       noteDefaultWindow(j, model);

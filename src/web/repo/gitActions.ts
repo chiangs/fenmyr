@@ -1,6 +1,14 @@
 import { inRepoOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
-import { BOARD_HOME, type CommitScope, type GitHubRepo, githubOf, inCommit, PROTOTYPES } from '../../shared/repos.ts';
+import {
+  BOARD_HOME,
+  type CommitScope,
+  folderName,
+  type GitHubRepo,
+  githubOf,
+  inCommit,
+  PROTOTYPES,
+} from '../../shared/repos.ts';
 import { appState, session } from '../core/state.ts';
 import { openBoard } from '../library/openBoard.ts';
 import { say } from '../myra/say.ts';
@@ -16,7 +24,7 @@ import { fetchNow, pullNow } from './sync.ts';
 // What Myra and the git bar may do with git. Nothing runs without the person's say-so: a commit takes one tap, a push a
 // button that names where it goes.
 const failed = (e: unknown) => say(e instanceof Error ? e.message : String(e), 8000);
-const repoName = (place: RepoPlace) => place.root.split('/').pop() ?? place.root;
+const repoName = (place: RepoPlace) => folderName(place.root);
 // the GitHub repo a push goes to: origin's, else the first remote's
 const githubIn = (remotes: { name: string; url: string }[]): GitHubRepo | null => {
   const url = (remotes.find(r => r.name === 'origin') ?? remotes[0])?.url;

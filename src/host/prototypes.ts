@@ -1,4 +1,5 @@
 // A prototype's own folder of code, under prototypes/ in its project's repo.
+
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -7,8 +8,8 @@ import type { FileDiff } from '../shared/build.ts';
 import { HostError } from '../shared/hostError.ts';
 import { COMMIT, PROTO_DIR, PROTOTYPES, type Proto, protoDir, protoSlug, SHARED } from '../shared/repos.ts';
 import { runGit, topLevel } from './git.ts';
+import { isInside, realFolder } from './inside.ts';
 import { SHARED_FILES, STARTERS } from './protoStarter.ts';
-import { pathDirs, run, which } from './util.ts';
 
 function write(root: string, files: Record<string, string>, overwrite: boolean) {
   for (const [rel, body] of Object.entries(files)) {
@@ -20,9 +21,9 @@ function write(root: string, files: Record<string, string>, overwrite: boolean) 
 }
 
 // the project's repo, still a repo and still rooted where it was linked; it runs on every file read, so one git call
-async function repoRoot(root: string) {
+export async function repoRoot(root: string) {
   const top = fs.existsSync(root) ? await topLevel(root) : null;
-  if (top !== path.resolve(root)) throw new Error("This project's repo isn't there any more.");
+  if (!top || realFolder(top) !== realFolder(root)) throw new Error("This project's repo isn't there any more.");
   return top;
 }
 
@@ -193,7 +194,7 @@ export async function files(root: string, dir: string) {
 export async function read(root: string, dir: string, file: string) {
   const base = path.join(await inRepo(root, dir), dir),
     f = path.resolve(base, file);
-  if (!f.startsWith(`${base}/`)) throw new HostError('bad-args', "That file isn't part of this prototype.");
+  if (!isInside(base, f)) throw new HostError('bad-args', "That file isn't part of this prototype.");
   const buf = fs.readFileSync(f);
   if (buf.length > 300_000) return `This file is ${Math.round(buf.length / 1000)} KB, too big to show here.`;
   return buf.includes(0) ? 'This file isn’t text, so it isn’t shown here.' : buf.toString('utf8');
@@ -330,7 +331,7 @@ export async function keepBuild(root: string, dir: string, commit: string, names
 export async function moduleFile(root: string, file: string) {
   const base = path.join(await repoRoot(root), PROTOTYPES, 'node_modules'),
     f = path.resolve(base, file);
-  if (!f.startsWith(`${base}/`)) throw new HostError('bad-args', "That isn't part of an installed package.");
+  if (!isInside(base, f)) throw new HostError('bad-args', "That isn't part of an installed package.");
   try {
     return fs.statSync(f).isFile() && fs.statSync(f).size < 4_000_000 ? fs.readFileSync(f, 'utf8') : null;
   } catch {
@@ -347,25 +348,6 @@ export function installed(repo: string) {
   } catch {
     return [];
   }
-}
-
-const PACKAGE = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
-
-// npm install into prototypes/, with no install scripts run, after the person said yes to these names.
-export async function install(root: string, packages: string[]) {
-  const repo = await repoRoot(root);
-  const bad = packages.find(p => !PACKAGE.test(p));
-  if (!packages.length || bad) throw new Error(`“${bad ?? ''}” isn't a package name npm accepts.`);
-  const npm = which('npm', pathDirs());
-  if (!npm) throw new Error('npm isn’t installed on this computer. Install Node.js from nodejs.org, then try again.');
-  const prefix = path.join(repo, PROTOTYPES);
-  const r = await run(
-    npm,
-    ['install', '--prefix', prefix, '--ignore-scripts', '--no-audit', '--no-fund', '--save', ...packages],
-    300,
-  );
-  if (r.code !== 0) throw new Error(r.err.toString('utf8').trim().split('\n').pop() || 'npm couldn’t install that.');
-  return packages;
 }
 
 // The values Keep these values saves: only the prototype's src/tweaks.json, and only as JSON.

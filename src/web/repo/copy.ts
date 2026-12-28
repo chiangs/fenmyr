@@ -1,4 +1,5 @@
 import type { Board, Folder, Project } from '../../shared/model.ts';
+import { folderName } from '../../shared/repos.ts';
 import { uid } from '../core/base.ts';
 import { save } from '../core/history.ts';
 import { appState } from '../core/state.ts';
@@ -78,7 +79,7 @@ export async function askAboutCopy(b: Board) {
   const root = rootOf(b);
   if (!root) return;
   const s = await Fenmyr.gitStatus(root).catch(() => null),
-    repo = root.split('/').filter(Boolean).pop() ?? root,
+    repo = folderName(root),
     branch = s?.kind === 'repo' ? (s.branch ?? 'this branch') : 'this branch',
     to = appState.projects.find(p => p.repo?.path === root)?.name ?? repo,
     count = files === 1 ? '1 new file' : `${files} new files`,

@@ -72,8 +72,13 @@ jobs:
           node-version: 24
       - name: Dependencies
         run: sh tools/retry.sh npm ci --no-audit --no-fund
+      # The runner's own temporary folder has a short name (RUNNER~1), which git spells out in full, so a test that compares
+      # a folder with git's answer would fail for that alone
       - name: Tests that start no window
-        run: node tools/windows-tests.ts
+        env:
+          TEMP: 'C:\fenmyrtmp'
+          TMP: 'C:\fenmyrtmp'
+        run: mkdir -p /c/fenmyrtmp && node tools/windows-tests.ts
 
   # install.cmd and uninstall.cmd, from PowerShell 7 and then from Git Bash, with no Node.js on the PATH and no
   # Claude Code but a stand-in, so nothing is asked of claude.ai

@@ -12,6 +12,8 @@ import { type RunResult, run } from './util.ts';
 // --no-optional-locks: reading status never takes git's index lock, so a git the person runs at the same time doesn't
 // fail with "index.lock exists".
 const SAFE = ['--no-optional-locks', '-c', 'core.fsmonitor=false'];
+// a prototype's files can be deeper than the 260 letters git for Windows stops at by itself
+const DEEP = process.platform === 'win32' ? ['-c', 'core.longpaths=true'] : [];
 
 // The only way the host runs git, so no caller can leave the safe flags off.
 export function runGit(
@@ -21,7 +23,7 @@ export function runGit(
   extraEnv: Record<string, string> = {},
   input?: string,
 ): Promise<RunResult> {
-  return run('git', [...SAFE, '-C', dir, ...args], timeout, extraEnv, undefined, input);
+  return run('git', [...SAFE, ...DEEP, '-C', dir, ...args], timeout, extraEnv, undefined, input);
 }
 
 async function git(dir: string, args: string[]) {
@@ -89,7 +91,7 @@ export async function topLevel(asked: string) {
   let top = looking.get(dir);
   if (!top) {
     top = git(dir, ['rev-parse', '--show-toplevel'])
-      .then(r => (r.code === 0 ? r.out.trim() : null))
+      .then(r => (r.code === 0 ? path.resolve(r.out.trim()) : null))
       .finally(() => looking.delete(dir));
     looking.set(dir, top);
   }
@@ -105,7 +107,7 @@ export async function status(asked: string): Promise<GitStatus> {
     if (/not a git repository/i.test(top.err)) return { kind: 'folder' };
     throw new Error(top.err || "Git couldn't read this folder.");
   }
-  const root = top.out.trim();
+  const root = path.resolve(top.out.trim());
   const [st, remotes, name, email] = await Promise.all([
     // every untracked file, not just its folder: a new prototype is prototypes/<slug>/..., never only prototypes/
     git(root, ['status', '--porcelain=v2', '--branch', '--untracked-files=all', '-z']),

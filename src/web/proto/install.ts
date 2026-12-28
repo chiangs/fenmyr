@@ -1,3 +1,4 @@
+import { folderName } from '../../shared/repos.ts';
 import { session } from '../core/state.ts';
 import { say } from '../myra/say.ts';
 import { askGit } from '../repo/askGit.ts';
@@ -12,7 +13,7 @@ export function askInstall(packages: string[]) {
   const names = packages.map(p => p.trim()).filter(Boolean);
   if (b?.kind !== 'prototype' || !root || !names.length) return;
   const list = names.join(', '),
-    repo = root.split('/').pop() ?? root;
+    repo = folderName(root);
   askGit(
     `Install ${list} into ${repo}/prototypes with npm install --ignore-scripts?`,
     'This downloads the code from npm and adds it to prototypes/package.json, so every prototype in this repo can use it. Its install scripts don’t run.',
