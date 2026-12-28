@@ -3,7 +3,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { HostError } from '../shared/hostError.ts';
 import type { GitChange, GitIdentity, GitSetup, GitStatus } from '../shared/ops.ts';
 import { ASSETS, BOARD_HOME, type CommitScope, PROTOTYPES } from '../shared/repos.ts';
 import { realFolder } from './inside.ts';
@@ -27,7 +26,11 @@ export function runGit(
   return run('git', [...SAFE, ...DEEP, '-C', dir, ...args], timeout, extraEnv, undefined, input);
 }
 
-async function git(dir: string, args: string[]) {
+/** Whether git was stopped (null) or never started (-1), so it has answered nothing, which is never a no. */
+export const unanswered = (r: { code: number | null }) => r.code === null || r.code === -1;
+
+/** The same, with its answer as text and only the first line of what it says went wrong. */
+export async function git(dir: string, args: string[]) {
   const r = await runGit(dir, args);
   return { code: r.code, out: r.out.toString('utf8'), err: r.err.toString('utf8').trim().split('\n')[0] ?? '' };
 }
@@ -211,7 +214,7 @@ const firstLine = (err: string) => {
   return (lines.find(l => /^(error|fatal):/.test(l)) ?? lines[0] ?? '').replace(/^(error|fatal):\s*/, '');
 };
 
-const plain = (err: string) =>
+export const plain = (err: string) =>
   /author identity unknown|tell me who you are/i.test(err)
     ? 'Git doesn’t know who is committing. Add your name and email in Settings → Connections → Git and GitHub.'
     : /conflict/i.test(err)
@@ -263,7 +266,13 @@ export async function commit(root: string, scope: CommitScope, message: string) 
   if (s.kind !== 'repo') throw new Error("This project's repo isn't there any more.");
   const m = message.trim();
   if (!m) throw new Error('Write a few words about what changed.');
-  const paths = pathsOf(scope, s);
+  // a repo that ignores dotfiles ignores some of the shared files, and git refuses to add one named to it
+  const shared = sharedFiles(s.root),
+    asked = shared.length
+      ? (await git(s.root, ['-c', 'core.quotePath=false', 'check-ignore', '--', ...shared])).out
+      : '',
+    ignored = new Set(asked.split('\n')),
+    paths = pathsOf(scope, s).filter(p => !ignored.has(p));
   if (!paths.length) throw new Error(NOTHING_NEW);
   const add = await git(s.root, ['add', '-A', '--', ...paths]);
   if (add.code !== 0) throw new Error(plain(add.err));
@@ -304,7 +313,7 @@ export async function push(root: string, credential: Credential) {
   return status(s.root);
 }
 
-const remote = async (root: string, credential: Credential, args: string[], timeout = 120) => {
+export const remote = async (root: string, credential: Credential, args: string[], timeout = 120) => {
   const as = asCredential(credential);
   const r = await runGit(root, [...as.flags, ...args], timeout, as.env);
   return { code: r.code, out: r.out.toString('utf8'), err: r.err.toString('utf8').trim() };
@@ -315,77 +324,5 @@ export async function fetchOrigin(root: string, credential: Credential) {
   const s = await status(root);
   if (s.kind !== 'repo' || !s.remotes.some(x => x.name === 'origin')) return s;
   await remote(s.root, credential, ['fetch', '--quiet', 'origin'], 60);
-  return status(s.root);
-}
-
-// GitHub's branch as last fetched: a fast-forward when only it moved ahead, a rebase when both sides did. It merges what
-// was fetched and fetches nothing, so it brings in exactly the commits the caller has looked at. A rebase that stops only
-// on the boards under fenmyr/ takes GitHub's for them and goes on, since this computer's boards, with GitHub's changes
-// read in already, are put back after (repoRead.ts); any other clash stops at once and leaves the files as they were,
-// naming the ones that clashed.
-export async function pull(root: string): Promise<{ kind: 'pulled' } | { kind: 'conflict'; files: string[] }> {
-  const s = await status(root);
-  if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy to pull from.');
-  const ff = await git(s.root, ['merge', '--ff-only', '--quiet', '@{u}']);
-  if (ff.code === 0) return { kind: 'pulled' };
-  if (/would be overwritten|uncommitted|unstaged/i.test(ff.err))
-    throw new Error('Commit your changes first, then pull.');
-  const as = { GIT_EDITOR: 'true', GIT_COMMITTER_NAME: 'Fenmyr', GIT_COMMITTER_EMAIL: 'fenmyr@localhost' };
-  let step = await runGit(s.root, ['rebase', '--quiet', '@{u}'], 120, as);
-  for (let left = 1000; step.code !== 0 && left > 0; left--) {
-    const files = (await git(s.root, ['diff', '--name-only', '--diff-filter=U'])).out.split('\n').filter(Boolean);
-    if (!files.length || files.some(f => !f.startsWith(`${BOARD_HOME.top}/`))) {
-      await git(s.root, ['rebase', '--abort']);
-      if (!files.length) throw new Error(plain(step.err.toString('utf8').trim()));
-      return { kind: 'conflict', files };
-    }
-    for (const f of files)
-      await git(
-        s.root,
-        (await git(s.root, ['cat-file', '-e', `HEAD:${f}`])).code === 0
-          ? ['checkout', 'HEAD', '--', f]
-          : ['rm', '-q', '--', f],
-      );
-    await git(s.root, ['add', '-A', '--', BOARD_HOME.top]);
-    step = await runGit(s.root, ['rebase', '--continue'], 120, as);
-    // a commit that only changed boards may have nothing left of its own. It is skipped only on git's word: git stopped
-    // before it answers has no code, and the commit may hold more
-    if (step.code !== 0 && (await git(s.root, ['diff', '--cached', '--quiet'])).code === 0)
-      step = await runGit(s.root, ['rebase', '--skip'], 120, as);
-  }
-  if (step.code !== 0) {
-    await git(s.root, ['rebase', '--abort']);
-    throw new Error(plain(step.err.toString('utf8').trim()));
-  }
-  return { kind: 'pulled' };
-}
-
-// After a conflict: this computer's version goes to a new branch on GitHub, so nothing is lost.
-export async function keepMine(root: string, branch: string, credential: Credential) {
-  if (!/^(prototype|project)\/[a-z0-9-]+$/.test(branch))
-    throw new HostError('bad-args', "That isn't a branch name Fenmyr makes.");
-  const s = await status(root);
-  if (s.kind !== 'repo') throw new Error("This repo isn't there any more.");
-  const sw = await git(s.root, ['switch', '-c', branch]);
-  if (sw.code !== 0) throw new Error(plain(sw.err));
-  const r = await remote(s.root, credential, ['push', '-u', 'origin', branch]);
-  if (r.code !== 0) throw new Error(plain(r.err));
-  return status(s.root);
-}
-
-// After a conflict: GitHub's version. This computer's commit is kept on a hidden ref first, so it can be found again.
-// --keep, not --hard: work that isn't committed stays, and git refuses, changing nothing, when it would be overwritten.
-export async function takeTheirs(root: string) {
-  const s = await status(root);
-  if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy.');
-  const kept = await git(s.root, ['update-ref', `refs/fenmyr/before-pull/${Date.now()}`, 'HEAD']);
-  if (kept.code !== 0) throw new Error(plain(kept.err));
-  const r = await git(s.root, ['reset', '--keep', '@{u}']);
-  if (r.code !== 0)
-    throw new Error(
-      /not uptodate|would be overwritten/i.test(r.err)
-        ? 'GitHub’s version would replace changes you haven’t committed. Commit them first, then pull again.'
-        : plain(r.err),
-    );
   return status(s.root);
 }

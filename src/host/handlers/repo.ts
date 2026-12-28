@@ -3,6 +3,7 @@ import { HostError } from '../../shared/hostError.ts';
 import { type CommitScope, PROTO_DIR } from '../../shared/repos.ts';
 import * as gh from '../gh.ts';
 import * as git from '../git.ts';
+import { keepMine, refuseMidRebase } from '../gitPull.ts';
 import { packageManager } from '../install.ts';
 import { trashProject } from '../projectTrash.ts';
 import { incoming, pullAfterRead, takeTheirsAfterRead } from '../repoRead.ts';
@@ -57,7 +58,7 @@ export const repoHandlers = {
   gitFetch: async a => git.fetchOrigin(need.path(a.root, 'root'), await signedInAs(a.account)),
   gitPull: async a => pullAfterRead(need.path(a.root, 'root'), await signedInAs(a.account)),
   gitKeepMine: async a =>
-    git.keepMine(need.path(a.root, 'root'), need.text(a.branch, 'branch'), await signedInAs(a.account)),
+    keepMine(need.path(a.root, 'root'), need.text(a.branch, 'branch'), await signedInAs(a.account)),
   gitTakeTheirs: a => takeTheirsAfterRead(need.path(a.root, 'root')),
   repoIncoming: a => incoming(need.path(a.root, 'root')),
   repoReadIn: a => markRead(need.path(a.root, 'root'), need.text(a.commit, 'commit')),
@@ -65,6 +66,7 @@ export const repoHandlers = {
     const root = need.path(a.root, 'root'),
       scope = scopeOf(a.scope),
       message = need.text(a.message, 'message');
+    refuseMidRebase(root);
     return git.commit(root, scope, message);
   },
   gitPush: async a => git.push(need.path(a.root, 'root'), await signedInAs(a.account)),

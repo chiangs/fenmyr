@@ -1,13 +1,4 @@
 {
-  "Linked repos aren't on Windows yet: git answers with C:/ paths and node builds C:\\ ones (#1350)": [
-    "tests/buildUndo.ts",
-    "tests/ownCasesStore.ts",
-    "tests/processKeep.ts",
-    "tests/protoKind.ts",
-    "tests/readBackStore.ts",
-    "tests/repoRead.ts",
-    "tests/unaskedKeep.ts"
-  ],
   "The test itself, or the tool it tests, is for Linux: a shell script git runs, or a path cut at /": [
     "tests/buildStamp.ts",
     "tests/colourCompare.ts",

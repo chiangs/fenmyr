@@ -8,7 +8,7 @@ import path from 'node:path';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-build-undo-')));
 process.env.XDG_DATA_HOME = work;
-const { snapshot, undo } = await import('../src/host/prototypes.ts');
+const { snapshot, undo } = await import('../src/host/snapshots.ts');
 
 const repo = path.join(work, 'acme'),
   dir = 'prototypes/checkout',

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { boardCopy, copyText } from '../src/shared/boardCopy.ts';
+import { SHARED } from '../src/shared/repos.ts';
 import { checks } from './support/checks.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-read-')));
@@ -22,6 +23,7 @@ const storage = await import('../src/host/storage.ts');
 const { incoming, pullAfterRead, takeTheirsAfterRead } = await import('../src/host/repoRead.ts');
 const { markRead } = await import('../src/host/repoReadAt.ts');
 const git = await import('../src/host/git.ts');
+const { ATTRIBUTES } = await import('../src/host/protoStarter.ts');
 const { default: P } = await import('../src/host/paths.ts');
 fs.mkdirSync(P.boardsDir, { recursive: true });
 
@@ -71,8 +73,14 @@ const picture = `${'d'.repeat(64)}.png`,
   xWithPicture = made('x', {
     cards: [{ id: 'i', type: 'image', x: 0, y: 0, w: 10, h: 10, ord: 'a1', src: `fenmyrmedia://media/${picture}` }],
   });
+// a repo Fenmyr made has prototypes/.gitattributes, so git on Windows puts a prototype's file back with the bytes it holds
 push(
-  { 'README.md': 'hello\n', 'fenmyr/boards/y.json': copy(yWas), 'fenmyr/project.json': JSON.stringify(theirFile) },
+  {
+    'README.md': 'hello\n',
+    [SHARED.attributes]: ATTRIBUTES,
+    'fenmyr/boards/y.json': copy(yWas),
+    'fenmyr/project.json': JSON.stringify(theirFile),
+  },
   'Y',
 );
 execFileSync('git', ['clone', '-q', remote, here]);
