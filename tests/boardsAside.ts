@@ -86,7 +86,7 @@ await c.check(
       [
         '--input-type=module',
         '-e',
-        `const { pullAfterRead } = await import(${JSON.stringify(path.join(import.meta.dirname, '../src/host/repoRead.ts'))});
+        `const { pullAfterRead } = await import(${JSON.stringify(new URL('../src/host/repoRead.ts', import.meta.url).href)});
        await pullAfterRead(${JSON.stringify(repo)}, null);`,
       ],
       { env: process.env, stdio: 'inherit' },

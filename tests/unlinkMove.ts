@@ -52,7 +52,7 @@ const everywhere = (name: string) =>
   fs
     .readdirSync(work, { recursive: true, encoding: 'utf8' })
     .filter(f => path.basename(f) === name && !f.split(path.sep).includes('.git'))
-    .map(f => path.relative(work, path.join(work, f)))
+    .map(f => f.split(path.sep).join('/'))
     .sort();
 
 // A linked project with a board, a canvas inside it and a board in Not synced; its pictures in the repo, one too big

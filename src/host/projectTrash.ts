@@ -12,6 +12,7 @@ import type { Ops } from '../shared/ops.ts';
 import { BOARD_HOME, PROTOTYPES } from '../shared/repos.ts';
 import { isAside } from './aside.ts';
 import { boardFilesIn, copyFile, fileIn, findMedia, hereFile, isFile, library, repoBoards } from './boardPlaces.ts';
+import { rewatch, unwatch } from './boardWatch.ts';
 import { thrownFields } from './callLog.ts';
 import { log } from './log.ts';
 import P from './paths.ts';
@@ -128,8 +129,10 @@ export async function trashProject(root: string, id: string, toTrash: (at: strin
     inRepo = whole ? root : path.join(root, BOARD_HOME.top);
   if (fs.existsSync(inRepo))
     try {
+      unwatch(inRepo);
       await toTrash(inRepo);
     } catch {
+      rewatch();
       throw new Error(
         whole
           ? 'The project’s folder couldn’t be moved to the trash, so the project is still here.'
