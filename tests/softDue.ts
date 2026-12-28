@@ -1,4 +1,4 @@
-// A raised or grey card shows its Due in a row of its own under its tags, inside the card at the bottom right, so tags that wrap
+// A raised or splash card shows its Due in a row of its own under its tags, inside the card at the bottom right, so tags that wrap
 // push it down and it never hangs into the next card; its label above still hangs. A flat card and a picture of the board show the
 // chip that hangs below the card, as it always has. One of the two is shown at a time.
 import assert from 'node:assert';
@@ -42,6 +42,34 @@ const board: Board = {
       items: [{ t: 'Tent' }],
       due: '2030-04-02T12:00',
     },
+    {
+      id: 'kan',
+      type: 'collection',
+      x: 0,
+      y: 300,
+      w: 300,
+      h: 300,
+      r: 0,
+      title: 'Week',
+      kanban: true,
+      kids: ['held'],
+      colOf: { held: 0 },
+      cols: 1,
+      colNames: ['To do'],
+      colLimit: [0],
+    },
+    {
+      id: 'held',
+      type: 'note',
+      x: 10,
+      y: 360,
+      w: 260,
+      h: 80,
+      r: 0,
+      color: 'mint',
+      text: 'Bday',
+      due: '2030-04-02T12:00',
+    },
   ],
   links: [],
   tray: [],
@@ -74,7 +102,7 @@ const seen = (page: Page, id: string) =>
   }, id);
 
 const c = checks();
-for (const style of ['raised', 'grey', 'flat'] as const) {
+for (const style of ['raised', 'splash', 'flat'] as const) {
   const l = await launch({
     boards: [board],
     open: 'b',
@@ -104,6 +132,10 @@ for (const style of ['raised', 'grey', 'flat'] as const) {
             assert.ok(s.due.top >= s.tags.bottom, `under the last row of tags: ${s.due.top} under ${s.tags.bottom}`);
         },
       );
+    await c.check(`${style}: a one-line note in a kanban shows its Due whole, from the first draw`, async () => {
+      const s = await seen(l.page, 'held');
+      assert.ok(s.due && s.paper && s.due.bottom <= s.paper.bottom, JSON.stringify(s));
+    });
     await c.check(`${style}: tags that wrap push the Due down rather than run into it`, async () => {
       const few = await seen(l.page, 'few'),
         many = await seen(l.page, 'many');

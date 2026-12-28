@@ -2,7 +2,7 @@
 // one, a light one, a near-white one, and one whose named colours are all nearly the same), on every theme of that mode:
 // whatever comes out keeps every promise the theme makes, the surfaces, accent and card fills come from the scheme, a card set
 // that would blur together is the theme's instead, and a scheme with little in it leaves the rest to the theme. A raised
-// theme's own promises (the accent's mark, glow and dimming, a text field's edge and a Grey card's dot) hold on the scheme's
+// theme's own promises (the accent's mark, glow and dimming, a text field's edge and a Splash card's colour) hold on the scheme's
 // board and panel as they do on its own, with nothing excused.
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -57,7 +57,7 @@ for (const file of ['dark.json', 'black.json', 'light.json', 'white.json', 'clas
       s.colours.surfaceContainer,
       `${file} on ${t.id}: the panel is its surface container`,
     );
-    // a Grey card's dot sits on a paper in the panel's colour and a section's on the board, and the scheme's panel is not
+    // a Splash card's colour sits on a paper in the panel's colour and a section's on the board, and the scheme's panel is not
     // the board's colour, so it has to show on both
     if (raised)
       for (const [key, card] of Object.entries(tokens.cards).filter(([k]) => k !== 'white'))

@@ -116,7 +116,11 @@ export function panelChecks(page: Page, k: Kit): Record<string, Check> {
         await k.press(k.chord('cardStyle'));
         seen.push(await style());
       }
-      assert.deepStrictEqual(seen, ['cards-raised', 'cards-grey', 'flat'], 'the card style goes Raised, Grey, Flat');
+      assert.deepStrictEqual(
+        seen,
+        ['cards-raised', 'cards-splash', 'flat'],
+        'the card style goes Raised, Splash, Flat',
+      );
       // her line of it is a bubble over her box, which would hide the board behind it
       await page.evaluate(() => document.getElementById('mBubble')?.classList.remove('on'));
     },

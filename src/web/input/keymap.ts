@@ -103,7 +103,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'findPrevious', keys: '⇧Enter', does: 'Previous match, in the find bar', group: 'app' },
   { id: 'settings', keys: '⌘,', does: 'Open Settings', group: 'app' },
   { id: 'clean', keys: '⌘\\', does: 'Just the board: tuck every panel away', group: 'app' },
-  { id: 'cardStyle', keys: '⌥S', does: 'Switch the card style: flat, raised or grey', group: 'app' },
+  { id: 'cardStyle', keys: '⌥S', does: 'Switch the card style: flat, raised or splash', group: 'app' },
   { id: 'theme', keys: '⌥D', does: 'Switch the theme: light, dark or Follow Caelestia', group: 'app' },
   { id: 'railLeft', keys: '⌥L', does: 'Fold the left side into a rail, or open it again', group: 'app' },
   { id: 'railRight', keys: '⌥R', does: 'Fold the right side into a rail, or open it again', group: 'app' },

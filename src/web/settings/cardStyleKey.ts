@@ -1,4 +1,4 @@
-// Alt+S (⌥S) switches the card style from the keyboard: Flat, Raised, Grey and back to Flat. It presses the next option of the Card
+// Alt+S (⌥S) switches the card style from the keyboard: Flat, Raised, Splash and back to Flat. It presses the next option of the Card
 // style row in Settings, so the row, the class on <body> and the saved choice all follow as they do for a click, and says the style it
 // landed on. In Clear and Lantern, which have no Card style, it changes nothing and says so. By code, as Option+S types ß.
 import { $ } from '../core/dom.ts';

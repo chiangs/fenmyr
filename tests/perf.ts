@@ -29,7 +29,7 @@ const RUNS = Number(process.env.PERF_RUNS ?? 5);
 // several times the cards of a big board in daily use, so a cost that grows with the board shows before anyone's board
 // reaches it; PERF_CARDS=n times another size, with a highlighter stroke for every five cards
 const CARDS = Number(process.env.PERF_CARDS ?? 1000);
-// PERF_CARD_STYLE=raised or grey draws the cards in that Card style; a side that has no such setting draws them Flat
+// PERF_CARD_STYLE=raised or splash draws the cards in that Card style; a side that has no such setting draws them Flat
 const CARD_STYLE = process.env.PERF_CARD_STYLE;
 
 // PERF_LINKED=1 puts the big board in a project linked to a repo, so each save writes the repo's file

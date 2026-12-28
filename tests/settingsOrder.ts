@@ -25,7 +25,7 @@ const ORDER: [tab: string, sections: Section[]][] = [
         'Look',
         ['Theme', 'Light theme', 'Dark theme', 'Follow Caelestia', 'Panels', 'Colours', 'Icon style', 'Window buttons'],
       ],
-      ['Cards and grid', ['Default font', 'Card style', 'Grid shape', 'Grid size']],
+      ['Cards and grid', ['Default font', 'Card style', 'Splash corner', 'Grid shape', 'Grid size']],
       ['Your cursor', ['Cursor colour', 'Cursor', 'Name tag']],
       ['Accessibility', ['Colour names', 'Thicker focus ring']],
     ],

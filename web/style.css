@@ -3985,51 +3985,77 @@ body:is(.calm, .myra-calm) .m-pill.vitre::before { transition: none; }
 
 /* ---------- Card style (#1041): Settings, Appearance, Cards and grid ----------
    The cards the table marks `styled` (a note, a list, a section) are drawn by what <body> says: cards-raised lifts the card off the
-   board in its own colour, cards-grey lifts it in the panel's colour with its own colour a 10 px dot at the top right, and Flat, which
+   board in its own colour, cards-splash lifts it in the panel's colour with its own colour a curved splash in a corner, and Flat, which
    has no class, is how cards have always been drawn. Clear and Lantern never get the class. A picture of the board (body.exporting)
    is always drawn Flat, so none of these reach it. A card being dragged keeps its lift. */
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled:not(.dragging) > .card-paper {
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled:not(.dragging) > .card-paper {
   box-shadow: var(--card-edge, 0 0 0 0 transparent), -7px -7px 11px var(--lift-hi), -1px -1px 2px var(--lift-hi), 1px 1px 4px var(--lift-lo),
     5px 6px 15px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
 }
 /* a doc a card is being dragged over keeps its ring, now round the lifted paper */
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.doc.drop-in > .card-paper {
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.doc.drop-in > .card-paper {
   box-shadow: 0 0 0 3px var(--select), -7px -7px 11px var(--lift-hi), -1px -1px 2px var(--lift-hi), 1px 1px 4px var(--lift-lo),
     5px 6px 15px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
 }
-/* A raised or grey card shows its Due in a row of its own under its tags, at the bottom right (src/web/features/due.ts): tags that
+/* A raised or splash card shows its Due in a row of its own under its tags, at the bottom right (src/web/features/due.ts): tags that
    wrap push it down, and it never hangs into the gap where the next card's light and paper would wash or cover it. The label above
    still hangs. A flat card, a picture of the board, Clear and Lantern show the chip that hangs below the card */
 .card > .card-content > .due-row { display: none; }
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .due { display: none; }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled > .due { display: none; }
 /* a list, like a note, so its Due row can sit at the bottom. The card's insides say they hold the row with a class (due.ts), not with
    :has(): Chromium keeps one list of what any :has() rule styles and restyles it all whenever a :has() on the page changes, and
    naming every card's insides there restyled a thousand of them on each frame of a drag (tests/perf.ts) */
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled.checklist > .card-content.with-due { display: flex; flex-direction: column; }
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled.checklist > .card-content.with-due .add-item { align-self: flex-start; }
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .due-row { display: flex; justify-content: flex-end; margin-top: auto; padding-top: 8px; }
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .ntags + .due-row { margin-top: 0; padding-top: 6px; }
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .due-row > .due { position: static; rotate: 0deg; box-shadow: none; }
-body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .due-row > .due:not(.soon, .over) { background: rgb(from var(--card-ink) r g b / .1); color: var(--card-ink); }
-/* Grey: the paper is the panel's colour and its words are the panel's, which the card's own colour variables are put back to */
-body.cards-grey:not(.exporting) .card.styled {
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled.checklist > .card-content.with-due { display: flex; flex-direction: column; }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled.checklist > .card-content.with-due .add-item { align-self: flex-start; }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled > .card-content > .due-row { display: flex; justify-content: flex-end; margin-top: auto; padding-top: 8px; }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled > .card-content > .ntags + .due-row { margin-top: 0; padding-top: 6px; }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled > .card-content > .due-row > .due { position: static; rotate: 0deg; box-shadow: none; }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled > .card-content > .due-row > .due:not(.soon, .over) { background: rgb(from var(--card-ink) r g b / .1); color: var(--card-ink); }
+/* Splash: the paper is the panel's colour and its words are the panel's, which the card's own colour variables are put back to */
+body.cards-splash:not(.exporting) .card.styled {
   --card-ink: var(--ink-page); --card-soft: var(--ink-soft-page); --card-faint: var(--ink-faint-page); --card-link: var(--accent-text);
+  --card-splash: var(--card-dot); --splash-tip: var(--m-splash-tip);
 }
-body.cards-grey:not(.exporting) .card.styled > .card-paper { background: var(--raised-fill, var(--surface)) !important; }
-body.cards-grey:not(.exporting) .card.styled .due:not(.soon, .over), body.cards-grey:not(.exporting) .card.styled .nt-add.solo { background: var(--raised-fill, var(--surface)); }
-/* the dot, and the room for it that the words keep clear of (a float for the first line was tried: it pushed every block under it down) */
-body.cards-grey:not(.exporting) .card.styled:not(.section) > .card-paper::before {
-  content: ""; position: absolute; top: 13px; right: 13px; width: 10px; height: 10px; border-radius: 50%;
-  background: var(--card-dot); box-shadow: inset 0 0 0 1.5px var(--card-dot-edge, transparent);
+body.cards-splash:not(.exporting) .card.styled:is(.c-white, .doc) { --card-splash: var(--splash-white); --splash-tip: 0; }
+body.cards-splash:not(.exporting) .card.styled > .card-paper { background: var(--raised-fill, var(--surface)) !important; }
+body.cards-splash:not(.exporting) .card.styled .due:not(.soon, .over), body.cards-splash:not(.exporting) .card.styled .nt-add.solo { background: var(--raised-fill, var(--surface)); }
+/* the splash: a hill of the card's colour in the top right corner, lighter at its foot in a light look and darker towards the corner, and two contour lines beside it. Each is
+   a box with the paper's own corner, cut to its shape by a mask. Settings' Splash corner
+   can put it at the bottom right (body.splash-bottom), where the same art is turned upside down. tests/splashWords.ts reads the hill's path from here */
+body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-paper::before, body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-paper::after {
+  content: ""; display: block; position: absolute; left: auto; right: 0; top: 0; bottom: auto; width: min(114px, 60%); height: min(98px, 80%);
+  border-top-right-radius: inherit; corner-shape: inherit; pointer-events: none;
 }
-body.cards-grey:not(.exporting) .card.styled:not(.section) > .card-content { padding-right: 28px; }
-/* a doc is a pill that is always Snow, so its words are the panel's as a Grey note's are and its dot, a ring, sits level with them. The
-   dot marking that it has words in it stays clear of the ring: the card's room for the ring is the 28 px above, less the pill's own 16 */
-body.cards-grey:not(.exporting) .card.doc { --ink: var(--ink-page); --ink-soft: var(--ink-soft-page); --ink-faint: var(--ink-faint-page); }
-body.cards-grey:not(.exporting) .card.styled.doc:not(.section) > .card-paper::before { top: 50%; translate: 0 -50%; }
-body.cards-grey:not(.exporting) .card.styled.doc:not(.section) > .card-content { padding-right: 17px; }
+body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-paper::before {
+  background: linear-gradient(20deg, oklch(from var(--card-splash) calc(l + var(--splash-tip)) c h) 30%, oklch(from var(--card-splash) calc(l - .09) c h));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 130' preserveAspectRatio='none'%3E%3Cpath d='M48 0 C74 8 84 30 98 56 C112 82 128 92 150 94 V0 Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-paper::after {
+  background: var(--m-splash-line);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 130' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='currentColor' stroke-width='1.1'%3E%3Cpath d='M26 0 C54 8 68 36 83 64 C98 94 120 108 150 110'/%3E%3Cpath stroke-opacity='.6' d='M4 0 C36 8 54 42 69 72 C86 106 112 123 150 125'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+/* turned upside down about its own middle, so the round corner turns with it */
+body.cards-splash.splash-bottom:not(.exporting) .card.styled:not(.section) > .card-paper::before, body.cards-splash.splash-bottom:not(.exporting) .card.styled:not(.section) > .card-paper::after { top: auto; bottom: 0; scale: 1 -1; }
+/* The room the words keep clear of it at the top right. A note has a fixed height, so a wide margin all the way down would cut off its last lines: only
+   the title and the first lines give way, the lines round a float at the start of the body, a smaller one where a title is above it.
+   An empty body has its placeholder in the same pseudo-element, and no words to move */
+body.cards-splash:not(.exporting) .card.styled:not(.section) > .card-content { padding-right: 28px; }
+body.cards-splash:not(.exporting, .splash-bottom) .card.styled:is(.note, .checklist) :is(.note-title, .checklist-title) { padding-right: 28px; }
+body.cards-splash:not(.exporting, .splash-bottom) .card.styled.note .note-body:not(:empty)::before { content: ""; float: right; width: 24px; height: 40px; }
+body.cards-splash:not(.exporting, .splash-bottom) .card.styled.note :is(.nm-head, .note-title:not(:empty)) ~ .note-body:not(:empty)::before { width: 16px; height: 22px; }
+/* at the bottom right nothing can say which lines are the last, so a note keeps the same room all the way down. Its Due sits over the
+   splash, on a fill of its own */
+body.cards-splash.splash-bottom:not(.exporting) .card.styled.note > .card-content { padding-right: 49px; }
+body.cards-splash.splash-bottom:not(.exporting) .card.styled > .card-content > .due-row > .due:not(.soon, .over) { background: var(--raised-fill, var(--surface)); }
+/* a title that wraps keeps its height in a full note, or its second line would be drawn over the body */
+body.cards-splash:not(.exporting) .card.styled.note > .card-content > .note-title { flex: none; }
+/* a doc is a pill that is always Snow, so its words are the panel's as a Splash note's are. Its splash is as tall as the pill, and takes
+   both right corners, or its own would be rounder than the pill's */
+body.cards-splash:not(.exporting) .card.doc { --ink: var(--ink-page); --ink-soft: var(--ink-soft-page); --ink-faint: var(--ink-faint-page); }
+body.cards-splash:not(.exporting) .card.styled.doc > .card-paper::before, body.cards-splash:not(.exporting) .card.styled.doc > .card-paper::after { width: min(82px, 60%); height: 100%; border-bottom-right-radius: inherit; }
+body.cards-splash:not(.exporting) .card.styled.doc:not(.section) > .card-content { padding-right: 24px; }
 /* a section has no paper: its name's own dot takes the colour */
-body.cards-grey:not(.exporting) .card.section .sec-name::before { background: var(--card-dot); box-shadow: inset 0 0 0 1.5px var(--card-dot-edge, transparent); }
+body.cards-splash:not(.exporting) .card.section .sec-name::before { background: var(--card-dot); box-shadow: inset 0 0 0 1.5px var(--card-dot-edge, transparent); }
 
 /* ---------- a kanban in the raised look (#1041) ----------
    Its header bar is a raised pill in the panel's colour, 34 px tall, and the counts on it and on its columns are small raised pills.

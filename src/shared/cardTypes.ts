@@ -16,7 +16,7 @@ type Traits = {
   roundable?: boolean; // can have round corners; of the shapes, only rectangles, triangles and stars
   corners?: number; // the corner radius a new one is made with, which Reset in the selection bar's Corners goes back to
   noLabel?: boolean; // the selection bar's label button leaves it out, a picture excepted (selbar/own.ts)
-  styled?: boolean; // Settings' Card style (Flat, Raised, Grey) draws it: the paper of a note, a list or a doc, a section's name
+  styled?: boolean; // Settings' Card style (Flat, Raised, Splash) draws it: the paper of a note, a list or a doc, a section's name
   wireframe?: boolean; // a piece of a wireframe
   noRotate?: boolean;
   noTilt?: boolean;
