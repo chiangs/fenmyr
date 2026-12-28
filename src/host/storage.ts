@@ -208,10 +208,11 @@ function afterAside() {
   if (sweep) sweepMedia(sweep);
 }
 
-/** Puts a repo's boards back after git, then makes the saves and removals that waited, in order, and what else waited. */
-export function putBackAside(root: string) {
+/** Puts a repo's boards back after git, then makes the saves and removals that waited, in order, and what else waited.
+ *  `keep` leaves a copy of what was held beside, as when some can't go back. */
+export function putBackAside(root: string, keep = false) {
   placed = null;
-  putBack(root, change => (change.kind === 'save' ? save(change.board) : remove(change.id)));
+  putBack(root, change => (change.kind === 'save' ? save(change.board) : remove(change.id)), keep);
   afterAside();
 }
 

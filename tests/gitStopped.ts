@@ -52,9 +52,10 @@ function diverged(name: string) {
   return here;
 }
 
-const { halfDone, pull, refuseHalfDone } = await import('../src/host/gitPull.ts');
+const { pull, refuseMidRebase } = await import('../src/host/gitPull.ts');
 const { atCommit, restore } = await import('../src/host/prototypes.ts');
-const { fetchAfterGoingBack, incoming, pullAfterRead } = await import('../src/host/repoRead.ts');
+const { incoming, pullAfterRead } = await import('../src/host/repoRead.ts');
+const { keptBeside } = await import('../src/host/aside.ts');
 const { markRead } = await import('../src/host/repoReadAt.ts');
 const snapshots = await import('../src/host/snapshots.ts');
 
@@ -111,7 +112,17 @@ await c.check('a pull refused before it began says why, whatever language git sp
   } finally {
     delete process.env.LANGUAGE;
   }
-  assert.ok(!halfDone(repo));
+  assert.ok(!fs.existsSync(path.join(repo, '.git/rebase-merge')));
+});
+await c.check('a pull leaves a rebase the person started alone, and what they committed since', async () => {
+  const repo = diverged('theirs');
+  assert.throws(() => git(repo, 'rebase', '@{u}'));
+  git(repo, 'checkout', '-qf', 'main');
+  put(repo, { 'later.txt': 'later\n' }, 'Later');
+  const at = git(repo, 'rev-parse', 'HEAD');
+  await assert.rejects(pull(repo), /partway through a rebase/);
+  assert.strictEqual(git(repo, 'rev-parse', 'main'), at);
+  assert.ok(fs.existsSync(path.join(repo, 'later.txt')) && fs.existsSync(path.join(repo, '.git/rebase-merge')));
 });
 // Windows has no signals to end a program with, so the stopped ones run on Linux and the Mac
 if (process.platform !== 'win32') {
@@ -152,38 +163,24 @@ if (process.platform !== 'win32') {
       assert.ok(next.kind === 'read' && next.boards.some(b => b.id === 'b'), JSON.stringify(next));
     });
 
-  await c.check('a pull that can’t go back either says so, and the next one goes back with nothing lost', async () => {
+  await c.check('a pull that can’t go back either says how to, and keeps a copy of the boards beside', async () => {
     const repo = diverged('stuck'),
-      before = git(repo, 'rev-parse', 'HEAD');
+      mine = named('not committed');
     await incoming(repo).then(r => r.kind === 'read' && markRead(repo, r.commit));
-    put(repo, { 'three.txt': '3\n' }, 'Three');
-    const mine = named('not committed');
     fs.writeFileSync(path.join(repo, BOARD), mine);
     const stuck = '*"checkout HEAD -- fenmyr/boards"*|*"rebase --abort"';
     const said = await stopping(stuck, () => pullAfterRead(repo, null));
-    assert.ok(said instanceof Error && /stopped partway/.test(said.message), JSON.stringify(said));
-    assert.ok(halfDone(repo), 'it is marked');
-    assert.throws(() => refuseHalfDone(repo), /stopped partway/, 'and nothing is committed on it');
+    assert.ok(said instanceof Error && /git rebase --abort/.test(said.message), JSON.stringify(said));
     assert.strictEqual(read(repo, BOARD), mine);
-    // a build goes on writing meanwhile
-    fs.writeFileSync(path.join(repo, 'one.txt'), 'built\n');
-    await fetchAfterGoingBack(repo, null);
-    assert.ok(!halfDone(repo));
-    assert.strictEqual(git(repo, 'branch', '--show-current'), 'main');
-    assert.strictEqual(git(repo, 'rev-parse', 'HEAD~1'), before, 'every commit is there');
-    assert.strictEqual(read(repo, BOARD), mine, 'the board as it was left');
-    assert.strictEqual(read(repo, 'one.txt'), 'built\n');
-    git(repo, 'checkout', '-q', '--', 'one.txt');
+    await assert.rejects(pullAfterRead(repo, null), /partway through a rebase/);
+    assert.throws(() => refuseMidRebase(repo), /partway through a rebase/, 'and nothing is committed on it');
+    // what the message says to run resets the board, and the copy still has it
+    git(repo, 'rebase', '--abort');
+    const [kept] = keptBeside([repo]);
+    assert.ok(kept?.root === repo, 'the copy is listed for this repo');
+    const held = fs.readdirSync(kept.path).map(f => fs.readFileSync(path.join(kept.path, f), 'utf8'));
+    assert.ok(held.includes(mine));
     assert.deepStrictEqual(await pullAfterRead(repo, null), { kind: 'pulled' }, 'and then it pulls');
-    assert.strictEqual(read(repo, BOARD), mine);
-  });
-
-  await c.check('a rebase the person started is left alone', async () => {
-    const repo = diverged('theirs');
-    assert.throws(() => git(repo, 'rebase', '@{u}'));
-    assert.ok(!halfDone(repo));
-    await fetchAfterGoingBack(repo, null);
-    assert.ok(fs.existsSync(path.join(repo, '.git/rebase-merge')));
   });
 
   for (const which of ['others', 'deleted'])

@@ -28,8 +28,14 @@ async function makeWay<T>(root: string, run: () => Promise<T>): Promise<T> {
 }
 
 const STOPPED = 'Git stopped before the pull was done. Try again in a minute.';
-const HALF_DONE =
-  'Git stopped partway through the pull. Your boards are as you left them, and Fenmyr puts the rest back when it can. Pull again in a minute.';
+/** A pull that stopped partway and couldn't go back. The person finishes it, since going back resets every file git tracks. */
+export class HalfDone extends Error {
+  constructor() {
+    super(
+      'Git stopped partway through the pull and couldn’t go back. Run “git rebase --abort” in the project’s folder, then pull again. A copy of your boards is kept in Fenmyr’s folder.',
+    );
+  }
+}
 
 // where git keeps a rebase that is under way, or undefined; read from disk, since it is asked when git has just failed
 function rebaseUnderWay(root: string) {
@@ -42,48 +48,19 @@ function rebaseUnderWay(root: string) {
     return undefined;
   }
 }
-// left in git's own folder for the rebase, so it goes when the rebase does and never marks one the person started
-const MARK = 'fenmyr-pull';
-/** Whether a pull of Fenmyr's stopped partway here and couldn't go back. */
-export function halfDone(root: string) {
-  const at = rebaseUnderWay(root);
-  return at !== undefined && fs.existsSync(path.join(at, MARK));
-}
-export function refuseHalfDone(root: string) {
-  if (halfDone(root)) throw new Error(HALF_DONE);
+/** A pull or a commit made while a rebase is under way would be lost with it, whoever started it. */
+export function refuseMidRebase(root: string) {
+  if (rebaseUnderWay(root))
+    throw new Error(
+      'Git is partway through a rebase in this project’s folder. Finish it there, or run “git rebase --abort”, then try again.',
+    );
 }
 
-// Everything goes back as it was before the pull. What hung a step can hang this too, so it is tried twice, then marked to
-// be finished later.
+// Everything goes back as it was before the pull. What hung a step can hang this too, so it is tried twice.
 async function abort(root: string) {
-  for (let tries = 0; tries < 2; tries++) {
-    const r = await git(root, ['rebase', '--abort']);
-    if (r.code === 0) return;
-    const at = rebaseUnderWay(root);
-    if (at === undefined) return;
-    fs.writeFileSync(path.join(at, MARK), '');
-  }
-  throw new Error(HALF_DONE);
-}
-
-/** Finishes going back from a pull that stopped partway, with the boards set aside by the caller. Going back resets every
- *  file git tracks, so a file changed since the pull stopped, as a build may, is kept as it is now. */
-export async function goBack(root: string) {
-  const changed = await git(root, ['diff', '--name-only', '-z', '--', '.', `:(exclude)${BOARD_HOME.top}`]);
-  if (changed.code !== 0) throw new Error(HALF_DONE);
-  const now = changed.out
-    .split('\0')
-    .filter(Boolean)
-    .map(f => path.join(root, f))
-    .map(file => ({ file, body: fs.existsSync(file) ? fs.readFileSync(file) : null }));
-  await abort(root);
-  for (const { file, body } of now) {
-    if (body === null) fs.rmSync(file, { force: true });
-    else {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, body);
-    }
-  }
+  for (let tries = 0; tries < 2; tries++)
+    if ((await git(root, ['rebase', '--abort'])).code === 0 || !rebaseUnderWay(root)) return;
+  throw new HalfDone();
 }
 
 type Pulled = { kind: 'pulled' } | { kind: 'conflict'; files: string[] };
@@ -95,6 +72,7 @@ type Pulled = { kind: 'pulled' } | { kind: 'conflict'; files: string[] };
 export async function pull(root: string): Promise<Pulled> {
   const s = await status(root);
   if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy to pull from.');
+  refuseMidRebase(s.root);
   return makeWay(s.root, () => bringIn(s));
 }
 async function bringIn(s: Extract<GitStatus, { kind: 'repo' }>): Promise<Pulled> {

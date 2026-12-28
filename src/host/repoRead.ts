@@ -11,7 +11,7 @@ import { hold } from './aside.ts';
 import { noteFile } from './bigPictures.ts';
 import { boardFilesIn, findMedia, inRepo, isFile, readBoardFile, repoBoards, repoMedia } from './boardPlaces.ts';
 import { fetchOrigin, runGit, unanswered } from './git.ts';
-import { goBack, halfDone, pull, takeTheirs } from './gitPull.ts';
+import { HalfDone, pull, refuseMidRebase, takeTheirs } from './gitPull.ts';
 import { gitPath } from './inside.ts';
 import { keepOriginal } from './oldPictures.ts';
 import P from './paths.ts';
@@ -226,6 +226,8 @@ async function boardsAside<T>(root: string, run: () => Promise<T>): Promise<T> {
     deleted = await list(root, ['ls-files', '-z', '--deleted', '--', top]);
   }
   hold(root, files, deleted);
+  // git is then left partway, and going back from there by hand resets the boards too, so a copy stays beside
+  let stuck = false;
   try {
     if (there) {
       await runGit(root, ['reset', '-q', 'HEAD', '--', top]);
@@ -234,21 +236,13 @@ async function boardsAside<T>(root: string, run: () => Promise<T>): Promise<T> {
       await runGit(root, ['clean', '-fdq', '--', top]);
     }
     return await run();
+  } catch (e) {
+    stuck = e instanceof HalfDone;
+    throw e;
   } finally {
-    storage.putBackAside(root);
+    storage.putBackAside(root, stuck);
     storage.settle();
   }
-}
-
-// a pull that stopped partway is finished going back from first, with the boards safe beside
-async function finishGoingBack(root: string) {
-  if (halfDone(root)) await boardsAside(root, () => goBack(root));
-}
-
-/** What GitHub has that this computer doesn't, as fetchOrigin reads it, after any pull that stopped partway is undone. */
-export async function fetchAfterGoingBack(root: string, credential: Parameters<typeof fetchOrigin>[1]) {
-  await finishGoingBack(root);
-  return fetchOrigin(root, credential);
 }
 
 /** Fetches, then pulls what was fetched with the boards aside, unless GitHub has boards this computer hasn't read in:
@@ -257,7 +251,8 @@ export async function pullAfterRead(
   root: string,
   credential: Parameters<typeof fetchOrigin>[1],
 ): Promise<Awaited<ReturnType<typeof pull>> | { kind: 'readFirst' }> {
-  await fetchAfterGoingBack(root, credential);
+  refuseMidRebase(root);
+  await fetchOrigin(root, credential);
   if ((await incoming(root)).kind === 'read') return { kind: 'readFirst' };
   return boardsAside(root, () => pull(root));
 }
@@ -266,7 +261,6 @@ export async function pullAfterRead(
 export async function takeTheirsAfterRead(
   root: string,
 ): Promise<Awaited<ReturnType<typeof takeTheirs>> | { kind: 'readFirst' }> {
-  await finishGoingBack(root);
   if ((await incoming(root)).kind === 'read') return { kind: 'readFirst' };
   return boardsAside(root, () => takeTheirs(root));
 }
