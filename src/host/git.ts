@@ -1,6 +1,5 @@
 // Git for linked projects: what a folder is to git, making it a repo, and who commits. Every call names its folder
 // with -C, so a repo inside another repo is never mistaken for its parent.
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -191,7 +190,7 @@ export async function setup(): Promise<GitSetup> {
   return {
     git: version.code === 0,
     identity: { name: name.out.trim(), email: email.out.trim() },
-    ghForGit: /\bgh(\.exe)? auth git-credential/.test(helper.out),
+    ghForGit: /\bgh(\.exe)?['"]? auth git-credential/.test(helper.out),
   };
 }
 
@@ -279,10 +278,15 @@ export async function commit(root: string, scope: CommitScope, message: string) 
 
 export type Credential = { gh: string; env: Record<string, string> } | null;
 
+// Git runs a helper that starts with ! through its own shell, on Windows too, where a bare \ would be eaten and a space
+// would end the program's name. In single quotes nothing is read but the closing one.
+const forShell = (file: string) =>
+  `'${(process.platform === 'win32' ? file.replaceAll('\\', '/') : file).replaceAll("'", "'\\''")}'`;
+
 /** What git needs to reach GitHub as the credential's account, through gh's sign-in, and never to ask a person. */
 export const asCredential = (credential: Credential) => ({
   flags: credential
-    ? ['-c', 'credential.helper=', '-c', `credential.helper=!${credential.gh} auth git-credential`]
+    ? ['-c', 'credential.helper=', '-c', `credential.helper=!${forShell(credential.gh)} auth git-credential`]
     : [],
   env: { ...credential?.env, GIT_TERMINAL_PROMPT: '0' },
 });
