@@ -1,5 +1,5 @@
 // A process prototype: chosen in the New prototype dialog, which puts the Code row away and says what a process is. It is
-// made with the process kit in its src/, starts on the desktop device and is named a process in the chat's header, and
+// made with the process kit in its src/, starts on the tablet device and is named a process in the chat's header, and
 // its preview says there is nothing to run yet, with no tabs, until a build has written its flow, and then opens on Cases
 // and has a card for each person under Walk. Myra can make one with
 // "kind": "process", whatever stack she names, and anything else she says is screens. A missing code folder comes back
@@ -97,7 +97,7 @@ try {
     dir: 'prototypes/leave-flow',
     stack: 'react',
     kind: 'process',
-    device: 'desktop',
+    device: 'tablet',
   });
   // its first cards are the process notes and skeletons, not the screens ones
   const welcomed = (b: typeof board) => ({
@@ -199,7 +199,7 @@ try {
     dir: 'prototypes/hiring',
     stack: 'react',
     kind: 'process',
-    device: 'desktop',
+    device: 'tablet',
   });
   for (const f of kitFiles) assert.ok(fs.existsSync(code('prototypes/hiring', f)), `Myra’s process has ${f}`);
   const html = await made({ name: 'Onboarding', stack: 'html', kind: 'process' });

@@ -49,8 +49,9 @@ export type Seed = { cards: Card[]; wires: Wire[] };
 // open.
 export async function createPrototype(f: Folder, root: string, w: Wish, seed?: Seed, saved?: () => void) {
   const made = await Fenmyr.protoCreate({ root, name: w.name, stack: w.stack, ...(w.kind ? { kind: w.kind } : {}) });
-  // a process is a flow read on a wide page, so it starts on the desktop device, where screens start on the phone
-  const device = w.device ?? (w.kind ? 'desktop' : undefined);
+  // a process is a flow read on a wide page, so it starts on the tablet device, which a preview beside the board can show
+  // near its full size, where screens start on the phone
+  const device = w.device ?? (w.kind ? 'tablet' : undefined);
   const proto: Proto = {
     ...made,
     ...(w.purpose ? { purpose: w.purpose } : {}),
