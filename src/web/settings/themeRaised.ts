@@ -164,3 +164,98 @@ export const FOG_DARK = raised('fog-dark', 'Fog', 'dark', {
   fills: { ...DARK_FILLS, white: '#38332d' },
   inks: { white: '#eee8e0' },
 });
+
+// The tinted themes (#1347): a board of real colour, with words near black or near white in its hue.
+// tests/tintedThemes.ts holds how strong a ground may be and what has to stand out on it.
+
+// Default's fills with a quarter more chroma, except Snow, and with Lingonberry turned to a rose: Default's is the colour of
+// these two grounds, so its cards would vanish on them
+const TINTED_LIGHT_FILLS = {
+  white: '#fffcf8',
+  butter: '#ffe2b2',
+  pink: '#ffc9d8',
+  mint: '#e0efca',
+  sky: '#d2e9ff',
+  lilac: '#eedfee',
+  peach: '#f2ebe0',
+};
+
+// The accent of these two is as near black as it can be: a main action darkens by at most 10% under the pointer, and on a
+// darker one that would not show
+export const CRANBERRY_CREAM_LIGHT = raised('cranberry-cream-light', 'Cranberry Cream', 'light', {
+  bg: '#f7d5cc',
+  dot: '#e0bfb6',
+  panel: '#f7d5cc',
+  surface2: '#edccc3',
+  ink: '#1c110e',
+  inkSoft: '#4c3832',
+  accent: '#493934',
+  onAccent: '#fff6ea',
+  focus: '#0061c2',
+  border: '#c5aea8',
+  cardInk: '#3b342d',
+  fills: TINTED_LIGHT_FILLS,
+});
+
+export const CRANBERRY_JAM_LIGHT = raised('cranberry-jam-light', 'Cranberry Jam', 'light', {
+  bg: '#fab9a7',
+  dot: '#e2a292',
+  panel: '#fab9a7',
+  surface2: '#f0af9e',
+  ink: '#1c110e',
+  inkSoft: '#4c3832',
+  accent: '#493934',
+  onAccent: '#fff6ea',
+  focus: '#0061c2',
+  border: '#c2968a',
+  cardInk: '#3b342d',
+  fills: TINTED_LIGHT_FILLS,
+});
+
+export const CRANBERRY_JAM_DARK = raised('cranberry-jam-dark', 'Cranberry Jam', 'dark', {
+  bg: '#401e15',
+  dot: '#533026',
+  panel: '#401e15',
+  surface2: '#49271e',
+  ink: '#f6ece9',
+  inkSoft: '#cdb8b3',
+  accent: DARK_AMBER,
+  onAccent: '#1d1410',
+  focus: '#7cc0ff',
+  border: '#583e37',
+  cardInk: '#26211c',
+  fills: { ...DARK_FILLS, white: '#483631' },
+  inks: { white: '#eee8e0' },
+});
+
+export const MOSS_DARK = raised('moss-dark', 'Moss', 'dark', {
+  bg: '#1a2517',
+  dot: '#2b3728',
+  panel: '#1a2517',
+  surface2: '#232e1f',
+  ink: '#ebf0e9',
+  inkSoft: '#b6c2b2',
+  accent: DARK_AMBER,
+  onAccent: '#1d1410',
+  focus: '#7cc0ff',
+  border: '#384035',
+  cardInk: '#26211c',
+  fills: { ...DARK_FILLS, white: '#2f352d' },
+  inks: { white: '#eee8e0' },
+});
+
+export const POOL_DARK = raised('pool-dark', 'Pool', 'dark', {
+  bg: '#003038',
+  dot: '#0c424b',
+  panel: '#003038',
+  surface2: '#003941',
+  ink: '#e6f1f3',
+  inkSoft: '#acc2c7',
+  accent: DARK_AMBER,
+  onAccent: '#1d1410',
+  focus: '#7cc0ff',
+  border: '#2b4b51',
+  cardInk: '#26211c',
+  fills: { ...DARK_FILLS, white: '#293f43' },
+  inks: { white: '#eee8e0' },
+});

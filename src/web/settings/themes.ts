@@ -3,7 +3,19 @@
 import { PASTELS } from './cardFills.ts';
 import { derive } from './derive.ts';
 import type { CheckId } from './themeChecks.ts';
-import { DEFAULT_DARK, DEFAULT_LIGHT, FOG_DARK, FOG_LIGHT, MIDSUMMER_LIGHT, POLAR_NIGHT_DARK } from './themeRaised.ts';
+import {
+  CRANBERRY_CREAM_LIGHT,
+  CRANBERRY_JAM_DARK,
+  CRANBERRY_JAM_LIGHT,
+  DEFAULT_DARK,
+  DEFAULT_LIGHT,
+  FOG_DARK,
+  FOG_LIGHT,
+  MIDSUMMER_LIGHT,
+  MOSS_DARK,
+  POLAR_NIGHT_DARK,
+  POOL_DARK,
+} from './themeRaised.ts';
 
 export type Mode = 'light' | 'dark';
 export type Target = 'aa' | 'aaa';
@@ -116,8 +128,8 @@ export const CARD_VAR_NAMES = Object.keys(PASTELS).flatMap(k =>
   cardVars(k, { fill: '', ink: '', soft: '', faint: '', link: '', deep: '', dot: '' }).map(([name]) => name),
 );
 
-// The order is the picker's within each mode: Default, then Fog, then the rest, with the two made for accessibility last. Default
-// light stays first, since tools/themes-css.ts writes it as :root.
+// The order is the picker's within each mode: the raised themes, Default first, then the tinted ones, then the one made for
+// accessibility. Default light stays first, since tools/themes-css.ts writes it as :root.
 export const THEMES: Theme[] = [
   DEFAULT_LIGHT,
   DEFAULT_DARK,
@@ -125,6 +137,8 @@ export const THEMES: Theme[] = [
   FOG_DARK,
   // the four themes from #251: a pair for light and a pair for dark, one made for looks and one for accessibility
   MIDSUMMER_LIGHT,
+  CRANBERRY_CREAM_LIGHT,
+  CRANBERRY_JAM_LIGHT,
   {
     id: 'clear-light',
     name: 'Clear',
@@ -162,6 +176,9 @@ export const THEMES: Theme[] = [
     knownGaps: [],
   },
   POLAR_NIGHT_DARK,
+  CRANBERRY_JAM_DARK,
+  MOSS_DARK,
+  POOL_DARK,
   {
     id: 'lantern-dark',
     name: 'Lantern',
