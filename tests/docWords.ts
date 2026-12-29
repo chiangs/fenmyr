@@ -53,12 +53,13 @@ const icon = (id: string) =>
       pill = card?.querySelector('.pill');
     return {
       says: ico?.getAttribute('data-tip'),
+      named: ico?.getAttribute('aria-label') === ico?.getAttribute('data-tip'),
       draws: ico?.querySelector('svg')?.getAttribute('data-ico'),
       dot: pill ? getComputedStyle(pill, '::after').content : '',
     };
   }, id);
-const LINES = { draws: 'doc', dot: 'none' },
-  BLANK = { says: 'Empty', draws: 'file', dot: 'none' };
+const LINES = { named: true, draws: 'doc', dot: 'none' },
+  BLANK = { says: 'Empty', named: true, draws: 'file', dot: 'none' };
 try {
   await still(page);
   await c.check(

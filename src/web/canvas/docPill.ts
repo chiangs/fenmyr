@@ -9,7 +9,11 @@ const holds = (node: unknown, types: readonly string[]): boolean =>
     ? node.some(n => holds(n, types))
     : isRecord(node) && (types.includes(String(node.type)) || holds(node.content, types));
 
-const hasWords = (c: CardOf<'doc'>) => !!(c.body ?? '').trim();
+function whatIsIn(c: CardOf<'doc'>) {
+  if ((c.body ?? '').trim()) return 'Has words';
+  if (holds(c.doc, ['image'])) return 'Has images';
+  return holds(c.doc, ['table', 'horizontalRule']) ? 'Has content' : 'Empty';
+}
 
 // Said on a prototype's own rules or design that leaves the repo's file out. Not on one tagged #ignore: a build is not
 // sent it, so its switch changes nothing.
@@ -19,11 +23,10 @@ const repoTag = (c: CardOf<'doc'>) =>
 // A page with lines once the doc holds something, and a blank, fainter one until then. Pointing at it says which. A doc
 // can have no words and still not be empty.
 function docIcon(c: CardOf<'doc'>) {
-  if (hasWords(c)) return `<span class="doc-ico" data-tip="Has words">${CIC.doc}</span>`;
-  if (holds(c.doc, ['image'])) return `<span class="doc-ico" data-tip="Has images">${CIC.doc}</span>`;
-  if (holds(c.doc, ['table', 'horizontalRule']))
-    return `<span class="doc-ico" data-tip="Has content">${CIC.doc}</span>`;
-  return `<span class="doc-ico empty" data-tip="Empty">${CIC.docEmpty}</span>`;
+  const says = whatIsIn(c),
+    icon = says === 'Empty' ? CIC.docEmpty : CIC.doc,
+    empty = says === 'Empty' ? ' empty' : '';
+  return `<span class="doc-ico${empty}" role="img" data-tip="${says}" aria-label="${says}">${icon}</span>`;
 }
 
 // A doc card is its title in a pill. A prototype's own rules or design that leaves the repo's file out says so.
