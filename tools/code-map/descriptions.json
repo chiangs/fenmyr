@@ -1263,6 +1263,7 @@
     "tests/iconUndo.ts": "The Icon tool: placing its star and picking the glyph undo as one step.",
     "tests/imageActions.ts": "An image card's right-click actions in the real app: download, copy, and replace from a file or the clipboard.",
     "tests/landPlan.ts": "Checks a planned Myra reply lands exactly as planned on an unchanged board, leaves what the person changed since with its collection, and lands nothing more twice.",
+    "tests/lateAnswers.ts": "Checks that the host’s answers to the page before a reload are not taken for the new page’s calls.",
     "tests/labelOffered.ts": "The selection bar offers Add a label only for cards that show it: wireframe pieces hide their label, so they aren’t offered one.",
     "tests/labelText.ts": "A note's label reads in every theme, with Follow Caelestia on and off: its text against its fill meets the theme's text promise.",
     "tests/layout.ts": "Tests the prototype board’s screen and that plain boards are untouched.",
