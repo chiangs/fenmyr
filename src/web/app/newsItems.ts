@@ -36,6 +36,28 @@ export const NEWS: Record<string, NewsItem[]> = {
       'Midsummer, Clear, Polar Night and Lantern join Default. Clear and Lantern are made for accessibility.',
     ],
   ],
+  '1.1.0-beta.6': [
+    [
+      'paint-brush',
+      'A softer look',
+      'Panels and buttons are gently raised, and seven new themes join in, from Fog to Cranberry Jam, Moss and Pool.',
+    ],
+    [
+      'path',
+      'Charts from Myra',
+      'Ask for a flow, a tree or swim lanes. She lays the cards out evenly, wires them and frames them with a name.',
+    ],
+    [
+      'chart-line',
+      'A sounder Simulate',
+      'Cases come in through the working day, people keep their own hours, and it says what it guessed.',
+    ],
+    [
+      'sidebar',
+      'More room for the board',
+      'Fold either side into a rail with Alt+L, Alt+R or Alt+B. The Beta testing board has new things to try.',
+    ],
+  ],
   '1.1.0': [
     [
       'folder-open',

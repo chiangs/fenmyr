@@ -9,7 +9,7 @@
 # A version with a prerelease part (1.1.0-beta.2) is published as a GitHub prerelease with no AppImage: the tag and its
 # notes alone. The AppImage follows Stable only and comes with the first stable release, so /releases/latest, and every
 # AppImage on its default path, stays on the last stable release. A beta is installed from the code, with
-# ./install.sh --to v1.1.0-beta.2, and clones on Beta find it by its tag. The tag marks the commit that was built, so
+# ./install.sh --to v1.1.0-beta.2, or .\install.cmd -To v1.1.0-beta.2 on Windows, and clones on Beta find it by its tag. The tag marks the commit that was built, so
 # HEAD has to be on GitHub first.
 #
 # To cut a beta:
@@ -50,9 +50,11 @@ fi
 NOTES="$(awk '/^## /{n++} n==1 && /^- /' WHATSNEW.md)"
 if [ ${#PRE[@]} = 0 ]; then
   FOOTER="**Download:** the AppImage below (x86_64 for most computers). Make it runnable (\`chmod +x Fenmyr-x86_64.AppImage\`, or Properties → Allow executing) and open it. Arch/CachyOS need \`fuse2\` for AppImages: \`sudo pacman -S fuse2\`.
-Prefer installing from the code? \`git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh\`"
+Prefer installing from the code? \`git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh\`
+On Windows 11, in PowerShell: \`git clone https://github.com/chiangs/fenmyr; cd fenmyr; .\install.cmd\`"
 else
   FOOTER="**Install:** from the code, on Linux or a Mac: \`git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v$V\`
+On Windows 11, in PowerShell: \`git clone https://github.com/chiangs/fenmyr; cd fenmyr; .\install.cmd -To v$V\`
 A beta has no AppImage. It comes with the first stable release."
 fi
 gh release create "v$V" "${ASSETS[@]}" --title "Fenmyr $V" --target "$SHA" "${PRE[@]}" --notes "$NOTES

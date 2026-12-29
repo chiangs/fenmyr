@@ -112,14 +112,15 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 
 **On the board**
 
-- Notes with formatting, links, tags and when they're due; big titles, checklists, docs, collections, kanbans, sections, and canvases (a board inside a board).
+- Notes with formatting, links, tags and when they're due; big titles, checklists, docs, collections, kanbans, sections, and canvases (a board inside a board). The **Containers** tool places a collection or a section, and a doc takes tags as a note does: one tagged `#ignore` stays out of a build.
 - Links with previews, Spotify songs, albums, playlists and podcasts that play on the board, images with crop, voice memos written out on your computer when you ask, videos, colours, shapes, stamps, drawing and the Pen.
+- Three card styles, in Settings → Appearance → Cards and grid → Card style: **Flat**, **Raised**, and **Splash**, which shows a card's colour as a splash in its top or bottom right corner.
 - Lock a card from its right-click menu, the layers widget or **Ctrl+Shift+L**. It can still be selected, but not moved, resized or deleted.
 - Wires, curved, straight or angled: drag from the dot on a card's edge to another card. Angled wires have square corners, for org charts and site maps. A wire can point one way or both ways, dashed means an optional path, and its kind says whether it goes next (Flow), is part of (Hierarchy) or relates to (Plain). Double-click a wire to type a label on it.
 - Wireframes: press **W** and pick a device for a screen, then add parts from the **Pieces** picker beside it.
 - **Ctrl+K** drops an idea into Unsorted without losing your place, **Ctrl+F** finds anything a card shows, and **F** focuses on what you're working on.
 - Templates (**Alt+T**), including Kanban, OKRs and opportunities, Product kickoff, Workshop planning, Org chart, Flow chart and Swim lanes, and your own.
-- Projects, folders and boards, with a home page for each. **+ Project** asks whether its first board starts blank, as the example board or from a template.
+- Projects, folders and boards, with a home page for each. **+ Project** asks whether its first board starts blank, as the example board or from a template, or gets the whole project **From GitHub**.
 - Export any card or board as an image or PDF, and docs as PDF or Word.
 
 **The layout**
@@ -127,10 +128,13 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 - The tools sit in a panel at the top right, and the bottom bar holds Ask Myra.
 - A bar floats over whatever you select, with what you can do to it.
 - Widgets for layers, board colours, Unsorted and zoom, placed on either side. Settings → Layout → Widgets turns each on or off.
+- Fold either side into a rail of buttons with **Alt+L**, **Alt+R** or **Alt+B** for both, to give the board more room.
 
 **Myra**
 
 - She adds, edits, sorts and connects cards, and makes collections, boards, folders and projects from plain words.
+- Ask for a flow, a tree or swim lanes and she lays the chart out, wires it and frames it with its name.
+- Type `/learn` on a prototype board for short chapters on getting the best from a prototype.
 - Type `/vibe` and what to make on a mood board: she says what mood she takes from its pictures, colours, fonts, songs and notes, and builds a prototype that carries it. **Keep the look** writes it onto the board as a design guide and tokens.
 - She explores fonts with type specimens from your computer or Google Fonts, sketches a flow you describe as wireframe screens, and builds a landing page in your colours and fonts.
 - She rewrites the words you select in a doc, sets timers, and reminds you of what is due, even for notes on other boards.
@@ -193,10 +197,10 @@ An AppImage follows Stable only. A copy from a `.dmg` doesn't update.
 To install the beta on Linux or a Mac, run:
 
 ```bash
-git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.5
+git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.6
 ```
 
-On Windows, clone it as [above](#install), then run `.\install.cmd -To` with the version, once there is a beta that runs there.
+On Windows, clone it as [above](#install), then run `.\install.cmd -To v1.1.0-beta.6`.
 
 A beta follows the Beta channel until you choose another, so later betas arrive with **Update now**. To switch an install you already have:
 

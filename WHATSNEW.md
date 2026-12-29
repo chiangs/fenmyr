@@ -3,6 +3,38 @@
 Each update gets short lines here. Fenmyr shows the new ones in Settings when an update is ready.
 Write them for people, not for code: one line each, saying what changed and why it helps.
 
+## December 2026 · 1.1.0-beta.6
+
+- Fenmyr runs on **Windows 11**, as an early version built on your own computer with `.\install.cmd`. Linked repos, prototypes and **Update now** work there as they do on Linux and the Mac.
+- Fenmyr has a new look. Default, Midsummer and Polar Night draw their panels, buttons and wells softly raised, lit from the top left in the board's own colour, so a board colour of your own lights and shades them to match. Clear and Lantern stay as they were.
+- Seven new themes make thirteen: **Fog** in light and dark, **Cranberry Cream** and **Cranberry Jam** for light, and **Cranberry Jam**, **Moss** and **Pool** for dark, each with a tinted board.
+- The Grey card style is now **Splash**: a card's colour is a curved splash in its corner, clear of its words, in place of a dot. **Splash corner**, in Settings → Appearance → Cards and grid, puts it at the top or the bottom.
+- Either side of a board folds into a rail of buttons, to leave more room for the board: **⌥L** for the left, **⌥R** for the right and **⌥B** for both (Alt on Linux and Windows), or the switches in Settings → Layout → Widgets. A widget opens from its button, and can be dragged onto a folded side.
+- Settings can be searched: press **Ctrl+F** there and type a setting or a shortcut. Every tab is in one order, with how Fenmyr looks in Appearance and how the board behaves in Board. **Loose, tilted cards**, in Settings → Board → Working on the board, is now the one switch for tilt.
+- A new install starts on a **demo project**: example boards that take one idea from a first note to three prototype briefs. Setup asks whether to start with it or clean, and Settings → About brings it back.
+- Type `/learn` on a prototype board for short chapters on getting the best from a prototype: what to put on the board, how to ask, the preview, and for a process its views and Simulate. A process prototype has a tour of its own.
+- Myra can answer with a chart. Ask for a flow, a tree or swim lanes and she lays the cards out evenly, wires them in the same reply and frames them with the chart's name. She can also tidy cards already on the board into one.
+- **Swim lanes** joins the templates: an expense claim in three lanes, a section for each person, that teaches each move and builds as a process when you press **Prototype this**.
+- A sketch can hold named parts. Draw a layout in a section with sections inside it, and Myra and a build see each part, where it sits in its parent, and one picture of the whole.
+- A Doc takes tags, as a note does. Tag one `#ignore` to keep it out of a build and the guides.
+- **Simulate** has a new engine, built the way queueing simulations are meant to be. Cases come in at random, as a Poisson process, during the working day, with busy periods a card can name. A step's time varies from visit to visit across a skewed range, and a role of several people is a first-come-first-served queue, held to the textbook Erlang C figures by its tests.
+- People in a simulation work their own hours. A step says how much of its time is work and a role how many people it has, so work stops overnight, a case waits for someone's day to begin, and more work never makes a case faster. Cases already in progress start along the path, not all at the first step.
+- Simulate leaves the first weeks out of its figures while the queues fill, says when a line keeps growing and the flow never settles, and counts the cases cut off for going round one step too often instead of dropping them.
+- **Where the time goes** splits a case's time into work, the wait in line and the hours before someone's day begins. **How busy people are** has a row for each role, a role is named in the headline only for a wait that more people would shorten, and the board's cards show how long cases wait at each step.
+- Simulate says what it guessed. Before a first run it reads each rule, each decision and who does each step back for a yes, and asks how much of each step is work. **What this assumes** lists every guess with a box to correct it, tries the biggest to show which ones move the result, and names what the model leaves out.
+- A change you try counts as clearly faster only when it saves 5% of the typical time or cuts the slowest tenth of cases. The typical time is drawn as a strip of dots, one for each case in twenty, beside what people say a case really takes, and you can add cases of your own with the end you expect, which no build can change.
+- A process prototype made with an older Fenmyr is offered the newer process kit, and updates when you say so. Its preview starts at the tablet size, and a page that scrolls stays sharp when the preview is shrunk to fit.
+- The selection bar keeps its controls in one order for every kind of card, and grows a second or third row before anything tucks into **···**.
+- **⌥⌘G** with nothing selected places a section. The Collection tool is now **Containers**, with a picker for a collection or a section, and **G** still places a collection at once. A section made inside another sits in front of it, so its name can be clicked.
+- **+ add** on a Checklist card puts the new item straight into editing. Deleting a Canvas card no longer strands its board: the board's menu in the board list offers **Put its card back in the parent**.
+- Tooltips appear at once, are never cut off by a panel's edge, and stay the same size on a zoomed board. A toolbar or rail button stays pressed while its menu is open.
+- **New project → From GitHub** gets a repo and opens its project in one step, so a second computer no longer needs a blank project first. It lists your repos, and takes a repo's address too, which needs no `gh`. A repo that is already here offers to open its project instead.
+- The git bar lights **Push** or **Pull** beside Commit when that comes next, and Myra's line after a commit names the same step. The bar and the project's mark notice a saved change within a few seconds, not only when you come back to the window.
+- A vault folder you marked off-limits stays unread however its name is capitalised or accented, and a link from an allowed folder can't lead into it.
+- When GitHub's `gh` is too old, Settings → Connections → Git and GitHub says which version it found, the one it needs and the command to update it.
+- A Doc's icon shows whether it has content, Myra's bubble has a close button when it waits for a choice, and **Esc** in her chat gives the cursor back to where it was.
+- A collection keeps its count of cards when the board is saved, a newer glide of the view ends an older one, and Myra no longer says cards weren't selected when nobody selected any.
+
 ## December 2026 · 1.1.0-beta.5
 
 - A project linked to a git repo now keeps its boards and their pictures in the repo's folder, beside its prototypes, so git keeps their history and they go to GitHub when you push. Boards in the project's **Not synced** folder stay on this computer, and so do each board's view and chat.

@@ -81,6 +81,10 @@ assert.ok(
     .includes('git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.1'),
   'and the notes say to install it from the code, at that tag',
 );
+assert.ok(
+  sent.asked?.join('\n').includes('.\\install.cmd -To v1.1.0-beta.1'),
+  'on Windows too, with its own installer',
+);
 
 const final = release('1.1.0');
 assert.strictEqual(final.status, 0, `a stable version is released: ${final.stderr}`);
@@ -88,6 +92,7 @@ assert.ok(!final.asked?.includes('--prerelease'), 'a stable release is not a pre
 assert.match(final.stdout, /Published v1\.1\.0\n/, 'and says it is published');
 assert.ok(final.asked?.includes('build/release/Fenmyr-x86_64.AppImage'), 'with its AppImage attached');
 assert.ok(final.asked?.join('\n').includes('**Download:** the AppImage below'), 'and the notes say to download it');
+assert.ok(final.asked?.join('\n').includes('cd fenmyr; .\\install.cmd`'), 'or to build it on Windows');
 
 // a commit GitHub doesn't have is refused before anything is built
 fs.writeFileSync(path.join(repo, 'local.txt'), 'mine\n');
