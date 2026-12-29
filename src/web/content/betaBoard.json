@@ -146,7 +146,7 @@
       "x": 768,
       "y": 58,
       "w": 360,
-      "h": 214,
+      "h": 239,
       "title": "About you",
       "items": [
         {
@@ -155,6 +155,10 @@
         },
         {
           "t": "I use a Mac",
+          "done": false
+        },
+        {
+          "t": "I use Windows",
           "done": false
         },
         {
@@ -204,7 +208,7 @@
       "x": 36,
       "y": 906,
       "w": 420,
-      "h": 371,
+      "h": 446,
       "title": "Try these",
       "items": [
         {
@@ -245,6 +249,18 @@
         },
         {
           "t": "Export as an image or PDF (right-click)",
+          "done": false
+        },
+        {
+          "t": "Place an empty section (⌥⌘G)",
+          "done": false
+        },
+        {
+          "t": "Fold the sides into rails (⌥B)",
+          "done": false
+        },
+        {
+          "t": "Open the demo project (Settings → About)",
           "done": false
         }
       ],
@@ -594,7 +610,7 @@
       "x": 36,
       "y": 1915,
       "w": 420,
-      "h": 239,
+      "h": 264,
       "title": "Try these (needs Claude Code)",
       "items": [
         {
@@ -619,6 +635,10 @@
         },
         {
           "t": "Stop a reply part-way (⌘.)",
+          "done": false
+        },
+        {
+          "t": "Ask Myra for a flow chart or swim lanes",
           "done": false
         }
       ],
@@ -715,7 +735,7 @@
       "x": 1248,
       "y": 1915,
       "w": 420,
-      "h": 308,
+      "h": 358,
       "title": "Try these (needs Claude Code and git)",
       "items": [
         {
@@ -748,6 +768,14 @@
         },
         {
           "t": "Commit in the git bar",
+          "done": false
+        },
+        {
+          "t": "Learn more on a prototype board (/learn)",
+          "done": false
+        },
+        {
+          "t": "Start a New project From GitHub",
           "done": false
         }
       ],
@@ -844,11 +872,19 @@
       "x": 2460,
       "y": 1915,
       "w": 420,
-      "h": 239,
+      "h": 289,
       "title": "Try these",
       "items": [
         {
           "t": "Pick a light and a dark theme",
+          "done": false
+        },
+        {
+          "t": "Try the Splash card style",
+          "done": false
+        },
+        {
+          "t": "Search Settings for a setting (⌘F)",
           "done": false
         },
         {

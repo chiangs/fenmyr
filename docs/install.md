@@ -31,7 +31,7 @@ The installer:
 |---|---|
 | `./install.sh --update` | Get the newest version from GitHub first |
 | `./install.sh --update --to v1.1.0` | Move to that release instead (what **Update now** does on Stable and Beta) |
-| `./install.sh --to v1.1.0-beta.5` | Install that release on a fresh clone, as the [beta](#the-beta) does |
+| `./install.sh --to v1.1.0-beta.6` | Install that release on a fresh clone, as the [beta](#the-beta) does |
 | `./install.sh --yes` | No questions: installs what's missing with pacman (Homebrew on a Mac) when it can |
 | `./install.sh --no-open` | Install without opening it |
 
@@ -158,11 +158,13 @@ Choose the channel in **Settings → About → Channel**:
 
 ## The beta
 
-A beta is installed from the code, on Linux or a Mac:
+A beta is installed from the code. On Linux or a Mac:
 
 ```bash
-git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.5
+git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.6
 ```
+
+On Windows, clone it as [above](#windows), then run `.\install.cmd -To v1.1.0-beta.6` in the `fenmyr` folder.
 
 A beta follows the Beta channel until you choose another, so later betas arrive with **Update now**. To switch an install you already have, choose **Beta** in Settings → About → Channel, then **Update now**.
 
