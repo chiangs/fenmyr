@@ -25,13 +25,16 @@ export const byName = <T extends { name: string }>(arr: T[], name: unknown) =>
 
 export const findFolder = (name: unknown) => byName(appState.folders, name);
 
+/** A project not in the library yet. */
+export const draftProject = (name: unknown): Project => ({
+  id: uid(),
+  name: String(name).trim() || 'New project',
+  color: COLOR_NAMES[1 + (appState.projects.length % 6)] ?? 'white',
+  open: true,
+});
+
 export function makeProject(name: unknown) {
-  const p: Project = byName(appState.projects, name) || {
-    id: uid(),
-    name: String(name).trim() || 'New project',
-    color: COLOR_NAMES[1 + (appState.projects.length % 6)] ?? 'white',
-    open: true,
-  };
+  const p: Project = byName(appState.projects, name) || draftProject(name);
   if (!appState.projects.includes(p)) appState.projects.push(p);
   return p;
 }

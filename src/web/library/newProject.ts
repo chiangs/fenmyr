@@ -2,6 +2,7 @@ import { queryWords } from '../core/base.ts';
 import { appState } from '../core/state.ts';
 import { iconOf, matchesSearch, runTemplate, type TemplateEntry, templateEntries } from '../features/templateList.ts';
 import { say } from '../myra/say.ts';
+import { projectFromGitHub } from '../repo/link.ts';
 import { child, closestTo, esc, htmlIn } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
 import { createBoard, createExample, createFirstFolder, createProject, type Place, uniqueName } from './create.ts';
@@ -9,8 +10,9 @@ import { loadLib } from './nesting.ts';
 import { refreshBoards } from './rowMenu.ts';
 import { boardsIn, foldersIn, saveLib } from './tree.ts';
 
+// what makes a project with a first board in it
 type Start = { kind: 'blank' } | { kind: 'example' } | { kind: 'template'; entry: TemplateEntry };
-type Row = { name: string; line: string; group: string; icon: string; start: Start };
+type Row = { name: string; line: string; group: string; icon: string; start: Start | { kind: 'github' } };
 
 const NAME_MAX = 60;
 
@@ -28,6 +30,13 @@ const FIRST: Row[] = [
     group: 'Start',
     icon: 'sparkle',
     start: { kind: 'example' },
+  },
+  {
+    name: 'From GitHub',
+    line: 'What a repo holds, from another computer or someone else',
+    group: 'Start',
+    icon: 'github',
+    start: { kind: 'github' },
   },
 ];
 
@@ -132,7 +141,7 @@ export function openNewProject(want = ''): Opened | undefined {
   const d = showDialog(
     `<div class="tdlg np" role="dialog" aria-modal="true" aria-labelledby="npTitle"><h3 id="npTitle">New project</h3>
     <label>Name<input id="npName" maxlength="${NAME_MAX}" value="${name}" autocomplete="off" spellcheck="false"></label>
-    <label>First board<input id="npSearch" placeholder="Search…" autocomplete="off" spellcheck="false" aria-controls="npList"></label>
+    <label>Start with<input id="npSearch" placeholder="Search…" autocomplete="off" spellcheck="false" aria-controls="npList"></label>
     <div class="np-list" id="npList" role="listbox">${rows}<div class="np-none" hidden>Nothing matches</div></div>
     <div class="tdlg-btns"><button class="set-btn" id="npNo">Cancel</button></div></div>`,
     'npDlg',
@@ -177,6 +186,13 @@ export function openNewProject(want = ''): Opened | undefined {
   const choose = async (i: number) => {
     const row = all[i];
     if (!row || busy) return;
+    if (row.start.kind === 'github') {
+      // left as it was suggested, the name is the repo's own
+      const named = nameIn.value.trim(),
+        own = named === start && !asked ? '' : named;
+      d.remove();
+      return projectFromGitHub(own, () => openNewProject(own));
+    }
     busy = true;
     d.classList.add('busy');
     for (const el of d.querySelectorAll('input, button'))

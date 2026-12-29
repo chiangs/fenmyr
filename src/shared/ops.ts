@@ -26,6 +26,7 @@ export type {
 } from './ops/myra.ts';
 export type { KitState } from './ops/proto.ts';
 export type {
+  Cloned,
   GhAccount,
   GhRepo,
   GhState,

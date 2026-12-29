@@ -3,6 +3,7 @@ import type { Project } from '../../shared/model.ts';
 import type { GhRepo, GhUse, GitStatus, RepoSuggestion } from '../../shared/ops.ts';
 import type { GitHubRepo } from '../../shared/repos.ts';
 import { esc } from '../ui/dom.ts';
+import type { Here } from './getRepo.ts';
 import { publicWords } from './publicRepo.ts';
 import { plural } from './states.ts';
 
@@ -34,9 +35,21 @@ export type Step =
       isPrivate: boolean;
       problem: string;
     }
-  | { kind: 'noGitHub' }
+  // address: what is typed in the field for a repo's address, or null where a repo isn't being got
+  | { kind: 'noGitHub'; address: string | null; problem: string }
   // Get it from GitHub: the account's repos, null while GitHub is asked
-  | { kind: 'fromGitHub'; accounts: string[]; account: string; repos: GhRepo[] | null; problem: string }
+  | {
+      kind: 'fromGitHub';
+      accounts: string[];
+      account: string;
+      repos: GhRepo[] | null;
+      address: string;
+      problem: string;
+    }
+  // the repo to get is one a project here already has; from: the screen it was chosen on
+  | { kind: 'linkedHere'; what: string; project: Project; from: Step }
+  // the copy holds boards or folders that are already here, in other projects or in none
+  | { kind: 'boardsHere'; what: string; here: Here }
   | { kind: 'getting'; what: string }
   // Use one already on GitHub: the account's repos, null while GitHub is asked; from: the GitHub screen it came from
   | { kind: 'pickGitHub'; from: GitHubStep; repos: GhRepo[] | null; problem: string }
@@ -51,6 +64,7 @@ const PICK = button('pick', 'Choose a folder…', 'hot'),
   PICK_OTHER = button('pick', 'Choose another folder…'),
   FROM_GITHUB = button('fromGitHub', 'Get it from GitHub…'),
   DONE = button('done', 'Done', 'hot'),
+  CLOSE = button('done', 'Close', 'hot'),
   CANCEL = button('done', 'Cancel'),
   BACK = button('back', 'Back');
 
@@ -146,16 +160,78 @@ function repoList(repos: GhRepo[] | null, action: string) {
   return `<div class="rl-list" aria-label="Repos on GitHub">${list}</div>`;
 }
 
-function fromGitHubScreen(s: Extract<Step, { kind: 'fromGitHub' }>) {
-  const lead = note(
-      'Choose the project’s repo. Fenmyr copies it to this computer and links this project to it, with its boards and prototypes.',
+// A repo by its address, which needs no gh and no list to find it in. It waits while GitHub is asked for the list, whose
+// answer would draw over what came next.
+function addressField(address: string, waits = false) {
+  const typed = esc(address),
+    off = waits ? ' disabled' : '',
+    get = `<button class="set-btn" data-a="getAddress"${off}>Get it</button>`;
+  const field =
+    `<input id="rlAddr" value="${typed}" placeholder="https://github.com/ann/acme"` +
+    ' autocomplete="off" spellcheck="false">';
+  return (
+    '<div class="rl-by"><label for="rlAddr">Or type its address on GitHub</label>' +
+    `<span class="rl-addr">${field}${get}</span></div>`
+  );
+}
+
+function fromGitHubScreen(s: Extract<Step, { kind: 'fromGitHub' }>, fresh: boolean) {
+  const does = fresh ? 'makes a project from it' : 'links this project to it',
+    lead = note(
+      `Choose the project’s repo. Fenmyr copies it to this computer and ${does}, with its boards and prototypes.`,
     ),
     who = s.accounts.length > 1 ? accountPicker(s.accounts, s.account) : '',
     said = esc(s.problem),
     problem = `<p class="rl-problem">${said}</p>`,
     list = repoList(s.repos, 'getRepo'),
+    address = addressField(s.address, s.repos === null),
     actions = btns(BACK);
-  return `${lead}${who}${list}${problem}${actions}`;
+  return `${lead}${who}${list}${address}${problem}${actions}`;
+}
+
+function noGitHubScreen(s: Extract<Step, { kind: 'noGitHub' }>) {
+  const said = note(
+      'Set up GitHub first, in Settings → Connections → Git and GitHub. It takes a few minutes, once per computer.',
+    ),
+    why = esc(s.problem),
+    problem = `<p class="rl-problem">${why}</p>`,
+    address = s.address === null ? '' : addressField(s.address) + problem,
+    actions = btns(BACK + button('openHelpers', 'Open Settings', 'hot'));
+  return said + address + actions;
+}
+
+function linkedHereScreen(s: Extract<Step, { kind: 'linkedHere' }>) {
+  const repo = esc(s.what),
+    name = esc(s.project.name),
+    actions = btns(BACK + button('openHolder', `Open “${name}”`, 'hot'));
+  return note(`“${name}” is already linked to <b>${repo}</b> on this computer.`) + actions;
+}
+
+// Two projects can't have one board, so the copy goes to the project that has them, when it can take it.
+function boardsHereScreen(s: Extract<Step, { kind: 'boardsHere' }>) {
+  const repo = esc(s.what),
+    where = `<b>${repo}</b>`,
+    { here } = s;
+  if (here.kind === 'apart') {
+    const names = new Intl.ListFormat('en-GB').format(here.projects.map(n => `“${esc(n)}”`)),
+      inside = names ? `in ${names}` : '',
+      places = [inside, here.loose ? 'outside any project' : ''].filter(Boolean).join(' and '),
+      // one project has them, but not every folder, or some in Not synced
+      part = here.projects.length === 1 && !here.loose,
+      why = part ? `and ${names} can’t take in the rest` : 'and a board can’t be in two projects';
+    return (
+      note(
+        `Some boards or folders from ${where} are already on this computer, ${places}, ${why}. To use the version on GitHub, delete them here first, then get the repo again. Anything you changed in them here is lost when you delete them.`,
+      ) + btns(CLOSE)
+    );
+  }
+  const name = esc(here.project.name),
+    have = `“${name}” already has boards or folders from ${where}, and a board can’t be in two projects.`;
+  return here.kind === 'open'
+    ? note(have) + btns(CANCEL + button('openHolder', `Open “${name}”`, 'hot'))
+    : note(
+        `${have} Link “${name}” to the copy instead? Where a board differs, this computer’s version replaces the one on GitHub when you commit and push.`,
+      ) + btns(CANCEL + button('linkHolder', `Link “${name}”`, 'hot'));
 }
 
 function pickGitHubScreen(s: PickStep) {
@@ -198,7 +274,7 @@ function useRefusedScreen(s: Extract<Step, { kind: 'useRefused' }>) {
     case 'project':
       return (
         note(
-          `${where} already holds a Fenmyr project. To work on that one, make a new project and choose Get it from GitHub… under Link a repo… in its menu. Nothing here has changed.`,
+          `${where} already holds a Fenmyr project. To work on that one, choose New project, then From GitHub. Nothing here has changed.`,
         ) + actions
       );
     case 'staged':
@@ -223,7 +299,8 @@ function publicScreen(s: Extract<Step, { kind: 'public' }>) {
   return note(`${said} Boards in Not synced stay on this computer.`) + actions;
 }
 
-export function screen(s: Step): string {
+/** fresh: the dialog is making a new project, not linking one that exists. */
+export function screen(s: Step, fresh = false): string {
   switch (s.kind) {
     case 'start':
       return startScreen(s);
@@ -232,24 +309,24 @@ export function screen(s: Step): string {
     case 'github':
       return githubScreen(s);
     case 'fromGitHub':
-      return fromGitHubScreen(s);
+      return fromGitHubScreen(s, fresh);
     case 'pickGitHub':
       return pickGitHubScreen(s);
     case 'useRefused':
       return useRefusedScreen(s);
     case 'getting': {
-      const what = esc(s.what);
-      return `<p class="set-note">Getting <b>${what}</b> from GitHub…</p>`;
+      const what = esc(s.what),
+        stop = fresh ? btns(CANCEL) : '';
+      return `<p class="set-note">Getting <b>${what}</b> from GitHub…</p>${stop}`;
     }
     case 'public':
       return publicScreen(s);
-    case 'noGitHub': {
-      const actions = btns(BACK + button('openHelpers', 'Open Settings', 'hot'));
-      const said = note(
-        'Set up GitHub first, in Settings → Connections → Git and GitHub. It takes a few minutes, once per computer.',
-      );
-      return said + actions;
-    }
+    case 'noGitHub':
+      return noGitHubScreen(s);
+    case 'linkedHere':
+      return linkedHereScreen(s);
+    case 'boardsHere':
+      return boardsHereScreen(s);
     case 'gone': {
       const path = esc(s.path),
         actions = btns(button('unlink', 'Unlink', 'danger') + FROM_GITHUB + PICK);
@@ -295,7 +372,7 @@ export function screen(s: Step): string {
     }
     case 'error': {
       const message = esc(s.message),
-        actions = btns(CANCEL + PICK_OTHER);
+        actions = btns(fresh ? CLOSE : CANCEL + PICK_OTHER);
       return `<p class="set-note">${message}</p>${actions}`;
     }
     default: {

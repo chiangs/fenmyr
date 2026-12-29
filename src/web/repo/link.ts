@@ -1,22 +1,27 @@
 import { inRepoOf, notSyncedOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
-import type { GhRepo, GhUse, RepoSuggestion } from '../../shared/ops.ts';
-import { type GitHubRepo, githubOf, repoClash, repoNameFor } from '../../shared/repos.ts';
+import type { RepoSuggestion } from '../../shared/ops.ts';
+import { type GitHubRepo, githubOf, repoClash } from '../../shared/repos.ts';
 import { $ } from '../core/dom.ts';
 import { appState } from '../core/state.ts';
+import { createFirstFolder, uniqueName } from '../library/create.ts';
+import { openHome } from '../library/home.ts';
 import { loadLib } from '../library/nesting.ts';
 import { refreshBoards } from '../library/rowMenu.ts';
-import { giveNotSynced, saveLib } from '../library/tree.ts';
-import { chirp } from '../myra/say.ts';
+import { draftProject, giveNotSynced, saveLib } from '../library/tree.ts';
+import { chirp, say } from '../myra/say.ts';
 import { setTab } from '../settings/colors.ts';
 import { child, closestTo, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
 import { wholeRepo } from './codeFolder.ts';
+import { type Copy, getSteps } from './getRepo.ts';
 import { renderGitBar } from './gitbar.ts';
 import { installCommand } from './install.ts';
-import { type GitHubLink, type GitHubStep, type PickStep, type Repo, type Step, screen } from './linkScreens.ts';
+import { type GitHubLink, type GitHubStep, type Repo, type Step, screen } from './linkScreens.ts';
 import { adoptPrototypes, newPrototypingFolder } from './prototypes.ts';
 import { activeAccount, markWarned, visibility, wasWarned } from './publicRepo.ts';
+import { putSteps } from './putOnGitHub.ts';
+import { plural } from './states.ts';
 import { readIn } from './sync.ts';
 
 const NONE: RepoSuggestion = { kind: 'none' };
@@ -41,8 +46,18 @@ function unlink(p: Project) {
 // The project menu's Repo… dialog: a folder suggested or chosen, or the repo got from GitHub, made a repo if needed, who
 // commits named, and linked. Saving reloads the library, so the project is looked up by id each time rather than kept.
 // then: what comes next once it's linked, such as naming a new prototype; Done goes on to it.
-export function linkRepo(first: Project, then?: () => unknown) {
-  const title = esc(`Repo for “${first.name}”`);
+export const linkRepo = (project: Project, then?: () => unknown) => repoDialog(project, then);
+
+/** A new project from a repo on GitHub, in the same dialog. It is a draft, in memory only, until its repo is on this
+ *  computer, so stopping before then leaves no project behind. name: what the person called it, or '' for the repo's own
+ *  name. back: returns to where the dialog was opened from. */
+export const projectFromGitHub = (name: string, back: () => unknown) =>
+  repoDialog(draftProject(name), undefined, { name, back });
+
+type Draft = { name: string; back: () => unknown };
+
+function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
+  const title = draft ? 'New project from GitHub' : esc(`Repo for “${first.name}”`);
   const live = () => appState.projects.find(x => x.id === first.id) ?? first;
   const d = showDialog(`<div class="tdlg rl" role="dialog"><h3>${title}</h3><div class="rl-body"></div></div>`);
   const body = child(d, '.rl-body');
@@ -52,12 +67,22 @@ export function linkRepo(first: Project, then?: () => unknown) {
     onYes: () => Promise<unknown> = async () => undefined,
     // the folder this dialog made, and the GitHub repo it was got from, for the link to record
     made: string | null = null,
-    cloned: GitHubLink | null = null;
+    cloned: GitHubLink | null = null,
+    copy: Copy | null = null,
+    // a draft is becoming a project, which is seen through or taken back, never left halfway
+    joining = false;
   const show = (s: Step) => {
+    const field = document.activeElement,
+      caret = field instanceof HTMLInputElement && field.id === 'rlAddr' ? field.selectionStart : null;
     step = s;
-    body.innerHTML = screen(s);
+    body.innerHTML = screen(s, !!draft);
     // focus inside the dialog, so Escape reaches it on screens with nothing to type
     body.querySelector<HTMLElement>('input, select, .set-btn.hot, .set-btn')?.focus();
+    // an address being typed goes on where it was when GitHub's list comes in
+    const again = body.querySelector<HTMLInputElement>('#rlAddr');
+    if (caret === null || !again) return;
+    again.focus();
+    again.setSelectionRange(caret, caret);
   };
   const fail = (e: unknown) => show({ kind: 'error', message: words(e) });
   const start = async () => {
@@ -81,20 +106,57 @@ export function linkRepo(first: Project, then?: () => unknown) {
     return false;
   }
 
+  // A copy that worked is never deleted, so when it ends up linked to nothing the person is told where it is
+  const close = () => {
+    if (joining) return;
+    d.remove();
+    if (!copy || appState.projects.some(p => p.repo?.path === copy?.path)) return;
+    const none = draft ? 'I stopped before making the project.' : 'I stopped before linking it.';
+    say(`${none} The copy of ${copy.owner}/${copy.name} is still in ${copy.shown}.`, 9000);
+  };
+
   const link = async (r: Repo) => {
+    if (!draft) return linkTo(r);
+    if (!d.isConnected) return;
+    joining = true;
+    try {
+      await linkTo(r);
+    } finally {
+      joining = false;
+    }
+  };
+
+  const linkTo = async (r: Repo) => {
     const p = live();
     if (p.repo?.path !== r.root) {
       p.repo = { path: r.root, ...(made === r.root ? { made: true } : {}), ...(cloned ? { github: cloned } : {}) };
+      if (draft) {
+        p.name = uniqueName(appState.projects, draft.name || copy?.name || 'New project');
+        appState.projects.push(p);
+      }
       // what stays on this computer goes in Not synced, first in the project
       giveNotSynced();
-      await saveLib();
+      // a library that can't be saved is read again, so no later save links the project, or adds it, behind their back
+      await saveLib().catch(async e => {
+        await loadLib();
+        throw e;
+      });
       await refreshBoards();
       chirp(`Linked “${p.name}” to its repo ✦`, 3000);
       // what another computer put in the repo comes in first, its prototyping folder with it, so none is made twice
       await readIn(wholeRepo(live())).catch(() => null);
+      // a new project has somewhere for its first board, when its repo brought no folder for one
+      if (draft && !appState.folders.some(f => f.project === p.id && !f.kind)) await createFirstFolder(live());
       // a linked project is ready for prototypes, so it gets somewhere to keep them
       if (!appState.folders.some(f => f.project === p.id && f.kind === 'prototyping')) await newPrototypingFolder(p);
       await adoptPrototypes(live());
+    }
+    if (draft) {
+      const n = boardsGoing(live()),
+        came = n ? `, with ${plural(n, 'board')}` : '. Its repo has no boards yet';
+      d.remove();
+      openHome(`project:${p.id}`);
+      return chirp(`“${live().name}” is here from GitHub${came} ✦`, 5000);
     }
     show({ kind: 'linked', repo: r, github: live().repo?.github ?? null });
   };
@@ -132,54 +194,6 @@ export function linkRepo(first: Project, then?: () => unknown) {
     }
   };
 
-  const openGitHub = async (repo: Repo) => {
-    const gh = await Fenmyr.ghStatus();
-    const ready = gh.kind === 'ready' ? gh.accounts.filter(x => x.ok) : [];
-    if (!ready[0]) return show({ kind: 'noGitHub' });
-    const origin = repo.remotes.find(x => x.name === 'origin'),
-      saved = live().repo?.github;
-    show({
-      kind: 'github',
-      repo,
-      accounts: ready.map(x => x.login),
-      account: saved?.account ?? (ready.find(x => x.active) ?? ready[0]).login,
-      existing: origin ? githubOf(origin.url) : null,
-      name: repoNameFor(first.name),
-      isPrivate: true,
-      problem: '',
-    });
-  };
-
-  // the GitHub screen as the person left it
-  const typedOn = (s: GitHubStep, create: boolean): GitHubStep => ({
-    ...s,
-    account: child(d, '#rlAcct', HTMLSelectElement).value,
-    name: create ? child(d, '#rlRepoName', HTMLInputElement).value.trim() : s.name,
-    isPrivate: create ? child(d, '#rlPrivate', HTMLInputElement).checked : s.isPrivate,
-  });
-
-  const saveGitHub = async (s: GitHubStep, create: boolean) => {
-    const typed = typedOn(s, create),
-      { account, name, isPrivate } = typed,
-      go = () => putOnGitHub(typed, create);
-    const asked = create
-      ? isPrivate || (await publicOk({ owner: account, name }, account, true, 'Create on GitHub', go))
-      : !s.existing || (await publicOk(s.existing, account, null, 'Use it', go));
-    if (asked) return go();
-  };
-
-  const putOnGitHub = async (s: GitHubStep, create: boolean) => {
-    let gh = s.existing;
-    if (create) {
-      try {
-        gh = await Fenmyr.ghRepoCreate({ path: s.repo.root, account: s.account, name: s.name, private: s.isPrivate });
-      } catch (e) {
-        return show({ ...s, problem: words(e) });
-      }
-    }
-    return gh ? onGitHub(s, gh) : undefined;
-  };
-
   const onGitHub = async (s: GitHubStep, gh: GitHubRepo) => {
     const p = live();
     if (!p.repo) return;
@@ -192,90 +206,39 @@ export function linkRepo(first: Project, then?: () => unknown) {
     return check(s.repo.root);
   };
 
-  // Use one already on GitHub: the account's repos, as Get it from GitHub lists them
-  const pickRepos = async (from: GitHubStep) => {
-    show({ kind: 'pickGitHub', from, repos: null, problem: '' });
-    try {
-      show({ kind: 'pickGitHub', from, repos: await Fenmyr.ghRepoList(from.account), problem: '' });
-    } catch (e) {
-      show({ kind: 'pickGitHub', from, repos: [], problem: words(e) });
-    }
-  };
-
-  const useRepo = async (list: PickStep, r: GhRepo) => {
-    const go = () => joinRepo(list, r);
-    if (await publicOk({ owner: r.owner, name: r.name }, list.from.account, !r.private, 'Use it', go)) return go();
-  };
-
-  // the host decides what the repo allows: used as the folder's origin, or refused with the folder as it was
-  const joinRepo = async (list: PickStep, r: GhRepo) => {
-    const where = `${r.owner}/${r.name}`;
-    show({ kind: 'getting', what: where });
-    let used: GhUse;
-    try {
-      used = await Fenmyr.ghRepoUse({
-        path: list.from.repo.root,
-        owner: r.owner,
-        name: r.name,
-        account: list.from.account,
-      });
-    } catch (e) {
-      return show({ ...list, problem: words(e) });
-    }
-    if (used.kind !== 'used') return show({ kind: 'useRefused', where, why: used, list });
-    return onGitHub(list.from, { owner: used.owner, name: used.name });
-  };
-
-  // Get it from GitHub: the account's repos to choose from, or, for a project that knows its repo, that one at once
-  const fromGitHub = async () => {
-    const gh = await Fenmyr.ghStatus().catch(() => null),
-      ready = gh?.kind === 'ready' ? gh.accounts.filter(x => x.ok) : [],
-      known = live().repo?.github;
-    if (!ready[0]) return show({ kind: 'noGitHub' });
-    if (known && ready.some(x => x.login === known.account))
-      return getRepo({ owner: known.owner, name: known.name, private: true }, known.account);
-    const account = (ready.find(x => x.active) ?? ready[0]).login;
-    return listRepos(
-      ready.map(x => x.login),
-      account,
-    );
-  };
-
-  const listRepos = async (accounts: string[], account: string) => {
-    show({ kind: 'fromGitHub', accounts, account, repos: null, problem: '' });
-    try {
-      show({ kind: 'fromGitHub', accounts, account, repos: await Fenmyr.ghRepoList(account), problem: '' });
-    } catch (e) {
-      show({ kind: 'fromGitHub', accounts, account, repos: [], problem: words(e) });
-    }
-  };
-
-  const getRepo = async (r: GhRepo, account: string) => {
-    const list = step,
-      gh = { owner: r.owner, name: r.name };
-    if (!(await publicOk(gh, account, !r.private, 'Get it', () => clone(r, account, list)))) return;
-    return clone(r, account, list);
-  };
-
-  const clone = async (r: GhRepo, account: string, list: Step) => {
-    const place = await Fenmyr.repoSuggest(r.name);
-    if (place.kind === 'none')
-      return show({ kind: 'error', message: 'Fenmyr can’t find a free folder for it in your home folder.' });
-    show({ kind: 'getting', what: `${r.owner}/${r.name}` });
-    try {
-      await Fenmyr.ghRepoClone({ owner: r.owner, name: r.name, account, path: place.path });
-    } catch (e) {
-      return list.kind === 'fromGitHub' ? show({ ...list, problem: words(e) }) : fail(e);
-    }
-    made = place.path;
-    cloned = { owner: r.owner, name: r.name, account };
-    return check(place.path);
-  };
+  const { openGitHub, typedOn, saveGitHub, pickRepos, useRepo } = putSteps({
+    show,
+    body,
+    project: live,
+    publicOk,
+    onGitHub,
+  });
+  const { fromGitHub, listRepos, getRepo, getAddress } = getSteps({
+    show,
+    step: () => step,
+    keep: s => {
+      step = s;
+      // what was wrong with the last address isn't with this one
+      for (const p of body.querySelectorAll('.rl-problem')) p.textContent = '';
+    },
+    open: () => d.isConnected,
+    project: live,
+    publicOk,
+    arrived: got => {
+      copy = got;
+      made = got.path;
+      cloned = got.account ? { owner: got.owner, name: got.name, account: got.account } : null;
+      if (!draft || d.isConnected) return true;
+      close();
+      return false;
+    },
+    check: path => check(path),
+  });
 
   const act = async (a: string, at: HTMLElement | SVGElement) => {
     switch (a) {
       case 'done': {
-        d.remove();
+        close();
         if (live().repo) then?.();
         return;
       }
@@ -297,6 +260,26 @@ export function linkRepo(first: Project, then?: () => unknown) {
       case 'getRepo': {
         const chosen = step.kind === 'fromGitHub' ? step.repos?.[Number(at.dataset.i)] : undefined;
         return chosen && step.kind === 'fromGitHub' ? getRepo(chosen, step.account) : undefined;
+      }
+      case 'getAddress':
+        return getAddress();
+      case 'openHolder': {
+        const p = step.kind === 'linkedHere' ? step.project : null,
+          has = step.kind === 'boardsHere' && step.here.kind === 'open' ? step.here.project : p;
+        close();
+        return has ? openHome(`project:${has.id}`) : undefined;
+      }
+      // the copy goes to the project that has its boards, and this dialog with it
+      case 'linkHolder': {
+        if (step.kind !== 'boardsHere' || step.here.kind !== 'link' || !copy) return;
+        first = step.here.project;
+        draft = then = undefined;
+        child(d, 'h3').textContent = `Repo for “${first.name}”`;
+        // its other boards go to this repo too, which nobody has been asked about yet
+        const { owner, name, account, path } = copy,
+          go = () => check(path),
+          as = account ?? (await activeAccount());
+        return (await publicOk({ owner, name }, as, null, 'Link it', go)) ? go() : undefined;
       }
       case 'useExisting':
         return step.kind === 'github' ? pickRepos(typedOn(step, true)) : undefined;
@@ -341,6 +324,11 @@ export function linkRepo(first: Project, then?: () => unknown) {
         if (step.kind === 'public') return show(before);
         if (step.kind === 'pickGitHub') return show(step.from);
         if (step.kind === 'useRefused') return show(step.list);
+        if (step.kind === 'linkedHere') return show(step.from);
+        if (draft) {
+          d.remove();
+          return draft.back();
+        }
         const repo = live().repo;
         return repo ? check(repo.path) : start();
       }
@@ -366,7 +354,8 @@ export function linkRepo(first: Project, then?: () => unknown) {
   };
 
   d.onclick = e => {
-    if (e.target === d) return d.remove();
+    // the second click of a double click on what opened this lands on the backdrop, and is not meant to close it
+    if (e.target === d) return e.detail < 2 ? close() : undefined;
     const at = closestTo(e.target, '[data-a]'),
       a = at?.dataset.a;
     if (!at || !a) return;
@@ -381,8 +370,17 @@ export function linkRepo(first: Project, then?: () => unknown) {
   };
   d.onkeydown = e => {
     e.stopPropagation();
-    if (e.key === 'Escape') d.remove();
+    if (e.key === 'Escape') close();
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.id === 'rlAddr' && !e.isComposing) {
+      // the next screen may be up before this press ends, and would take it for a press of its own first button
+      e.preventDefault();
+      child(d, '[data-a="getAddress"]').click();
+    }
   };
+  if (draft) {
+    show({ kind: 'fromGitHub', accounts: [], account: '', repos: null, address: '', problem: '' });
+    return void fromGitHub().catch(fail);
+  }
   const linked = live().repo;
   if (linked) check(linked.path).catch(fail);
   else start().catch(fail);

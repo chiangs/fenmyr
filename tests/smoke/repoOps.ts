@@ -132,6 +132,10 @@ export async function repoOps(t: Smoke) {
       const cloneSignedOut = await refused(
         F.ghRepoClone({ owner: 'someone', name: 'some-repo', account: 'nobody-here', path: nextPath }),
       );
+      // the same copy with plain git, refused before git is asked, so nothing reaches the network
+      const gitCloneBadOwner = await refused(F.gitClone({ owner: '../x', name: 'r', ssh: false, path: nextPath }));
+      const gitCloneBadName = await refused(F.gitClone({ owner: 'x', name: 'a b', ssh: true, path: nextPath }));
+      const gitCloneTaken = await refused(F.gitClone({ owner: 'x', name: 'some-repo', ssh: false, path: repo }));
       const badOwner = await refused(F.ghRepoVisibility({ owner: '../x', name: 'some-repo', account: 'nobody-here' }));
       // a repo already on GitHub: refused before GitHub is asked, for an owner that isn't one and an account not signed in
       const useBadOwner = await refused(F.ghRepoUse({ path: repo, owner: '../x', name: 'r', account: '' }));
@@ -197,6 +201,9 @@ export async function repoOps(t: Smoke) {
         cloneBadOwner,
         cloneTaken,
         cloneSignedOut,
+        gitCloneBadOwner,
+        gitCloneBadName,
+        gitCloneTaken,
         badOwner,
         notOurs,
         kept: kept.kind === 'repo' ? { branch: kept.branch, upstream: kept.upstream, head: kept.head } : null,
@@ -272,6 +279,9 @@ export async function repoOps(t: Smoke) {
     cloneNeedsFreeFolder: /git repo|empty/.test(r.cloneTaken),
     cloneNeedsSignIn:
       /Sign in to GitHub as nobody-here|isn't installed/.test(r.cloneSignedOut) && !fs.existsSync(r.nextPath),
+    gitCloneOwnerRefused: /owner/.test(r.gitCloneBadOwner),
+    gitCloneNameRefused: /isn't a repo on GitHub/.test(r.gitCloneBadName) && !fs.existsSync(r.nextPath),
+    gitCloneNeedsFreeFolder: /git repo|empty/.test(r.gitCloneTaken),
     keepNeedsOurBranch: /isn't a branch name Fenmyr makes/.test(r.notOurs),
     keptMine:
       r.kept?.branch === 'prototype/smoke-keep' &&
