@@ -634,6 +634,7 @@
     "src/web/repo/copy.ts": "Copies a prototype board and its code into another project’s prototyping folder.",
     "src/web/repo/hostOps.ts": "The git and GitHub operations for linking projects, available only in the desktop app.",
     "src/web/repo/install.ts": "The one command that installs each tool on this computer.",
+    "src/web/repo/getRepo.ts": "Getting a repo from GitHub in the Repo… dialog: the account’s repos to choose from, the question before a public one, and the copy on this computer.",
     "src/web/repo/link.ts": "The Repo… dialog: link a project to a suggested or chosen folder, or get it from GitHub, and put it on GitHub, asking once before boards go to a public repo.",
     "src/web/repo/linkScreens.ts": "The screens of the Repo… dialog, one for each step: the suggested folder, the GitHub repos to get, the public-repo question, and the rest.",
     "src/web/repo/publicRepo.ts": "The warning before boards go to a GitHub repo that may be public, said once per project and repo by the Repo… dialog or the commit question.",

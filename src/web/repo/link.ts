@@ -12,6 +12,7 @@ import { setTab } from '../settings/colors.ts';
 import { child, closestTo, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
 import { wholeRepo } from './codeFolder.ts';
+import { getSteps } from './getRepo.ts';
 import { renderGitBar } from './gitbar.ts';
 import { installCommand } from './install.ts';
 import { type GitHubLink, type GitHubStep, type PickStep, type Repo, type Step, screen } from './linkScreens.ts';
@@ -226,51 +227,17 @@ export function linkRepo(first: Project, then?: () => unknown) {
     return onGitHub(list.from, { owner: used.owner, name: used.name });
   };
 
-  // Get it from GitHub: the account's repos to choose from, or, for a project that knows its repo, that one at once
-  const fromGitHub = async () => {
-    const gh = await Fenmyr.ghStatus().catch(() => null),
-      ready = gh?.kind === 'ready' ? gh.accounts.filter(x => x.ok) : [],
-      known = live().repo?.github;
-    if (!ready[0]) return show({ kind: 'noGitHub' });
-    if (known && ready.some(x => x.login === known.account))
-      return getRepo({ owner: known.owner, name: known.name, private: true }, known.account);
-    const account = (ready.find(x => x.active) ?? ready[0]).login;
-    return listRepos(
-      ready.map(x => x.login),
-      account,
-    );
-  };
-
-  const listRepos = async (accounts: string[], account: string) => {
-    show({ kind: 'fromGitHub', accounts, account, repos: null, problem: '' });
-    try {
-      show({ kind: 'fromGitHub', accounts, account, repos: await Fenmyr.ghRepoList(account), problem: '' });
-    } catch (e) {
-      show({ kind: 'fromGitHub', accounts, account, repos: [], problem: words(e) });
-    }
-  };
-
-  const getRepo = async (r: GhRepo, account: string) => {
-    const list = step,
-      gh = { owner: r.owner, name: r.name };
-    if (!(await publicOk(gh, account, !r.private, 'Get it', () => clone(r, account, list)))) return;
-    return clone(r, account, list);
-  };
-
-  const clone = async (r: GhRepo, account: string, list: Step) => {
-    const place = await Fenmyr.repoSuggest(r.name);
-    if (place.kind === 'none')
-      return show({ kind: 'error', message: 'Fenmyr can’t find a free folder for it in your home folder.' });
-    show({ kind: 'getting', what: `${r.owner}/${r.name}` });
-    try {
-      await Fenmyr.ghRepoClone({ owner: r.owner, name: r.name, account, path: place.path });
-    } catch (e) {
-      return list.kind === 'fromGitHub' ? show({ ...list, problem: words(e) }) : fail(e);
-    }
-    made = place.path;
-    cloned = { owner: r.owner, name: r.name, account };
-    return check(place.path);
-  };
+  const { fromGitHub, listRepos, getRepo } = getSteps({
+    show,
+    step: () => step,
+    project: live,
+    publicOk,
+    copied: (path, github) => {
+      made = path;
+      cloned = github;
+      return check(path);
+    },
+  });
 
   const act = async (a: string, at: HTMLElement | SVGElement) => {
     switch (a) {
