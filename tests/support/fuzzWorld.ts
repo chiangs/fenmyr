@@ -1,7 +1,7 @@
 // The app tests/bridgeFuzz.ts calls wrongly, and everything a call may name. What the host would do outside is stood in
-// for: Claude Code, gh, npm and whisper.cpp are scripts that only say what they were asked, the dialogs and the shell
-// answer for themselves, pages and pictures come from a server on this machine, and updates are the preview's, so a call
-// that goes through reaches nothing but this folder.
+// for: Claude Code, gh, npm and whisper.cpp are scripts that only say what they were asked, git finds GitHub in a folder
+// here, the dialogs and the shell answer for themselves, pages and pictures come from a server on this machine, and
+// updates are the preview's, so a call that goes through reaches nothing but this folder.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -90,6 +90,9 @@ export async function startWorld(opNames: string[]) {
   const address = server.address(),
     base = `http://127.0.0.1:${address && typeof address === 'object' ? address.port : 0}`;
 
+  const github = path.join(data, 'github');
+  execFileSync('git', ['init', '-q', '--bare', path.join(github, 'fuzz', 'fuzz.git')]);
+
   const l = await launch({
     data,
     env: {
@@ -97,6 +100,10 @@ export async function startWorld(opNames: string[]) {
       FENMYR_WHISPER_BIN: whisper,
       FENMYR_WHISPER_MODEL: model,
       FENMYR_PREVIEW_UPDATE: '1',
+      // git's address for GitHub is a folder here, holding the one repo a call that is right names
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: `url.${github}/.insteadOf`,
+      GIT_CONFIG_VALUE_0: 'https://github.com/',
     },
   });
   const { app, page } = l;
@@ -170,6 +177,8 @@ export async function startWorld(opNames: string[]) {
     'ghRepoCreate.path': other,
     // a new folder, which a clone may be made in, once
     'ghRepoClone.path': path.join(data, 'fuzz-clone'),
+    // the same for git's, whose one call with a flag misread goes through, so it is made where calls write
+    'gitClone.path': path.join(out, 'fuzz-git-clone'),
     dir,
     scope: { kind: 'prototype', dir },
     file: 'src/App.tsx',

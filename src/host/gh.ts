@@ -1,6 +1,5 @@
 // GitHub's own command-line tool, gh, holds the sign-ins. Fenmyr never sees or stores a token.
 import type { ChildProcess } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import { HostError } from '../shared/hostError.ts';
 import type { GhAccount, GhRepo, GhState, HostEvents } from '../shared/ops.ts';
@@ -8,9 +7,9 @@ import { GH_OWNER, type GitHubRepo, githubOf, REPO_NAME } from '../shared/repos.
 import { compareVersions } from '../shared/version.ts';
 import { scrub } from './callLog.ts';
 import { httpsOf, remoteHead, setOrigin } from './ghUse.ts';
-import { status as gitStatus, removeGitFolder, runGit } from './git.ts';
+import { runGit } from './git.ts';
+import { CLONE_SECONDS, checkCopy, copyTo, heldIn } from './gitClone.ts';
 import { log } from './log.ts';
-import { problemWith } from './repoSuggest.ts';
 import { env, isRecord, pathDirs, type RunResult, run, spawnTracked, stopGroup, text, which } from './util.ts';
 
 // Looked up on every call: it's a few file checks, and installing gh while Fenmyr is open then just works.
@@ -282,19 +281,17 @@ export async function listRepos(account: string): Promise<GhRepo[]> {
 /** Clones a GitHub repo into a new folder, one the suggestion would offer, with origin at its https address so Push can
  *  use the gh sign-in whatever the person's SSH setup is. A clone that fails leaves no half folder behind. */
 export async function cloneRepo(owner: string, name: string, account: string, dir: string) {
-  if (!GH_OWNER.test(owner) || !REPO_NAME.test(name)) throw new Error("That isn't a repo on GitHub.");
-  const why = problemWith(dir);
-  if (why) throw new Error(why);
+  checkCopy(owner, name, dir);
   const as = await ghAs(account),
-    there = fs.existsSync(dir);
-  fs.mkdirSync(path.dirname(dir), { recursive: true });
-  const r = await run(as.gh, ['repo', 'clone', `${owner}/${name}`, dir], 600, { ...as.env, GIT_TERMINAL_PROMPT: '0' });
-  if (r.code !== 0) {
-    if (!there) await removeGitFolder(dir);
-    throw new Error(
-      SERVER_TROUBLE.test(lastLine(r.err)) ? NOT_ANSWERING : lastLine(r.err) || "GitHub didn't send the repo.",
-    );
-  }
-  await runGit(dir, ['remote', 'set-url', 'origin', `https://github.com/${owner}/${name}.git`]);
-  return gitStatus(dir);
+    env = { ...as.env, GIT_TERMINAL_PROMPT: '0' };
+  await copyTo(
+    dir,
+    () => run(as.gh, ['repo', 'clone', `${owner}/${name}`, dir], CLONE_SECONDS, env),
+    r =>
+      new Error(
+        SERVER_TROUBLE.test(lastLine(r.err)) ? NOT_ANSWERING : lastLine(r.err) || "GitHub didn't send the repo.",
+      ),
+  );
+  await runGit(dir, ['remote', 'set-url', 'origin', httpsOf(owner, name)]);
+  return heldIn(dir);
 }

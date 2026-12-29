@@ -63,6 +63,10 @@ export type GhUse =
   | { kind: 'clash'; files: string[]; count: number }
   | { kind: 'staged' };
 
+/** A repo just copied to this computer: the ids of the boards and folders its Fenmyr files hold. The page checks them
+ *  against the library before linking, since a board or a folder can't be in two projects. */
+export type Cloned = { boards: string[]; folders: string[] };
+
 export type RepoOps = {
   gitStatus: { args: { path: string }; result: GitStatus };
   // make: the folder is made first, and only when it is one the suggestion would offer (repoSuggest)
@@ -112,7 +116,10 @@ export type RepoOps = {
   ghRepoList: { args: { account: string }; result: GhRepo[] };
   // GitHub's repo cloned into `path`, which must be a folder the suggestion would offer, with origin set to its https
   // address so Push uses the gh sign-in
-  ghRepoClone: { args: { owner: string; name: string; account: string; path: string }; result: GitStatus };
+  ghRepoClone: { args: { owner: string; name: string; account: string; path: string }; result: Cloned };
+  // the same copy made by git alone, with no gh: over ssh or https, with whatever sign-in this computer's git has. The
+  // host builds the address, so the page can't send git anywhere but GitHub
+  gitClone: { args: { owner: string; name: string; ssh: boolean; path: string }; result: Cloned };
   // a repo already on GitHub, reached as `account`, made the origin of the linked folder at `path`: an empty one at once,
   // one with commits fetched and joined to the folder's history when none of its files would land on the folder's
   ghRepoUse: { args: { path: string; owner: string; name: string; account: string }; result: GhUse };

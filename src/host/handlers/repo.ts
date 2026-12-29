@@ -4,6 +4,7 @@ import { type CommitScope, PROTO_DIR } from '../../shared/repos.ts';
 import * as gh from '../gh.ts';
 import { useRepo } from '../ghUse.ts';
 import * as git from '../git.ts';
+import { cloneWithGit } from '../gitClone.ts';
 import { keepMine, refuseMidRebase } from '../gitPull.ts';
 import { packageManager } from '../install.ts';
 import { trashProject } from '../projectTrash.ts';
@@ -91,6 +92,8 @@ export const repoHandlers = {
       need.text(a.account, 'account'),
       need.path(a.path, 'path'),
     ),
+  gitClone: a =>
+    cloneWithGit(need.id(a.owner, 'owner'), need.id(a.name, 'name'), a.ssh === true, need.path(a.path, 'path')),
   ghRepoUse: async a => {
     const dir = need.path(a.path, 'path'),
       owner = need.id(a.owner, 'owner'),
