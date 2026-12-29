@@ -59,23 +59,21 @@ const icon = (id: string) =>
     };
   }, id);
 const LINES = { named: true, draws: 'doc', dot: 'none' },
-  BLANK = { says: 'Empty', named: true, draws: 'file', dot: 'none' };
+  BLANK = { says: 'No content', named: true, draws: 'file', dot: 'none' };
 try {
   await still(page);
   await c.check(
     'the icon has lines when the doc holds something, and is blank when it holds nothing, and there is no dot',
     async () => {
-      assert.deepStrictEqual(await icon('words'), { says: 'Has words', ...LINES });
-      assert.deepStrictEqual(await icon('image'), { says: 'Has images', ...LINES });
-      for (const id of ['table', 'divider'])
+      for (const id of ['words', 'image', 'table', 'divider'])
         assert.deepStrictEqual(await icon(id), { says: 'Has content', ...LINES }, id);
       for (const id of ['empty', 'blank']) assert.deepStrictEqual(await icon(id), BLANK, id);
       assert.deepStrictEqual(await icon('spaces'), BLANK, 'spaces are no words');
     },
   );
   for (const [id, words] of [
-    ['words', 'Has words'],
-    ['empty', 'Empty'],
+    ['words', 'Has content'],
+    ['empty', 'No content'],
   ])
     await c.check(`pointing at the icon says "${words}"`, async () => {
       await page.mouse.move(5, 5);
@@ -87,7 +85,7 @@ try {
     await page.locator('.dv-prose').click();
     await page.keyboard.type('Now it has some');
     await quiet(page);
-    assert.deepStrictEqual(await icon('empty'), { says: 'Has words', ...LINES });
+    assert.deepStrictEqual(await icon('empty'), { says: 'Has content', ...LINES });
   });
   assert.deepStrictEqual(l.errors, [], 'no page errors');
 } finally {
