@@ -67,6 +67,24 @@ const keptAside: Step = async page => {
   await quiet(page);
 };
 
+// A commit GitHub doesn't have, so Push is lit on the bar. Git is told what to say, since the group's repo has no remote.
+// A base without the button shows its bar with only Commit.
+const nextStep: Step = async page => {
+  await board(page);
+  await page.mouse.move(1, 1);
+  await page.evaluate(() => {
+    const real = window.Fenmyr.gitStatus,
+      remotes = [{ name: 'origin', url: 'https://github.com/ann/acme.git' }];
+    window.Fenmyr.gitStatus = async path => {
+      const s = await real(path);
+      return s.kind === 'repo' ? { ...s, head: s.head ?? 'a1', upstream: 'origin/main', ahead: 1, remotes } : s;
+    };
+    window.dispatchEvent(new Event('focus'));
+  });
+  await page.locator('#prGit .pg-state', { hasText: '1 commit to push' }).waitFor();
+  await quiet(page);
+};
+
 const states: [string, Step][] = [
   ['board', board],
   ['home', home('project:vp')],
@@ -75,6 +93,7 @@ const states: [string, Step][] = [
   ['not-synced-menu', notSyncedMenu],
   ['repo-tip', repoTip],
   ['kept-aside', keptAside],
+  ['next-step', nextStep],
 ];
 export const PROJECT_GROUPS: Record<string, Group> = {
   'project-git': { proto: true, width: 1440, states },
@@ -89,6 +108,7 @@ export const PROJECT_GROUPS: Record<string, Group> = {
       ['not-synced-menu', notSyncedMenu],
       ['repo-tip', repoTip],
       ['kept-aside', keptAside],
+      ['next-step', nextStep],
     ],
   },
 };

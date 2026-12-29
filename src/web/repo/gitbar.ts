@@ -11,13 +11,16 @@ import { setExpanded } from '../myra/chatExpand.ts';
 import { myraOpen } from '../myra/chatWindow.ts';
 import { closestTo, esc } from '../ui/dom.ts';
 import { openPlace, scopeOf } from './codeFolder.ts';
-import { gitAction } from './gitActions.ts';
+import { gitAction, isPulling } from './gitActions.ts';
 import { KEPT_BOARDS } from './keptWords.ts';
+import { nextStep } from './nextStep.ts';
 import { plural, readOthers, readRepo } from './states.ts';
 
 // The git bar sits in Myra's chat, above her input. Line one is the branch; line two is what this computer hasn't
 // committed yet, then whether GitHub has every commit. The two are separate questions, so each says plainly which one it
-// answers. Commit stays on the bar; the repo's name, Push, Pull and GitHub wait in its More menu.
+// answers. Commit stays on the bar, and Push or Pull joins it, lit, while it is the next step (nextStep.ts). The repo's
+// name, Push, Pull and GitHub are in its More menu, whose items stay the same as the next step comes and goes, since a
+// change to them closes it.
 type Repo = Extract<GitStatus, { kind: 'repo' }>;
 
 // where the commits stand against GitHub
@@ -106,7 +109,23 @@ function draw(el: HTMLElement, html: string, items = '') {
   el.innerHTML = html;
   if (opener) el.querySelector('[data-git="more"]')?.replaceWith(opener);
   if (menu && opener) placeMore(menu, opener);
-  if (focused) el.querySelector<HTMLElement>(`[data-git="${focused}"]`)?.focus();
+  if (!focused) return;
+  // a Push or Pull that has done its work is gone, and Commit is always there
+  const same = el.querySelector<HTMLElement>(`[data-git="${focused}"]`);
+  (same ?? el.querySelector<HTMLElement>('[data-git="commit"]'))?.focus();
+}
+
+// The next step's button: Pull says how many commits wait, and both name the branch or the number in their tooltip. It
+// stays while a pull runs, and says so.
+function nextButton(s: Repo) {
+  const next = nextStep(s);
+  if (!next) return '';
+  const { kind } = next,
+    busy = kind === 'pull' && isPulling(s.root) ? 'true' : 'false',
+    label = kind === 'pull' ? `Pull ${next.commits}` : 'Push',
+    tip = esc(kind === 'pull' ? `Pull ${plural(next.commits, 'commit')} from GitHub` : `Push ${s.branch} to GitHub`);
+  return `<button class="pv-btn hot pg-next" data-git="${kind}" aria-busy="${busy}"
+    data-tip="${tip}" aria-label="${tip}">${label}</button>`;
 }
 
 // Puts the bar in Myra's chat, between the thread and the input's height grip. It shows on every board of a
@@ -191,6 +210,7 @@ export async function renderGitBar() {
     syncText = esc(sync.text),
     syncTip = esc(sync.tip),
     syncIcon = sync.icon ? Icon(sync.icon, { size: 13 }) : '',
+    next = nextButton(s),
     commitIcon = Icon('git-commit', { size: 14 }),
     moreIcon = Icon('more', { size: 15 }),
     gh = onGitHub(s),
@@ -212,7 +232,7 @@ export async function renderGitBar() {
     items = [heading, ...more.map(it => (it === '-' ? it : it.label))].join('\n');
   draw(
     el,
-    `<span class="pg-ic">${branchIcon}</span><b class="pg-branch" data-tip="${repoTip}">${branch}</b><span class="pg-state"><span data-tip="${changesTip}">${changes}</span> · <span data-tip="${syncTip}">${syncIcon}${syncText}</span></span><button class="pv-btn pg-commit" data-git="commit">${commitIcon}Commit</button><button class="pv-btn pg-more" data-git="more" data-tip="More git actions" aria-label="More git actions" aria-haspopup="menu" aria-expanded="false">${moreIcon}</button>${keptLine}`,
+    `<span class="pg-ic">${branchIcon}</span><b class="pg-branch" data-tip="${repoTip}">${branch}</b><span class="pg-state"><span data-tip="${changesTip}">${changes}</span> · <span data-tip="${syncTip}">${syncIcon}${syncText}</span></span><span class="pg-acts">${next}<button class="pv-btn pg-commit" data-git="commit">${commitIcon}Commit</button><button class="pv-btn pg-more" data-git="more" data-tip="More git actions" aria-label="More git actions" aria-haspopup="menu" aria-expanded="false">${moreIcon}</button></span>${keptLine}`,
     items,
   );
   show(el, true);

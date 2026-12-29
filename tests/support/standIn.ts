@@ -8,11 +8,14 @@ import path from 'node:path';
 // they came. The script is found by the launcher's own name (`gh.exe` runs `gh.js` or `gh.sh`), so one build serves every
 // program. Stdin is copied across: the host's programs have no console, and a program started from one of those gets a
 // new console's streams in place of the host's unless one is redirected.
+// It is copied on a thread of its own, so a script that ends before its caller closes stdin still ends the program, and
+// each part is handed on as it comes: git talks with ssh in turns, and waits for the answer before it says more.
 const LAUNCHER = `
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Threading;
 static class StandIn {
   static int Main() {
     string line = Environment.CommandLine;
@@ -30,12 +33,20 @@ static class StandIn {
     start.RedirectStandardInput = true;
     using (Process p = Process.Start(start)) {
       Stream to = p.StandardInput.BaseStream;
-      try {
-        Console.OpenStandardInput().CopyTo(to);
-        to.Close();
-      } catch (IOException) {
-        // the script ended without reading it all
-      }
+      Thread copy = new Thread(() => {
+        try {
+          Stream from = Console.OpenStandardInput();
+          byte[] part = new byte[8192];
+          for (int n; (n = from.Read(part, 0, part.Length)) > 0; to.Flush()) to.Write(part, 0, n);
+          to.Close();
+        } catch (IOException) {
+          // the script ended without reading it all
+        } catch (ObjectDisposedException) {
+          // and this program is ending with it
+        }
+      });
+      copy.IsBackground = true;
+      copy.Start();
       p.WaitForExit();
       return p.ExitCode;
     }

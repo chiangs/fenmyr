@@ -54,6 +54,7 @@ function readStatus(out: string) {
     behind: 0,
   };
   const changed: GitChange[] = [];
+  let counted = false;
   const records = out.split('\0');
   for (let i = 0; i < records.length; i++) {
     const rec = records[i] ?? '',
@@ -62,6 +63,7 @@ function readStatus(out: string) {
     else if (rec.startsWith('# branch.oid ')) s.head = f[2] && f[2] !== '(initial)' ? f[2] : null;
     else if (rec.startsWith('# branch.upstream ')) s.upstream = f[2] ?? null;
     else if (rec.startsWith('# branch.ab ')) {
+      counted = true;
       s.ahead = Math.abs(Number(f[2]) || 0);
       s.behind = Math.abs(Number(f[3]) || 0);
     } else if (rec.startsWith('? ')) changed.push({ path: rec.slice(2), change: 'untracked' });
@@ -77,7 +79,8 @@ function readStatus(out: string) {
       if (renamed) i++;
     }
   }
-  return { ...s, changed };
+  // A clone of an empty repo names the branch it will push to, and git counts against it only once GitHub has it.
+  return { ...s, upstream: counted ? s.upstream : null, changed };
 }
 
 // a remote's address can hold a password or token; the page only needs where it points
@@ -315,17 +318,27 @@ export async function push(root: string, credential: Credential) {
   return status(s.root);
 }
 
-export const remote = async (root: string, credential: Credential, args: string[], timeout = 120) => {
+export const remote = async (
+  root: string,
+  credential: Credential,
+  args: string[],
+  timeout = 120,
+  more: Record<string, string> = {},
+) => {
   const as = asCredential(credential);
-  const r = await runGit(root, [...as.flags, ...args], timeout, as.env);
+  const r = await runGit(root, [...as.flags, ...args], timeout, { ...as.env, ...more });
   return { code: r.code, out: r.out.toString('utf8'), err: r.err.toString('utf8').trim() };
 };
 
-// What GitHub has that this computer doesn't. It only reads, so it runs without asking.
-export async function fetchOrigin(root: string, credential: Credential) {
+// A fetch that runs by itself, as the person comes back to the window or every hour, never opens a window that asks for a
+// sign-in or a key's password: closing one is coming back to the window too. One they asked for may, such as a pull's.
+const ASKS_NOBODY = { GCM_INTERACTIVE: 'never', GIT_ASKPASS: '', SSH_ASKPASS_REQUIRE: 'never' };
+
+// What GitHub has that this computer doesn't. It only reads, so it runs without asking. quiet: nobody pressed anything.
+export async function fetchOrigin(root: string, credential: Credential, quiet = false) {
   const s = await status(root);
   if (s.kind !== 'repo' || !s.remotes.some(x => x.name === 'origin')) return s;
-  await remote(s.root, credential, ['fetch', '--quiet', 'origin'], 60);
+  await remote(s.root, credential, ['fetch', '--quiet', 'origin'], 60, quiet ? ASKS_NOBODY : {});
   return status(s.root);
 }
 

@@ -10,7 +10,9 @@ import { hostBusy } from '../proto/buildWait.ts';
 import { openColumn } from '../proto/layout.ts';
 import { askGit } from './askGit.ts';
 import { rootOf } from './codeFolder.ts';
+import { pushWaits } from './gitActions.ts';
 import { repoChanged } from './gitbar.ts';
+import { committedWords } from './nextStep.ts';
 
 // A prototype board and its code, copied into a prototyping folder of another project. The original stays.
 async function copyBoard(id: string, into: Folder, to: Project) {
@@ -60,7 +62,7 @@ async function commitCopy(b: Prototype, root: string, message: string) {
   try {
     const done = await Fenmyr.gitCommit({ root, scope: { kind: 'prototype', dir: b.proto.dir }, message });
     if (done.kind === 'busy') return hostBusy('commit');
-    say('Committed. This version is in the history now ✦', 4000);
+    say(committedWords(done, 'This version', pushWaits(root)), 6000);
     void repoChanged(root);
   } catch (e) {
     failed(e);
