@@ -1,16 +1,19 @@
 // The Repo… dialog's first screen: Use this folder makes ~/fenmyr-projects/<name> a repo, links the project with its
 // boards, records that Fenmyr made the folder, and goes on to GitHub; Choose another folder works as it did; a repo whose
 // GitHub copy is public is asked about once; Get it from GitHub clones the chosen repo into the suggested folder and links
-// it; and the gone screen gets a project's known repo back. gh is a stand-in, and GitHub bare repos on this machine.
+// it; the gone screen gets a project's known repo back; and with no gh, an address copies a repo with plain git. gh is a
+// stand-in, and GitHub bare repos on this machine.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { checks } from './support/checks.ts';
-import { ghAsked, ghStandIn, githubRepo } from './support/ghStandIn.ts';
+import { ghAsked, ghStandIn, githubRepo, standInEnv } from './support/ghStandIn.ts';
+import { repoDialog } from './support/githubProjects.ts';
 import { launch } from './support/launch.ts';
 import { quiet } from './support/settled.ts';
+import { standIn } from './support/standIn.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-suggest-')));
 const bin = path.join(work, 'bin'),
@@ -200,6 +203,73 @@ try {
   });
 } finally {
   await l.close();
+}
+
+// A computer with git and no gh sign-in: an address is all it takes.
+const out = path.join(work, 'signed-out');
+fs.mkdirSync(out);
+standIn(out, 'gh', 'sh', 'exit 1');
+githubRepo(github, 'ann', 'ssh', { 'README.md': 'ssh\n' });
+const l2 = await launch({
+  env: {
+    ...standInEnv(out, github),
+    GIT_CONFIG_COUNT: '4',
+    GIT_CONFIG_KEY_3: `url.${github}/.insteadOf`,
+    GIT_CONFIG_VALUE_3: 'git@github.com:',
+    GIT_CONFIG_NOSYSTEM: '1',
+  },
+});
+const r = repoDialog(l2);
+const signedOut = checks({
+  progress: true,
+  after: () => l2.page.evaluate(() => document.querySelector('.tdlg-wrap')?.remove()),
+});
+try {
+  await signedOut.check('with no gh, an address copies the repo with plain git, over https and SSH', async () => {
+    for (const [address, name] of [
+      ['https://github.com/ann/remote', 'remote'],
+      [' git@github.com:ann/ssh.git ', 'ssh'],
+    ] as const) {
+      await r.fromGitHub();
+      await r.sees(/Set up GitHub first/);
+      await r.type(address);
+      // with nobody signed in, GitHub can't say whether the repo is private
+      await r.sees(/couldn’t find out whether ann\/\w+ is private/);
+      await r.press('publicYes');
+      if (await l2.page.locator('.rl-body [data-a="publicYes"]').count()) assert.fail('it asks once');
+      await r.closed();
+      assert.deepStrictEqual(r.project(name)?.repo, { path: r.copyAt(name), made: true }, 'no gh account is recorded');
+      const origin = execFileSync('git', ['-C', r.copyAt(name), 'config', 'remote.origin.url'])
+        .toString()
+        .trim();
+      assert.strictEqual(origin, address.trim().startsWith('git@') ? address.trim() : `${address}.git`);
+    }
+  });
+  await signedOut.check('what isn’t a repo on GitHub is refused, with what was typed kept', async () => {
+    const was = r.copies();
+    await r.fromGitHub();
+    await r.sees(/Set up GitHub first/);
+    for (const address of [
+      'https://gitlab.com/ann/acme',
+      'https://me:secret@github.com/ann/acme',
+      '--upload-pack=x',
+      '',
+    ]) {
+      await r.type(address);
+      await r.sees(/That isn’t the address of a repo on GitHub/);
+      assert.strictEqual(await l2.page.inputValue('#rlAddr'), address);
+    }
+    await r.type('https://github.com/ann/nothing-here');
+    await r.sees(/couldn’t find out/);
+    await r.press('publicYes');
+    await l2.page.waitForFunction(() => !!document.querySelector('.rl-problem')?.textContent);
+    assert.strictEqual(await l2.page.inputValue('#rlAddr'), 'https://github.com/ann/nothing-here');
+    assert.deepStrictEqual(r.copies(), was, 'nothing is left of a copy that failed');
+  });
+  assert.deepStrictEqual(l2.errors, []);
+} finally {
+  await l2.close();
   fs.rmSync(work, { recursive: true, force: true });
 }
 c.done();
+signedOut.done();

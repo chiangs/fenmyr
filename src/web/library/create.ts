@@ -38,9 +38,13 @@ export function currentPlace(): Place {
   return { project: p?.id ?? null, folder: f?.id ?? null };
 }
 
-// A board lives in a folder, so a place with only a project means that project's first folder, and none means loose.
-export const boardFolder = (at: Place): Folder | undefined =>
-  appState.folders.find(f => f.id === at.folder) ?? (at.project ? foldersIn(at.project)[0] : undefined);
+// A board lives in a folder, so a place with only a project means that project's first folder, and none means loose. An
+// ordinary folder comes before the rest: Not synced is always first in a linked project, and a board put there without
+// being asked would never be pushed.
+export function boardFolder(at: Place): Folder | undefined {
+  const inside = at.project ? foldersIn(at.project) : [];
+  return appState.folders.find(f => f.id === at.folder) ?? inside.find(f => !f.kind) ?? inside[0];
+}
 
 export async function createProject(name = ''): Promise<Project> {
   const p = makeProject(uniqueName(appState.projects, name.trim() || 'New project'));

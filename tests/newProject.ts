@@ -1,6 +1,6 @@
 // The New project dialog (src/web/library/newProject.ts): a name and one searchable list of ways to start the first board.
-// It lists Blank, the Starter and the template menu's rows, and each row makes the project, a Boards folder and that
-// board, and leaves the window on it.
+// It lists Blank, the Starter, From GitHub (tests/newProjectGitHub.ts) and the template menu's rows, and each of the others
+// makes the project, a Boards folder and that board, and leaves the window on it.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
 import { look, SEEDED, seedLibrary } from './support/library.ts';
@@ -30,29 +30,32 @@ try {
   });
   const menuBefore = await menu();
 
-  await check('it lists Blank, the Starter, then the template menu’s rows, with Blank chosen', async () => {
-    await open();
-    const shownRows = await rows();
-    const fromMenu = menuBefore.names.filter(n => n !== 'Prototype');
-    assert.deepStrictEqual(
-      shownRows.map(r => r.name),
-      ['Blank board', 'Starter', ...fromMenu],
-      'in the menu’s order, without the Prototype',
-    );
-    assert.ok(
-      fromMenu.includes('Moodboard') && fromMenu.includes('Empathy map') && fromMenu.includes('Client kickoff'),
-    );
-    assert.deepStrictEqual(await headings(), ['Start', ...menuBefore.heads.filter(h => h !== 'Build')]);
-    assert.deepStrictEqual(await selected(), ['Blank board'], 'Blank is chosen');
-    assert.strictEqual(shownRows[0]?.aria, 'true');
-    assert.deepStrictEqual(
-      shownRows.filter(r => r.name !== 'Blank board' && r.aria === 'true'),
-      [],
-      'and only Blank',
-    );
-    await page.keyboard.press('Escape');
-    await gone();
-  });
+  await check(
+    'it lists Blank, the Starter, From GitHub, then the template menu’s rows, with Blank chosen',
+    async () => {
+      await open();
+      const shownRows = await rows();
+      const fromMenu = menuBefore.names.filter(n => n !== 'Prototype');
+      assert.deepStrictEqual(
+        shownRows.map(r => r.name),
+        ['Blank board', 'Starter', 'From GitHub', ...fromMenu],
+        'in the menu’s order, without the Prototype',
+      );
+      assert.ok(
+        fromMenu.includes('Moodboard') && fromMenu.includes('Empathy map') && fromMenu.includes('Client kickoff'),
+      );
+      assert.deepStrictEqual(await headings(), ['Start', ...menuBefore.heads.filter(h => h !== 'Build')]);
+      assert.deepStrictEqual(await selected(), ['Blank board'], 'Blank is chosen');
+      assert.strictEqual(shownRows[0]?.aria, 'true');
+      assert.deepStrictEqual(
+        shownRows.filter(r => r.name !== 'Blank board' && r.aria === 'true'),
+        [],
+        'and only Blank',
+      );
+      await page.keyboard.press('Escape');
+      await gone();
+    },
+  );
 
   await check('the name is a unique New project, selected, and a name it is given is kept', async () => {
     await open();

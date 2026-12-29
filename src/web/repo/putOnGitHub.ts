@@ -28,7 +28,7 @@ export function putSteps({ show, body, project, publicOk, onGitHub }: Dialog) {
   const openGitHub = async (repo: Repo) => {
     const gh = await Fenmyr.ghStatus();
     const ready = gh.kind === 'ready' ? gh.accounts.filter(x => x.ok) : [];
-    if (!ready[0]) return show({ kind: 'noGitHub' });
+    if (!ready[0]) return show({ kind: 'noGitHub', address: null, problem: '' });
     const origin = repo.remotes.find(x => x.name === 'origin'),
       saved = project().repo?.github;
     show({

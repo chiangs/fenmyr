@@ -9,8 +9,8 @@ import type { Group, Step } from './visual-myra.ts';
 // The Repo… dialog of a project with two boards: the folder it suggests, the account's repos to get from GitHub (gh
 // stood in for), the question before a public one, and the screen for a repo folder that is gone. Then a linked
 // project's GitHub screen, the account's repos to use one already on GitHub, the refusal of one whose README the folder
-// has too, and the question before a public one. A base without them shows the screens it has, and its steps leave the
-// screen as it is.
+// has too, and the question before a public one. Last, New project's From GitHub, and a repo a project here has already. A
+// base without them shows the screens it has, and its steps leave the screen as it is.
 const bin = path.join(os.tmpdir(), 'fenmyr-visual-gh'),
   github = path.join(bin, 'github'),
   linked = path.join(bin, 'acme-site');
@@ -45,17 +45,38 @@ const LIBRARY = {
   order: { vf: ['vb1', 'vb2'] },
 };
 
+const WEBSITE = {
+  id: 'vw',
+  name: 'Website',
+  open: true,
+  repo: { path: '/nowhere/website', github: { owner: 'ann-lee', name: 'website', account: 'ann-lee' } },
+};
+
+const standIns = () => {
+  fs.rmSync(github, { recursive: true, force: true });
+  githubRepo(github, 'ann-lee', 'acme', { 'README.md': '# Acme\n' });
+  ghStandIn(bin, github, 'ann-lee', [
+    { owner: 'ann-lee', name: 'acme', private: true },
+    { owner: 'ann-lee', name: 'website', private: false },
+    { owner: 'ann-lee', name: 'reading-notes', private: true },
+  ]);
+};
+
+// New project → From GitHub, where the build has that row
+const newFromGitHub: Step = async page => {
+  standIns();
+  await page.evaluate(() => {
+    document.querySelector('.rl-body')?.closest('.tdlg-wrap')?.remove();
+    window.__fenmyr.openNewProject();
+  });
+  await tap('#npDlg .np-row:has-text("From GitHub")', '.rl-repo')(page);
+};
+
 const states: [string, Step][] = [
   [
     'start',
     async page => {
-      fs.rmSync(github, { recursive: true, force: true });
-      githubRepo(github, 'ann-lee', 'acme', { 'README.md': '# Acme\n' });
-      ghStandIn(bin, github, 'ann-lee', [
-        { owner: 'ann-lee', name: 'acme', private: true },
-        { owner: 'ann-lee', name: 'website', private: false },
-        { owner: 'ann-lee', name: 'reading-notes', private: true },
-      ]);
+      standIns();
       await page.evaluate(async lib => {
         await window.Fenmyr.saveFolders(lib);
         for (const id of ['vb1', 'vb2'])
@@ -107,9 +128,24 @@ const states: [string, Step][] = [
       await tap('.rl-repo:has-text("ann-lee/website")', '.rl-body [data-a="publicYes"]')(page);
     },
   ],
+  ['new-github', newFromGitHub],
+  [
+    'new-linked-here',
+    async page => {
+      await page.evaluate(
+        async lib => {
+          await window.Fenmyr.saveFolders(lib);
+          await window.__fenmyr.refreshBoards();
+        },
+        { ...LIBRARY, projects: [...LIBRARY.projects, WEBSITE] },
+      );
+      await tap('.rl-repo:has-text("ann-lee/website")', '.rl-body [data-a="openHolder"]')(page);
+    },
+  ],
 ];
 
 export const LINK_GROUPS: Record<string, Group> = {
   link: { env, states },
   'link-dark': { env, settings: { theme: 'dark' }, states },
+  'link-phone': { env, phone: true, states: [['new-github', newFromGitHub]] },
 };

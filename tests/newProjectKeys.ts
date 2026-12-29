@@ -152,11 +152,11 @@ try {
     await onBoard('a');
     await open();
     await page.focus('#npSearch');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
-    assert.deepStrictEqual(await selected(), [names[2]]);
+    // past the Starter and From GitHub, to the first of the menu's rows
+    for (const _ of names.slice(0, 3)) await page.keyboard.press('ArrowDown');
+    assert.deepStrictEqual(await selected(), [names[3]]);
     const viaSearch = oneStart(await made(() => page.keyboard.press('Enter')));
-    assert.strictEqual(viaSearch.board.name, names[2], 'from the search box, too');
+    assert.strictEqual(viaSearch.board.name, names[3], 'from the search box, too');
   });
 
   // the template menu is closed, so it takes no typing: its search is set as typing would set it
@@ -185,7 +185,9 @@ try {
       const inMenu = await page.evaluate(() =>
         [...document.querySelectorAll('#tplPick .tp-list button:not([hidden]) b')].map(b => b.textContent ?? ''),
       );
-      const here = (await visibleNames()).filter(n => n !== 'Blank board' && n !== 'Starter' && n !== 'Prototype');
+      const here = (await visibleNames()).filter(
+        n => !['Blank board', 'Starter', 'From GitHub', 'Prototype'].includes(n),
+      );
       assert.deepStrictEqual(
         here,
         inMenu.filter(n => n !== 'Prototype'),

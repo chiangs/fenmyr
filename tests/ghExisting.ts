@@ -356,9 +356,12 @@ try {
     },
   );
 
-  await c.check('a repo that holds a Fenmyr project is refused, pointing to Get it from GitHub', async () => {
+  await c.check('a repo that holds a Fenmyr project is refused, pointing to New project’s From GitHub', async () => {
     const before = await use('useProject', 'ann/old-project');
-    assert.match(await screen(), /ann\/old-project already holds a Fenmyr project\..*Get it from GitHub…/);
+    assert.match(
+      await screen(),
+      /ann\/old-project already holds a Fenmyr project\..*choose New project, then From GitHub/,
+    );
     assert.deepStrictEqual(snapshot(PROJECTS.useProject), before);
     assert.strictEqual(origin(PROJECTS.useProject), '');
   });
