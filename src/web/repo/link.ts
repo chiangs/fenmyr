@@ -1,7 +1,7 @@
 import { inRepoOf, notSyncedOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
-import type { GhRepo, GhUse, RepoSuggestion } from '../../shared/ops.ts';
-import { type GitHubRepo, githubOf, repoClash, repoNameFor } from '../../shared/repos.ts';
+import type { RepoSuggestion } from '../../shared/ops.ts';
+import { type GitHubRepo, githubOf, repoClash } from '../../shared/repos.ts';
 import { $ } from '../core/dom.ts';
 import { appState } from '../core/state.ts';
 import { loadLib } from '../library/nesting.ts';
@@ -15,9 +15,10 @@ import { wholeRepo } from './codeFolder.ts';
 import { getSteps } from './getRepo.ts';
 import { renderGitBar } from './gitbar.ts';
 import { installCommand } from './install.ts';
-import { type GitHubLink, type GitHubStep, type PickStep, type Repo, type Step, screen } from './linkScreens.ts';
+import { type GitHubLink, type GitHubStep, type Repo, type Step, screen } from './linkScreens.ts';
 import { adoptPrototypes, newPrototypingFolder } from './prototypes.ts';
 import { activeAccount, markWarned, visibility, wasWarned } from './publicRepo.ts';
+import { putSteps } from './putOnGitHub.ts';
 import { readIn } from './sync.ts';
 
 const NONE: RepoSuggestion = { kind: 'none' };
@@ -133,54 +134,6 @@ export function linkRepo(first: Project, then?: () => unknown) {
     }
   };
 
-  const openGitHub = async (repo: Repo) => {
-    const gh = await Fenmyr.ghStatus();
-    const ready = gh.kind === 'ready' ? gh.accounts.filter(x => x.ok) : [];
-    if (!ready[0]) return show({ kind: 'noGitHub' });
-    const origin = repo.remotes.find(x => x.name === 'origin'),
-      saved = live().repo?.github;
-    show({
-      kind: 'github',
-      repo,
-      accounts: ready.map(x => x.login),
-      account: saved?.account ?? (ready.find(x => x.active) ?? ready[0]).login,
-      existing: origin ? githubOf(origin.url) : null,
-      name: repoNameFor(first.name),
-      isPrivate: true,
-      problem: '',
-    });
-  };
-
-  // the GitHub screen as the person left it
-  const typedOn = (s: GitHubStep, create: boolean): GitHubStep => ({
-    ...s,
-    account: child(d, '#rlAcct', HTMLSelectElement).value,
-    name: create ? child(d, '#rlRepoName', HTMLInputElement).value.trim() : s.name,
-    isPrivate: create ? child(d, '#rlPrivate', HTMLInputElement).checked : s.isPrivate,
-  });
-
-  const saveGitHub = async (s: GitHubStep, create: boolean) => {
-    const typed = typedOn(s, create),
-      { account, name, isPrivate } = typed,
-      go = () => putOnGitHub(typed, create);
-    const asked = create
-      ? isPrivate || (await publicOk({ owner: account, name }, account, true, 'Create on GitHub', go))
-      : !s.existing || (await publicOk(s.existing, account, null, 'Use it', go));
-    if (asked) return go();
-  };
-
-  const putOnGitHub = async (s: GitHubStep, create: boolean) => {
-    let gh = s.existing;
-    if (create) {
-      try {
-        gh = await Fenmyr.ghRepoCreate({ path: s.repo.root, account: s.account, name: s.name, private: s.isPrivate });
-      } catch (e) {
-        return show({ ...s, problem: words(e) });
-      }
-    }
-    return gh ? onGitHub(s, gh) : undefined;
-  };
-
   const onGitHub = async (s: GitHubStep, gh: GitHubRepo) => {
     const p = live();
     if (!p.repo) return;
@@ -193,40 +146,13 @@ export function linkRepo(first: Project, then?: () => unknown) {
     return check(s.repo.root);
   };
 
-  // Use one already on GitHub: the account's repos, as Get it from GitHub lists them
-  const pickRepos = async (from: GitHubStep) => {
-    show({ kind: 'pickGitHub', from, repos: null, problem: '' });
-    try {
-      show({ kind: 'pickGitHub', from, repos: await Fenmyr.ghRepoList(from.account), problem: '' });
-    } catch (e) {
-      show({ kind: 'pickGitHub', from, repos: [], problem: words(e) });
-    }
-  };
-
-  const useRepo = async (list: PickStep, r: GhRepo) => {
-    const go = () => joinRepo(list, r);
-    if (await publicOk({ owner: r.owner, name: r.name }, list.from.account, !r.private, 'Use it', go)) return go();
-  };
-
-  // the host decides what the repo allows: used as the folder's origin, or refused with the folder as it was
-  const joinRepo = async (list: PickStep, r: GhRepo) => {
-    const where = `${r.owner}/${r.name}`;
-    show({ kind: 'getting', what: where });
-    let used: GhUse;
-    try {
-      used = await Fenmyr.ghRepoUse({
-        path: list.from.repo.root,
-        owner: r.owner,
-        name: r.name,
-        account: list.from.account,
-      });
-    } catch (e) {
-      return show({ ...list, problem: words(e) });
-    }
-    if (used.kind !== 'used') return show({ kind: 'useRefused', where, why: used, list });
-    return onGitHub(list.from, { owner: used.owner, name: used.name });
-  };
-
+  const { openGitHub, typedOn, saveGitHub, pickRepos, useRepo } = putSteps({
+    show,
+    body,
+    project: live,
+    publicOk,
+    onGitHub,
+  });
   const { fromGitHub, listRepos, getRepo } = getSteps({
     show,
     step: () => step,
