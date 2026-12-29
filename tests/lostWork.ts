@@ -9,7 +9,7 @@ import { checks } from './support/checks.ts';
 
 process.env.GIT_CONFIG_GLOBAL = '/dev/null';
 process.env.GIT_CONFIG_NOSYSTEM = '1';
-const { takeTheirs } = await import('../src/host/git.ts');
+const { takeTheirs } = await import('../src/host/gitPull.ts');
 const { restore } = await import('../src/host/prototypes.ts');
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-lost-')));

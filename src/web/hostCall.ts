@@ -19,7 +19,14 @@ const waiting = new Map<number, Waiting>();
 export const pendingCalls = () => waiting.size;
 /** Which ops those calls are for, so a test names what it waits on and leaves the ones that wait on Claude. */
 export const pendingOps = (): (keyof Ops)[] => [...waiting.values()].map(w => w.op);
+// Where this page's ids start. A reload keeps the window, so an answer to the page before it can still arrive here: counting
+// from the same number again would hand it to another call.
+const PER_PAGE = 2 ** 20;
 let seq = 0;
+const nextId = () => {
+  seq ||= (crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) * PER_PAGE;
+  return ++seq;
+};
 // the host answers with window.__fenmyrReply(id, ok, value); a failure's value is { code, message }, which the call
 // rejects with as a HostError. An answer for a call that has timed out finds nothing waiting and is dropped.
 export function listenForReplies() {
@@ -79,7 +86,7 @@ function startLimit(id: number, op: keyof Ops) {
 
 export const call = <K extends keyof Ops>(op: K, args?: Ops[K]['args']) => {
   const done = new Promise<Ops[K]['result']>((res, rej) => {
-    const id = ++seq;
+    const id = nextId();
     waiting.set(id, { res, rej, op });
     const post = () => {
       const myraModel = runsClaude(op) ? settings.myraModel : undefined;

@@ -1,5 +1,5 @@
 import type { Board, CardOf } from '../../shared/model.ts';
-import { inCommit, readCapture } from '../../shared/repos.ts';
+import { folderName, inCommit, readCapture } from '../../shared/repos.ts';
 import { stage } from '../core/dom.ts';
 import { session, stillOn } from '../core/state.ts';
 import { keptSrc } from '../media/keep.ts';
@@ -66,7 +66,7 @@ export async function takeCapture(b: Prototype) {
   if (s?.kind !== 'repo') return say('Git can’t read this prototype’s repo.', 5000);
   const pending = s.changed.filter(c => inCommit({ kind: 'prototype', dir: b.proto.dir }, c.path)).length;
   if (!pending && s.head) return take(b.id, s.head);
-  const repo = s.root.split('/').pop() ?? s.root,
+  const repo = folderName(s.root),
     branch = s.branch ?? 'this branch',
     message = `Update ${b.name}`,
     files = pending === 1 ? '1 changed file' : `${pending} changed files`;

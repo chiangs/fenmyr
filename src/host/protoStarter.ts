@@ -114,6 +114,13 @@ const html = (title: string): Files => ({
 
 export const STARTERS: Record<Proto['stack'], (title: string) => Files> = { react, html };
 
+// Git gives the files under prototypes/ LF endings on any system, so one it puts back (an undo, a pull, a checkout) is
+// as it was. Not `-text`, as fenmyr/ has: a clone made before this file came holds CRLF files, and `-text` would show
+// every one as changed.
+export const ATTRIBUTES = `# Git gives every file in prototypes/ LF line endings, on any system, so a file put back is as it was.
+* text=auto eol=lf
+`;
+
 // written in prototypes/ only where missing, so the repo's own versions always win and nothing lands at its root
 export const SHARED_FILES = (repoName: string): Files => ({
   'package.json': `${JSON.stringify(
@@ -147,6 +154,7 @@ export const SHARED_FILES = (repoName: string): Files => ({
     2,
   )}\n`,
   '.gitignore': 'node_modules/\ndist/\n',
+  '.gitattributes': ATTRIBUTES,
   'vite.config.ts': `import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 

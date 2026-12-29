@@ -4,7 +4,27 @@ import { type Newer, setAside } from './newer.ts';
 // model.ts reads repo links through this file, so it can't lend its own isRecord without an import cycle
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
 
-const within = (path: string, root: string) => path === root || path.startsWith(root.endsWith('/') ? root : `${root}/`);
+// A folder is kept as the computer writes it: C:\Users\ann\acme on Windows. A path inside a repo always has /, as git's do.
+const WINDOWS_PATH = /^([A-Za-z]:[\\/]|\\\\)/;
+const isFullPath = (path: string) => path.startsWith('/') || WINDOWS_PATH.test(path);
+// a folder's path with / between its parts and none at its end; Windows takes two spellings in other capitals for one folder
+const parted = (path: string) => {
+  const on = WINDOWS_PATH.test(path);
+  const said = (on ? path.replaceAll('\\', '/') : path).replace(/\/+$/, '');
+  return { said, same: on ? said.toLowerCase() : said };
+};
+
+/** What people call a folder: the last part of its path. */
+export const folderName = (path: string) => parted(path).said.split('/').pop() || path;
+
+/** A path's place inside a folder, with /, or null when it isn't in it. The folder itself is ''. */
+export function placeIn(folder: string, path: string): string | null {
+  const root = parted(folder),
+    at = parted(path);
+  if (at.same === root.same) return '';
+  return at.same.startsWith(`${root.same}/`) ? at.said.slice(root.said.length + 1) : null;
+}
+const within = (path: string, root: string) => placeIn(root, path) !== null;
 
 // Another project using this repo, or a repo inside or around it. Two projects in one repo would commit each other's work.
 export const repoClash = (projects: Project[], self: string, root: string): Project | null =>
@@ -34,7 +54,7 @@ const word = (v: unknown, re: RegExp) => (typeof v === 'string' && re.test(v) ? 
 
 // A project's repo as read from the library file: an absolute path, and its GitHub copy when every part is sound.
 export function readRepoLink(x: unknown): RepoLink | null {
-  if (!isRecord(x) || typeof x.path !== 'string' || !x.path.startsWith('/')) return null;
+  if (!isRecord(x) || typeof x.path !== 'string' || !isFullPath(x.path)) return null;
   const gh = isRecord(x.github) ? x.github : {},
     owner = word(gh.owner, GH_OWNER),
     name = word(gh.name, REPO_NAME),
@@ -68,6 +88,8 @@ export const SHARED = {
   rules: `${PROTOTYPES}/myra.md`,
   design: `${PROTOTYPES}/design.md`,
   packages: `${PROTOTYPES}/package.json`,
+  // `* text=auto eol=lf`: git puts every prototype file back with \n on any system, so a checkout or a pull gives the bytes git holds
+  attributes: `${PROTOTYPES}/.gitattributes`,
 } as const;
 export const protoDir = (slug: string) => `${PROTOTYPES}/${slug}`;
 
@@ -89,11 +111,14 @@ const slugOf = (name: string) =>
     .slice(0, 60)
     .replace(/-+$/, '') || 'prototype';
 
+// names Windows keeps for itself, which no folder there can have, so a repo that held one couldn't be checked out
+const KEPT_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/;
+
 // A prototype's folder name under prototypes/, from its board's name. The assets folder's name is taken; a prototype made
 // there before it was still opens from the folder its board names.
 export const protoSlug = (name: string) => {
   const slug = slugOf(name);
-  return protoDir(slug) === ASSETS ? `${slug}-prototype` : slug;
+  return protoDir(slug) === ASSETS || KEPT_NAME.test(slug) ? `${slug}-prototype` : slug;
 };
 
 // A prototype board's code lives in one folder of its project's repo. The board finds it by dir, never by its name,

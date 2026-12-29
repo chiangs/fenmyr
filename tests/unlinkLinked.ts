@@ -83,11 +83,11 @@ const c = checks();
 try {
   await c.check('the question says the boards move back and the prototypes’ code stays', async () => {
     const words = await unlink('Acme');
-    assert.match(
-      words,
-      new RegExp(
-        `^Unlink this project from its repo\\? Its boards move back to Fenmyr’s folder\\. The prototypes’ code stays in ${acme}\\.`,
+    assert.ok(
+      words.startsWith(
+        `Unlink this project from its repo? Its boards move back to Fenmyr’s folder. The prototypes’ code stays in ${acme}.`,
       ),
+      words,
     );
     assert.strictEqual(library().projects.find(p => p.id === 'pa')?.repo, undefined);
   });

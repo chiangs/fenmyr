@@ -3,15 +3,19 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { HostError } from '../shared/hostError.ts';
 import type { GitChange, GitIdentity, GitSetup, GitStatus } from '../shared/ops.ts';
 import { ASSETS, BOARD_HOME, type CommitScope, PROTOTYPES } from '../shared/repos.ts';
+import { thrownFields } from './callLog.ts';
+import { realFolder } from './inside.ts';
+import { log } from './log.ts';
 import { type RunResult, run } from './util.ts';
 
 // A repo's own settings can make status run a program (core.fsmonitor). Linking a folder must never run its code.
 // --no-optional-locks: reading status never takes git's index lock, so a git the person runs at the same time doesn't
 // fail with "index.lock exists".
 const SAFE = ['--no-optional-locks', '-c', 'core.fsmonitor=false'];
+// a prototype's files can be deeper than the 260 letters git for Windows stops at by itself
+const DEEP = process.platform === 'win32' ? ['-c', 'core.longpaths=true'] : [];
 
 // The only way the host runs git, so no caller can leave the safe flags off.
 export function runGit(
@@ -21,10 +25,14 @@ export function runGit(
   extraEnv: Record<string, string> = {},
   input?: string,
 ): Promise<RunResult> {
-  return run('git', [...SAFE, '-C', dir, ...args], timeout, extraEnv, undefined, input);
+  return run('git', [...SAFE, ...DEEP, '-C', dir, ...args], timeout, extraEnv, undefined, input);
 }
 
-async function git(dir: string, args: string[]) {
+/** Whether git was stopped (null) or never started (-1), so it has answered nothing, which is never a no. */
+export const unanswered = (r: { code: number | null }) => r.code === null || r.code === -1;
+
+/** The same, with its answer as text and only the first line of what it says went wrong. */
+export async function git(dir: string, args: string[]) {
   const r = await runGit(dir, args);
   return { code: r.code, out: r.out.toString('utf8'), err: r.err.toString('utf8').trim().split('\n')[0] ?? '' };
 }
@@ -89,7 +97,7 @@ export async function topLevel(asked: string) {
   let top = looking.get(dir);
   if (!top) {
     top = git(dir, ['rev-parse', '--show-toplevel'])
-      .then(r => (r.code === 0 ? r.out.trim() : null))
+      .then(r => (r.code === 0 ? path.resolve(r.out.trim()) : null))
       .finally(() => looking.delete(dir));
     looking.set(dir, top);
   }
@@ -105,7 +113,7 @@ export async function status(asked: string): Promise<GitStatus> {
     if (/not a git repository/i.test(top.err)) return { kind: 'folder' };
     throw new Error(top.err || "Git couldn't read this folder.");
   }
-  const root = top.out.trim();
+  const root = path.resolve(top.out.trim());
   const [st, remotes, name, email] = await Promise.all([
     // every untracked file, not just its folder: a new prototype is prototypes/<slug>/..., never only prototypes/
     git(root, ['status', '--porcelain=v2', '--branch', '--untracked-files=all', '-z']),
@@ -132,7 +140,9 @@ function whyNotInit(s: GitStatus, dir: string): string | null {
     case 'noGit':
       return "Git isn't installed on this computer yet.";
     case 'repo':
-      return s.root === dir ? 'This folder is already a git repo.' : `This folder is inside the git repo at ${s.root}.`;
+      return realFolder(s.root) === realFolder(dir)
+        ? 'This folder is already a git repo.'
+        : `This folder is inside the git repo at ${s.root}.`;
     default: {
       const unhandled: never = s;
       return unhandled;
@@ -185,7 +195,7 @@ export async function setup(): Promise<GitSetup> {
   return {
     git: version.code === 0,
     identity: { name: name.out.trim(), email: email.out.trim() },
-    ghForGit: /\bgh(\.exe)? auth git-credential/.test(helper.out),
+    ghForGit: /\bgh(\.exe)?['"]? auth git-credential/.test(helper.out),
   };
 }
 
@@ -206,7 +216,7 @@ const firstLine = (err: string) => {
   return (lines.find(l => /^(error|fatal):/.test(l)) ?? lines[0] ?? '').replace(/^(error|fatal):\s*/, '');
 };
 
-const plain = (err: string) =>
+export const plain = (err: string) =>
   /author identity unknown|tell me who you are/i.test(err)
     ? 'Git doesn’t know who is committing. Add your name and email in Settings → Connections → Git and GitHub.'
     : /conflict/i.test(err)
@@ -258,7 +268,13 @@ export async function commit(root: string, scope: CommitScope, message: string) 
   if (s.kind !== 'repo') throw new Error("This project's repo isn't there any more.");
   const m = message.trim();
   if (!m) throw new Error('Write a few words about what changed.');
-  const paths = pathsOf(scope, s);
+  // a repo that ignores dotfiles ignores some of the shared files, and git refuses to add one named to it
+  const shared = sharedFiles(s.root),
+    asked = shared.length
+      ? (await git(s.root, ['-c', 'core.quotePath=false', 'check-ignore', '--', ...shared])).out
+      : '',
+    ignored = new Set(asked.split('\n')),
+    paths = pathsOf(scope, s).filter(p => !ignored.has(p));
   if (!paths.length) throw new Error(NOTHING_NEW);
   const add = await git(s.root, ['add', '-A', '--', ...paths]);
   if (add.code !== 0) throw new Error(plain(add.err));
@@ -273,10 +289,15 @@ export async function commit(root: string, scope: CommitScope, message: string) 
 
 export type Credential = { gh: string; env: Record<string, string> } | null;
 
+// Git runs a helper that starts with ! through its own shell, on Windows too, where a bare \ would be eaten and a space
+// would end the program's name. In single quotes nothing is read but the closing one.
+const forShell = (file: string) =>
+  `'${(process.platform === 'win32' ? file.replaceAll('\\', '/') : file).replaceAll("'", "'\\''")}'`;
+
 /** What git needs to reach GitHub as the credential's account, through gh's sign-in, and never to ask a person. */
 export const asCredential = (credential: Credential) => ({
   flags: credential
-    ? ['-c', 'credential.helper=', '-c', `credential.helper=!${credential.gh} auth git-credential`]
+    ? ['-c', 'credential.helper=', '-c', `credential.helper=!${forShell(credential.gh)} auth git-credential`]
     : [],
   env: { ...credential?.env, GIT_TERMINAL_PROMPT: '0' },
 });
@@ -294,7 +315,7 @@ export async function push(root: string, credential: Credential) {
   return status(s.root);
 }
 
-const remote = async (root: string, credential: Credential, args: string[], timeout = 120) => {
+export const remote = async (root: string, credential: Credential, args: string[], timeout = 120) => {
   const as = asCredential(credential);
   const r = await runGit(root, [...as.flags, ...args], timeout, as.env);
   return { code: r.code, out: r.out.toString('utf8'), err: r.err.toString('utf8').trim() };
@@ -308,73 +329,9 @@ export async function fetchOrigin(root: string, credential: Credential) {
   return status(s.root);
 }
 
-// GitHub's branch as last fetched: a fast-forward when only it moved ahead, a rebase when both sides did. It merges what
-// was fetched and fetches nothing, so it brings in exactly the commits the caller has looked at. A rebase that stops only
-// on the boards under fenmyr/ takes GitHub's for them and goes on, since this computer's boards, with GitHub's changes
-// read in already, are put back after (repoRead.ts); any other clash stops at once and leaves the files as they were,
-// naming the ones that clashed.
-export async function pull(root: string): Promise<{ kind: 'pulled' } | { kind: 'conflict'; files: string[] }> {
-  const s = await status(root);
-  if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy to pull from.');
-  const ff = await git(s.root, ['merge', '--ff-only', '--quiet', '@{u}']);
-  if (ff.code === 0) return { kind: 'pulled' };
-  if (/would be overwritten|uncommitted|unstaged/i.test(ff.err))
-    throw new Error('Commit your changes first, then pull.');
-  const as = { GIT_EDITOR: 'true', GIT_COMMITTER_NAME: 'Fenmyr', GIT_COMMITTER_EMAIL: 'fenmyr@localhost' };
-  let step = await runGit(s.root, ['rebase', '--quiet', '@{u}'], 120, as);
-  for (let left = 1000; step.code !== 0 && left > 0; left--) {
-    const files = (await git(s.root, ['diff', '--name-only', '--diff-filter=U'])).out.split('\n').filter(Boolean);
-    if (!files.length || files.some(f => !f.startsWith(`${BOARD_HOME.top}/`))) {
-      await git(s.root, ['rebase', '--abort']);
-      if (!files.length) throw new Error(plain(step.err.toString('utf8').trim()));
-      return { kind: 'conflict', files };
-    }
-    for (const f of files)
-      await git(
-        s.root,
-        (await git(s.root, ['cat-file', '-e', `HEAD:${f}`])).code === 0
-          ? ['checkout', 'HEAD', '--', f]
-          : ['rm', '-q', '--', f],
-      );
-    await git(s.root, ['add', '-A', '--', BOARD_HOME.top]);
-    step = await runGit(s.root, ['rebase', '--continue'], 120, as);
-    // a commit that only changed boards may have nothing left of its own
-    if (step.code !== 0 && !(await git(s.root, ['diff', '--cached', '--quiet'])).code)
-      step = await runGit(s.root, ['rebase', '--skip'], 120, as);
-  }
-  if (step.code !== 0) {
-    await git(s.root, ['rebase', '--abort']);
-    throw new Error(plain(step.err.toString('utf8').trim()));
-  }
-  return { kind: 'pulled' };
-}
-
-// After a conflict: this computer's version goes to a new branch on GitHub, so nothing is lost.
-export async function keepMine(root: string, branch: string, credential: Credential) {
-  if (!/^(prototype|project)\/[a-z0-9-]+$/.test(branch))
-    throw new HostError('bad-args', "That isn't a branch name Fenmyr makes.");
-  const s = await status(root);
-  if (s.kind !== 'repo') throw new Error("This repo isn't there any more.");
-  const sw = await git(s.root, ['switch', '-c', branch]);
-  if (sw.code !== 0) throw new Error(plain(sw.err));
-  const r = await remote(s.root, credential, ['push', '-u', 'origin', branch]);
-  if (r.code !== 0) throw new Error(plain(r.err));
-  return status(s.root);
-}
-
-// After a conflict: GitHub's version. This computer's commit is kept on a hidden ref first, so it can be found again.
-// --keep, not --hard: work that isn't committed stays, and git refuses, changing nothing, when it would be overwritten.
-export async function takeTheirs(root: string) {
-  const s = await status(root);
-  if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy.');
-  const kept = await git(s.root, ['update-ref', `refs/fenmyr/before-pull/${Date.now()}`, 'HEAD']);
-  if (kept.code !== 0) throw new Error(plain(kept.err));
-  const r = await git(s.root, ['reset', '--keep', '@{u}']);
-  if (r.code !== 0)
-    throw new Error(
-      /not uptodate|would be overwritten/i.test(r.err)
-        ? 'GitHub’s version would replace changes you haven’t committed. Commit them first, then pull again.'
-        : plain(r.err),
-    );
-  return status(s.root);
-}
+/** Deletes a folder git wrote in. Git makes what it stores read-only, which Windows won't delete as it is: this rm puts
+ *  that right, and rmSync doesn't. One that stays is logged, since a leftover copy is no reason to fail what it was for. */
+export const removeGitFolder = (dir: string) =>
+  fs.promises
+    .rm(dir, { recursive: true, force: true, maxRetries: 3 })
+    .catch(e => log('git-folder-not-removed', thrownFields(e)));

@@ -13,14 +13,16 @@ import { buildPrototype } from './buildPrompt.ts';
 import { claudeCode, quitting } from './claudeCode.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { status } from './git.ts';
+import { realFolder } from './inside.ts';
 import { listModels, parseChoice } from './models.ts';
 import { flowIsBlank, PROCESS_FILES, writeBoard } from './processFiles.ts';
 import { buildProcess } from './processPrompt.ts';
 import { missedTries, readAsked } from './processTries.ts';
 import { putBackUnasked } from './processUnasked.ts';
 import { cannotFinish, misreadIn } from './processWires.ts';
-import { filesSince, installed, putBackExcept, snapshot } from './prototypes.ts';
+import { installed } from './prototypes.ts';
 import { ensureUiFiles } from './protoUi.ts';
+import { filesSince, putBackExcept, snapshot } from './snapshots.ts';
 import { isRecord, strings, text, type Untrusted } from './util.ts';
 
 // A stray huge file must not be read whole. This is only the edge of what is read: fitBuild makes the real cut, by what
@@ -70,13 +72,7 @@ const outside = async (repo: string, dir: string) => {
 // the repos with a build running, by their real folder: two builds in one folder would write over each other, and a
 // symlink to it is the same folder
 const busy = new Set<string>();
-const keyOf = (root: string) => {
-  try {
-    return fs.realpathSync(root);
-  } catch {
-    return path.resolve(root);
-  }
-};
+const keyOf = realFolder;
 // the way to stop each running build, by the id startBuild answered
 const stops = new Map<string, AbortController>();
 
@@ -175,8 +171,9 @@ export function startBuild(
     // before the snapshot, so a prototype older than the slider gains its files without them showing as this build's
     // change, and Undo this build leaves them
     if (stack === 'react') ensureUiFiles(path.join(s.root, dir));
-    const before = new Set(await outside(s.root, dir));
     const snap = await snapshot(s.root, dir);
+    // after the snapshot, which writes prototypes/.gitattributes where the repo lacks it: that isn't this build's change
+    const before = new Set(await outside(s.root, dir));
     saved = { repo: s.root, snapshot: snap };
     // the window decides how much of the board the builder is sent, and the start says what that was
     const model = await parseChoice(a.myraModel);

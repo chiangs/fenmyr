@@ -151,8 +151,8 @@ export function wait(root: string, change: Waiting) {
 }
 
 /** Puts the held files back in the repo and deletes again what was deleted there, then makes each change that waited,
- *  in order, through `make`. What was held goes once all of it is back; if a file can't go back, it is all kept beside. */
-export function putBack(root: string, make: (change: Waiting) => void) {
+ *  in order, through `make`. What was held goes once all of it is back; if a file can't go back, or `keep`, it is all kept beside. */
+export function putBack(root: string, make: (change: Waiting) => void, keep = false) {
   const folder = folderOf(root),
     held = heldIn(folder);
   running.delete(root);
@@ -161,7 +161,7 @@ export function putBack(root: string, make: (change: Waiting) => void) {
     else fs.rmSync(folder, { recursive: true, force: true });
     return;
   }
-  let whole = true;
+  let whole = !keep;
   held.files.forEach((rel, i) => {
     try {
       copyFile(path.join(folder, String(i)), path.join(root, rel));

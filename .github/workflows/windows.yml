@@ -1,8 +1,8 @@
 name: Windows
-# Builds Fenmyr on Windows, opens it from the checkout and as a packaged app, runs the tests that start no window, and
-# installs, updates and removes it the way a person would.
-# Only when the installer or host files change. A runner is an administrator with no Smart App Control, so what a person's
-# own computer allows is checked by hand.
+# Builds Fenmyr on Windows, opens it from the checkout and as a packaged app, runs the tests that start no window
+# and those of linked repos and prototypes, and installs, updates and removes it the way a person would.
+# Only when the installer, host files or the page's part in linked repos change. A runner is an administrator with no
+# Smart App Control, so what a person's own computer allows is checked by hand.
 on:
   pull_request:
     paths:
@@ -10,6 +10,7 @@ on:
       - 'uninstall.*'
       - 'src/host/**'
       - 'src/shared/**'
+      - 'src/web/repo/**'
       - 'tools/windows*'
       - 'tools/windows/**'
       - tools/build.ts
@@ -72,8 +73,46 @@ jobs:
           node-version: 24
       - name: Dependencies
         run: sh tools/retry.sh npm ci --no-audit --no-fund
+      # The runner's own temporary folder has a short name (RUNNER~1), which git spells out in full, so a test that compares
+      # a folder with git's answer would fail for that alone
       - name: Tests that start no window
-        run: node tools/windows-tests.ts
+        env:
+          TEMP: 'C:\fenmyrtmp'
+          TMP: 'C:\fenmyrtmp'
+        run: mkdir -p /c/fenmyrtmp && node tools/windows-tests.ts
+
+  # A linked repo and its prototypes in the real app: linking, two computers on one repo, builds, undo, commit and push,
+  # deleting and unlinking. GitHub and Claude Code are stand-ins
+  repos:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        tests:
+          - done link linkSuggest linkWindows ghExisting github packages
+          - twoComputers unlinkLinked deleteLinked deleteCode notSynced repoBoardsPage
+          - build buildBlock buildStop buildChecks processPrototype processFromBoard preview captureControls prototype
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Dependencies
+        run: sh tools/retry.sh npm ci --no-audit --no-fund && sh tools/retry.sh node node_modules/electron/install.js
+      - name: Build
+        run: npm run build
+      # The runner's screen is 1024 px wide, where the app folds away panels these tests click. The app also fetches its own
+      # clone to look for an update, and here that would first bring every branch, so it fetches from itself
+      - name: A screen the app's window fits on, and no updates to look for
+        run: |
+          powershell -NoProfile -Command "Set-DisplayResolution -Width 1920 -Height 1080 -Force"
+          git remote set-url origin "$PWD"
+      - name: Tests of linked repos and prototypes
+        env:
+          TEMP: 'C:\fenmyrtmp'
+          TMP: 'C:\fenmyrtmp'
+        run: mkdir -p /c/fenmyrtmp && node tools/run-tests.ts ${{ matrix.tests }}
 
   # install.cmd and uninstall.cmd, from PowerShell 7 and then from Git Bash, with no Node.js on the PATH and no
   # Claude Code but a stand-in, so nothing is asked of claude.ai

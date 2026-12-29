@@ -4,6 +4,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { still } from './support/settled.ts';
 
 const at = { r: 0 };
 const card = (id: string, x: number) => ({ id, type: 'note', x, y: 100, w: 220, h: 120, ...at, text: id });
@@ -78,6 +79,8 @@ try {
   await page.waitForFunction(() => window.__fenmyr.curBoard()?.id === 'c');
   await page.locator('#boards .board-row', { hasText: 'B' }).first().click({ button: 'right' });
   await page.locator('#rowMenu [data-m="del"]').click();
+  // the menu widens as it turns into the question, and the lag run holds that back, so the press waits for it to land
+  await still(page);
   await page.locator('#rowMenu [data-m="yes"]').click();
   await page.waitForFunction(() => document.getElementById('saved')?.textContent !== "Couldn't save");
   await page.waitForFunction(

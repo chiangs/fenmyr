@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { GhUse } from '../shared/ops.ts';
 import { BOARD_HOME, GH_OWNER, PROTOTYPES, REPO_NAME } from '../shared/repos.ts';
 import { scrub } from './callLog.ts';
-import { asCredential, type Credential, runGit, status } from './git.ts';
+import { asCredential, type Credential, removeGitFolder, runGit, status } from './git.ts';
 import { log } from './log.ts';
 
 /** GitHub's https address for a repo, which Push reaches with gh's sign-in whatever the person's SSH setup is. */
@@ -108,7 +108,7 @@ export async function useRepo(dir: string, owner: string, name: string, credenti
     if (s.head && (await runGit(s.root, ['diff', '--cached', '--quiet'])).code !== 0) return { kind: 'staged' };
     await join(s.root, aside, head.branch, s.head ? null : (s.branch ?? head.branch), `${owner}/${name}`);
   } finally {
-    fs.rmSync(aside, { recursive: true, force: true });
+    await removeGitFolder(aside);
   }
   await setOrigin(s.root, url);
   const local = (await runGit(s.root, ['branch', '--show-current'])).out.toString('utf8').trim();

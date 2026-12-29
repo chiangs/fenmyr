@@ -7,7 +7,7 @@ import path from 'node:path';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo, openPrototype, showBoards } from './support/prototype.ts';
-import { quiet } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-delete-code-');
 const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim();
@@ -25,7 +25,7 @@ const trashWorks = (works: boolean) =>
     ({ shell }, { trash, works }) => {
       shell.trashItem = async at => {
         if (!works) throw new Error('no trash here');
-        process.getBuiltinModule('node:fs').renameSync(at, `${trash}/${at.split('/').pop()}`);
+        process.getBuiltinModule('node:fs').renameSync(at, `${trash}/${at.split(/[\\/]/).pop()}`);
       };
     },
     { trash, works },
@@ -55,6 +55,8 @@ async function remove(row: ReturnType<typeof board>, words: RegExp) {
   await row.click({ button: 'right' });
   await page.click('#rowMenu [data-m="del"]');
   await page.locator('#rowMenu .rm-sub', { hasText: words }).waitFor();
+  // the menu widens as it turns into the question, and the lag run holds that back, so the press waits for it to land
+  await still(page);
   await page.click('#rowMenu [data-m="yes"]');
   await quiet(page, { motion: false });
 }
@@ -132,6 +134,8 @@ try {
   });
 
   await c.check('a board whose repo has gone can still be deleted', async () => {
+    // Windows lets nobody move a folder while the app watches one inside it, so it can't go from under the app like this
+    if (process.platform === 'win32') return;
     await addPrototype('p6', 'Lost');
     fs.renameSync(repo, `${repo}-away`);
     await remove(board('Lost'), /prototypes\/lost moves to the trash/);
@@ -146,7 +150,7 @@ try {
       const head = git('rev-parse', 'HEAD');
       await remove(
         page.locator('#boards .node.project > .node-head'),
-        /^Its boards and the code of its 2 prototypes move to the trash\. Everything else in .*\/acme stays\. Its commits and \d+ changed files aren’t pushed yet\. A copy may still be on GitHub at acme\/shop/,
+        /^Its boards and the code of its 2 prototypes move to the trash\. Everything else in .*[\\/]acme stays\. Its commits and \d+ changed files aren’t pushed yet\. A copy may still be on GitHub at acme\/shop/,
       );
       assert(!inRepo('basket') && !inRepo('checkout-flow'));
       assert(inTrash('basket') && inTrash('checkout-flow'));

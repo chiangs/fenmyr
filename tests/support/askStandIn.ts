@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Launched } from './launch.ts';
 import { logLines } from './logLines.ts';
+import { standIn } from './standIn.ts';
 
 // A stand-in Claude Code that keeps each request's question, prompt, arguments and the bytes of each file, sketch and
 // card picture it lists, so a test can see what Myra was given. A question containing "slow" waits while the `hold` file
@@ -32,10 +33,11 @@ export function askStandIn(l: Launched) {
     told = path.join(work, 'reply.json'),
     ran = path.join(work, 'window.json');
   fs.mkdirSync(work);
-  fs.writeFileSync(
-    path.join(l.data, '.local/bin/claude'),
-    `#!${process.execPath}
-const fs = require('node:fs');
+  standIn(
+    path.join(l.data, '.local/bin'),
+    'claude',
+    'node',
+    `const fs = require('node:fs');
 if (process.argv[2] !== '-p') process.exit(0);
 const prompt = fs.readFileSync(0, 'utf8');
 const q = (/The person asked you: (.*)/.exec(prompt) ?? [])[1] ?? '';
@@ -57,7 +59,6 @@ const cards = [...prompt.matchAll(/^\\d+\\. (\\S+) \\(card "([^"]*)", (.*)\\)$/g
   console.log(JSON.stringify({ type: 'result', is_error: false, result: reply, modelUsage }));
 })();
 `,
-    { mode: 0o755 },
   );
 
   async function sentWhere(is: (s: Sent) => boolean, what: string): Promise<Sent> {

@@ -20,7 +20,7 @@ const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-proce
 process.env.XDG_DATA_HOME = work;
 const { startBuild } = await import('../src/host/build.ts');
 const { PROCESS_FILES } = await import('../src/host/processFiles.ts');
-const { putBackExcept, undo } = await import('../src/host/prototypes.ts');
+const { putBackExcept, undo } = await import('../src/host/snapshots.ts');
 
 const dir = 'prototypes/leave';
 // the flow a prototype has once a build has written it, and the same with another name: a build that leaves a flow as it is
@@ -232,9 +232,10 @@ await c.check('a screens build keeps what it changes, and puts nothing back', as
   assert.deepStrictEqual(end.files.map(f => f.path).toSorted(), ['src/App.tsx', 'src/extra.ts'], 'both are its change');
 });
 
-// a folder nobody may write into holds a file that can't be removed, which the user running this can't do as root
+// a folder nobody may write into holds a file that can't be removed, which the user running this can't do as root, and
+// which chmod can't make on Windows, where it changes nothing but a file's read-only flag
 await c.check('a file that can’t be put back fails the build, naming it, and the call with a code', async () => {
-  if (process.getuid?.() === 0) return;
+  if (process.getuid?.() === 0 || process.platform === 'win32') return;
   const p = repoWith(),
     locked = path.join(p.repo, dir, 'src/locked');
   try {

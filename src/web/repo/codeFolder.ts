@@ -1,5 +1,5 @@
 import type { Board, Project, StoredBoard } from '../../shared/model.ts';
-import { type CommitScope, githubOf, inCommit, PROTO_DIR, protoSlug } from '../../shared/repos.ts';
+import { type CommitScope, folderName, githubOf, inCommit, PROTO_DIR, placeIn, protoSlug } from '../../shared/repos.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { changeBoard } from '../library/boardWrites.ts';
@@ -93,7 +93,7 @@ export function offerRename(b: StoredBoard) {
 async function findIt(b: Prototype, root: string) {
   const picked = await Fenmyr.repoPick();
   if (!picked) return;
-  const rel = picked.startsWith(`${root}/`) ? picked.slice(root.length + 1) : '';
+  const rel = placeIn(root, picked) ?? '';
   if (!PROTO_DIR.test(rel)) return say(`That folder isn't one of the prototypes in ${root}/prototypes.`, 6000);
   await setDir(b.id, rel);
   say(`Found it. This board uses ${rel} now ✦`, 4000);
@@ -142,7 +142,6 @@ const sharedAfter = (code: Code, leaving: ReadonlySet<string>) =>
   appState.boardList.some(
     b => !leaving.has(b.id) && b.kind === 'prototype' && b.dir === code.dir && rootOf(b) === code.root,
   );
-const repoName = (root: string) => root.split('/').pop() ?? root;
 
 /** What the question before a delete says of the code in it, and of a project's repo. Empty when there is neither. A
  *  linked project's boards and code go to the trash, and its folder too when Fenmyr made it (projectTrash.ts). */
@@ -156,7 +155,7 @@ export function codeWords(ids: readonly string[], project: Project | undefined) 
   if (root) {
     const code =
       going.size === 1 && one
-        ? ` and the code in ${repoName(one.root)}/${one.dir}`
+        ? ` and the code in ${folderName(one.root)}/${one.dir}`
         : going.size
           ? ` and the code of its ${going.size} prototypes`
           : '';
@@ -169,7 +168,7 @@ export function codeWords(ids: readonly string[], project: Project | undefined) 
     return said.join(' ');
   }
   if (going.size === 1 && one)
-    said.push(`This can’t be undone, but the code in ${repoName(one.root)}/${one.dir} moves to the trash.`);
+    said.push(`This can’t be undone, but the code in ${folderName(one.root)}/${one.dir} moves to the trash.`);
   else if (going.size)
     said.push(`This can’t be undone, but the code of its ${going.size} prototypes moves to the trash.`);
   else if (codes.length) said.push('This can’t be undone.');
@@ -237,7 +236,7 @@ export async function offerRemoval(removed: readonly Code[]) {
   const codes = removed.filter(c => s.changed.some(x => x.change === 'deleted' && x.path.startsWith(`${c.dir}/`))),
     [one] = codes;
   if (!one) return;
-  const repo = repoName(root),
+  const repo = folderName(root),
     branch = s.branch ?? 'this branch',
     asks =
       codes.length === 1

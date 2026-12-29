@@ -10,6 +10,7 @@ import path from 'node:path';
 import { type Launched, launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
 import { quiet, still } from './support/settled.ts';
+import { standIn } from './support/standIn.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-done-')));
 const repo = path.join(work, 'acme'),
@@ -22,10 +23,11 @@ execFileSync('git', ['init', '-q', '--bare', '-b', 'main', github]);
 
 // Stand-ins for Claude Code. Asked as Myra, it hands the request to the builder. Run as the builder, it writes the
 // screen: "Pay now" once the person has pointed at the heading and asked for it, "Checkout" before that.
-fs.writeFileSync(
-  path.join(bin, 'claude'),
-  `#!/bin/sh
-prompt=$(cat)
+standIn(
+  bin,
+  'claude',
+  'sh',
+  `prompt=$(cat)
 case "$*" in
   *stream-json*)
     case "$prompt" in
@@ -33,7 +35,7 @@ case "$*" in
       *) title='Checkout' ;;
     esac
     printf '%s\\n' "export function App() { const title = '$title'; return <main><h1>{title}</h1></main>; }" > src/App.tsx
-    printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Write","input":{"file_path":"'"$PWD"'/src/App.tsx"}}]}}'
+    printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Write","input":{"file_path":"'"$(pwd -W 2>/dev/null || pwd)"'/src/App.tsx"}}]}}'
     printf '%s\\n' '{"type":"result","is_error":false,"result":"I built the checkout from your note.\\nCARDS: src/App.tsx=n1"}' ;;
   *)
     case "$prompt" in
@@ -43,9 +45,8 @@ case "$*" in
     printf '%s\\n' '{"type":"result","is_error":false,"result":"{\\"say\\": \\"Writing it now.\\", \\"build\\": {\\"request\\": \\"'"$req"'\\"}}"}' ;;
 esac
 `,
-  { mode: 0o755 },
 );
-const env = { PATH: `${bin}:${process.env.PATH ?? ''}` };
+const env = { PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}` };
 
 let l: Launched = await launch({ data, env });
 let page = l.page;

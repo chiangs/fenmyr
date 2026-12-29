@@ -3,12 +3,15 @@ import { HostError } from '../../shared/hostError.ts';
 import { startBuild, stopBuild } from '../build.ts';
 import { explainCode } from '../explain.ts';
 import { kitStateOf, updateKit } from '../kitUpdate.ts';
+import { install as installPackages } from '../packages.ts';
 import { keepPage } from '../previewPages.ts';
 import { ownCases, readBackYes, writeOwnCases, writeReadBackYes } from '../processChecks.ts';
 import { PROCESS_FILES } from '../processFiles.ts';
 import { kitFiles } from '../protoKit.ts';
 import { removeProto } from '../protoRemove.ts';
 import * as prototypes from '../prototypes.ts';
+import { keepBuild, undo } from '../snapshots.ts';
+import { trashWith } from '../trash.ts';
 import { need, text } from '../util.ts';
 import { send, theWindow } from '../windowState.ts';
 import type { Handlers } from './types.ts';
@@ -33,7 +36,12 @@ export const protoHandlers = {
     return prototypes.create(at, text(a.name), stack, kit);
   },
   protoCopy: a => prototypes.copy(need.path(a.fromRoot, 'fromRoot'), dir(a), need.path(a.toRoot, 'toRoot')),
-  protoRemove: a => removeProto(root(a), dir(a), at => shell.trashItem(at)),
+  protoRemove: a =>
+    removeProto(
+      root(a),
+      dir(a),
+      trashWith(at => shell.trashItem(at)),
+    ),
   protoExists: a => prototypes.exists(root(a), dir(a)),
   protoFind: a => prototypes.find(root(a)),
   protoAtCommit: a =>
@@ -77,11 +85,11 @@ export const protoHandlers = {
   },
   protoLastChange: a => prototypes.lastChange(root(a), dir(a)),
   protoUndo: async a => {
-    await prototypes.undo(root(a), dir(a), need.text(a.snapshot, 'snapshot'));
+    await undo(root(a), dir(a), need.text(a.snapshot, 'snapshot'));
     return { kind: 'undone' } as const;
   },
   protoKeepBuild: async a => {
-    await prototypes.keepBuild(root(a), dir(a), need.text(a.commit, 'commit'), PROCESS_FILES);
+    await keepBuild(root(a), dir(a), need.text(a.commit, 'commit'), PROCESS_FILES);
     return { kind: 'kept' } as const;
   },
   protoExplain: a => {
@@ -91,7 +99,7 @@ export const protoHandlers = {
     return explainCode(a);
   },
   protoModule: a => prototypes.moduleFile(root(a), need.rel(a.file, 'file')),
-  protoInstall: a => prototypes.install(root(a), need.strings(a.packages, 'packages')),
+  protoInstall: a => installPackages(root(a), need.strings(a.packages, 'packages')),
   protoWriteTweaks: a => prototypes.writeTweaks(root(a), dir(a), need.text(a.json, 'json')),
   protoReadBack: a => readBackYes(root(a), dir(a)),
   protoWriteReadBack: a => writeReadBackYes(root(a), dir(a), need.strings(a.yes, 'yes')),

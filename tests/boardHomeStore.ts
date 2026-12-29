@@ -25,7 +25,7 @@ for (const [k, v] of Object.entries({ NAME: 'Test', EMAIL: 'test@example.com' })
 }
 const storage = await import('../src/host/storage.ts');
 const { pullAfterRead } = await import('../src/host/repoRead.ts');
-const { watchBoards } = await import('../src/host/boardWatch.ts');
+const { rewatch, unwatch, watchBoards } = await import('../src/host/boardWatch.ts');
 const { moveFile } = await import('../src/host/boardPlaces.ts');
 const { default: P } = await import('../src/host/paths.ts');
 
@@ -293,6 +293,8 @@ await c.check(
   () => {
     const listed = () => storage.list().map(b => b.id);
     assert.ok(listed().includes('every'));
+    // Windows keeps a folder where it is while one inside it is watched
+    unwatch(repo);
     fs.renameSync(repo, `${repo}-away`);
     try {
       assert.ok(listed().includes('every') && listed().includes('later'), 'listed as last seen');
@@ -300,6 +302,7 @@ await c.check(
       assert.ok(listed().includes('every') && !listed().includes('later'));
     } finally {
       fs.renameSync(`${repo}-away`, repo);
+      rewatch();
     }
     assert.ok(!storage.list().some(b => b.id === 'later'));
     assert.deepStrictEqual(everywhere('later.json'), []);
@@ -333,4 +336,6 @@ await c.check('a number JSON can’t hold reads back the same from either home',
 });
 
 c.done();
+// a folder taken away while it is watched keeps Node from ending on Windows
+unwatch(work);
 fs.rmSync(work, { recursive: true, force: true });

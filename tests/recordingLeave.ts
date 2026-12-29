@@ -17,6 +17,7 @@ import {
   videoRecording,
   watchStreams,
 } from './support/recordKit.ts';
+import { still } from './support/settled.ts';
 import { board, card } from './support/zipKit.ts';
 
 const A = 'Recording board';
@@ -206,6 +207,8 @@ async function deleteDiscards() {
   await startMemo('m4');
   await row(A).click({ button: 'right' });
   await page.locator('#rowMenu [data-m="del"]').click();
+  // the menu widens as it turns into the question, and the lag run holds that back, so the press waits for it to land
+  await still(page);
   await page.locator('#rowMenu [data-m="yes"]').click();
   // the question would hold the other board back, and this waits for it
   await onBoard('bb');

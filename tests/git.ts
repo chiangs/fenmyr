@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { standIn } from './support/standIn.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-git-')));
 const repo = path.join(work, 'acme'),
@@ -20,11 +21,7 @@ const ghJSON = {
     ],
   },
 };
-fs.writeFileSync(
-  path.join(bin, 'gh'),
-  `#!/bin/sh\n[ "$*" = "auth status --json hosts" ] && echo '${JSON.stringify(ghJSON)}'\n`,
-  { mode: 0o755 },
-);
+standIn(bin, 'gh', 'sh', `[ "$*" = "auth status --json hosts" ] && echo '${JSON.stringify(ghJSON)}'\n`);
 // git as the test runs it, apart from anyone's own settings
 const sh = (dir: string, ...args: string[]) =>
   execFileSync('git', ['-C', dir, '-c', 'user.name=T', '-c', 'user.email=t@e.st', ...args], {
@@ -34,7 +31,7 @@ const sh = (dir: string, ...args: string[]) =>
 // the host keeps its files and its git settings under HOME and XDG_DATA_HOME, as the app does with a data folder of its own
 process.env.HOME = data;
 process.env.XDG_DATA_HOME = data;
-process.env.PATH = `${bin}:${process.env.PATH ?? ''}`;
+process.env.PATH = `${bin}${path.delimiter}${process.env.PATH ?? ''}`;
 const git = await import('../src/host/git.ts');
 const gh = await import('../src/host/gh.ts');
 

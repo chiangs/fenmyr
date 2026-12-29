@@ -5,6 +5,7 @@ import path from 'node:path';
 import { HostError } from '../shared/hostError.ts';
 import type { KitState } from '../shared/ops.ts';
 import { status } from './git.ts';
+import { isInside } from './inside.ts';
 import { KIT_FILE, kitPlan, kitState, kitVersion } from './kitPlan.ts';
 import { FLOW_FILE, fileNow } from './processFiles.ts';
 import { inRepo } from './prototypes.ts';
@@ -51,7 +52,7 @@ const REFUSED: Record<Exclude<KitState['kind'], 'older'>, string> = {
 // a removed file's folders, as far up as the prototype's src/, while they are left empty
 function pruneUp(folder: string, file: string) {
   const top = path.join(folder, 'src');
-  for (let up = path.dirname(file); up.startsWith(`${top}/`) && !fs.readdirSync(up).length; up = path.dirname(up))
+  for (let up = path.dirname(file); isInside(top, up) && !fs.readdirSync(up).length; up = path.dirname(up))
     fs.rmdirSync(up);
 }
 

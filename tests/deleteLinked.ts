@@ -11,7 +11,7 @@ import path from 'node:path';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { heardLine, saidMark } from './support/said.ts';
-import { quiet } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-delete-linked-')));
 const trash = path.join(work, 'trash');
@@ -39,7 +39,7 @@ await app.evaluate(({ shell }, trash) => {
   shell.trashItem = async at => {
     const fsx = process.getBuiltinModule('node:fs');
     fsx.mkdirSync(trash, { recursive: true });
-    fsx.renameSync(at, `${trash}/${at.split('/').pop()}`);
+    fsx.renameSync(at, `${trash}/${at.split(/[\\/]/).pop()}`);
   };
 }, trash);
 const inTrash = (...rel: string[]) => fs.existsSync(path.join(trash, ...rel));
@@ -91,6 +91,9 @@ async function ask(name: string, words: RegExp) {
   await head(name).click({ button: 'right' });
   await page.click('#rowMenu [data-m="del"]');
   await question().filter({ hasText: words }).waitFor();
+  // the menu widens as it turns into the question, and the lag run holds that back: a press aimed before it lands outside
+  // the menu, which closes it
+  await still(page);
 }
 async function yes(name: string) {
   await page.click('#rowMenu [data-m="yes"]');
@@ -137,7 +140,7 @@ try {
     fs.rmSync(trash, { recursive: true, force: true });
     const repo = repoAt('own', { 'README.md': 'mine\n', 'src/app.js': 'app\n' });
     await project('pb', 'Own', repo);
-    await ask('Own', /Everything else in .*\/own stays\./);
+    await ask('Own', /Everything else in .*[\\/]own stays\./);
     assert.strictEqual(await page.locator('#rowMenu [data-m="push"]').count(), 0, 'no remote, nothing to push to');
     await yes('Own');
     assert.ok(fs.existsSync(path.join(repo, 'README.md')) && fs.existsSync(path.join(repo, 'src', 'app.js')));
@@ -158,7 +161,7 @@ try {
     fs.rmSync(trash, { recursive: true, force: true });
     const made = repoAt('made');
     await project('pc', 'Made', made, true);
-    await ask('Made', /The folder .*\/made goes too, if nothing else is in it\./);
+    await ask('Made', /The folder .*[\\/]made goes too, if nothing else is in it\./);
     await yes('Made');
     assert.ok(!fs.existsSync(made), 'the folder is gone from where it was');
     assert.ok(inTrash('made', '.git') && inTrash('made', 'fenmyr', 'boards', 'pcplan.json'));
@@ -167,7 +170,7 @@ try {
     fs.rmSync(trash, { recursive: true, force: true });
     const kept = repoAt('kept', { 'notes.txt': 'not Fenmyr’s\n' });
     await project('pd', 'Kept', kept, true);
-    await ask('Kept', /The folder .*\/kept goes too, if nothing else is in it\./);
+    await ask('Kept', /The folder .*[\\/]kept goes too, if nothing else is in it\./);
     await yes('Kept');
     assert.strictEqual(fs.readFileSync(path.join(kept, 'notes.txt'), 'utf8'), 'not Fenmyr’s\n');
     assert.ok(!fs.existsSync(path.join(kept, 'fenmyr')) && inTrash('fenmyr', 'boards', 'pdplan.json'));
@@ -180,11 +183,11 @@ try {
     await app.evaluate(({ shell }) => {
       const was = shell.trashItem;
       shell.trashItem = async at => {
-        if (at.endsWith('/fenmyr')) throw new Error('no trash here');
+        if (/[\\/]fenmyr$/.test(at)) throw new Error('no trash here');
         return was(at);
       };
     });
-    await ask('Stuck', /Everything else in .*\/stuck stays\./);
+    await ask('Stuck', /Everything else in .*[\\/]stuck stays\./);
     const mark = await saidMark(page);
     await page.click('#rowMenu [data-m="yes"]');
     await heardLine(

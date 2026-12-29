@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { RepoSuggestion } from '../shared/ops.ts';
 import { repoNameFor } from '../shared/repos.ts';
+import { realFolder } from './inside.ts';
 
 const PROJECTS = 'fenmyr-projects';
 // enough for any one person's projects of one name; past it, the person chooses
@@ -63,13 +64,7 @@ export function suggestIn(home: string, name: string): RepoSuggestion {
 }
 
 // the home folder as git will report paths under it, so the folder Fenmyr made is recognised when git names its root
-const home = () => {
-  try {
-    return fs.realpathSync(os.homedir());
-  } catch {
-    return os.homedir();
-  }
-};
+const home = () => realFolder(os.homedir());
 
 export const suggest = (name: string) => suggestIn(home(), name);
 

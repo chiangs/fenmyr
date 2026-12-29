@@ -58,7 +58,7 @@ try {
   await page.click('#rowMenu [data-m="repo"]');
   // the first screen offers a folder it found for the project, which the host looks for first
   await page.waitForFunction(() => /Use this folder/.test(document.querySelector('.rl-body')?.textContent ?? ''));
-  assert.match(await screen(), /~\/fenmyr-projects\/acme/);
+  assert.match(await screen(), /~[\\/]fenmyr-projects[\\/]acme/);
   await press('pick');
   assert.match(await screen(), /isn't a git repo yet/);
   await press('init');

@@ -10,6 +10,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { gitPath } from '../src/host/inside.ts';
 import { copyText } from '../src/shared/boardCopy.ts';
 import { checks } from './support/checks.ts';
 
@@ -114,7 +116,7 @@ const storageAt = path.resolve(import.meta.dirname, '../src/host/storage.ts');
 const start = () =>
   execFileSync(
     process.execPath,
-    ['--input-type=module', '-e', `(await import(${JSON.stringify(storageAt)})).settle();`],
+    ['--input-type=module', '-e', `(await import(${JSON.stringify(pathToFileURL(storageAt).href)})).settle();`],
     { env: process.env, stdio: 'inherit' },
   );
 
@@ -124,8 +126,8 @@ const files = () =>
     fs
       .readdirSync(work, { recursive: true, withFileTypes: true })
       .filter(e => e.isFile())
-      .map(e => path.relative(work, path.join(e.parentPath, e.name)))
-      .filter(f => !f.split(path.sep).includes('.git') && !/^data\/fenmyr\/(logs|originals)\//.test(f))
+      .map(e => gitPath(work, path.join(e.parentPath, e.name)))
+      .filter(f => !f.split('/').includes('.git') && !/^data\/fenmyr\/(logs|originals)\//.test(f))
       .sort()
       .map(f => [f, sha(fs.readFileSync(path.join(work, f)))]),
   );

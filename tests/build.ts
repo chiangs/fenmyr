@@ -12,6 +12,7 @@ import { textIfThere } from './support/fileText.ts';
 import { launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { standIn } from './support/standIn.ts';
 import { storedBoard } from './support/storedBoard.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-build-')));
@@ -30,18 +31,21 @@ const bin = path.join(work, 'bin');
 fs.mkdirSync(bin);
 // a stand-in for Claude Code: for a build it writes App.tsx where it's run (and, when asked, a file outside), then
 // reports it the way stream-json does; Myra's ordinary questions just get a short reply
-fs.writeFileSync(
-  path.join(bin, 'claude'),
-  `#!/bin/sh
-prompt=$(cat)
+// the script is read by a shell, which takes a backslash in a path for its own
+const here = work.replaceAll('\\', '/');
+standIn(
+  bin,
+  'claude',
+  'sh',
+  `prompt=$(cat)
 case "$*" in
   *stream-json*)
-    printf '%s' "$prompt" > ${work}/prompt.txt; printf '%s\\n' "$@" > ${work}/args.txt
-    seen=''; for a in "$@"; do [ "$seen" = 1 ] && ls "$a" > ${work}/pictures.txt && echo "$a" > ${work}/picture-dir.txt; seen=''; [ "$a" = --add-dir ] && seen=1; done
+    printf '%s' "$prompt" > ${here}/prompt.txt; printf '%s\\n' "$@" > ${here}/args.txt
+    seen=''; for a in "$@"; do [ "$seen" = 1 ] && ls "$a" > ${here}/pictures.txt && echo "$a" > ${here}/picture-dir.txt; seen=''; [ "$a" = --add-dir ] && seen=1; done
     echo 'export function App() { return <h1>Built by Myra</h1>; }' > src/App.tsx
     case "$prompt" in *OUTSIDE*) echo stray > ../../stray.txt ;; esac
     case "$prompt" in *SLOW*) sleep 3 ;; esac
-    echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Write","input":{"file_path":"'"$PWD"'/src/App.tsx"}}]}}'
+    echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Write","input":{"file_path":"'"$(pwd -W 2>/dev/null || pwd)"'/src/App.tsx"}}]}}'
     printf '%s\\n' '{"type":"result","is_error":false,"result":"I built the heading from your Checkout note.\\nCARDS: src/App.tsx=n1"}' ;;
   *)
     case "$prompt" in
@@ -50,10 +54,9 @@ case "$*" in
     esac ;;
 esac
 `,
-  { mode: 0o755 },
 );
 // first on PATH, and there before Fenmyr starts, since Fenmyr remembers where it found Claude Code
-const l = await launch({ env: { PATH: `${bin}:${process.env.PATH ?? ''}` } });
+const l = await launch({ env: { PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}` } });
 const { page } = l;
 const lastMyra = () =>
   page.evaluate(() => [...document.querySelectorAll('#mcList .mc-msg.myra')].map(m => m.textContent ?? '').join(' | '));

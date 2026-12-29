@@ -17,23 +17,25 @@ const repo = (name: string) => {
 const one = repo('one'),
   two = repo('two');
 
-// a git first on the PATH that notes each run and hands it on
-const real = execFileSync('sh', ['-c', 'command -v git']).toString().trim(),
-  bin = path.join(work, 'bin'),
-  noted = path.join(work, 'runs');
-fs.mkdirSync(bin);
-fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\necho run >> "${noted}"\nexec "${real}" "$@"\n`, { mode: 0o755 });
+// git's own trace: a line for each run as it starts
+const noted = path.join(work, 'runs');
+process.env.GIT_TRACE2_EVENT = noted;
 // the host runs git from its own folder, which is made under XDG_DATA_HOME
 process.env.HOME = work;
 process.env.XDG_DATA_HOME = work;
-process.env.PATH = `${bin}:${process.env.PATH ?? ''}`;
 const { topLevel } = await import('../src/host/git.ts');
 
 // how many times git ran while `ask` did its work
 async function runs<T>(ask: () => Promise<T>) {
   fs.writeFileSync(noted, '');
   const got = await ask();
-  return { got, count: fs.readFileSync(noted, 'utf8').split('\n').filter(Boolean).length };
+  return {
+    got,
+    count: fs
+      .readFileSync(noted, 'utf8')
+      .split('\n')
+      .filter(l => l.includes('"event":"start"')).length,
+  };
 }
 
 const c = checks();
