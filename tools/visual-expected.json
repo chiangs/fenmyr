@@ -1,20 +1,4 @@
 {
-  "doc-lantern-menu": "An empty doc's icon is a blank page",
-  "doc-midsummer-menu": "An empty doc's icon is a blank page",
-  "doc-polar-night-menu": "An empty doc's icon is a blank page",
-  "doc-tags-board": "An empty doc's icon is a blank page",
-  "doc-tags-dark-board": "An empty doc's icon is a blank page",
-  "doc-tags-dark-selected": "An empty doc's icon is a blank page",
-  "doc-tags-selected": "An empty doc's icon is a blank page",
-  "guides-board": "An empty doc's icon is a blank page",
-  "guides-board-ignored": "An empty doc's icon is a blank page",
-  "guides-dark-board": "An empty doc's icon is a blank page",
-  "guides-dark-board-ignored": "An empty doc's icon is a blank page",
-  "guides-dark-rules": "An empty doc's icon is a blank page, and pointing at it says Empty",
-  "guides-dark-rules-ignored": "An empty doc's icon is a blank page",
-  "guides-rules": "An empty doc's icon is a blank page, and pointing at it says Empty",
-  "guides-rules-ignored": "An empty doc's icon is a blank page",
-  "modes-find": "An empty doc's icon is a blank page",
-  "modes-find-chat": "An empty doc's icon is a blank page",
-  "reply-chat": "An empty doc's icon is a blank page"
+  "guides-dark-rules": "Pointing at an empty doc's icon says No content, where it said Empty",
+  "guides-rules": "Pointing at an empty doc's icon says No content, where it said Empty"
 }
