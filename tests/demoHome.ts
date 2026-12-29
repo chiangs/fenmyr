@@ -93,6 +93,8 @@ await c.check('deleting the demo project brings the button back', () =>
     await still(page);
     await demoTile(page).click({ button: 'right' });
     await page.click('#rowMenu [data-m="del"]');
+    // the menu widens as it turns into the question, and the lag run holds that back, so the press waits for it to land
+    await still(page);
     await page.click('#rowMenu [data-m="yes"]');
     await demoTile(page).waitFor({ state: 'detached' });
     await quiet(page);
