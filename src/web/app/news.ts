@@ -19,6 +19,7 @@ async function showDemoProject() {
 const NEWS_TRY: Record<string, [label: string, run: () => void] | null> = {
   '1.0.0': ['Take the tour', startTourHere],
   // someone who upgraded to the beta was onboarded long ago, so this is their way to the board
+  // and to each later beta's board, which a version makes anew, beside the one they filled in
   '1.1.0-beta.1': ['Open the Beta testing board', () => void openBetaBoard()],
   // someone who already has boards is offered the demo here, and never gets it without asking
   '1.1.0': ['Add the demo project', () => void showDemoProject()],
