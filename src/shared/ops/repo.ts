@@ -84,7 +84,8 @@ export type RepoOps = {
   ghLogin: { args: None; result: { code: string; url: string } };
   ghLoginCancel: { args: None; result: true };
   ghSetupGit: { args: None; result: true };
-  gitFetch: { args: { root: string; account: string }; result: GitStatus };
+  // quiet: it runs by itself, so git may not open a window that asks for a sign-in
+  gitFetch: { args: { root: string; account: string; quiet?: boolean }; result: GitStatus };
   // busy, with nothing changed, while a build runs in the repo: the pull, the commit and taking GitHub's version.
   // readFirst, with nothing changed: GitHub has boards this computer hasn't read in (repoIncoming), so the page reads
   // them in, then pulls

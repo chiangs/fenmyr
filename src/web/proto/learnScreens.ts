@@ -132,7 +132,7 @@ const BUILD: readonly TourStep[] = [
     id: 'after-git',
     el: '#prGit',
     prefer: 'left',
-    text: 'Commit a build you like before you ask for the next, so there’s a version to come back to. When the repo is on GitHub, ··· holds Push and Pull.',
+    text: 'Commit a build you like before you ask for the next, so there’s a version to come back to. When the repo is on GitHub, Push or Pull lights up beside it when it’s the next step.',
   },
 ];
 

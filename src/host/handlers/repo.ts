@@ -62,7 +62,7 @@ export const repoHandlers = {
   ghLogin: () => gh.startLogin(r => send('ghLogin', r)),
   ghLoginCancel: () => gh.cancelLogin(),
   ghSetupGit: () => gh.setupGit(),
-  gitFetch: async a => git.fetchOrigin(need.path(a.root, 'root'), await signedInAs(a.account)),
+  gitFetch: async a => git.fetchOrigin(need.path(a.root, 'root'), await signedInAs(a.account), a.quiet === true),
   gitPull: async a => pullAfterRead(need.path(a.root, 'root'), await signedInAs(a.account)),
   gitKeepMine: async a =>
     keepMine(need.path(a.root, 'root'), need.text(a.branch, 'branch'), await signedInAs(a.account)),

@@ -11,12 +11,14 @@ import {
 } from '../../shared/repos.ts';
 import { appState, session } from '../core/state.ts';
 import { openBoard } from '../library/openBoard.ts';
+import { HELD } from '../myra/replyView.ts';
 import { say } from '../myra/say.ts';
 import { hostBusy, stillBuildingIn } from '../proto/buildWait.ts';
 import { askGit } from './askGit.ts';
 import { openPlace, type RepoPlace, scopeOf } from './codeFolder.ts';
 import { boardWords, joinsFirst } from './commitWords.ts';
 import { repoChanged } from './gitbar.ts';
+import { committedWords } from './nextStep.ts';
 import { publicNote } from './publicRepo.ts';
 import { plural } from './states.ts';
 import { fetchNow, pullNow } from './sync.ts';
@@ -34,7 +36,7 @@ const githubIn = (remotes: { name: string; url: string }[]): GitHubRepo | null =
 async function commit(place: RepoPlace, message: string) {
   const done = await Fenmyr.gitCommit({ root: place.root, scope: scopeOf(place), message });
   if (done.kind === 'busy') return hostBusy('commit');
-  say('Committed. This version is in the history now ✦', 4000);
+  say(committedWords(done, 'This version', pushWaits(place.root)), 6000);
   return repoChanged(place.root);
 }
 
@@ -168,6 +170,10 @@ function waitingOn(project: Project) {
   );
 }
 
+/** Whether a push from this repo would first ask for a look at the other computer's changes. */
+export const pushWaits = (root: string) =>
+  appState.projects.some(p => p.repo?.path === root && waitingOn(p).length > 0);
+
 // Push waits while the other computer's changes wait to be looked at: pushed now, this computer's side of each would
 // go to GitHub as if it had been chosen.
 function askReviewFirst(boards: { id: string; name: string }[]) {
@@ -201,18 +207,46 @@ export async function askPull(place: RepoPlace) {
         cls: 'next',
         // asked before a build began
         held: () => stillBuildingIn(root, 'pull'),
-        run: () => pullNow(place),
+        run: () => once('pull', place),
       },
       { label: 'Not now', quiet: true, run: () => {} },
     ],
   );
 }
 
+const ACTIONS = {
+  commit: (place: RepoPlace) => askCommit(place, ''),
+  push: askPush,
+  pull: (p: RepoPlace) => pullNow(p),
+};
+type Action = keyof typeof ACTIONS;
+const isAction = (a: string): a is Action => Object.hasOwn(ACTIONS, a);
+
+// What is under way in each repo. The bar is drawn again while a pull runs, so its button can't be what remembers.
+const doing = new Set<string>();
+const keyOf = (action: Action, root: string) => `${action} ${root}`;
+
+/** Whether the person's pull of this repo is still running, for the bar's button. */
+export const isPulling = (root: string) => doing.has(keyOf('pull', root));
+
+// Pressed again before it has asked or ended, an action does nothing: two pulls would meet in the same files. A press that
+// did nothing, here or at the host, resolves to HELD, so a question of hers keeps its buttons.
+async function once(action: Action, place: RepoPlace) {
+  const key = keyOf(action, place.root);
+  if (doing.has(key)) return HELD;
+  doing.add(key);
+  try {
+    if (action === 'pull') void repoChanged(place.root);
+    return await ACTIONS[action](place);
+  } finally {
+    doing.delete(key);
+    if (action === 'pull') void repoChanged(place.root);
+  }
+}
+
 // From the git bar: the question for that action, about the project in view.
 export function gitAction(action: string) {
   const place = openPlace();
-  if (!place) return;
-  if (action === 'commit') return askCommit(place, '');
-  if (action === 'pull') return stillBuildingIn(place.root, 'pull') ? undefined : pullNow(place);
-  return action === 'push' ? askPush(place) : undefined;
+  if (!place || !isAction(action) || (action === 'pull' && stillBuildingIn(place.root, 'pull'))) return;
+  return once(action, place);
 }

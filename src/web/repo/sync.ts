@@ -13,9 +13,15 @@ import { openPlace, type RepoPlace, wholeRepo } from './codeFolder.ts';
 import { renderGitBar, repoChanged } from './gitbar.ts';
 import { readNew } from './states.ts';
 
-// Keeping a project's repo in step with GitHub: a fetch when the person comes into the project, then every hour, and
-// before Myra builds. Fetching only reads; pulling is asked for, and a clash never leaves files half-merged.
+// Keeping a project's repo in step with GitHub: a fetch when the person comes into the project or back to the window, then
+// every hour, and before Myra builds. Fetching only reads; pulling is asked for, and a clash never leaves files half-merged.
 const HOUR = 60 * 60 * 1000;
+// coming back to the window asks GitHub at most this often, since going between two windows can come back every second
+const ASK_AGAIN = 60_000;
+// long enough for a run of saves to be read as one, and short enough to look at once
+const SAVED = 500;
+// while the saves never pause that long, the bar is still no further behind than this
+const SAVED_MOST = 3000;
 
 // read when it's used: the project may have been put on GitHub since the question was asked
 const account = ({ project }: RepoPlace) =>
@@ -29,12 +35,29 @@ async function catchUp({ root }: RepoPlace) {
   await Promise.all([renderGitBar(), here.proto && renderCode(here.proto), here.proto && renderPreview(here.proto)]);
 }
 
-export async function fetchNow(place: RepoPlace | null) {
+// when each repo's last fetch ended, whether or not GitHub answered; Infinity while one is under way
+const askedAt = new Map<string, number>();
+// the last trouble with reading a repo's boards in that was said, so a fetch that runs by itself says it once
+const told = new Map<string, string>();
+
+/** quiet: it runs by itself, so it never asks for a sign-in, and says the same trouble once. */
+export async function fetchNow(place: RepoPlace | null, quiet = false) {
   if (!place) return null;
-  const s = await Fenmyr.gitFetch({ root: place.root, account: account(place) }).catch(() => null);
+  const { root } = place;
+  askedAt.set(root, Number.POSITIVE_INFINITY);
+  const s = await Fenmyr.gitFetch({ root, account: account(place), quiet }).catch(() => null);
+  askedAt.set(root, Date.now());
   // what the other computer changed in the project's boards comes in before anything is shown or pulled
-  if (s?.kind === 'repo') await readIn(wholeRepo(place.project)).catch(failed);
-  void repoChanged(place.root);
+  if (s?.kind === 'repo')
+    await readIn(wholeRepo(place.project)).then(
+      () => told.delete(root),
+      e => {
+        const words = String(e);
+        if (!quiet || told.get(root) !== words) failed(e);
+        told.set(root, words);
+      },
+    );
+  void repoChanged(root);
   return s?.kind === 'repo' ? s : null;
 }
 
@@ -64,16 +87,48 @@ const keyOf = (place: RepoPlace | null) =>
 /** A board opened. A prototype is always checked against GitHub, since Myra may build on it next. */
 export const boardEntered = (b: Board) => entered(openPlace(), b.kind === 'prototype');
 
+// The person came back to the window, and the other computer may have pushed since. A repo that can't be reached says
+// nothing, and is asked again the next time.
+function cameBack() {
+  const place = openPlace();
+  if (place && Date.now() - (askedAt.get(place.root) ?? 0) >= ASK_AGAIN) void fetchNow(place, true);
+}
+
+// The library is read after each board that is saved, renamed or moved, and the repo has the change by then. The bar and
+// the project's mark read it once the saves pause, one read at a time, since git can take a while in a big repo.
+let savedT: ReturnType<typeof setTimeout> | undefined,
+  // when the first save since the last read landed
+  firstSaved = 0,
+  reading = false,
+  savedSince = false;
+function readSoon() {
+  clearTimeout(savedT);
+  firstSaved ||= Date.now();
+  savedT = setTimeout(() => void readSaved(), Math.max(0, Math.min(SAVED, firstSaved + SAVED_MOST - Date.now())));
+}
+async function readSaved(): Promise<void> {
+  firstSaved = 0;
+  savedSince = reading;
+  if (reading) return;
+  reading = true;
+  await renderGitBar().finally(() => {
+    reading = false;
+  });
+  // what was saved during that read may have come too late for it
+  if (savedSince) return readSaved();
+}
+
 // The library was read: Home may show another level, a project may have been linked or unlinked, or the open board moved.
-// Nothing happens while the same project is in view the same way.
+// While the same project is in view the same way, something in it may still have been saved.
 function placeSettled() {
   const place = openPlace();
   if (keyOf(place) !== seen) entered(place, false);
+  else if (place) readSoon();
 }
 
 // one at a time; a repo that can't be reached is tried again next time
 async function fetchAll() {
-  for (const project of [...appState.projects]) await fetchNow(wholeRepo(project));
+  for (const project of [...appState.projects]) await fetchNow(wholeRepo(project), true);
 }
 
 /** The bar follows the project in view, and every hour GitHub is asked about every linked one. */
@@ -83,6 +138,7 @@ export function initSync() {
     readNew();
   });
   setInterval(() => void fetchAll(), HOUR);
+  addEventListener('focus', cameBack);
 }
 
 // the request a pull put off, to make again once the person has taken GitHub's version

@@ -1,4 +1,5 @@
 import type { Board, Project, StoredBoard } from '../../shared/model.ts';
+import type { GitStatus } from '../../shared/ops.ts';
 import { type CommitScope, folderName, githubOf, inCommit, PROTO_DIR, placeIn, protoSlug } from '../../shared/repos.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
@@ -8,7 +9,9 @@ import { say } from '../myra/say.ts';
 import { runningBuild } from '../proto/buildSlot.ts';
 import { hostBusy } from '../proto/buildWait.ts';
 import { askGit } from './askGit.ts';
+import { pushWaits } from './gitActions.ts';
 import { repoChanged } from './gitbar.ts';
+import { committedWords } from './nextStep.ts';
 import { plural } from './states.ts';
 
 type Prototype = Extract<StoredBoard, { kind: 'prototype' }>;
@@ -215,15 +218,19 @@ export async function removeCode(id: string, left: ReadonlySet<string>): Promise
 }
 
 async function commitRemoval(codes: readonly Code[]) {
+  let last: GitStatus | undefined;
   for (const { root, dir, name } of codes) {
     const done = await Fenmyr.gitCommit({ root, scope: { kind: 'prototype', dir }, message: `Remove ${name}` });
     if (done.kind === 'busy') {
       hostBusy('commit');
       return;
     }
+    last = done;
   }
-  say('Committed. The removal is in the history now ✦', 4000);
-  if (codes[0]) void repoChanged(codes[0].root);
+  const root = codes[0]?.root;
+  if (!last || !root) return;
+  say(committedWords(last, 'The removal', pushWaits(root)), 6000);
+  void repoChanged(root);
 }
 
 /** After a delete: offers to commit the removal. Code git never had leaves nothing to commit, so she doesn't ask. */
