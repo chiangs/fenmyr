@@ -11,7 +11,7 @@ import path from 'node:path';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { heardLine, saidMark } from './support/said.ts';
-import { quiet } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-delete-linked-')));
 const trash = path.join(work, 'trash');
@@ -91,6 +91,9 @@ async function ask(name: string, words: RegExp) {
   await head(name).click({ button: 'right' });
   await page.click('#rowMenu [data-m="del"]');
   await question().filter({ hasText: words }).waitFor();
+  // the menu widens as it turns into the question, and the lag run holds that back: a press aimed before it lands outside
+  // the menu, which closes it
+  await still(page);
 }
 async function yes(name: string) {
   await page.click('#rowMenu [data-m="yes"]');

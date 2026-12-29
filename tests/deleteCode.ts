@@ -7,7 +7,7 @@ import path from 'node:path';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo, openPrototype, showBoards } from './support/prototype.ts';
-import { quiet } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-delete-code-');
 const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim();
@@ -55,6 +55,8 @@ async function remove(row: ReturnType<typeof board>, words: RegExp) {
   await row.click({ button: 'right' });
   await page.click('#rowMenu [data-m="del"]');
   await page.locator('#rowMenu .rm-sub', { hasText: words }).waitFor();
+  // the menu widens as it turns into the question, and the lag run holds that back, so the press waits for it to land
+  await still(page);
   await page.click('#rowMenu [data-m="yes"]');
   await quiet(page, { motion: false });
 }
