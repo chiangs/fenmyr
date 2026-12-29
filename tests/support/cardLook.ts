@@ -241,7 +241,7 @@ export const parts = (page: Page, id: string, selectors: Record<string, string>)
 export const named = (page: Page, name: string): Promise<Rgba> =>
   page.evaluate(n => window.__paint(getComputedStyle(document.body).getPropertyValue(n)), name);
 
-// A doc is a short pill, and always Snow: in Splash its colour is Snow's, as tall as the pill, with the marker that it holds words clear
+// A doc is a short pill, and always Snow: in Splash its colour is Snow's, as tall as the pill, with its title clear
 // of it.
 export const docInSplash = async (page: Page, mode: string, fill: string) => {
   const doc = await look(page, 'd1', fill),
@@ -257,5 +257,5 @@ export const docInSplash = async (page: Page, mode: string, fill: string) => {
     if (!content || !pill) throw new Error('no doc');
     return [content, pill].reduce((sum, e) => sum + Number.parseFloat(getComputedStyle(e).paddingRight), 0);
   });
-  assert.strictEqual(room, 40, `${why}: its words and the marker that it has some end 40 px from its right edge`);
+  assert.strictEqual(room, 40, `${why}: its title ends 40 px from its right edge`);
 };

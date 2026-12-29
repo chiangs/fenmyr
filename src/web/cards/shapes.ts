@@ -153,5 +153,10 @@ export function shapeSVG(c: Shape) {
 }
 export function initCardIcons() {
   // ---------- round 2 pieces: icons, shapes, link hosts ----------
-  CIC = { doc: Icon('doc', { cls: 'cic' }), canvas: Icon('grid', { cls: 'cic' }), link: Icon('link', { cls: 'cic' }) };
+  CIC = {
+    doc: Icon('doc', { cls: 'cic' }),
+    docEmpty: Icon('file', { cls: 'cic' }),
+    canvas: Icon('grid', { cls: 'cic' }),
+    link: Icon('link', { cls: 'cic' }),
+  };
 }
