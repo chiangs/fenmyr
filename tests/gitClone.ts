@@ -22,7 +22,7 @@ const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-git-c
   clones = path.join(work, 'clones'),
   config = path.join(work, 'gitconfig'),
   realGit =
-    execFileSync(WINDOWS ? 'where' : 'which', ['git'])
+    execFileSync(WINDOWS ? 'where' : 'sh', WINDOWS ? ['git'] : ['-c', 'command -v git'])
       .toString()
       .trim()
       .split(/\r?\n/)[0] ?? 'git';
