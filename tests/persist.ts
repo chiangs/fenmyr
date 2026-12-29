@@ -28,6 +28,7 @@ await l.page.evaluate(async keys => {
   // flags no card type declares, which is the point: saving must strip them anyway
   for (const k of keys) Reflect.set(card, k, 1);
   Reflect.set(card, 'rec', true);
+  for (const c of board.cards) if (c.type === 'collection') c.count = true;
   await window.Fenmyr?.save(board);
 }, RUNNING_ONLY);
 const file = path.join(l.data, 'fenmyr', 'boards', 'every.json');
@@ -42,6 +43,12 @@ assert.deepStrictEqual(
 );
 assert('rec' in note, 'an interrupted recording is found by its saved rec flag');
 assert('body' in note, 'content is kept');
+const sets = saved.cards.filter(c => c.type === 'collection');
+assert(sets.length > 0, 'the board has a collection');
+assert(
+  sets.every(c => c.count === true),
+  "a collection's count is a choice and is kept, though a recording's countdown has the same name",
+);
 console.log('PERSIST OK');
 
 // A prototype board keeps its chat with chat saving off, and switching the setting again clears plain boards only.

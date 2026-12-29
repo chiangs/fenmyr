@@ -219,6 +219,24 @@ export async function look(t: Smoke) {
   await until(t, id => window.__fenmyr.board.id === id && document.querySelector('#cards .card'), before);
 }
 
+// the count as the stored board has it, and as the header shows it after another board was opened and this one again
+async function countAfterSwitch(t: Smoke, id: string) {
+  const { page } = t;
+  return page.evaluate(async id => {
+    const M = window.__fenmyr,
+      F = window.Fenmyr,
+      here = M.board.id;
+    if (!F) throw new Error('no bridge');
+    const other = (await F.list()).find(b => b.id !== here);
+    if (!other) throw new Error('no other board');
+    await M.openBoard(other.id);
+    const stored = (await F.load(here))?.cards?.find(c => c.id === id);
+    await M.openBoard(here);
+    const badge = document.querySelector(`[data-id="${id}"] .collection-header .kb-n`);
+    return { stored: stored?.type === 'collection' && stored.count === true, shown: badge?.textContent ?? null };
+  }, id);
+}
+
 // a collection's header can show how many cards are inside: from the selection bar or the right-click menu, following the
 // cards as they come and go, and not available while the header is hidden
 export async function collectionCount(t: Smoke) {
@@ -341,7 +359,10 @@ export async function collectionCount(t: Smoke) {
   await shows(3);
   await barButton(false);
   const headBack = await state();
+  const kept = await countAfterSwitch(t, headBack.id);
   t.checkAll('collectionCount', {
+    storedOnDisk: kept.stored,
+    backAfterSwitch: kept.shown === '3',
     offByDefault: before.shown === null && before.saved === false,
     buttonReady: before.btn?.disabled === false && before.btn.on === false,
     barShows: on.shown === '2' && on.tip === '2 cards' && on.saved === true && on.btn?.on === true,

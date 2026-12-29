@@ -1,4 +1,4 @@
-// Alt+S switches the card style from the keyboard: Flat, Raised, Grey and back to Flat. It changes the setting the Card style row in
+// Alt+S switches the card style from the keyboard: Flat, Raised, Splash and back to Flat. It changes the setting the Card style row in
 // Settings shows, so the row follows and the choice is kept; it says what the cards are now; it does nothing while typing, in quick
 // capture or with another modifier held; and in Clear and Lantern, which have no Card style, it changes nothing and says so. Settings
 // shows the key twice, in the Board tab's list and beside the Card style row, both as the keymap spells it for this computer.
@@ -30,7 +30,7 @@ const openAppearance = async (page: Page) => {
 
 const c = checks();
 
-await c.check('Alt+S goes Raised, Grey, Flat, the row follows, and each press says the style', async () => {
+await c.check('Alt+S goes Raised, Splash, Flat, the row follows, and each press says the style', async () => {
   const l = await open({ theme: 'light' });
   try {
     const { page } = l;
@@ -39,7 +39,7 @@ await c.check('Alt+S goes Raised, Grey, Flat, the row follows, and each press sa
     assert.deepStrictEqual(await chosen(page), ['Flat'], 'and the row says Flat');
     for (const [style, button, line] of [
       ['cards-raised', 'Raised', 'Cards: Raised'],
-      ['cards-grey', 'Grey', 'Cards: Grey'],
+      ['cards-splash', 'Splash', 'Cards: Splash'],
       ['flat', 'Flat', 'Cards: Flat'],
     ] as const) {
       await page.keyboard.press('Alt+s');
@@ -50,7 +50,7 @@ await c.check('Alt+S goes Raised, Grey, Flat, the row follows, and each press sa
       const lines = await said(page);
       assert.strictEqual(lines.at(-1), line, `${line}: it says so`);
     }
-    assert.deepStrictEqual(await said(page), ['Cards: Raised', 'Cards: Grey', 'Cards: Flat'], 'one line a press');
+    assert.deepStrictEqual(await said(page), ['Cards: Raised', 'Cards: Splash', 'Cards: Flat'], 'one line a press');
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {
     await l.close();
@@ -64,18 +64,18 @@ await c.check('the choice survives a restart', async () => {
     await first.page.keyboard.press('Alt+s');
     await first.page.keyboard.press('Alt+s');
     await still(first.page);
-    assert.strictEqual(await styleOf(first.page), 'cards-grey', 'two presses make it Grey');
+    assert.strictEqual(await styleOf(first.page), 'cards-splash', 'two presses make it Splash');
     kept = await first.page.evaluate(() => JSON.parse(localStorage.getItem('fenmyr:settings') || '{}'));
-    assert.strictEqual(kept.cardStyle, 'grey', 'and Grey is what was saved');
+    assert.strictEqual(kept.cardStyle, 'splash', 'and Splash is what was saved');
   } finally {
     await first.close();
   }
   // the launcher writes the settings it is given at every load, so a start from what the first one saved stands for a reload
   const again = await open(kept);
   try {
-    assert.strictEqual(await styleOf(again.page), 'cards-grey', 'Grey is drawn after a start');
+    assert.strictEqual(await styleOf(again.page), 'cards-splash', 'Splash is drawn after a start');
     await openAppearance(again.page);
-    assert.deepStrictEqual(await chosen(again.page), ['Grey'], 'and chosen in Settings');
+    assert.deepStrictEqual(await chosen(again.page), ['Splash'], 'and chosen in Settings');
     await again.page.keyboard.press('Escape');
     await again.page.keyboard.press('Alt+s');
     await still(again.page);
@@ -122,7 +122,7 @@ await c.check('it does nothing while typing, in quick capture or with another mo
 
 await c.check('in Clear and Lantern it changes nothing and says why', async () => {
   for (const [settings, name] of [
-    [{ theme: 'light', lightTheme: 'clear', cardStyle: 'grey' }, 'Clear'],
+    [{ theme: 'light', lightTheme: 'clear', cardStyle: 'splash' }, 'Clear'],
     [{ theme: 'dark', darkTheme: 'lantern' }, 'Lantern'],
   ] as const) {
     const l = await open(settings);

@@ -80,6 +80,7 @@ try {
     '#gridShapes',
     '#gridSize',
     '#cardStyleRow',
+    '#splashCornerRow',
   ])
     assert.strictEqual(await tabOf(selector), 'appearance', `${selector} is on Appearance`);
   for (const selector of ['#setName', '#setBdMonth', '#setBdDay'])
@@ -105,6 +106,8 @@ try {
   assert.strictEqual(await shown('#themePick'), true, 'Appearance shows the themes');
   assert.strictEqual(await shown('[data-seg="iconStyle"]'), true, 'and the icon style');
   assert.strictEqual(await shown('#setName'), false, 'and not your name');
+  assert.strictEqual(await shown('#cardStyleRow'), true, 'Default offers a card style');
+  assert.strictEqual(await shown('#splashCornerRow'), false, 'and no splash corner until Splash is chosen');
 
   // the colour name a note prints at its lower right, as the page draws it
   const name = () =>

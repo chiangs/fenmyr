@@ -4,11 +4,13 @@ import type { CardOf } from '../../shared/model.ts';
 import { renderWires } from '../canvas/wires.ts';
 import { clamp } from '../core/base.ts';
 import { cardsEl } from '../core/dom.ts';
-import { layoutOnSave, remember, save } from '../core/history.ts';
-import { byId, session } from '../core/state.ts';
+import { layoutAgain, layoutOnSave, remember, save } from '../core/history.ts';
+import { appState, byId, session } from '../core/state.ts';
 import { editField } from '../edit/text.ts';
 import { boardMenu, type MenuItem, when } from '../features/export.ts';
+import { layoutOnRestyle } from '../settings/cardStyleChoice.ts';
 import { cardEl, esc } from '../ui/dom.ts';
+import { dragsDone } from '../ui/dragLoop.ts';
 import {
   CGAP,
   CHEAD,
@@ -176,6 +178,16 @@ export function layoutAll() {
 
 export function initKanban() {
   layoutOnSave(layoutAll);
+  const again = () =>
+    layoutAgain(() => {
+      layoutAll();
+      renderWires();
+    });
+  // what is held stays under the pointer: the layout waits for the drag to end, as a press that moved nothing saves nothing
+  layoutOnRestyle(() => {
+    if (appState.drag) void dragsDone().then(again);
+    else again();
+  });
 }
 
 // which collection is under a point (or just to its right: dropping there adds a column)
