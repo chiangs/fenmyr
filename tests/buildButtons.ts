@@ -10,6 +10,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { textIfThere } from './support/fileText.ts';
 import { launch, settle } from './support/launch.ts';
 import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-build-buttons-')));
 const repo = path.join(work, 'acme');
@@ -53,14 +54,7 @@ const rowsOf = (text: string) =>
     text,
   );
 const builtRows = () => rowsOf('I built it.');
-const until = async (check: () => Promise<boolean>, what: string, ms = 20000) => {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${JSON.stringify(await builtRows())}`);
-};
+const until = untilOn(page, 20000, async () => JSON.stringify(await builtRows()));
 const built = async (n: number) => {
   await until(async () => (await builtRows()).length === n, `build ${n} lands`);
   await settle(page, { motion: false });

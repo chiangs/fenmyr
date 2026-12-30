@@ -12,7 +12,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
-import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const { work, repo } = freshRepo('fenmyr-dock-changes-which-');
 const git = (...args: string[]) =>
@@ -38,14 +38,7 @@ const head = () =>
       focused: at instanceof HTMLElement && pane?.contains(at) ? (at.dataset.file ?? at.className) : '',
     };
   });
-const until = async (check: () => Promise<boolean> | boolean, what: string, ms = 30000) => {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${JSON.stringify(await head())}`);
-};
+const until = untilOn(page, 30000, async () => JSON.stringify(await head()));
 const build = async (request: string, files: Record<string, string>, fail?: string) => {
   standIn.next({ files, reply: `Done: ${request}`, ...(fail ? { fail } : {}) });
   await page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, r), request);

@@ -1,11 +1,11 @@
 // What tests/twoComputers.ts does on each computer: git with no config of the person's, a copy of the app whose hourly
 // fetch runs when the test says, and what a person does in its git bar.
-import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import type { Page } from 'playwright';
 import { launch } from './launch.ts';
 import { fromGitMenu } from './prototype.ts';
 import { quiet } from './settled.ts';
+import { untilOn } from './until.ts';
 
 const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
 export const git = (dir: string, ...args: string[]) =>
@@ -44,14 +44,8 @@ export const said = (page: Page) =>
       .map(m => m.text)
       .join(' | '),
   );
-export const until = async (page: Page, check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 20000;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${await said(page)}`);
-};
+export const until = (page: Page, check: () => Promise<boolean>, what: string) =>
+  untilOn(page, 20000, () => said(page))(check, what);
 export type Card = { id: string; x: number; body: string };
 export const cardsOn = (page: Page) =>
   page.evaluate(() =>

@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
-import { quiet } from './support/settled.ts';
 import { standIn } from './support/standIn.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-packages-')));
 const repo = path.join(work, 'acme'),
@@ -59,14 +59,7 @@ const press = (label: string) =>
         ?.click(),
     label,
   );
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 15000;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${await logText()} ${await problem()} ${await lastMyra()}`);
-};
+const until = untilOn(page, 15000, async () => `${await logText()} ${await problem()} ${await lastMyra()}`);
 
 try {
   const dir = await page.evaluate(async repo => {

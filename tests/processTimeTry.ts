@@ -15,7 +15,7 @@ import { checks } from './support/checks.ts';
 import { flowCards } from './support/flowCards.ts';
 import { launch } from './support/launch.ts';
 import { buildFlow, freshRepo } from './support/prototype.ts';
-import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const { work, repo } = freshRepo('fenmyr-time-try-');
 const data = path.join(work, 'data');
@@ -37,14 +37,7 @@ const c = checks();
 const texts = (where: Locator) => where.allInnerTexts().then(all => all.map(t => t.replace(/\s+/g, ' ').trim()));
 const text = async (where: Locator) => (await texts(where))[0] ?? '';
 const click = (where: Locator) => where.dispatchEvent('click');
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 30000;
-  while (Date.now() < end) {
-    if (await check().catch(() => false)) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(what);
-};
+const until = untilOn(page, 30000);
 const tab = (name: string) => frame.getByRole('tab', { name, exact: true });
 const headline = frame.locator('[role="tabpanel"] h2');
 const took = frame.locator('[role="tabpanel"] p', { hasText: /^Took / });

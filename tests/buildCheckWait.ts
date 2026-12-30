@@ -16,6 +16,7 @@ import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 import { storedBoard } from './support/storedBoard.ts';
+import { untilOn } from './support/until.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-check-wait-');
 const git = (...args: string[]) =>
@@ -45,14 +46,7 @@ const lastLine = () =>
   page.evaluate(() => [...document.querySelectorAll('#mcList .mc-msg.bare .m-summary li')].at(-1)?.textContent ?? '');
 const texts = () =>
   page.evaluate(() => [...document.querySelectorAll('#mcList .mc-msg')].map(m => m.firstChild?.textContent ?? ''));
-const until = async (check: () => Promise<boolean> | boolean, what: string, ms = 30000) => {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${await lastLine()} ${JSON.stringify(await texts())}`);
-};
+const until = untilOn(page, 30000, async () => `${await lastLine()} ${JSON.stringify(await texts())}`);
 type Stored = Extract<NonNullable<ChatMsg['acts']>[number], { kind: 'build' }>;
 const checkOf = (request: string) => {
   const r = (storedBoard(data, 'pb').chat ?? [])

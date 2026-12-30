@@ -13,6 +13,7 @@ import type { Locator } from 'playwright';
 import { launch } from './support/launch.ts';
 import { buildFlow, waitForBlank } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-process-tweaks-')));
 const repo = path.join(work, 'acme');
@@ -25,14 +26,7 @@ const frame = page.frameLocator('#pr-preview iframe');
 const texts = (where: Locator) => where.allInnerTexts().then(all => all.map(t => t.replace(/\s+/g, ' ').trim()));
 const rows = frame.locator('tbody tr');
 const summary = frame.locator('p', { hasText: ' case' }).first();
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 15000;
-  while (Date.now() < end) {
-    if (await check().catch(() => false)) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(what);
-};
+const until = untilOn(page, 15000);
 const checkOf = (n: number) => texts(rows.nth(n).locator('td').last()).then(t => t[0]);
 const KEY = 'flow.moves.w-small.value';
 const control = page.locator(`.pv-knobs input[data-k="${KEY}"]`);

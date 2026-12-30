@@ -10,6 +10,7 @@ import { launch } from './support/launch.ts';
 import { openCapture } from './support/openCapture.ts';
 import { pasteIntoChat } from './support/paste.ts';
 import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-preview-')));
 const repo = path.join(work, 'acme');
@@ -39,14 +40,7 @@ probe('clipboard', () => navigator.clipboard.readText());
 const l = await launch({ flags: ['--use-fake-device-for-media-stream'] });
 const { page } = l;
 const logText = () => page.evaluate(() => document.querySelector('.pv-log')?.textContent ?? '');
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 15000;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${await logText()}`);
-};
+const until = untilOn(page, 15000, logText);
 
 try {
   assert.strictEqual(

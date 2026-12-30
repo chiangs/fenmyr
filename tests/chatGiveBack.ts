@@ -9,6 +9,7 @@ import path from 'node:path';
 import { type Launched, launch } from './support/launch.ts';
 import { longText, pasteIntoChat } from './support/paste.ts';
 import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const card = (id: string) => ({ id, type: 'note', x: 0, y: 0, w: 220, h: 140, r: 0, color: 'butter', text: id });
 const plain = (id: string, name: string) => ({
@@ -39,11 +40,7 @@ function rig(l: Launched) {
       return undefined;
     }
   };
-  const until = async (ok: () => boolean | Promise<boolean>, what: string, ms = 6000) => {
-    const end = Date.now() + ms;
-    while (Date.now() < end && !(await ok())) await quiet(page, { motion: false });
-    assert.ok(await ok(), what);
-  };
+  const until = untilOn(page, 6000);
   const chips = () => page.locator('#mcSees .mcs-chip.paste .mcs-t').allTextContents();
   const text = () => page.inputValue('#mcInput');
   const log = () => page.locator('#mcList').innerText();

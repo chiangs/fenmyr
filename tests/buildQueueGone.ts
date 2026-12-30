@@ -12,8 +12,8 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
-import { quiet } from './support/settled.ts';
 import { isStored, storedBoard, storedFile } from './support/storedBoard.ts';
+import { untilOn } from './support/until.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-queue-gone-');
 const other = freshRepo('fenmyr-build-queue-gone-other-');
@@ -34,14 +34,7 @@ const heads = () =>
   );
 const texts = () =>
   page.evaluate(() => [...document.querySelectorAll('#mcList .mc-msg')].map(m => m.firstChild?.textContent ?? ''));
-const until = async (check: () => Promise<boolean> | boolean, what: string, ms = 20000) => {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${JSON.stringify(await heads())} ${JSON.stringify(await texts())}`);
-};
+const until = untilOn(page, 20000, async () => `${JSON.stringify(await heads())} ${JSON.stringify(await texts())}`);
 const build = (request: string) =>
   page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, r), request);
 const open = async (id: string) => {

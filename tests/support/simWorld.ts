@@ -19,6 +19,7 @@ import { buildFlow, sayAllRight } from './prototype.ts';
 import { readFlow } from './readFlow.ts';
 import { quiet } from './settled.ts';
 import { pageWatch } from './simWatch.ts';
+import { untilOn } from './until.ts';
 
 export const WIDE = 1100;
 export const PHONE = 375;
@@ -44,14 +45,7 @@ export async function simWorld() {
   const text = async (where: Locator) => (await texts(where))[0] ?? '';
   const tab = (name: string) => frame.getByRole('tab', { name, exact: true });
   const click = (where: Locator) => where.dispatchEvent('click');
-  const until = async (check: () => Promise<boolean>, what: string, ms = 20000) => {
-    const end = Date.now() + ms;
-    while (Date.now() < end) {
-      if (await check().catch(() => false)) return;
-      await quiet(page, { motion: false });
-    }
-    assert.fail(what);
-  };
+  const until = untilOn(page, 20000);
 
   // The preview's frame at a width, dragged from its handle as a person does (see tests/processTry.ts).
   const widthNow = () => page.locator('.pv-frame').evaluate(f => Number.parseFloat(f.style.width));

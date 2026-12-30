@@ -15,6 +15,7 @@ import { boardCopy, copyText } from '../src/shared/boardCopy.ts';
 import { launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-readin-')));
 const repo = path.join(work, 'acme'),
@@ -95,14 +96,7 @@ const myra = () =>
       .map(m => m.text)
       .join(' | '),
   );
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 20000;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${await myra()}`);
-};
+const until = untilOn(page, 20000, myra);
 const open = () =>
   page.evaluate(() => {
     const cards = window.__fenmyr.curBoard()?.cards ?? [],

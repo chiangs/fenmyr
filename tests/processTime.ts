@@ -13,6 +13,7 @@ import type { Locator } from 'playwright';
 import { launch } from './support/launch.ts';
 import { buildFlow } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-process-time-')));
 const repo = path.join(work, 'acme');
@@ -26,14 +27,7 @@ const texts = (where: Locator) => where.allInnerTexts().then(all => all.map(t =>
 const text = async (where: Locator) => (await texts(where))[0] ?? '';
 const tab = (name: string) => frame.getByRole('tab', { name, exact: true });
 const click = (where: Locator) => where.dispatchEvent('click');
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 15000;
-  while (Date.now() < end) {
-    if (await check().catch(() => false)) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(what);
-};
+const until = untilOn(page, 15000);
 const selected = async () => (await texts(frame.locator('[role="tab"][aria-selected="true"]')))[0];
 const headline = frame.locator('[role="tabpanel"] h2');
 const took = frame.locator('[role="tabpanel"] p', { hasText: /^Took / });

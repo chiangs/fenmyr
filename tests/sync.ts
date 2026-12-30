@@ -9,7 +9,7 @@ import path from 'node:path';
 import { textIfThere } from './support/fileText.ts';
 import { launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
-import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-sync-')));
 const repo = path.join(work, 'acme'),
@@ -63,18 +63,13 @@ const myra = () =>
   page.evaluate(() => [...document.querySelectorAll('#mcList .mc-msg.myra')].map(m => m.textContent ?? '').join(' | '));
 const bar = () => page.evaluate(() => document.getElementById('prGit')?.textContent ?? '');
 const tap = (label: string) => page.locator('#mcList .m-acts button', { hasText: label }).last().click();
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 20000;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
+const until = untilOn(page, 20000, async () => {
   const trace = await page.evaluate(() => ({
     presses: Reflect.get(window, '__presses'),
     buttons: [...document.querySelectorAll('#mcList .m-acts button')].map(b => b.textContent),
   }));
-  assert.fail(`${what}: ${await bar()} || ${await myra()} || ${JSON.stringify(trace)}`);
-};
+  return `${await bar()} || ${await myra()} || ${JSON.stringify(trace)}`;
+});
 const teammatePushes = (file: string, text: string, message: string) => {
   git(other, 'pull', '-q');
   fs.mkdirSync(path.dirname(path.join(other, file)), { recursive: true });
