@@ -2,12 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Launched } from './launch.ts';
 import { logLines } from './logLines.ts';
+import { MODELS, OPUS, versionOf } from './modelNames.ts';
 import { standIn } from './standIn.ts';
 
 // A stand-in Claude Code that keeps each request's question, prompt, arguments and the bytes of each file, sketch and
 // card picture it lists, so a test can see what Myra was given. A question containing "slow" waits while the `hold` file
 // exists. `started` lists the questions it began, with the process of each, even one that was killed before it answered;
-// `reply` is what it answers from then on, as Myra's JSON, and `reportWindow` the context window it says it ran with.
+// `reply` is what it answers from then on, as Myra's JSON, and `reportWindow` the context window it says it ran with, as a
+// version of the model it was asked for, or of Opus when it was asked for none.
 type Sent = {
   q: string;
   prompt: string;
@@ -55,7 +57,8 @@ const cards = [...prompt.matchAll(/^\\d+\\. (\\S+) \\(card "([^"]*)", (.*)\\)$/g
   while (q.includes('slow') && fs.existsSync(${JSON.stringify(hold)})) await new Promise(r => setTimeout(r, 50));
   fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ q, prompt, args: process.argv.slice(3), cwd: process.cwd(), files, sketches, cards }) + '\\n');
   const reply = fs.existsSync(${JSON.stringify(told)}) ? fs.readFileSync(${JSON.stringify(told)}, 'utf8') : JSON.stringify({ say: 'ok' });
-  const modelUsage = fs.existsSync(${JSON.stringify(ran)}) ? JSON.parse(fs.readFileSync(${JSON.stringify(ran)}, 'utf8')) : undefined;
+  const at = process.argv.indexOf('--model');
+  const modelUsage = fs.existsSync(${JSON.stringify(ran)}) ? JSON.parse(fs.readFileSync(${JSON.stringify(ran)}, 'utf8'))[at < 0 ? ${JSON.stringify(OPUS.id)} : process.argv[at + 1]] : undefined;
   console.log(JSON.stringify({ type: 'result', is_error: false, result: reply, modelUsage }));
 })();
 `,
@@ -92,8 +95,13 @@ const cards = [...prompt.matchAll(/^\\d+\\. (\\S+) \\(card "([^"]*)", (.*)\\)$/g
   }
   const started = (): Begun[] => logLines(begun).map((line): Begun => JSON.parse(line));
   const reply = (r: Record<string, unknown>) => fs.writeFileSync(told, JSON.stringify(r));
-  // what Claude Code puts in a result's modelUsage: the window each model ran with
+  // what Claude Code puts in a result's modelUsage, for each model it may be asked for: the version and its window
   const reportWindow = (contextWindow: number) =>
-    fs.writeFileSync(ran, JSON.stringify({ 'claude-opus-5-5': { inputTokens: 2, contextWindow } }));
+    fs.writeFileSync(
+      ran,
+      JSON.stringify(
+        Object.fromEntries(MODELS.map(m => [m.id, { [versionOf(m).id]: { inputTokens: 2, contextWindow } }])),
+      ),
+    );
   return { sentFor, sentAbout, send, sendAndWait, myraLines, landed, hold, started, reply, reportWindow };
 }

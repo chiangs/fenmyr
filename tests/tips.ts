@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch } from './support/launch.ts';
 import { check, modelKit } from './support/modelKit.ts';
+import { SONNET } from './support/modelNames.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 import { still } from './support/settled.ts';
 import { tipKit } from './support/tipSeen.ts';
@@ -227,12 +228,12 @@ for (const mode of ['light', 'dark']) {
   });
 
   await check(`${mode}: a chosen model and effort give the pill one line, and one alone gives two`, async () => {
-    await pickModel('Sonnet 5.5');
+    await pickModel(SONNET.name);
     assert((await attr('#mcModel', 'data-tip'))?.includes('\n'), 'a model alone leaves the effort Default');
-    await footer(`${mode}, Sonnet 5.5`, mode);
+    await footer(`${mode}, ${SONNET.name}`, mode);
     await pickEffort('High');
-    assert.strictEqual(await attr('#mcModel', 'data-tip'), 'Sonnet 5.5 High');
-    await footer(`${mode}, Sonnet 5.5 High`, mode);
+    assert.strictEqual(await attr('#mcModel', 'data-tip'), `${SONNET.name} High`);
+    await footer(`${mode}, ${SONNET.name} High`, mode);
     await pickModel('Default');
     await pickEffort('Default');
   });
@@ -349,10 +350,10 @@ await check('the pill, Expand and Send are named by their aria-label, not by the
   await openChat();
   assert.strictEqual(await nameOf('#mcModel'), 'Default', 'the pill says what it holds');
   assert.strictEqual(await attr('#mcModel', 'aria-label'), 'Default');
-  await pickModel('Sonnet 5.5');
+  await pickModel(SONNET.name);
   await pickEffort('Extra');
-  assert.strictEqual(await nameOf('#mcModel'), 'Sonnet 5.5 Extra', 'and keeps up with each choice');
-  assert.strictEqual(await attr('#mcModel', 'aria-label'), 'Sonnet 5.5 Extra');
+  assert.strictEqual(await nameOf('#mcModel'), `${SONNET.name} Extra`, 'and keeps up with each choice');
+  assert.strictEqual(await attr('#mcModel', 'aria-label'), `${SONNET.name} Extra`);
   await pickModel('Default');
   assert.strictEqual(await nameOf('#mcModel'), 'Default Extra');
   await pickEffort('Default');

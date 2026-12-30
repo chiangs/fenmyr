@@ -8,6 +8,7 @@ import path from 'node:path';
 import { UNKNOWN_WINDOW, windowOf } from '../src/shared/contextFit.ts';
 import type { ModelChoice, ProviderModels } from '../src/shared/models.ts';
 import { claudeStandIn } from './support/claudeStandIn.ts';
+import { OPUS } from './support/modelNames.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-default-window-')));
 fs.mkdirSync(path.join(work, 'fenmyr'));
@@ -21,7 +22,7 @@ const modelUsage = JSON.parse(fs.readFileSync(${JSON.stringify(reply)}, 'utf8'))
 console.log(JSON.stringify({ type: 'result', is_error: false, result: 'ok', modelUsage }));
 `,
 );
-const { listModels, noteDefaultWindow, reportedWindow } = await import('../src/host/models.ts');
+const { listModels, noteRan, reportedWindow } = await import('../src/host/models.ts');
 const { default: P } = await import('../src/host/paths.ts');
 const claude = await import('../src/host/claude.ts');
 const { claudeCode } = await import('../src/host/claudeCode.ts');
@@ -47,20 +48,20 @@ for (const [what, window] of ignored) {
   assert.strictEqual(reportedWindow(result(window, 1_000_000)), 1_000_000, `and ${what} beside a window leaves it`);
 }
 assert.strictEqual(reportedWindow({ type: 'result' }), undefined, 'no modelUsage is no window');
-assert.strictEqual(reportedWindow({ modelUsage: 'claude-opus-5-5' }), undefined, 'a modelUsage that is not a record');
-assert.strictEqual(reportedWindow({ modelUsage: { 'claude-opus-5-5': 1_000_000 } }), undefined, 'nor a model that is');
+assert.strictEqual(reportedWindow({ modelUsage: OPUS.id }), undefined, 'a modelUsage that is not a record');
+assert.strictEqual(reportedWindow({ modelUsage: { [OPUS.id]: 1_000_000 } }), undefined, 'nor a model that is');
 assert.strictEqual(reportedWindow({ modelUsage: {} }), undefined, 'no model is no window');
 
 const lists = (defaultContext?: number): ProviderModels[] => [
   {
     provider: 'claude-code',
     name: 'Claude Code',
-    models: [{ id: 'claude-opus-5-5', name: 'Opus 5.5', efforts: ['low'], context: 500_000 }],
+    models: [{ id: OPUS.id, name: OPUS.name, efforts: ['low'], context: 500_000 }],
     ...(defaultContext ? { defaultContext } : {}),
   },
 ];
 const effortOnly: ModelChoice = { provider: 'claude-code', effort: 'high' },
-  named: ModelChoice = { provider: 'claude-code', id: 'claude-opus-5-5', effort: 'high' };
+  named: ModelChoice = { provider: 'claude-code', id: OPUS.id, effort: 'high' };
 for (const [what, choice] of [
   ['an effort alone', effortOnly],
   ['no choice at all', undefined],
@@ -74,18 +75,18 @@ assert.strictEqual(windowOf([], effortOnly), UNKNOWN_WINDOW, 'a Default with no 
 
 const defaultContext = async () => (await listModels())[0]?.defaultContext;
 assert.strictEqual(await defaultContext(), undefined, 'no window before an answer on Default');
-noteDefaultWindow(result(1_000_000), undefined);
+noteRan(result(1_000_000), undefined);
 assert.strictEqual(await defaultContext(), 1_000_000, 'an answer on Default gives the list its window');
 assert.strictEqual(windowOf(await listModels(), undefined), 1_000_000, 'and so Default gets it from windowOf');
-noteDefaultWindow(result(200_000), named);
-noteDefaultWindow(result(200_000), { provider: 'claude-code', id: 'claude-opus-5-5' });
+noteRan(result(200_000), named);
+noteRan(result(200_000), { provider: 'claude-code', id: OPUS.id });
 assert.strictEqual(await defaultContext(), 1_000_000, 'an answer from a named model says nothing of Default');
-noteDefaultWindow({ type: 'result' }, undefined);
-noteDefaultWindow(result(0), undefined);
+noteRan({ type: 'result' }, undefined);
+noteRan(result(0), undefined);
 assert.strictEqual(await defaultContext(), 1_000_000, 'nor does an answer that reports none');
-noteDefaultWindow(result(200_000), effortOnly);
+noteRan(result(200_000), effortOnly);
 assert.strictEqual(await defaultContext(), 200_000, 'the next answer on Default replaces it, with an effort alone too');
-noteDefaultWindow(result(1_000_000), undefined);
+noteRan(result(1_000_000), undefined);
 assert.strictEqual(await defaultContext(), 1_000_000, 'and so does one after that');
 
 for (const damaged of ['', '{', '"1000000"', '1000.5', '-1', '0', 'null', '{"contextWindow":1000000}']) {

@@ -25,7 +25,7 @@ import { thrownFields } from './callLog.ts';
 import { claudePath, onlyNpmClaude } from './claudePath.ts';
 import { type Offer, offerArgs } from './connectors.ts';
 import { log } from './log.ts';
-import { modelArgs, noteDefaultWindow, parseChoice } from './models.ts';
+import { modelArgs, noteRan, parseChoice } from './models.ts';
 import P from './paths.ts';
 import * as prompts from './prompts.ts';
 import { isRecord, jsonSafe, readJSON, run, strings, text, type Untrusted } from './util.ts';
@@ -47,7 +47,7 @@ function claudeResult(data: Buffer, model: ModelChoice | undefined) {
   }
   if (!isRecord(j) || typeof j.result !== 'string') return { text: raw, isError: isRecord(j) && Boolean(j.is_error) };
   noteUsage(j);
-  noteDefaultWindow(j, model);
+  noteRan(j, model);
   return { text: j.result, isError: j.is_error === true };
 }
 // one call's tokens and cost, from Claude Code's result

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { MODELS } from '../support/modelNames.ts';
 import type { Smoke } from './kit.ts';
 
 // The bridge: saving and loading boards (big ones too), folders, fonts, an unknown operation, media with byte ranges,
@@ -173,9 +174,7 @@ export async function bridge(t: Smoke) {
   const [claudeCode, ...otherProviders] = r.models;
   t.checkAll('models', {
     provider: claudeCode?.provider === 'claude-code' && claudeCode.name === 'Claude Code' && !otherProviders.length,
-    ids:
-      claudeCode?.models.map(m => m.id).join() ===
-      'claude-opus-5-5,claude-fable-5-2,claude-sonnet-5-5,claude-haiku-5-5',
+    ids: claudeCode?.models.map(m => m.id).join() === MODELS.map(m => m.id).join(),
     efforts: !!claudeCode?.models.every(m => m.efforts.join() === 'low,medium,high,xhigh,max'),
   });
   t.check('ask', typeof r.ask === 'string' && JSON.parse(r.ask).say === 'hi from fake claude', r.ask);

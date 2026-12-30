@@ -14,6 +14,7 @@ import { pictureTokens } from '../src/shared/contextFit.ts';
 import type { Card } from '../src/shared/model.ts';
 import { launch } from './support/launch.ts';
 import { check, modelKit } from './support/modelKit.ts';
+import { OPUS } from './support/modelNames.ts';
 import { pasteIntoChat } from './support/paste.ts';
 import { png } from './support/png.ts';
 import { freshRepo } from './support/prototype.ts';
@@ -278,7 +279,7 @@ await check('a model with a bigger window takes the trim away, and Default puts 
   await pick([]);
   const was = await estimated(selectedTip);
   assert.strictEqual(was.trimmed, true);
-  await pickModel('Opus 5.5');
+  await pickModel(OPUS.name);
   await page.waitForFunction(sel => !document.querySelector(sel ?? '')?.classList.contains('trimmed'), CHIP);
   const roomy = await estimated();
   assert.strictEqual(roomy.label, 'Board', 'a million tokens hold the board');

@@ -17,6 +17,7 @@ import {
   readModelChoice,
 } from '../src/shared/models.ts';
 import { claudeStandIn } from './support/claudeStandIn.ts';
+import { HAIKU, OPUS, SONNET } from './support/modelNames.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-model-args-')));
 const log = path.join(work, 'argv.jsonl');
@@ -44,19 +45,19 @@ async function flags(call: () => Promise<unknown>) {
   return { model: after('--model'), effort: after('--effort') };
 }
 const none = { model: undefined, effort: undefined };
-const sonnet = { provider: 'claude-code', id: 'claude-sonnet-5-5', effort: 'high' };
+const sonnet = { provider: 'claude-code', id: SONNET.id, effort: 'high' };
 
 assert.deepStrictEqual(
   await flags(() => claude.rewrite({ text: 'Hi', myraModel: sonnet })),
-  { model: 'claude-sonnet-5-5', effort: 'high' },
+  { model: SONNET.id, effort: 'high' },
   'a rewrite runs on the chosen model and effort',
 );
 // each part on its own: the other one is Default, so its flag is left off
-const modelOnly = { provider: 'claude-code', id: 'claude-sonnet-5-5' };
+const modelOnly = { provider: 'claude-code', id: SONNET.id };
 const effortOnly = { provider: 'claude-code', effort: 'low' };
 assert.deepStrictEqual(
   await flags(() => claude.rewrite({ text: 'Hi', myraModel: modelOnly })),
-  { model: 'claude-sonnet-5-5', effort: undefined },
+  { model: SONNET.id, effort: undefined },
   'a model alone sends --model and no --effort',
 );
 assert.deepStrictEqual(
@@ -74,7 +75,7 @@ const unlisted = {
   'an effort that is not a level': { ...sonnet, effort: 'ultra' },
   'an effort alone that is not a level': { ...effortOnly, effort: 'ultra' },
   'a model that is not a string, with an effort': { ...sonnet, id: 5 },
-  'a choice that is not an object': 'claude-sonnet-5-5',
+  'a choice that is not an object': SONNET.id,
 };
 for (const [what, myraModel] of Object.entries(unlisted))
   assert.deepStrictEqual(
@@ -85,7 +86,7 @@ for (const [what, myraModel] of Object.entries(unlisted))
 
 // The one rule the page and the host share. The page clears a choice only when it is 'gone' and the host sends one only
 // when it is 'listed', so 'unknown' changes nothing on either side.
-const pick: ModelChoice = { provider: 'claude-code', id: 'claude-sonnet-5-5', effort: 'high' };
+const pick: ModelChoice = { provider: 'claude-code', id: SONNET.id, effort: 'high' };
 const hostList = await listModels();
 const claudeList = (models: ModelEntry[]): ProviderModels[] => [
   { provider: 'claude-code', name: 'Claude Code', models },
@@ -132,7 +133,7 @@ const read: [string, unknown, ModelChoice | undefined][] = [
 ];
 for (const [what, value, expected] of read) assert.deepStrictEqual(readModelChoice(value), expected, what);
 
-const haiku = { model: 'claude-haiku-5-5', effort: 'max' },
+const haiku = { model: HAIKU.id, effort: 'max' },
   myraModel = { provider: 'claude-code', id: haiku.model, effort: haiku.effort };
 const calls = {
   ask: () => claude.ask({ prompt: 'Hi', board: {}, myraModel }),
@@ -144,12 +145,12 @@ for (const [op, call] of Object.entries(calls)) assert.deepStrictEqual(await fla
 
 const folder = path.join(work, 'folder');
 fs.mkdirSync(folder);
-const opus = { provider: 'claude-code', id: 'claude-opus-5-5', effort: 'xhigh' } as const;
+const opus = { provider: 'claude-code', id: OPUS.id, effort: 'xhigh' } as const;
 for (const access of ['edit', 'process', 'read'] as const) {
   const job = { cwd: folder, prompt: 'Build it', readable: [], access };
   assert.deepStrictEqual(
     await flags(() => claudeCode({ ...job, model: opus }, () => {})),
-    { model: 'claude-opus-5-5', effort: 'xhigh' },
+    { model: OPUS.id, effort: 'xhigh' },
     `a code run with ${access} access runs on the job's model`,
   );
   assert.deepStrictEqual(
