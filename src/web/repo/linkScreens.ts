@@ -3,9 +3,9 @@ import type { Project } from '../../shared/model.ts';
 import type { GhRepo, GhUse, GitStatus, RepoHolds, RepoSuggestion } from '../../shared/ops.ts';
 import type { GitHubRepo } from '../../shared/repos.ts';
 import { esc } from '../ui/dom.ts';
-import { BACK, btns, button, CLOSE, note } from './dialogParts.ts';
+import { BACK, btns, button, CANCEL, CLOSE, note } from './dialogParts.ts';
 import type { Here } from './getRepo.ts';
-import { cameNote, elsewhereScreen, heldBackScreen, leavingScreen } from './linkAgainScreens.ts';
+import { askingScreen, cameNote, elsewhereScreen, heldBackScreen, leavingScreen } from './linkAgainScreens.ts';
 import { publicWords } from './publicRepo.ts';
 import { plural } from './states.ts';
 import type { ReadIn } from './sync.ts';
@@ -27,6 +27,8 @@ export type Step =
   | { kind: 'heldBack'; folders: string[] }
   // the folder's repo holds boards or folders that are in other projects here, by name, or in none
   | { kind: 'elsewhere'; projects: string[]; loose: boolean }
+  // GitHub is asked what is new before a link
+  | { kind: 'asking' }
   | { kind: 'gone'; path: string }
   | { kind: 'noGit'; dir: string; install: string | null }
   | { kind: 'notRepo'; dir: string }
@@ -72,8 +74,7 @@ export type Step =
 const PICK = button('pick', 'Choose a folder…', 'hot'),
   PICK_OTHER = button('pick', 'Choose another folder…'),
   FROM_GITHUB = button('fromGitHub', 'Get it from GitHub…'),
-  DONE = button('done', 'Done', 'hot'),
-  CANCEL = button('done', 'Cancel');
+  DONE = button('done', 'Done', 'hot');
 
 const row = (label: string, value: string) => `<div class="rl-row"><span>${label}</span><b>${value}</b></div>`;
 
@@ -308,6 +309,8 @@ export function screen(s: Step, fresh = false): string {
       return startScreen(s);
     case 'linked':
       return linkedScreen(s);
+    case 'asking':
+      return askingScreen();
     case 'leaving':
       return leavingScreen(s);
     case 'heldBack':

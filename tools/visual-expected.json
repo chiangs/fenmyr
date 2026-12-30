@@ -1,4 +1,6 @@
 {
   "link-dark-leaving": "a new state: the Repo… dialog asks before a link takes boards in Not synced out of the repo (#1371)",
-  "link-leaving": "a new state: the Repo… dialog asks before a link takes boards in Not synced out of the repo (#1371)"
+  "link-dark-leaving-kept": "a new state: the Linked screen says what the link brought in from GitHub (#1373)",
+  "link-leaving": "a new state: the Repo… dialog asks before a link takes boards in Not synced out of the repo (#1371)",
+  "link-leaving-kept": "a new state: the Linked screen says what the link brought in from GitHub (#1373)"
 }

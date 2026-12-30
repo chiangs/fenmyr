@@ -1,7 +1,8 @@
 // When the first read after a link is owed, and what it holds back (#1373), on real git with no window. A repo with no
 // commit owes none. While one is owed, the project's boards are neither committed nor pushed. A read that finds only this
 // computer's own push records it, and a board taken out here while the folder was away isn't brought back when the
-// folder is chosen where it is now.
+// folder is chosen where it is now. What a repo holds is what a pull would leave: not a board one side took out, and one
+// a side added, or put back. A branch that follows none is read against origin's of the same name.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -82,6 +83,60 @@ await c.check('a board taken out while linked stays out when the moved folder is
   );
   const r = await incoming(moved);
   assert.deepStrictEqual(r.kind === 'read' ? r.boards.map(b => b.id) : [], []);
+});
+
+// the other computer, which changes what is on GitHub
+const there = path.join(work, 'there');
+const pushThere = (change: (boards: string) => void) => {
+  if (fs.existsSync(there)) run(there, 'pull', '-q');
+  else execFileSync('git', ['clone', '-q', remote, there]);
+  change(path.join(there, 'fenmyr/boards'));
+  run(there, 'add', '-A');
+  run(there, 'commit', '-qm', 'there');
+  run(there, 'push', '-q');
+};
+const held = async (root: string) => {
+  run(root, 'fetch', '-q');
+  return (await heldIn(root)).boards.map(b => b.id).sort();
+};
+const cloned = (name: string) => {
+  const dir = path.join(work, name);
+  execFileSync('git', ['clone', '-q', remote, dir]);
+  return dir;
+};
+
+await c.check('a board GitHub took out since isn’t held by a folder that is behind, and a new one is', async () => {
+  const behind = cloned('behind');
+  assert.deepStrictEqual(await held(behind), ['gone', 'plan']);
+  pushThere(boards => {
+    fs.renameSync(path.join(boards, 'gone.json'), path.join(work, 'gone.json'));
+    fs.copyFileSync(path.join(boards, 'plan.json'), path.join(boards, 'new.json'));
+  });
+  assert.deepStrictEqual(await held(behind), ['new', 'plan']);
+});
+
+await c.check('a board taken out before a clone was made and put back since is held', async () => {
+  pushThere(boards => {
+    const file = path.join(boards, '../project.json');
+    fs.writeFileSync(
+      file,
+      JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), gone: { gone: 'notSynced' } }),
+    );
+  });
+  const clone = cloned('clone');
+  assert.deepStrictEqual(await held(clone), ['new', 'plan']);
+  pushThere(boards => fs.copyFileSync(path.join(work, 'gone.json'), path.join(boards, 'gone.json')));
+  assert.deepStrictEqual(await held(clone), ['gone', 'new', 'plan']);
+});
+
+await c.check('a branch that follows none is still read against GitHub’s, and its boards wait for that', async () => {
+  const loose = cloned('loose');
+  run(loose, 'branch', '--unset-upstream');
+  link(null);
+  link(loose);
+  await assert.rejects(refuseUnread(loose), REFUSED);
+  const r = await incoming(loose);
+  assert.strictEqual(r.kind === 'read' && r.commit, run(loose, 'rev-parse', 'origin/main'));
 });
 
 c.done();

@@ -162,6 +162,16 @@ const states: [string, Step][] = [
       git('init', '-q', '-b', 'main');
       git('add', '-A');
       git('commit', '-qm', 'start');
+      // the other computer renamed a board since, which the link then brings in
+      const online = path.join(bin, 'moved.git');
+      fs.rmSync(online, { recursive: true, force: true });
+      git('clone', '-q', '--bare', held, online);
+      git('remote', 'add', 'origin', online);
+      git('push', '-q', '-u', 'origin', 'main');
+      fs.writeFileSync(path.join(held, 'fenmyr/boards/vh2.json'), JSON.stringify({ ...inner, name: 'Costs in May' }));
+      git('commit', '-qam', 'renamed');
+      git('push', '-q');
+      git('reset', '-q', '--hard', 'HEAD~1');
       await page.evaluate(
         async ({ lib, boards, dir }) => {
           await window.Fenmyr.saveFolders(lib);
@@ -186,6 +196,7 @@ const states: [string, Step][] = [
       await tap('.rl-body [data-a="pick"]', '.rl-body [data-a="leaveKeep"], .rl-body [data-a="unlink"]')(page);
     },
   ],
+  ['leaving-kept', tap('.rl-body [data-a="leaveKeep"]', '.rl-body [data-a="unlink"]')],
 ];
 
 export const LINK_GROUPS: Record<string, Group> = {

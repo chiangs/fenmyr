@@ -2,7 +2,7 @@
 // takes boards out of it, the stop for a folder with a board that isn't on this computer (linkLeaving.ts), and what the
 // link merged in.
 import { esc } from '../ui/dom.ts';
-import { BACK, btns, button, CLOSE, note } from './dialogParts.ts';
+import { BACK, btns, button, CANCEL, CLOSE, note } from './dialogParts.ts';
 import type { Step } from './linkScreens.ts';
 import { plural } from './states.ts';
 import type { ReadIn } from './sync.ts';
@@ -30,6 +30,8 @@ export function leavingScreen({ repo, boards, inside, brings }: Extract<Step, { 
     keep = button('leaveKeep', `Keep ${it} in the repo`, 'hot');
   return note([said, then, also].filter(Boolean).join(' ')) + btns(BACK + take + keep);
 }
+
+export const askingScreen = () => note('Asking GitHub what’s new in this repo…') + btns(CANCEL);
 
 export function heldBackScreen({ folders }: Extract<Step, { kind: 'heldBack' }>) {
   const which = names.format(folders.map(bold)),

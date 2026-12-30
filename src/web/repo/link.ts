@@ -168,6 +168,7 @@ function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
 
   const { askLeaving, answerLeaving, keepThem, keeping } = leaveSteps({
     show,
+    open: () => d.isConnected,
     project: live,
     link: linkAsking,
     moveBoard,

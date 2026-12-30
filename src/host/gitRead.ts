@@ -26,6 +26,16 @@ export const list = async (root: string, args: string[]) => {
 export const isAncestor = async (root: string, a: string, b: string) =>
   (await ask(root, ['merge-base', '--is-ancestor', a, b])).code === 0;
 
+/** GitHub's branch as last fetched: the one this branch follows, or origin's of the same name when it follows none, which
+ *  a push goes to all the same. Null when there is no GitHub copy. */
+export async function theirsOf(root: string) {
+  const commit = async (ref: string) => (await text(root, ['rev-parse', '--verify', '-q', ref]))?.trim() || null,
+    followed = await commit('@{u}');
+  if (followed) return followed;
+  const branch = (await text(root, ['symbolic-ref', '-q', '--short', 'HEAD']))?.trim();
+  return branch ? commit(`refs/remotes/origin/${branch}`) : null;
+}
+
 /** Whether a path is a board's copy, fenmyr/boards/<id>.json, and not a file in a folder under it. */
 export const isCopy = (file: string) =>
   file.startsWith(`${BOARD_HOME.boards}/`) &&

@@ -4,17 +4,13 @@
 import path from 'node:path';
 import type { RepoHolds } from '../shared/ops.ts';
 import { BOARD_HOME } from '../shared/repos.ts';
-import { idOf, isAncestor, isCopy, list, readAll, text } from './gitRead.ts';
+import { idOf, isAncestor, isCopy, list, readAll, text, theirsOf } from './gitRead.ts';
 import { readCommits } from './repoReadAt.ts';
 import { isRecord, readJSONKeeping } from './util.ts';
 
 const stringOr = (v: unknown) => (typeof v === 'string' ? v : null);
 
-// what is read of a repo: its last commit, and GitHub's branch as last fetched, which a pull brings in. The working tree
-// won't do, since an unlink clears it.
-const PLACES = ['HEAD', '@{u}'] as const;
-
-async function copiesAt(root: string, at: (typeof PLACES)[number]) {
+async function copiesAt(root: string, at: string) {
   if ((await text(root, ['rev-parse', '--verify', '-q', at])) === null) return [];
   return (await list(root, ['ls-tree', '-r', '--name-only', '-z', at, '--', BOARD_HOME.boards])).filter(isCopy);
 }
@@ -22,37 +18,51 @@ async function copiesAt(root: string, at: (typeof PLACES)[number]) {
 /** The boards the repo's last commit holds, by id. */
 export const boardsAtHead = async (root: string) => (await copiesAt(root, 'HEAD')).map(idOf);
 
-/** The boards and folders the repo holds, here and on GitHub, and how the boards sit: as GitHub has them where both do. A
- *  board taken out here since the last commit isn't one, since the person chose that. A folder with no repo, or a repo
- *  with no commit, holds none. */
-export async function heldIn(root: string): Promise<RepoHolds> {
-  const boards = new Map<string, RepoHolds['boards'][number]>(),
-    folders = new Set<string>(),
-    gone = goneHere(root);
-  for (const at of PLACES) {
-    const files = await copiesAt(root, at);
-    if (!files.length) continue;
-    const [project, ...read] = await readAll(
-      root,
-      [BOARD_HOME.project, ...files].map(file => ({ at, file })),
-    );
-    for (const [i, f] of files.entries()) {
-      const board = read[i],
-        { folder, parent } = isRecord(board) ? board : {},
-        id = idOf(f);
-      if (!gone.has(id)) boards.set(id, { id, folder: stringOr(folder), parent: stringOr(parent) });
-    }
-    for (const f of isRecord(project) && Array.isArray(project.folders) ? project.folders : [])
-      if (isRecord(f) && typeof f.id === 'string' && f.kind !== 'notSynced') folders.add(f.id);
+type Held = RepoHolds['boards'][number];
+async function heldAt(root: string, at: string | null) {
+  const files = at ? await copiesAt(root, at) : [],
+    boards = new Map<string, Held>(),
+    folders = new Set<string>();
+  if (!files.length) return { boards, folders, gone: new Set<string>() };
+  const [project, ...read] = await readAll(
+    root,
+    [BOARD_HOME.project, ...files].map(file => ({ at, file })),
+  );
+  for (const [i, f] of files.entries()) {
+    const board = read[i],
+      { folder, parent } = isRecord(board) ? board : {},
+      id = idOf(f);
+    boards.set(id, { id, folder: stringOr(folder), parent: stringOr(parent) });
   }
-  return { boards: [...boards.values()], folders: [...folders] };
+  for (const f of isRecord(project) && Array.isArray(project.folders) ? project.folders : [])
+    if (isRecord(f) && typeof f.id === 'string' && f.kind !== 'notSynced') folders.add(f.id);
+  return { boards, folders, gone: goneIn(project) };
 }
 
-/** The boards this computer's own copy of the project file says were taken out here. */
-export function goneHere(root: string): Set<string> {
-  const file = readJSONKeeping(path.join(root, BOARD_HOME.project));
-  return new Set(isRecord(file) && isRecord(file.gone) ? Object.keys(file.gone) : []);
+/** The boards and folders the repo holds, and how the boards sit. The working tree won't do, since an unlink clears it, so
+ *  this is what a pull would leave: what this branch and GitHub's both have, as GitHub has it, and what one has added
+ *  since they met. What one has taken out since is out, and so is a board taken out here and not committed yet. A folder
+ *  with no repo, or a repo with no commit, holds none. */
+export async function heldIn(root: string): Promise<RepoHolds> {
+  const theirs = await theirsOf(root),
+    met = theirs && (await text(root, ['merge-base', 'HEAD', theirs]))?.trim(),
+    here = await heldAt(root, 'HEAD'),
+    there = theirs ? await heldAt(root, theirs) : here,
+    was = await heldAt(root, met || null),
+    stays = (k: 'boards' | 'folders') => (id: string) => (here[k].has(id) && there[k].has(id)) || !was[k].has(id),
+    out = new Set([...goneHere(root)].filter(id => !here.gone.has(id)));
+  return {
+    boards: [...new Map([...here.boards, ...there.boards]).values()].filter(
+      b => stays('boards')(b.id) && !out.has(b.id),
+    ),
+    folders: [...new Set([...here.folders, ...there.folders])].filter(stays('folders')),
+  };
 }
+
+const goneIn = (file: unknown) => new Set(isRecord(file) && isRecord(file.gone) ? Object.keys(file.gone) : []);
+
+/** The boards this computer's own copy of the project file says were taken out here. */
+export const goneHere = (root: string) => goneIn(readJSONKeeping(path.join(root, BOARD_HOME.project)));
 
 /** The newest commit in GitHub's history that this computer has read boards at, for whichever folder, or null. */
 export async function lastShared(root: string, theirs: string): Promise<string | null> {

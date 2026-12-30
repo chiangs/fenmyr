@@ -11,6 +11,7 @@ import { checks } from './support/checks.ts';
 import { ghStandIn, githubRepo } from './support/ghStandIn.ts';
 import { repoDialog } from './support/githubProjects.ts';
 import { launch } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-leaving-')));
 const bin = path.join(work, 'bin'),
@@ -29,6 +30,7 @@ const CASES = [
   'unseen',
   'behind',
   'elsewhere',
+  'closed',
 ] as const;
 type Case = (typeof CASES)[number];
 const board = (id: string, name: string, more: Record<string, unknown>) => ({
@@ -273,6 +275,24 @@ try {
     await r.closed();
     assert.strictEqual(r.project('elsewhere')?.repo, undefined);
     assert.strictEqual(await folderOf('elsewhere-plan'), 'none-ideas');
+  });
+  await c.check('closing the dialog while GitHub is asked links nothing', async () => {
+    await change('closed-plan', { folder: 'closed-ideas' });
+    await page.evaluate(() => {
+      const real = window.Fenmyr.gitFetch;
+      Reflect.set(window.Fenmyr, 'gitFetch', async (a: Parameters<typeof real>[0]) => {
+        await new Promise<void>(go => Reflect.set(window, '__answer', go));
+        Reflect.set(window.Fenmyr, 'gitFetch', real);
+        return real(a);
+      });
+    });
+    await pickOld('closed');
+    await r.sees(/Asking GitHub what’s new in this repo/);
+    await page.click('.rl-body [data-a="done"]');
+    await r.closed();
+    await page.evaluate(() => Reflect.get(window, '__answer')());
+    await quiet(page, { motion: false });
+    assert.strictEqual(r.project('closed')?.repo, undefined);
   });
   assert.deepStrictEqual(l.errors, []);
 } finally {

@@ -70,9 +70,10 @@ function elsewhere(p: Project, holds: RepoHolds) {
 
 // What GitHub has now, so an old folder is asked about and read in as a new copy is. Out of reach, what was last fetched
 // is all there is to go by.
-async function fetchFirst(repo: Repo) {
+async function fetchFirst(repo: Repo, asking: () => void) {
   const origin = repo.remotes.find(x => x.name === 'origin');
   if (!origin) return;
+  asking();
   const account = githubOf(origin.url) ? await activeAccount() : '';
   await Fenmyr.gitFetch({ root: repo.root, account, quiet: true }).catch(() => null);
 }
@@ -80,6 +81,8 @@ async function fetchFirst(repo: Repo) {
 /** What these steps need of the dialog they run in, and of the library. */
 type Dialog = {
   show: (s: Step) => void;
+  /** Whether the person still has the dialog open. */
+  open: () => boolean;
   project: () => Project;
   link: (r: Repo) => unknown;
   moveBoard: (id: string, folder: string) => Promise<unknown>;
@@ -87,7 +90,7 @@ type Dialog = {
   refresh: () => Promise<unknown>;
 };
 
-export function leaveSteps({ show, project, link, moveBoard, firstFolder, refresh }: Dialog) {
+export function leaveSteps({ show, open, project, link, moveBoard, firstFolder, refresh }: Dialog) {
   let keep: { root: string; holds: RepoHolds } | null = null;
 
   // The folder a board stays in the repo in: the one the repo has it in, when the project still has that outside Not
@@ -105,9 +108,12 @@ export function leaveSteps({ show, project, link, moveBoard, firstFolder, refres
     keep = null;
     const p = project();
     if (p.repo?.path === repo.root) return link(repo);
-    await fetchFirst(repo);
+    // closing the dialog while GitHub is asked links nothing; closed before that, while a copy came in, it goes on
+    const watched = open();
+    await fetchFirst(repo, () => show({ kind: 'asking' }));
     const holds = await Fenmyr.repoHolds({ root: repo.root }),
       away = elsewhere(p, holds);
+    if (watched && !open()) return;
     if (away) return show({ kind: 'elsewhere', ...away });
     const { folders, top, inside, brings } = leaving(p, repo.root, holds);
     if (folders.length) return show({ kind: 'heldBack', folders });

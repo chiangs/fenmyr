@@ -6,3 +6,4 @@ export const btns = (buttons: string) => `<div class="tdlg-btns">${buttons}</div
 export const note = (words: string) => `<p class="set-note">${words}</p>`;
 export const CLOSE = button('done', 'Close', 'hot'),
   BACK = button('back', 'Back');
+export const CANCEL = button('done', 'Cancel');

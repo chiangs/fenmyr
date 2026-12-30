@@ -15,7 +15,7 @@ import { boardFilesIn, findMedia, inRepo, isFile, readBoardFile, repoBoards, rep
 import { thrownFields } from './callLog.ts';
 import { fetchOrigin, runGit } from './git.ts';
 import { HalfDone, pull, refuseMidRebase, takeTheirs } from './gitPull.ts';
-import { blobs, idOf, isAncestor, isCopy, list, readAll, text } from './gitRead.ts';
+import { blobs, idOf, isAncestor, isCopy, list, readAll, text, theirsOf } from './gitRead.ts';
 import { gitPath } from './inside.ts';
 import { log } from './log.ts';
 import { keepOriginal } from './oldPictures.ts';
@@ -99,7 +99,7 @@ export async function incoming(root: string): Promise<Incoming> {
       root,
       (await heldIn(root)).boards.map(b => b.id),
     );
-  const theirs = (await text(root, ['rev-parse', '--verify', '-q', '@{u}']))?.trim();
+  const theirs = await theirsOf(root);
   if (!theirs) {
     // nothing to merge with, so the boards here are the project's
     clearAgain(root);
@@ -215,7 +215,7 @@ async function boardsAside<T>(root: string, run: () => Promise<T>): Promise<T> {
 /** Refuses to commit or push a project's boards while what GitHub has of them is still to be read in after a link: the
  *  ones here may be older, and would take the place of GitHub's with nothing said. */
 export async function refuseUnread(root: string) {
-  if (!isAgain(root) || !(await text(root, ['rev-parse', '--verify', '-q', '@{u}']))) return;
+  if (!isAgain(root) || !(await theirsOf(root))) return;
   throw new HostError(
     'refused',
     'The boards on GitHub haven’t been read in since this project was linked, so nothing was committed or pushed. Fenmyr is reading them now. Try again in a moment.',
