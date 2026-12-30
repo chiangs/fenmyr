@@ -149,7 +149,7 @@ export const GROUPS: Record<string, Group> = {
   'cranberry-jam': themeGroup('cranberry-jam', 'light'),
   'cranberry-jam-dark': themeGroup('cranberry-jam', 'dark'),
   'pool-light': themeGroup('pool', 'light'),
-  matte: { ...themeGroup('pool', 'light'), settings: { theme: 'light', lightTheme: 'pool', matte: true } },
+  smooth: { ...themeGroup('pool', 'light'), settings: { theme: 'light', lightTheme: 'pool', matte: false } },
   moss: themeGroup('moss', 'dark'),
   pool: themeGroup('pool', 'dark'),
   caelestia: {

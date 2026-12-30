@@ -1,4 +1,4 @@
-// The Matte finish: the switch in Settings and Alt+F put it on the page and take it off, say so and keep it; every raised theme takes it,
+// The Matte finish, which a new install starts with: the switch in Settings and Alt+F put it on the page and take it off, say so and keep it; every raised theme takes it,
 // with its own light, shade and grain, and the grid's shapes are pressed into the board; Clear, Lantern and Glass don't offer it,
 // and the key says why there.
 import assert from 'node:assert';
@@ -34,26 +34,26 @@ const look = (page: Page) =>
 
 const c = checks();
 
-await c.check('Alt+F and the switch put it on and take it off, say so and keep it', async () => {
+await c.check('it starts on, and Alt+F and the switch take it off and put it on, say so and keep it', async () => {
   const l = await open({ theme: 'light' });
   try {
     const { page } = l;
-    assert.strictEqual(await matte(page), false, 'it starts off');
+    assert.strictEqual(await matte(page), true, 'it starts on');
     await page.keyboard.press('Alt+f');
     await still(page);
-    assert.deepStrictEqual([await matte(page), await saved(page)], [true, true], 'Alt+F puts it on and keeps it');
+    assert.deepStrictEqual([await matte(page), await saved(page)], [false, false], 'Alt+F takes it off and keeps it');
     await page.keyboard.press('Alt+f');
     await still(page);
-    assert.deepStrictEqual([await matte(page), await saved(page)], [false, false], 'and takes it off');
-    assert.deepStrictEqual(await said(page), ['Finish: Matte', 'Finish: Smooth'], 'one line a press');
+    assert.deepStrictEqual([await matte(page), await saved(page)], [true, true], 'and puts it on');
+    assert.deepStrictEqual(await said(page), ['Finish: Smooth', 'Finish: Matte'], 'one line a press');
     await page.keyboard.press('Shift+Alt+f');
     await still(page);
-    assert.strictEqual(await matte(page), false, 'another key held with it does nothing');
+    assert.strictEqual(await matte(page), true, 'another key held with it does nothing');
     await page.click('#gearBtn');
     await page.click('#setTabs [data-tab="appearance"]');
     await page.click('#matteRow [data-set="matte"]');
     await still(page);
-    assert.strictEqual(await matte(page), true, 'the switch puts it on too');
+    assert.strictEqual(await matte(page), false, 'the switch takes it off too');
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {
     await l.close();
@@ -63,7 +63,7 @@ await c.check('Alt+F and the switch put it on and take it off, say so and keep i
 await c.check(
   'every raised theme takes it, with a shade of its own and a grain on the panels and the board',
   async () => {
-    const l = await open({ theme: 'light' });
+    const l = await open({ theme: 'light', matte: false });
     try {
       const { page } = l;
       for (const t of THEMES.filter(o => o.surface === 'raised')) {

@@ -83,14 +83,14 @@ Fenmyr is built for Arch and CachyOS on Wayland, and runs on Hyprland, KDE Plasm
 
 ### <img src="assets/readme/access.svg" width="22" height="22" alt=""> Accessible by design
 
-<img src="assets/readme/themes.png" alt="The same small board of four notes in Fenmyr's thirteen themes, the light ones first: Default, Fog, Midsummer, Cranberry Cream, Cranberry Jam and Clear for light, then Default, Fog, Polar Night, Cranberry Jam, Moss, Pool and Lantern for dark">
+<img src="assets/readme/themes.png" alt="The same small board of four notes in Fenmyr's fourteen themes, the light ones first: Default, Fog, Midsummer, Cranberry Cream, Cranberry Jam, Pool and Clear for light, then Default, Fog, Polar Night, Cranberry Jam, Moss, Pool and Lantern for dark">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/access-dark.png">
   <img src="assets/readme/access-light.png" alt="A close-up of Clear in light, and of Lantern in dark, with their accessibility options on: outlined cards that print their colour's name, cards sat straight, a thick focus ring on the Colour button of the bar over the selected note, and solid panels">
 </picture>
 
-- Thirteen themes: Default, Fog, Midsummer, Cranberry Cream, Cranberry Jam and Clear for light, and Default, Fog, Polar Night, Cranberry Jam, Moss, Pool and Lantern for dark. All but Clear and Lantern raise their panels out of the board, lit from the top left, or show them as frosted glass with **Panels** set to Glass.
+- Fourteen themes: Default, Fog, Midsummer, Cranberry Cream, Cranberry Jam, Pool and Clear for light, and Default, Fog, Polar Night, Cranberry Jam, Moss, Pool and Lantern for dark. All but Clear and Lantern raise their panels out of the board, lit from the top left, or show them as frosted glass with **Panels** set to Glass. Raised panels have a fine matte grain, which **Matte finish** (Alt+F) turns off.
 - Clear and Lantern hold AAA contrast and outline every card. They also print each note's colour name, sit cards straight, thicken the focus ring and keep the panels solid and flat. The colour names and the focus ring have switches under Settings → Appearance → Accessibility, the panels under Settings → Appearance → Look → Panels, and cards tilt in them when you turn on Settings → Board → Working on the board → Loose, tilted cards.
 - Every card can be reached from the keyboard: **Tab** selects each in turn, **Enter** opens it, **Shift+F10** opens its menu and the arrow keys move it. Screen readers hear a card's colour and title, and F10 takes the keyboard to the bar over the selection. Every shortcut is listed in [Keyboard shortcuts](docs/shortcuts.md).
 
@@ -247,7 +247,7 @@ Open Settings with **Ctrl+,** or the ⚙ in the Boards panel. **Ctrl+F** there s
 | Tab | What's there |
 |---|---|
 | **General** | Your name and birthday, where your boards are saved, and your camera and microphone |
-| **Appearance** | Light or dark and a theme for each, Follow Caelestia, panels raised or glass, your own colours, icon style and window buttons; the default font, card style and grid; your cursor; and the Accessibility switches, with a theme that offers them |
+| **Appearance** | Light or dark and a theme for each, Follow Caelestia, panels raised or glass, your own colours, icon style, window buttons and the matte finish; the default font, card style and grid; your cursor; and the Accessibility switches, with a theme that offers them |
 | **Layout** | The widgets, the shortcut hints, and the tools panel (icon size, which tools show, their order) |
 | **Board** | Snapping to the grid, the new note colour, double-click for a new note, tilted cards, moving stamps and wiggles, and every keyboard shortcut |
 | **Myra** | Her thinking on or off, plans and web search; how chatty she is, emojis and whether she says hi when you open the app; how chats are kept; and her name, colour, character and how lively she is |

@@ -4221,7 +4221,8 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button { tra
      the board, it was drawn again wherever anything over it changed: opening a doc, whose desk is opaque here, drew it again
      under the whole desk (tests/perf.ts, docOpenMs) */
   body:not(.proto, .phone, .exporting)::before {
-    z-index: 14; box-shadow: inset 10px 10px 22px var(--sink-lo), inset 4px 4px 6px var(--sink-lo), inset -10px -10px 22px var(--sink-hi);
+    /* it ends in a narrow lip of light, as every well does: a wide one is a haze over a card or a section under it */
+    z-index: 14; box-shadow: inset 10px 10px 22px var(--sink-lo), inset 4px 4px 6px var(--sink-lo), inset -2px -2px 1px var(--lift-hi), inset -3px -3px 4px var(--sink-hi);
     will-change: transform;
   }
   /* The doc's desk is opaque here, where the frosted desk of the other looks has a layer of its own, so it is given one: drawn with
@@ -4614,8 +4615,4 @@ body.matte:not(.phone) .vitre::after, body.matte:not(.phone) .selbar.sb-stacked 
 body.matte :is(.row-menu, .cover-menu, .cpop, .set-panel, .ob-panel, .tdlg, .clash-review, .capture, .dv-pop, .sb-pop, .tilt-pop, .tag-pop, .slash-menu, .upbar, .tile) {
   background-image: var(--grain), linear-gradient(150deg, oklch(from var(--face) calc(l + .01) c h), var(--face) 60%);
   background-size: var(--grain-size), auto;
-}
-/* the window's well ends in a narrow lip of light, as every well does: a wide one is a haze over a card or a section under it */
-body.matte:not(.proto, .phone, .exporting)::before {
-  box-shadow: inset 10px 10px 22px var(--sink-lo), inset 4px 4px 6px var(--sink-lo), inset -2px -2px 1px var(--lift-hi), inset -3px -3px 4px var(--sink-hi);
 }

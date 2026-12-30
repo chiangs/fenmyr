@@ -50,7 +50,7 @@ export const DEFAULTS = {
   // Clear and Lantern, raised for the rest
   glassPanels: false,
   // whether a raised look is drawn as hard matte rubber (matteFinish.ts)
-  matte: false,
+  matte: true,
   // off, since a tiling compositor closes and places the window itself; on where Windows does neither (readSettings)
   winButtons: false,
   webAccess: false,

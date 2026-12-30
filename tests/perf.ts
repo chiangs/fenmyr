@@ -31,8 +31,8 @@ const RUNS = Number(process.env.PERF_RUNS ?? 5);
 const CARDS = Number(process.env.PERF_CARDS ?? 1000);
 // PERF_CARD_STYLE=raised or splash draws the cards in that Card style; a side that has no such setting draws them Flat
 const CARD_STYLE = process.env.PERF_CARD_STYLE;
-// PERF_MATTE=1 draws the app in the matte finish; a side that has no such setting draws it smooth
-const MATTE = process.env.PERF_MATTE === '1';
+// PERF_SMOOTH=1 draws the app without the matte finish, as a side that has no such setting draws it
+const SMOOTH = process.env.PERF_SMOOTH === '1';
 
 // PERF_LINKED=1 puts the big board in a project linked to a repo, so each save writes the repo's file
 const LINKED = process.env.PERF_LINKED === '1';
@@ -88,7 +88,7 @@ async function measure(dir: string, pageErrors?: PageErrors): Promise<Metrics> {
     dir,
     boards: [everyOfflineCard(), big, docBoard()],
     open: 'every',
-    settings: { ...(CARD_STYLE ? { cardStyle: CARD_STYLE } : {}), ...(MATTE ? { matte: true } : {}) },
+    settings: { ...(CARD_STYLE ? { cardStyle: CARD_STYLE } : {}), ...(SMOOTH ? { matte: false } : {}) },
     pageErrors,
     data,
   });

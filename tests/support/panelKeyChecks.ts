@@ -143,7 +143,7 @@ export function panelChecks(page: Page, k: Kit): Record<string, Check> {
         await k.press(k.chord('matte'));
         seen.push(await k.has('body', 'matte'));
       }
-      assert.deepStrictEqual(seen, [true, false], 'the matte finish goes on, and a second press takes it off');
+      assert.deepStrictEqual(seen, [false, true], 'the matte finish goes off, and a second press puts it back');
       await page.evaluate(() => document.getElementById('mBubble')?.classList.remove('on'));
     },
     // the classes say which sides are rails, left then right; two presses put each back as it was
