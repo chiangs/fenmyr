@@ -250,6 +250,13 @@ await c.check(
       must(matterLine(flow, got)),
       /^If Sam were 1 person and not free for every case at once, at any hour, a typical case would take \d+(\.\d)? hours longer\.$/,
     );
+    // someone who also does a later step does that one in their hours already, so a limit doesn't take any hour from it
+    const later = [step('start', 'sam', { takes: 0 }), step('check', 'sam', { takes: 4 })];
+    const two = readFlow(small([person('sam')], later, ANY_HOUR));
+    assert.match(
+      must(matterLine(two, must(guessAll(must(doneAll(two)))))),
+      /^If Sam were 1 person and not free for every case at once, a typical case /,
+    );
     const tried = must(must(guessesOf(flow).find(t => t.key === 'limit:sam')).lower).flow;
     assert.equal(typical(tried), typical(make({ people: { count: 1, cards: ['p'] } })));
   },

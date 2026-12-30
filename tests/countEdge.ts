@@ -42,7 +42,7 @@ await c.check('a model at the edge says in how many of its long runs cases piled
 });
 
 await c.check(
-  'a desk a little over its load says it doesn’t quite keep up until the headline’s runs show the line growing',
+  'a desk a little over its load says it doesn’t keep up until the headline’s runs show the line growing',
   () => {
     // from under its load to well over it: each board's two lines agree on whether cases keep piling up
     const seen = new Set<string>();
@@ -56,7 +56,7 @@ await c.check(
       if (!grows)
         assert.equal(
           said.line,
-          'People say about 2 cases are in progress. Started empty and left to run, this model doesn’t quite keep up: cases pile up over its long runs, though not in the 26 weeks above, so it has no steady count to set beside that.',
+          'People say about 2 cases are in progress. Started empty and left to run, this model doesn’t keep up: cases pile up over its long runs, though the result above doesn’t show it, so it has no steady count to set beside that.',
         );
     }
     assert.deepEqual([...seen], ['long runs only', 'both'], 'in that order as more come in');
@@ -64,8 +64,8 @@ await c.check(
 );
 
 await c.check('weeks that differ from the rest make the two lines differ, and the count line says so of both', () => {
-  const start = 'People say about 4 cases are in progress. Started empty and left to run';
-  const past = `${start} past the 26 weeks above, in which cases pile up, this model`;
+  const past =
+    'People say about 4 cases are in progress. Cases pile up in the 26 weeks above, but started empty and left to run, this model';
   // busy to the end of the weeks shown, so cases pile up in them, and the long runs are mostly after them
   const settles = boardOf({ perWeek: 3, going: 4, busy: { fromWeek: 5, toWeek: 26, perWeek: 8 } });
   const edge = boardOf({ perWeek: 4, going: 4, busy: { fromWeek: 10, toWeek: 26, perWeek: 6 } });
@@ -81,7 +81,7 @@ await c.check('weeks that differ from the rest make the two lines differ, and th
   assert.equal(quiet.headline, 'Cases wait longest for Desk');
   assert.equal(
     quiet.said.line,
-    'People say about 50 cases are in progress. Started empty and left to run, this model doesn’t quite keep up: cases pile up over its long runs, though not in the 26 weeks above, so it has no steady count to set beside that.',
+    'People say about 50 cases are in progress. Started empty and left to run, this model doesn’t keep up: cases pile up over its long runs, though the result above doesn’t show it, so it has no steady count to set beside that.',
   );
 });
 

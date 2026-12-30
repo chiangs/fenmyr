@@ -89,6 +89,15 @@ const hoursMatter = (flow: Flow, p: Person): boolean =>
       (s.id !== bringsIn(flow) || reaches(flow, s.id, s.id) || flow.volume?.inProgress !== undefined),
   );
 
+/** Whether `p` takes cases in at any hour and does nothing else in hours of their own, so that a limit, which makes them staff
+ *  (entry.ts), takes any hour away. */
+export function anyHour(flow: Flow, p: Person): boolean {
+  const first = flow.steps[0];
+  return (
+    first?.by === p.id && first.id === bringsIn(flow) && startsInHours(withWork(flow, first)) && !hoursMatter(flow, p)
+  );
+}
+
 // The work of a step: its own, said or a guess, or for a person with people when it has none, the hours its role works in its
 // time, which is a guess unless it says so itself (`allWork`, flow.ts). None for a step with no work whose person has no
 // people, or that takes no time, since nobody is kept busy.

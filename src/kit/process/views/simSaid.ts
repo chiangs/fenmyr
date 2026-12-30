@@ -3,7 +3,7 @@ import { actualText } from '../engine/howLong.ts';
 import type { Spread } from '../engine/overRuns.ts';
 import type { Settled } from '../engine/settles.ts';
 import { isSaid } from '../engine/volume.ts';
-import { type Done, namesOf } from './simDone.ts';
+import { capital, type Done, namesOf } from './simDone.ts';
 import { growing } from './simLines.ts';
 import { quantity } from './simTime.ts';
 
@@ -67,8 +67,9 @@ export function countSaid(done: Done, settled?: Settled): Said | undefined {
   const weeks = quantity(flow.volume?.weeks ?? 0, 'weeks');
   const grows = growing(flow, over).length > 0;
   // cases can pile up in the weeks the headline is of, such as busy ones, and not over the long runs, which are mostly past them
-  const past = grows && settled.kind !== 'never' ? ` past the ${weeks} above, in which ${many} pile up` : '';
-  const left = `${told} Started empty and left to run${past},`;
+  const differs = grows && settled.kind !== 'never';
+  const start = differs ? `${capital(many)} pile up in the ${weeks} above, but started` : 'Started';
+  const left = `${told} ${start} empty and left to run,`;
   switch (settled.kind) {
     case 'settles':
       return beside(`${left} this model settles at about ${Math.round(settled.count)}.`, said, settled.count, many);
@@ -80,7 +81,7 @@ export function countSaid(done: Done, settled?: Settled): Said | undefined {
       return {
         line: grows
           ? `${left} this model never settles, as ${many} keep piling up, so it has no count to set beside that.`
-          : `${left} this model doesn’t quite keep up: ${many} pile up over its long runs, though not in the ${weeks} above, so it has no steady count to set beside that.`,
+          : `${left} this model doesn’t keep up: ${many} pile up over its long runs, though the result above doesn’t show it, so it has no steady count to set beside that.`,
       };
     default: {
       const unhandled: never = settled;
