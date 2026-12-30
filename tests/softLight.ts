@@ -11,6 +11,7 @@
 import assert from 'node:assert';
 import { hexOf, oklchOf, type Rgb } from '../src/web/ui/color.ts';
 import { checks } from './support/checks.ts';
+import { FINISHES } from './support/finishShade.ts';
 import { open } from './support/patternKit.ts';
 import { rect } from './support/settled.ts';
 import { look, pixelAt } from './support/sliderProbe.ts';
@@ -21,6 +22,17 @@ const LOOKS = [
   { name: 'Default dark', dark: true, settings: { theme: 'dark' } },
   { name: 'Polar Night', dark: true, settings: { theme: 'dark', darkTheme: 'polar-night' } },
 ] as const;
+// each look in both finishes
+const RUNS = LOOKS.flatMap(l =>
+  FINISHES.map(finish => ({
+    name: `${l.name}, ${finish}`,
+    dark: l.dark,
+    settings: { ...l.settings, matte: finish === 'matte' },
+  })),
+);
+// The matte finish's grain moves a pixel by several levels, so an edge is the mean of this many pixels along it. Five of them
+// read a well's light anywhere from 2.5 to 6.8 levels where the mean is 4
+const along = (middle: number, reach: number) => Array.from({ length: reach * 2 + 1 }, (_, i) => middle - reach + i);
 
 // how far a well's shade has to reach below the panel at its edge, in grey levels, and its light above it. Before #1041's deeper
 // wells they were 26 and 9 in a light look and 14 and 5 in a dark one
@@ -39,7 +51,7 @@ const turn = (a: number, b: number) => Math.abs(((a - b + Math.PI * 3) % (Math.P
 
 const c = checks();
 
-for (const l of LOOKS) {
+for (const l of RUNS) {
   const run = await open(l.settings);
   const { page } = run;
   try {
@@ -100,10 +112,17 @@ for (const l of LOOKS) {
           const px = await look(page, { x: b.x, y: b.y, width: b.width, height: b.height });
           const r = b.width / 2,
             cx = b.x + r,
-            cy = b.y + r,
-            k = (r - 1.5) / Math.SQRT2;
-          const rim = grey(pixelAt(px, cx - k, cy - k)),
-            face = grey(pixelAt(px, cx, b.y + b.height - 5));
+            cy = b.y + r;
+          const mean = (at: (readonly [number, number])[]) =>
+            at.reduce((sum, [x, y]) => sum + grey(pixelAt(px, x, y)), 0) / at.length;
+          // the edge 20 degrees either side of the corner, and the face along its bottom
+          const rim = mean(
+            along(225, 20).map(deg => {
+              const a = (deg * Math.PI) / 180;
+              return [cx + Math.cos(a) * (r - 1.5), cy + Math.sin(a) * (r - 1.5)] as const;
+            }),
+          );
+          const face = mean(along(cx, 4).map(x => [x, b.y + b.height - 5] as const));
           assert.ok(
             rim >= face + 2,
             `the top left edge (${rim.toFixed(1)}) is lighter than the face (${face.toFixed(1)})`,
@@ -137,11 +156,11 @@ for (const l of LOOKS) {
           height: tools.height + 24,
         });
         const mid = tools.y + tools.height / 2;
-        const along = [-30, -15, 0, 15, 30].map(d => mid + d);
+        const down = along(mid, 40);
         // pixels just outside the left edge, where a light would be, and just outside the right edge for the shade
         const mean = (xs: number[]) =>
-          xs.flatMap(x => along.map(y => grey(pixelAt(px, x, y)))).reduce((a, b) => a + b, 0) /
-          (xs.length * along.length);
+          xs.flatMap(x => down.map(y => grey(pixelAt(px, x, y)))).reduce((a, b) => a + b, 0) /
+          (xs.length * down.length);
         const ground = grey(rgb('--board'));
         const lit = mean([tools.x - 3, tools.x - 2, tools.x - 1]) - ground;
         const shade = ground - mean([tools.x + tools.width + 1, tools.x + tools.width + 2, tools.x + tools.width + 3]);
@@ -169,7 +188,7 @@ for (const l of LOOKS) {
           height: well.height + 24,
         });
         // along the middle third, clear of the rows' own shade, a pixel in from the edge, and the panel five pixels out
-        const across = [-20, -10, 0, 10, 20].map(d => well.x + well.width / 2 + d);
+        const across = along(well.x + well.width / 2, 40);
         const mean = (at: (x: number) => readonly [number, number, number]) =>
           across.map(at).reduce((s, p) => s + grey(p), 0) / across.length;
         const face = mean(x => pixelAt(px, x, well.y - 5));
