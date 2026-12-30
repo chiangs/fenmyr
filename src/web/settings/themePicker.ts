@@ -1,7 +1,7 @@
 // The theme picker in Settings and in setup: a row of tiles for light and one for dark, each a radio with a small picture of
 // the theme over its name. Settings shows every theme, setup the few that fit its step. The tiles are drawn once in each
-// place; after that only which one is selected changes, and the attributes that say how the pictures' cards, panel and grid
-// are drawn. Choosing goes through the same data-seg handler as every other choice, so the setting is saved and the page
+// place; after that only which one is selected changes, and the attributes that say how the pictures' cards and panel are
+// drawn. Choosing goes through the same data-seg handler as every other choice, so the setting is saved and the page
 // restyled with no reload.
 import { $ } from '../core/dom.ts';
 import { htmlIn, oneIn } from '../ui/dom.ts';
@@ -50,7 +50,6 @@ export function paintThemePicker(picker: HTMLElement, names?: readonly string[])
   picker.dataset.lpCards = settings.cardStyle;
   picker.dataset.lpCorner = settings.splashCorner;
   picker.dataset.lpPanels = settings.glassPanels ? PANELS.glass : PANELS.own;
-  picker.dataset.lpGrid = settings.gridShape === 'none' ? 'none' : 'dots';
   for (const mode of ['light', 'dark'] as const) {
     const group = groupOf(picker, mode);
     if (!group) continue;

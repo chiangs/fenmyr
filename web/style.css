@@ -3823,10 +3823,9 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 .tp-name { margin-inline: -3px; letter-spacing: -.01em; }   /* wider than the picture, so a long word stays whole */
 .tp-name small { display: block; margin-top: 2px; font: 500 10.5px/1.1 var(--font); color: var(--ink-soft); }
 /* A small picture of a theme (settings/lookPreview.ts). Its colours are its own, set on it, and its shades are mixed from them, so it
-   looks the same whatever theme is in use. The attributes around it say how the cards, the panel and the grid are drawn */
+   looks the same whatever theme is in use. The attributes around it say how the cards and the panel are drawn */
 .lp { --_glass: color-mix(in oklab, var(--snow) 70%, transparent); --_hi: color-mix(in oklab, var(--snow) 80%, transparent); --_lo: color-mix(in oklab, var(--shade) 22%, transparent); --_line: color-mix(in oklab, var(--lp-ink) 14%, transparent); position: relative; display: block; height: 42px; overflow: hidden; border-radius: 8px; background: var(--lp-board); box-shadow: inset 0 0 0 1px var(--_line); }
 .lp.dark { --_glass: color-mix(in oklab, var(--shade) 40%, transparent); --_hi: color-mix(in oklab, var(--snow) 14%, transparent); --_lo: color-mix(in oklab, var(--shade) 45%, transparent); }
-[data-lp-grid="dots"] .lp { background: radial-gradient(circle, var(--lp-dot) 1px, transparent 1.4px) 0 0 / 9px 9px var(--lp-board); }
 .lp-panel { position: absolute; inset: 4px auto 4px 4px; width: 22%; border-radius: 6px; background: var(--lp-panel); box-shadow: -1px -1px 3px var(--_hi), 2px 2px 5px var(--_lo); }
 .lp-panel::after { content: ""; position: absolute; inset: 5px 4px auto; height: 4px; border-radius: 2px; background: var(--lp-accent); }
 .lp-card { position: absolute; left: 36%; top: 16%; width: 26%; height: 34%; border-radius: 4px; background: var(--lp-fill); }
