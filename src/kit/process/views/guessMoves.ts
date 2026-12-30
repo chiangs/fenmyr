@@ -1,6 +1,7 @@
 import type { Assumption } from '../engine/assumptions.ts';
 import type { Hours } from '../engine/flow.ts';
 import { nearest } from '../engine/overRuns.ts';
+import type { Settled } from '../engine/settles.ts';
 import type { SimResult } from '../engine/simulate.ts';
 import { type Queue, sameQueue, waitsFor } from './headQueue.ts';
 import type { Done } from './simDone.ts';
@@ -57,15 +58,15 @@ export type Joint = {
 
 /** The guesses of a flow as they were tried, in the order of how far they move the result, and the biggest together. A flow
  *  with many guesses has `cap`: only the `kept` that moved the result most in the first `firstRuns` runs were tried on all
- *  `allRuns`. A flow whose count in progress is said has `settles`, how many cases it holds in progress once it has run long
- *  from empty, or `never` when its line keeps growing (settles.ts). */
+ *  `allRuns`. A flow whose count in progress is said has `settles`, what it holds in progress once it has run long from empty
+ *  (settles.ts). */
 export type Guessed = {
   end: string | null;
   headline: Queue;
   effects: Effect[];
   together: Joint[];
   cap?: { kept: number; firstRuns: number; allRuns: number };
-  settles?: number | 'never';
+  settles?: Settled;
 };
 
 /** Whether what a way did could change the result. */

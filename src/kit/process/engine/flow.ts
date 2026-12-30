@@ -87,9 +87,15 @@
 //   it has one, and else the step's `takes`, or the time a visit is drawn at in a simulation. So an 8-hour step begun Monday
 //   16:00 ends Tuesday 16:00, and so does one of 8.5 hours; one of 30 hours ends Tuesday 22:00, 30 hours on, by when its day
 //   of work is done. No step ends sooner for taking longer. A wait and a system's step run on the clock.
+//   The one exception is the step that brings a case in: the first step, when a person who is not a system and has no limit
+//   (`handles`, `meets` or `people`, below) does it, since their submitting it is the case coming in (entry.ts). It begins as
+//   the case comes in, at any hour, and its work is done round the clock. Its `days` still hold it, to the start of the next of
+//   them, and a case sent back to it waits for its person's hours like any other. So a case that arrives by itself and is then
+//   picked up by someone has a system's step first.
 //   A step with no `work` whose person has `people` has the hours they work in its `takes` as its work. Hours nobody said
 //   are one guess, for everyone who is not a system and does a step that begins in them (one that takes time and is not a
-//   wait), since those begin in their hours; not for one whose steps are all waits or take no time.
+//   wait), since those begin in their hours; not for one whose steps are all waits or take no time, or bring a case in,
+//   unless a case can be sent back to that step or be in progress at it as a run begins.
 //   The flow's `office` is that office day when a person sets another in What this assumes (tweaks.ts): flow.json never
 //   writes it, and with none it is 09:00 to 17:00.
 // - `volume` and the numbers on parts, `mix`, `share`, `handles`, `meets` and `people`, are what a simulation makes many cases from.

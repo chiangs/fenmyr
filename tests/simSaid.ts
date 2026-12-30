@@ -110,7 +110,7 @@ await c.check('the typical time’s card says what people say a case usually tak
 await c.check('a typical time more than half as much again under what people say is said to be missing waits', () => {
   assert.deepEqual(typicalSaid(claimsAt(said(7, 14))), [
     'People say it usually takes 7 to 14 days.',
-    'That is at least 2.3 times as long as this model’s typical claim, so the model may be missing waits or steps.',
+    'That is at least 2.9 times as long as this model’s typical claim, so the model may be missing waits or steps.',
   ]);
   assert.deepEqual(typicalSaid(readFlow({ ...contractsRaw(2, work(2)), ...said(4) })), [
     'People say it usually takes 4 days.',

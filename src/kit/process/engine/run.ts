@@ -1,5 +1,6 @@
-import { clockOf, startsAt, stepEnd } from './clock.ts';
+import { startsAt, stepEnd } from './clock.ts';
 import { fill, filled, holds, told } from './cond.ts';
+import { clockAt } from './entry.ts';
 import type { Case, Flow, Hours, Message, Reminder, Rule, Step, Value } from './flow.ts';
 import { isOptionalChoice } from './optionalMoves.ts';
 import { heldFor } from './reach.ts';
@@ -67,6 +68,8 @@ export type State = {
   luck?: { run: number; n: number };
   // what is left of the visit a case in progress is partway through as a simulation begins
   left?: Left;
+  // the step it began at, for a case in progress as a simulation begins
+  from?: string;
 };
 
 export type Outcome = {
@@ -90,7 +93,7 @@ const tick = (h: Hours): Hours => Math.round(h * 1e6) / 1e6;
 export function start(
   flow: Flow,
   kase: Case,
-  { at = 0, from, ...o }: Partial<Pick<State, 'at' | 'limited' | 'luck' | 'left'>> & { from?: string } = {},
+  { at = 0, ...o }: Partial<Pick<State, 'at' | 'limited' | 'luck' | 'left' | 'from'>> = {},
 ) {
   const w: State = {
     flow,
@@ -105,7 +108,7 @@ export function start(
     done: false,
     ...o,
   };
-  const first = (from === undefined ? undefined : flow.steps.find(s => s.id === from)) ?? flow.steps[0];
+  const first = flow.steps.find(s => s.id === o.from) ?? flow.steps[0];
   if (first) reach(w, first);
   settle(w);
   return w;
@@ -297,9 +300,9 @@ function schedule(w: State, a: Active, step: Step) {
 }
 
 // starts the step as its days allow, and finishes it once its time has gone by (the case's own, or the step's drawn for this
-// visit) and its work is done in its person's working hours (clock.ts)
+// visit) and its work is done in its person's working hours, or at any hour when it brings the case in (entry.ts)
 function launch(w: State, a: Active, step: Step) {
-  const clock = clockOf(w.flow, step.by);
+  const clock = clockAt(w.flow, step, a.visit, w.from);
   const now = visitOf(w.flow, step, w.kase, a.visit, w.luck, w.left);
   // a visit the case is already partway through began before the run did, so there is no start of its person's day to wait
   // for, and a queue lets a visit go only in its person's hours, which it has waited for already

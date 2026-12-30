@@ -10,7 +10,8 @@ import type { Flow, Hours, Step } from './flow.ts';
 /** One step of one case waiting for a person: the case (its place in the run) and the hour it started, the step and which
  *  visit to it this is, the hours of work someone of a role with people is busy for it once it begins, done in their working
  *  hours, the hour it began to wait and, once it was let go, the hour it began and, for a role with people, the hour its
- *  person was free again. */
+ *  person was free again. `going` marks a case that was in progress as the run began, which waits like any other but did not
+ *  come in during it. */
 export type Item = {
   run: number;
   start: Hours;
@@ -18,6 +19,7 @@ export type Item = {
   visit: number;
   work: Hours;
   since: Hours;
+  going?: true;
   began?: Hours;
   done?: Hours;
 };

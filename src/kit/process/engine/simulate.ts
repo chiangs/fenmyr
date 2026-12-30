@@ -1,5 +1,6 @@
 import { warmWeeks } from './arrivals.ts';
-import { clockOf, dayWait, firstAllowed, stepEnd } from './clock.ts';
+import { type Clock, clockOf, dayWait, firstAllowed, stepEnd } from './clock.ts';
+import { clockAt } from './entry.ts';
 import type { Flow, Hours, Step } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases, type Place, placesFrom } from './madeCases.ts';
@@ -47,14 +48,15 @@ export type CaseResult = {
 };
 
 /** The line in front of one person with a limit: how many wait at the end of each week from week 0 to the last week cases
- *  start in (week 0 is before any), how many reached them in a week from the hour the first did to the hour the last case
- *  started, how many they can take in a week (meetings count as their share of one, and people the working hours they have over
- *  the working hours a case held one of them), how many still wait as the last case starts, and the hours each case reached
- *  them and began, in order. A role with `people` also has how many, and the hours one of them was free again after each case,
- *  in order, so that between a case beginning and its `doneAt` one person was busy with it. Each also has `busy`, how busy it
- *  was over the weeks after the warm-up, at most 1 (queues.ts `busyShare`: the share of a role with people's working hours, on
- *  the days the role works, that one of them was busy, of the number a role that handles one can take that it took, of the
- *  places at the meetings of one that meets that its cases took). */
+ *  start in (week 0 is before any), how many of the cases that came in during the run reached them in a week, from the hour
+ *  the first did to the hour the last case started (those in progress as it began are a backlog, and no more of them come),
+ *  how many they can take in a week (meetings count as their share of one, and people the working hours they have over the
+ *  working hours a case held one of them), how many still wait as the last case starts, and the hours each case reached them
+ *  and began, in order. A role with `people` also has how many, and the hours one of them was free again after each case, in
+ *  order, so that between a case beginning and its `doneAt` one person was busy with it. Each also has `busy`, how busy it
+ *  was over the weeks after the warm-up, at most 1 (queues.ts `busyShare`: the share of a role with people's working hours,
+ *  on the days the role works, that one of them was busy, of the number a role that handles one can take that it took, of
+ *  the places at the meetings of one that meets that its cases took). */
 export type Queue = {
   person: string;
   waiting: number[];
@@ -195,6 +197,7 @@ export function simulateCases(
           visit: q.visit,
           work,
           since: q.since,
+          ...(r.made.going ? { going: true } : {}),
         };
         r.items.push(item);
         join(role, item);
@@ -260,6 +263,7 @@ export function simulateCases(
 type Visit = {
   at: Hours;
   step: Step;
+  clock: Clock;
   takes: Hours;
   took: Hours;
   work: Work | undefined;
@@ -279,14 +283,16 @@ function visitsOf(flow: Flow, steps: ReadonlyMap<string, Step>, { made, w }: Run
     visits.set(step.id, visit);
     const now = visitOf(flow, step, made.kase, visit, made.luck, made.left);
     const work = workIn(flow, now, now.takes);
-    const took = stepEnd(clockOf(flow, step.by), e.at, now.takes, timedWork(flow, now)) - e.at;
+    const clock = clockAt(flow, step, visit, made.from);
+    const took = stepEnd(clock, e.at, now.takes, timedWork(flow, now)) - e.at;
     out.push({
       at: e.at,
       step,
+      clock,
       takes: now.takes,
       took,
       work,
-      spans: workSpans(flow, now, e.at, work),
+      spans: workSpans(clock, e.at, work),
       day: e.day ?? 0,
     });
   }
@@ -350,7 +356,7 @@ function stepTimes(
       // a step with no limit that waited for its person's day to begin waited for nobody else
       t.line += v.day;
       t.closed += v.day;
-      t.until += dayWait(clockOf(flow, v.step.by), v.step, v.at - v.day, v.at).until;
+      t.until += dayWait(v.clock, v.step, v.at - v.day, v.at).until;
       if (v.work) {
         // the work's own span runs to its last piece, its nights included, and what the step takes after that is the wait
         const span = Math.max(v.work.hours, (v.spans.at(-1)?.[1] ?? v.at) - v.at);

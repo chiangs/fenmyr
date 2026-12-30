@@ -178,7 +178,10 @@ for (const says of [
   'When the cards give no end at all, add one called Done, and a move to it with no "choice" from each step that has no way on',
   'Each move lists the cards of that step in its "cards"',
   'that you added it, and that a note titled End would name it',
-  'Add only what the cards say, apart from the end called Done above',
+  'reads a first step done by a person with no limit as that person bringing the case in, so it never waits for their hours',
+  'When the cards say a case arrives by itself, such as an email, a call or an order, and someone then picks it up, the first step is the arrival instead',
+  'It is the note titled Start when there is one, and otherwise a step of its own, with an id no card has, such as arrival, whose "cards" and "takesSaid" name the card that says so',
+  'Add only what the cards say, apart from the end called Done and the arrival above',
 ])
   assert.ok(told.includes(says), `the builder is told: ${says}`);
 assert.ok(!told.includes('or Skip when it has none'), 'and not that a wire with no words is Skip');

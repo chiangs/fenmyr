@@ -1,5 +1,6 @@
-import { clockOf, openAt, workEnd } from '../engine/clock.ts';
+import { openAt, workEnd } from '../engine/clock.ts';
 import { hoursText } from '../engine/cond.ts';
+import { clockAt } from '../engine/entry.ts';
 import type { Flow, Hours, Org, Person, Step } from '../engine/flow.ts';
 import { canCarryOn, isOptionalChoice } from '../engine/optionalMoves.ts';
 import { heldFor } from '../engine/reach.ts';
@@ -109,9 +110,9 @@ function heldText(s: State, step: Step): string {
 
 // ", paused until Tue 09:00": a step whose work is done in its person's hours (engine/clock.ts), now outside them with some
 // of its work still to do
-function pausedText(s: State, step: Step, starts: Hours): string {
+function pausedText(s: State, step: Step, visit: number, starts: Hours): string {
   if (step.work === undefined) return '';
-  const clock = clockOf(s.flow, step.by);
+  const clock = clockAt(s.flow, step, visit, s.from);
   const open = openAt(clock, s.at);
   const work = Math.min(step.work, s.kase.takes[step.id] ?? step.takes);
   return open > s.at && workEnd(clock, starts, work) > s.at ? `, paused until ${clockText(open)}` : '';
@@ -127,7 +128,7 @@ export function doingOf(s: State, person: string): Doing[] {
     if (a.held) return [{ text: heldText(s, step), checks: checksFor(s, a.step) }];
     if (!a.started) return [{ text: `${step.name}, starts ${clockText(a.starts)}`, checks: [] }];
     const so = s.at - a.reached;
-    const paused = pausedText(s, step, a.starts);
+    const paused = pausedText(s, step, a.visit, a.starts);
     return [{ text: `${step.name}, ${so > 0 ? `${hoursText(so)} so far` : 'just started'}${paused}`, checks: [] }];
   });
 }

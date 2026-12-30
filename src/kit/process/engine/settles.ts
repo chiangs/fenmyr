@@ -9,8 +9,8 @@ import { type SimResult, simulateCases } from './simulate.ts';
 // process holds once it has run for years. This one starts empty, runs for up to two years or as many weeks as keep it
 // under MOST_MADE cases, and leaves out the first half. A flow whose line keeps growing holds more every week it runs, so
 // its last weeks are where the run was stopped and no count. That is said as the headline says it (overRuns.ts): more reach
-// someone than they can take in at least 9 of 10 runs. The headline's own runs begin with the said count as a backlog, which
-// reads as growth in a flow that settles; these begin empty, so the same measure is clean here. Pure.
+// someone than they can take in at least 9 of 10 runs. Near full load only some of the runs grow, and the mean of runs that do
+// and runs that don't is no count either, so more than 1 in 10 of them is the edge of keeping up. Pure.
 
 const WEEK = 168;
 // how many of a run's last weeks the count is taken over
@@ -27,10 +27,17 @@ export type Settle = { count: number; grows: boolean };
 
 const mean = (xs: readonly number[]): number => xs.reduce((sum, x) => sum + x, 0) / xs.length;
 
-/** How many cases a flow holds in progress once it has run long, from the runs made of it: the mean of their counts, or
- *  `never` when more reach someone than they can take in at least 9 of 10 of them, so that its line keeps growing. */
-export function settledAt(runs: readonly Settle[]): number | 'never' {
-  return inMostRuns(runs.filter(r => r.grows).length, runs.length) ? 'never' : mean(runs.map(r => r.count));
+/** What a flow holds in progress once it has run long from empty: a count it settles at, none since it is at the edge of keeping
+ *  up (a line kept growing in `grew` of the `of` runs), or none since a line keeps growing in nearly all of them. */
+export type Settled =
+  { kind: 'settles'; count: number } | { kind: 'edge'; grew: number; of: number } | { kind: 'never' };
+
+/** What the runs made of a flow say it settles at: `never` when more reach someone than they can take in at least 9 of 10 of
+ *  them, the edge when they do in more than 1 of 10, and otherwise the mean of the runs' counts. */
+export function settledAt(runs: readonly Settle[]): Settled {
+  const [grew, of] = [runs.filter(r => r.grows).length, runs.length];
+  if (inMostRuns(grew, of)) return { kind: 'never' };
+  return grew * 10 > of ? { kind: 'edge', grew, of } : { kind: 'settles', count: mean(runs.map(r => r.count)) };
 }
 
 // how many weeks a run to settle lasts: 104, or as many as keep it under 1,900 cases, and never fewer than the flow's own

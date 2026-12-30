@@ -1,7 +1,7 @@
 import { assumptions } from '../engine/assumptions.ts';
 import type { Flow } from '../engine/flow.ts';
-import type { Over } from '../engine/overRuns.ts';
-import type { Queue } from '../engine/simulate.ts';
+import { type Over, spreadOf } from '../engine/overRuns.ts';
+import type { CaseResult, Queue } from '../engine/simulate.ts';
 import { casesOf } from '../engine/volume.ts';
 import { personName } from '../engine/words.ts';
 import { waitsFor, waitsForDay } from './headQueue.ts';
@@ -37,7 +37,8 @@ export const LUCK = 'Each range is where 8 in 10 of these runs fall, so it shows
  *    long
  *  - otherwise nothing piles up, and with nobody having a limit it says what to write on the board; with someone's day to wait
  *    for a tenth of a typical case's time or more, which more people wouldn't shorten, it says how long; when only the whole
- *    wait for someone is that, how long it is in all and in each of its two parts. */
+ *    wait for someone is that, how long it is in all and in each of its two parts
+ *  - with nobody's line growing and cases in progress as the runs began, that those are being worked off, when they are. */
 export function sayOf(done: Done): Say {
   const { flow, results, over } = done;
   const { one, many } = namesOf(flow);
@@ -63,7 +64,7 @@ export function sayOf(done: Done): Say {
     const [reaches, guessed] = [`${capital(withArticle(one))} that reaches ${name}`, guessedWork(flow, [waits.person])];
     return {
       headline: `${capital(many)} wait longest for ${name}`,
-      line: `${reaches} waits ${timeText(waits.wait)} on average ${waitFor(flow, waits.person, name)}, a tenth or more of what a typical ${one} takes.${guessed}`,
+      line: `${reaches} waits ${timeText(waits.wait)} on average ${waitFor(flow, waits.person, name)}, a tenth or more of what a typical ${one} takes.${guessed}${workedOffWords(done)}`,
       count,
     };
   }
@@ -72,7 +73,7 @@ export function sayOf(done: Done): Say {
     line:
       over.people.length === 0
         ? `Nobody has a limit, so nothing waits.${suggestion(flow)}`
-        : `No line keeps growing, and no one’s line holds up a typical ${one} for a tenth of its time.${dayWords(flow, over, one)}`,
+        : `No line keeps growing, and no one’s line holds up a typical ${one} for a tenth of its time.${dayWords(flow, over, one)}${workedOffWords(done)}`,
     count,
   };
 }
@@ -133,6 +134,27 @@ function dayWords(flow: Flow, over: Over, one: string): string {
       return unhandled;
     }
   }
+}
+
+// that the cases in progress as the runs began are a backlog being worked off, so that the long waits it makes don't read as a
+// line that grows: in at least 8 of 10 runs, the share every range here is of, fewer are in progress at the end of the last week
+// than began. A right count is passed in about half of them. Nothing when none were in progress, or when nobody has a limit,
+// since then no case waits behind them.
+function workedOffWords({ flow, results, over }: Done): string {
+  const { volume } = flow;
+  const began = volume?.inProgress?.count;
+  if (!volume || began === undefined || over.people.length === 0) return '';
+  // the end of week k is the Sunday midnight before hour 168k, the clock starting on a Monday
+  const end = volume.weeks * 168 - 9;
+  const open = (k: CaseResult) => k.start <= end && (k.hours === undefined || k.start + k.hours > end);
+  const held = results.map(r => [...(r.leftOut ?? []), ...r.cases].filter(open).length);
+  if (held.filter(n => n < began).length * 10 < held.length * 8) return '';
+  const { one, many } = namesOf(flow);
+  const start = `${began === 1 ? `1 ${one} was` : `About ${began} ${many} were`} in progress at the start`;
+  const left = spreadOf(held)?.middle ?? 0;
+  return left === 0
+    ? ` ${start} and none at the end of week ${volume.weeks}, so that backlog gets worked off.`
+    : ` ${start} and about ${left} at the end of week ${volume.weeks}, so that backlog is being worked off.`;
 }
 
 // what a role whose line keeps growing gets and can take, in words that fit what limits it

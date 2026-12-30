@@ -1,4 +1,4 @@
-import type { Assumption } from '../engine/assumptions.ts';
+import { type Assumption, anyHour } from '../engine/assumptions.ts';
 import type { Flow } from '../engine/flow.ts';
 import { busyWeeks, peopleText, percent } from '../engine/numberWords.ts';
 import { rangeAt, sigmaOf, widened } from '../engine/timeRange.ts';
@@ -92,10 +92,11 @@ function saying(flow: Flow, a: Assumption, value: number, timed?: ReadonlyMap<st
     }
     case 'nolimit': {
       const now = peopleText(value);
+      const open = flow.people.some(p => p.id === a.id && anyHour(flow, p));
       return {
         lead: `${personName(flow, a.id)} were`,
         now,
-        was: `free for every ${namesOf(flow).one} at once`,
+        was: `free for every ${namesOf(flow).one} at once${open ? ', at any hour' : ''}`,
         at: now,
       };
     }
