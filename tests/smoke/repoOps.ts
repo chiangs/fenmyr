@@ -97,6 +97,9 @@ export async function repoOps(t: Smoke) {
       const incoming = await F.repoIncoming({ root: repo });
       const readInNotCommit = await refused(F.repoReadIn({ root: repo, commit: 'HEAD; rm -rf /' }));
       const readIn = await F.repoReadIn({ root: repo, commit: head });
+      // a prototype and no boards, so nothing of a project is held; a path that isn't a full one is refused
+      const holds = await F.repoHolds({ root: repo });
+      const holdsNowhere = await refused(F.repoHolds({ root: 'relative/folder' }));
       const copied = await F.protoCopy({ fromRoot: repo, dir: proto.dir, toRoot: other });
       const renamed = await F.protoRename({ root: repo, dir: proto.dir, name: 'Smoke renamed' });
       // no such folder, so nothing reaches this computer's own trash
@@ -182,6 +185,8 @@ export async function repoOps(t: Smoke) {
         incoming: incoming.kind,
         readInNotCommit,
         readIn,
+        holds,
+        holdsNowhere,
         copied,
         renamed: renamed.dir,
         removed: removed.kind,
@@ -253,6 +258,8 @@ export async function repoOps(t: Smoke) {
     nothingToReadIn: r.incoming === 'none',
     readInNeedsCommit: /commit/.test(r.readInNotCommit),
     readInRecorded: r.readIn === true,
+    holdsNoBoards: r.holds.boards.length === 0 && r.holds.folders.length === 0,
+    holdsNeedsFullPath: /path/i.test(r.holdsNowhere),
     copied: r.copied.dir === 'prototypes/smoke-flow' && r.copied.files > 0,
     renamed: r.renamed === 'prototypes/smoke-renamed',
     removedNothing: r.removed === 'gone',

@@ -9,11 +9,13 @@ import type { Group, Step } from './visual-myra.ts';
 // The Repo… dialog of a project with two boards: the folder it suggests, the account's repos to get from GitHub (gh
 // stood in for), the question before a public one, and the screen for a repo folder that is gone. Then a linked
 // project's GitHub screen, the account's repos to use one already on GitHub, the refusal of one whose README the folder
-// has too, and the question before a public one. Last, New project's From GitHub, and a repo a project here has already. A
+// has too, and the question before a public one, and the one before a link takes
+// boards out of the repo. Last, New project's From GitHub, and a repo a project here has already. A
 // base without them shows the screens it has, and its steps leave the screen as it is.
 const bin = path.join(os.tmpdir(), 'fenmyr-visual-gh'),
   github = path.join(bin, 'github'),
-  linked = path.join(bin, 'acme-site');
+  linked = path.join(bin, 'acme-site'),
+  held = path.join(bin, 'moved');
 const env = standInEnv(bin, github);
 
 const openRepo = async (page: Page, name: string) => {
@@ -126,6 +128,48 @@ const states: [string, Step][] = [
     async page => {
       await tap('.rl-body button:has-text("Choose another repo")', '.rl-repo')(page);
       await tap('.rl-repo:has-text("ann-lee/website")', '.rl-body [data-a="publicYes"]')(page);
+    },
+  ],
+  [
+    'leaving',
+    async page => {
+      fs.rmSync(held, { recursive: true, force: true });
+      const board = (id: string, name: string, more: object) => ({ id, name, cards: [], wires: [], tray: [], ...more }),
+        plan = board('vh1', 'Plan', { folder: 'vh' }),
+        inner = board('vh2', 'Costs', { parent: 'vh1' });
+      for (const b of [plan, inner]) {
+        const file = path.join(held, 'fenmyr/boards', `${b.id}.json`);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, JSON.stringify(b));
+      }
+      const git = (...args: string[]) =>
+        execFileSync('git', ['-C', held, ...args], { env: { ...process.env, ...env } });
+      git('init', '-q', '-b', 'main');
+      git('add', '-A');
+      git('commit', '-qm', 'start');
+      await page.evaluate(
+        async ({ lib, boards, dir }) => {
+          await window.Fenmyr.saveFolders(lib);
+          for (const b of boards) await window.Fenmyr.save(b);
+          await window.__fenmyr.refreshBoards();
+          Reflect.set(window.Fenmyr, 'repoPick', async () => dir);
+        },
+        {
+          lib: {
+            ...LIBRARY,
+            projects: [...LIBRARY.projects, { id: 'vh', name: 'Moved', open: true }],
+            folders: [
+              ...LIBRARY.folders,
+              { id: 'vhn', name: 'Not synced', project: 'vh', kind: 'notSynced', open: true },
+            ],
+          },
+          boards: [{ ...plan, folder: 'vhn' }, inner],
+          dir: held,
+        },
+      );
+      await openRepo(page, 'Moved');
+      // a base without the question links the folder
+      await tap('.rl-body [data-a="pick"]', '.rl-body [data-a="leaveKeep"], .rl-body [data-a="unlink"]')(page);
     },
   ],
   ['new-github', newFromGitHub],

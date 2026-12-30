@@ -1564,6 +1564,7 @@
     "tests/lyricGuard.ts": "Checks, with no window, that a sentence quoting a lyric line or six words of the lyrics is taken out of every string of her reply whatever the case, and that short lines and her own words stay.",
     "tests/lyricThemes.ts": "Checks, with no window, that her reply’s lyric themes are read, cut at 400 characters, dropped entry by entry when not whole, and kept only for a song that was sent lyrics.",
     "tests/lyricPrompt.ts": "Checks, with no window and a stand-in Claude Code, the lyrics section of a /vibe ask: only with lyrics, as data in markers, cut to a size, and run with no transcript kept.",
+    "tests/linkLeaving.ts": "Linking a project to a repo that holds boards in Not synced here: they are named first, and kept in the repo, taken out or left alone, in a new copy and in the old folder.",
     "tests/linkPreviewTags.ts": "Checks, through a real fetch from a local server, that linkPreview returns a page’s music tags, title and description in page order, decoded and cut to size, and none when there are none.",
     "tests/spotifyCardDetails.ts": "Checks in the app that a pasted Spotify link keeps who made it, its album, day and length, a show takes its own title and cover, a page that can’t be read leaves none, and a /vibe’s board holds them.",
     "tests/strokeSample.ts": "Checks the size row’s stroke sample: its markup with no app, then that each tool fits the slot, follows size and colour, and that the bubble is at true size times zoom, capped.",
