@@ -19,6 +19,8 @@ const press = async (page: Page, selector: string) => {
   await still(page);
 };
 const SWITCH = '#matteRow [data-set="matte"]';
+// a shadow's offsets and blurs, without its colours
+const shapes = (shadow: string) => shadow.match(/-?[\d.]+px/g);
 const look = (page: Page) =>
   page.evaluate(() => {
     const panel = document.querySelector('#side .vitre, #side.vitre') ?? document.body,
@@ -71,7 +73,9 @@ await c.check(
         await press(page, SWITCH);
         const rubber = await look(page);
         await press(page, SWITCH);
-        assert.notStrictEqual(rubber.shade, smooth.shade, `${t.id}: the shade is the finish's`);
+        if (t.mode === 'light')
+          assert.notStrictEqual(rubber.shade, smooth.shade, `${t.id}: a light look has a deeper shade`);
+        assert.deepStrictEqual(shapes(rubber.shade), shapes(smooth.shade), `${t.id}: its edges are the smooth ones`);
         assert.match(rubber.panel, /grain(-dark)?\.png/, `${t.id}: a panel has the grain`);
         assert.match(rubber.board, /grain(-dark)?\.png/, `${t.id}: the board has the grain`);
         assert.strictEqual(smooth.board, '', `${t.id}: the smooth board has none`);

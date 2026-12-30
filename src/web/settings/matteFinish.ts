@@ -1,5 +1,5 @@
-// The matte finish on the page: a raised look drawn as hard matte rubber, with a fine grain, moulded edges, a deeper shade in the
-// board's own colour, and the grid's shapes pressed into the board. This is the one place that says when the page has it: the class on
+// The matte finish on the page: a raised look with the face of matte rubber, a fine grain on the board and the panels, a deeper shade
+// in a light look, and the grid's shapes pressed into the board. This is the one place that says when the page has it: the class on
 // <body> that web/themes.css, web/style.css and canvas/view.ts read. matteKey.ts is its key.
 import { $ } from '../core/dom.ts';
 import { settings } from './settings.ts';

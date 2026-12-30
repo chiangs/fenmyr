@@ -4603,10 +4603,10 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   .col-chip:active { box-shadow: var(--inset-shadow); }
 }
 
-/* The matte finish (src/web/settings/matteFinish.ts): a raised look as hard matte rubber. Its light, its shade and its edges are the
-   raised variables tools/themes-matte.ts writes; here is its face, a grain over a fill that is a little lighter at the top left. The class
-   is on <body> only where the look is raised. The board's own grain is on #ground, which moves with it (canvas/view.ts), and the
-   cards take none, so they lie on it as paper */
+/* The matte finish (src/web/settings/matteFinish.ts): a raised look as matte rubber, with the edges of the raised look and the shade
+   tools/themes-matte.ts writes; here is its face, a grain over a fill that is a little lighter at the top left. The class is on <body>
+   only where the look is raised. The board's own grain is on #ground, which moves with it (canvas/view.ts), and the cards take none,
+   so they lie on it as paper */
 .ground { display: none; position: absolute; inset: 0; pointer-events: none; }
 body.matte { --grain-size: 256px; }
 body.matte .ground { display: block; }
@@ -4618,4 +4618,8 @@ body.matte:not(.phone) .vitre::after, body.matte:not(.phone) .selbar.sb-stacked 
 body.matte :is(.row-menu, .cover-menu, .cpop, .set-panel, .ob-panel, .tdlg, .clash-review, .capture, .dv-pop, .sb-pop, .tilt-pop, .tag-pop, .slash-menu, .upbar, .tile) {
   background-image: var(--grain), linear-gradient(150deg, oklch(from var(--face) calc(l + .03) c h), var(--face) 45%, oklch(from var(--face) calc(l - .022) c h));
   background-size: var(--grain-size), auto;
+}
+/* the window's well ends in a narrow lip of light, as every well does: a wide one is a haze over a card or a section under it */
+body.matte:not(.proto, .phone, .exporting)::before {
+  box-shadow: inset 10px 10px 22px var(--sink-lo), inset 4px 4px 6px var(--sink-lo), inset -2px -2px 1px var(--lift-hi), inset -3px -3px 4px var(--sink-hi);
 }

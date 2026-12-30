@@ -71,21 +71,15 @@ export const groundBlock = () => {
   ].join('\n')}\n}`;
 };
 
-// A finish (tools/themes-matte.ts) works out the same light and shade by formulas of its own, under its class on <body>
-const MATTE_SINKS = [...SINKS, '--matte-deep'],
-  MATTE_LIFTS = [...LIFTS, '--matte-hi'];
-/** The wells of their own fill, in a finish. */
-export const ownWells = (table: Formulas, inset: string, finish: string) => {
-  const all = OWN_WELLS.map(([selector]) => selector),
-    on = (cls: string) => all.map(s => under(cls, s)).join(',\n  ');
-  return [
-    rule(on(`.${finish}`), [...fromFill(MATTE_SINKS, 0, 'var(--well-fill)', table), inset]),
-    rule(on(`.dark.${finish}`), fromFill(MATTE_SINKS, 1, 'var(--well-fill)', table)),
-  ].join('\n');
-};
-/** The cards resting on a section with a colour, in a finish. */
+// A finish (tools/themes-matte.ts) has a shade of its own in the light looks, under its class on <body>. The rules above declare the
+// shadows that read it on the same elements, so the one colour is all that changes
+const lightOnly = (finish: string, selector: string) => under(`.${finish}:not(.dark)`, selector);
+/** The shade of the wells of their own fill, in a finish. */
+export const ownWells = (table: Formulas, finish: string) =>
+  rule(
+    OWN_WELLS.map(([selector]) => lightOnly(finish, selector)).join(',\n  '),
+    fromFill(['--sink-lo'], 0, 'var(--well-fill)', table),
+  );
+/** The shade of the cards resting on a section with a colour, in a finish. */
 export const sectionCards = (table: Formulas, finish: string) =>
-  [
-    rule(`body.${finish} .card[data-ground]`, fromFill(MATTE_LIFTS, 0, 'var(--ground)', table)),
-    rule(`body.dark.${finish} .card[data-ground]`, fromFill(MATTE_LIFTS, 1, 'var(--ground)', table)),
-  ].join('\n');
+  rule(lightOnly(finish, '.card[data-ground]'), fromFill(['--lift-lo'], 0, 'var(--ground)', table));
