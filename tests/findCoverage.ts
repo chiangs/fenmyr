@@ -21,7 +21,13 @@ type Variant = { [T in CardType]: { id: string; type: T } & Example<T> }[CardTyp
 
 // Every word is made up (Zq…) so none can be found by chance on another card
 const EXAMPLES = {
-  note: { body: 'Zqnote words', title: 'Zqnotename', label: 'Zqnotelabel', tags: ['zqtag'], due: '2020-01-01' },
+  note: {
+    body: 'Zqnote words, then press ⌘K',
+    title: 'Zqnotename',
+    label: 'Zqnotelabel',
+    tags: ['zqtag'],
+    due: '2020-01-01',
+  },
   checklist: {
     title: 'Zqchecklist',
     items: [{ t: 'Zqitemone', done: true }, { t: 'Zqitemtwo' }],
@@ -115,10 +121,6 @@ const CHROME: Record<string, string> = {
   "This card can't be shown here. It stays in the board as it was.": 'the same placeholder, which has no type to name',
   '0:12': 'an audio card’s length, worked out from its recording',
 };
-// How a shortcut written with the Mac's keys, ⌘K or ⌥T, is drawn on Linux and Windows (src/web/platform/osWords.ts). Find reads
-// the words as they are stored, so typing ctrl+k finds nothing; that is the app's to mend, and a card that names a shortcut is
-// held to what it stores. Lower case, as the words are compared.
-const PC_KEYS = /^\(?(?:ctrl|alt|shift)\+\S*$/;
 // Types whose example draws no words: pictures made of points, an icon, a stamp, and a placeholder that says only the app's own
 const WORDLESS: CardType[] = ['stamp', 'drawing', 'icon', 'penShape', 'unknown'];
 // Where the words aren't one a person wrote: buttons and what they do, and the count a column or collection keeps (a count
@@ -252,7 +254,7 @@ try {
       nodes
         .filter(n => !Object.hasOwn(CHROME, n))
         .flatMap(n => n.toLowerCase().split(/\s+/))
-        .filter(w => w && !PC_KEYS.test(w)),
+        .filter(Boolean),
     ),
   ];
 
