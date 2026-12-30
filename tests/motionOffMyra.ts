@@ -4,6 +4,7 @@
 // her button casts what the toolbar does.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
+import { still } from './support/settled.ts';
 
 const l = await launch({ settings: { motion: true, tilt: true } });
 const { page } = l;
@@ -43,6 +44,7 @@ const shown = () =>
     };
   });
 const noGlow = async (why: string) => {
+  await still(page); // a timer's glow fades out of her shade
   const { shade, opacity, tools, halo } = await shown();
   assert.notStrictEqual(shade, 'none', `${why}: her button has a shade`);
   assert.strictEqual(shade, tools, `${why}: it is the toolbar's, with no glow and no light`);
