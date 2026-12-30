@@ -15,7 +15,7 @@ const doneOf = (o: Parameters<typeof desk>[0]): Done => must(doneAll(desk(o)));
 const perWeek = ({ results }: Done, of: 'reachedPerWeek' | 'canTakePerWeek'): number =>
   results.reduce((sum, r) => sum + must(r.queues[0])[of], 0) / results.length;
 const GROWS = /The longer cases keep coming, the longer they wait/;
-const WORKED_OFF = /so that backlog is being worked off\.$/;
+const WORKED_OFF = /so that backlog (is being|gets) worked off\.$/;
 
 await c.check('50 in progress at a desk that keeps up are a backlog being worked off, and not cases piling up', () => {
   const done = doneOf({ perWeek: 4, going: 50 });
@@ -59,7 +59,11 @@ await c.check('a count the flow holds anyway is no backlog, and nor is none', ()
 await c.check('a backlog that is gone by the end leaves none', () => {
   assert.match(
     sayOf(doneOf({ perWeek: 1, going: 10 })).line,
-    / About 10 cases were in progress at the start and none at the end of week 26, so that backlog is being worked off\.$/,
+    / About 10 cases were in progress at the start and none at the end of week 26, so that backlog gets worked off\.$/,
+  );
+  assert.match(
+    sayOf(doneOf({ perWeek: 0.2, going: 1 })).line,
+    / 1 case was in progress at the start and none at the end of week 26, so that backlog gets worked off\.$/,
   );
 });
 

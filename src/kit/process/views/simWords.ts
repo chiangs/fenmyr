@@ -64,7 +64,7 @@ export function sayOf(done: Done): Say {
     const [reaches, guessed] = [`${capital(withArticle(one))} that reaches ${name}`, guessedWork(flow, [waits.person])];
     return {
       headline: `${capital(many)} wait longest for ${name}`,
-      line: `${reaches} waits ${timeText(waits.wait)} on average ${waitFor(flow, waits.person, name)}, a tenth or more of what a typical ${one} takes.${guessed}${workedOffWords(done, many)}`,
+      line: `${reaches} waits ${timeText(waits.wait)} on average ${waitFor(flow, waits.person, name)}, a tenth or more of what a typical ${one} takes.${guessed}${workedOffWords(done)}`,
       count,
     };
   }
@@ -73,7 +73,7 @@ export function sayOf(done: Done): Say {
     line:
       over.people.length === 0
         ? `Nobody has a limit, so nothing waits.${suggestion(flow)}`
-        : `No line keeps growing, and no one’s line holds up a typical ${one} for a tenth of its time.${dayWords(flow, over, one)}${workedOffWords(done, many)}`,
+        : `No line keeps growing, and no one’s line holds up a typical ${one} for a tenth of its time.${dayWords(flow, over, one)}${workedOffWords(done)}`,
     count,
   };
 }
@@ -140,7 +140,7 @@ function dayWords(flow: Flow, over: Over, one: string): string {
 // line that grows: in at least 8 of 10 runs, the share every range here is of, fewer are in progress at the end of the last week
 // than began. A right count is passed in about half of them. Nothing when none were in progress, or when nobody has a limit,
 // since then no case waits behind them.
-function workedOffWords({ flow, results, over }: Done, many: string): string {
+function workedOffWords({ flow, results, over }: Done): string {
   const { volume } = flow;
   const began = volume?.inProgress?.count;
   if (!volume || began === undefined || over.people.length === 0) return '';
@@ -149,9 +149,12 @@ function workedOffWords({ flow, results, over }: Done, many: string): string {
   const open = (k: CaseResult) => k.start <= end && (k.hours === undefined || k.start + k.hours > end);
   const held = results.map(r => [...(r.leftOut ?? []), ...r.cases].filter(open).length);
   if (held.filter(n => n < began).length * 10 < held.length * 8) return '';
-  const middle = spreadOf(held)?.middle ?? 0;
-  const left = middle === 0 ? 'none' : `about ${middle}`;
-  return ` About ${began} ${many} were in progress at the start and ${left} at the end of week ${volume.weeks}, so that backlog is being worked off.`;
+  const { one, many } = namesOf(flow);
+  const start = `${began === 1 ? `1 ${one} was` : `About ${began} ${many} were`} in progress at the start`;
+  const left = spreadOf(held)?.middle ?? 0;
+  return left === 0
+    ? ` ${start} and none at the end of week ${volume.weeks}, so that backlog gets worked off.`
+    : ` ${start} and about ${left} at the end of week ${volume.weeks}, so that backlog is being worked off.`;
 }
 
 // what a role whose line keeps growing gets and can take, in words that fit what limits it

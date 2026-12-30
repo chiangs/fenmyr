@@ -219,7 +219,7 @@ await c.check('when it moves the result it is marked, said, and sent with who to
   );
   assert.strictEqual(
     matterLine(flow, got),
-    'If Ana were 1 person and not free for every request at once, a typical request would take 7.3 hours longer.',
+    'If Ana were 1 person and not free for every request at once, at any hour, a typical request would take 7.3 hours longer.',
   );
   assert.strictEqual(
     effectLine(flow, must(got.effects[0])),
@@ -277,7 +277,7 @@ const addsOf = (flow: Flow, who: string) => {
   return [adds / n, line / n].map(x => x.toFixed(1));
 };
 
-await c.check('the one person adds only the wait in their line', () => {
+await c.check('the one person adds only the wait in their line, unless they bring the cases in', () => {
   // Ana works 09:00 to 17:00, so a night follows every request, and Legal a review of 2 days, which a weekend falls in
   // requests come in by a system's step, so that Ana's check waits for Ana's hours with no limit too
   const own = requests();
@@ -291,6 +291,9 @@ await c.check('the one person adds only the wait in their line', () => {
     moves: [{ id: 'm0', from: 'arrive', to: ['check'], cards: [] }, ...own.moves],
   };
   assert.deepStrictEqual(addsOf(ana, 'ana'), ['20.9', '21.2'], 'not the nights between 17:00 and 09:00 as well');
+  // with no step before it the check is how a request comes in, which waits for no day until a limit makes Ana staff
+  const first = requests({ people: [{ ...ANA, hours: { from: 9, to: 17, cards: ['h'] } }] });
+  assert.deepStrictEqual(addsOf(first, 'ana'), ['46.8', '21.2'], 'and the nights too for one who brings requests in');
   assert.deepStrictEqual(addsOf(contracts({}, 1), 'legal'), ['4.5', '4.4'], 'nor the weekends');
   assert.deepStrictEqual(
     addsOf(contracts({ work: 2, workSaid: { cards: ['w'] } }, 16), 'legal'),

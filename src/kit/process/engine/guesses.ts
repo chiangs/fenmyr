@@ -17,7 +17,8 @@ import { casesOf, MOST_CASES, withLimit } from './volume.ts';
 // the day, all of those the guess is for at once. Someone with no limit is tried as one person, lower only, busy for the
 // work of each step of theirs, or for a step that says none the hours of it done in their hours, a working day at most, as it
 // ran with no limit and no more, so that it asks whether taking cases one at a time moves the result, and adds only the wait
-// in that one person's line. A way that would change nothing, or that the flow can't take, is left out. The shares at its
+// in that one person's line, and for the person who brings a case in, whom a limit makes staff, the wait for their day (entry.ts).
+// A way that would change nothing, or that the flow can't take, is left out. The shares at its
 // step follow a share as they do for a control (numberControls.ts), and the flow it is given is changed in the numbers and
 // nowhere else, so the same cases are made, and come in at the hours they did (`arriving`, arriveHours.ts), though a try
 // changes who the first person is or what hours someone works. The hours cases come in in, unless they are every hour
@@ -152,7 +153,9 @@ function tryGuess(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> 
     }
     case 'nolimit':
       // one person is the fewest a role can have: each case holds them for its step's work, or for the hours of it done in
-      // their hours when it says none, a working day at most, so the cases queue behind it
+      // their hours when it says none, a working day at most, so the cases queue behind it. Someone whose step brings a case in
+      // is then staff who take it in their hours, as they are once a card says how many they are (entry.ts), so theirs adds the
+      // wait for their day too
       return {
         lower: {
           flow: withPerson(flow, a.id, p => ({ ...withLimit(p, { people: { count: 1, cards: [] } }), asTimed: true })),

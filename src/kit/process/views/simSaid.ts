@@ -17,7 +17,7 @@ import { quantity } from './simTime.ts';
 // set beside what the flow settles at once it has run long from empty (settles.ts), not beside what runs that start from the
 // said count hold, which carry a backlog through and so never read it. A flow whose line keeps growing never settles, so it
 // says that and sets nothing beside the count, and nor does one at the edge of keeping up. The line stands under the headline,
-// so it never says cases keep piling up when the headline doesn't. Pure, so Node can read it.
+// so where the two differ on whether cases pile up it says that they do. Pure, so Node can read it.
 
 /** The line that gives what people said, and when the model is far from it, the line that says how far and what that may
  *  mean. */
@@ -53,9 +53,9 @@ export function actualSaid(flow: Flow, typical: Spread): Said | undefined {
 
 /** How many people say are in progress. Once the guess panel's work has found `settled`, what the flow holds in progress after
  *  running long from empty, it is set beside that, with which way they differ when one is more than FAR times the other and they
- *  are at least 2 apart. A flow at the edge of keeping up says so, and one that never settles says that, or that it is at the
- *  edge when no line grows in the runs the headline is of, which are too short to show it; neither has a gap. None when no card
- *  or request said how many are in progress. */
+ *  are at least 2 apart. A flow at the edge of keeping up says so, and so does one that never settles, with no gap. Where the
+ *  long runs and the headline's differ on whether cases pile up, it says so of both, so that the two lines agree. None when no
+ *  card or request said how many are in progress. */
 export function countSaid(done: Done, settled?: Settled): Said | undefined {
   const { flow, results, over } = done;
   const going = flow.volume?.inProgress;
@@ -64,7 +64,11 @@ export function countSaid(done: Done, settled?: Settled): Said | undefined {
   const said = going.count;
   const told = `People say about ${said} ${said === 1 ? `${one} is` : `${many} are`} in progress.`;
   if (settled === undefined) return { line: told };
-  const left = `${told} Started empty and left to run,`;
+  const weeks = quantity(flow.volume?.weeks ?? 0, 'weeks');
+  const grows = growing(flow, over).length > 0;
+  // cases can pile up in the weeks the headline is of, such as busy ones, and not over the long runs, which are mostly past them
+  const past = grows && settled.kind !== 'never' ? ` past the ${weeks} above, in which ${many} pile up` : '';
+  const left = `${told} Started empty and left to run${past},`;
   switch (settled.kind) {
     case 'settles':
       return beside(`${left} this model settles at about ${Math.round(settled.count)}.`, said, settled.count, many);
@@ -74,10 +78,9 @@ export function countSaid(done: Done, settled?: Settled): Said | undefined {
       };
     case 'never':
       return {
-        line:
-          growing(flow, over).length > 0
-            ? `${left} this model never settles, as ${many} keep piling up, so it has no count to set beside that.`
-            : `${left} this model is at the edge of keeping up: ${many} pile up too slowly to show in ${quantity(flow.volume?.weeks ?? 0, 'weeks')}, so it has no steady count to set beside that.`,
+        line: grows
+          ? `${left} this model never settles, as ${many} keep piling up, so it has no count to set beside that.`
+          : `${left} this model doesn’t quite keep up: ${many} pile up over its long runs, though not in the ${weeks} above, so it has no steady count to set beside that.`,
       };
     default: {
       const unhandled: never = settled;

@@ -46,8 +46,8 @@ import { allWorkSaid, startsInHours, withWork } from './work.ts';
  *  person works are listed for everyone who is not a system and does at least one step that begins in them, which is one that
  *  takes some time and is not a wait (work.ts `startsInHours`), whether they have a limit, who lets cases go only in them, or
  *  say some work or none; not for one whose steps are all waits or take no time, which run on the clock, nor for one whose only
- *  such step brings the case in and is never gone back to, which begins at any hour (entry.ts). Their own `hours`
- *  are listed with
+ *  such step brings the case in, which begins at any hour (entry.ts), unless a case can be sent back to it or be in progress at it.
+ *  Their own `hours` are listed with
  *  them, `people` being them alone, and an office day for all those nobody said hours of, a system aside, is one guess,
  *  listed last, whose `people` are those it is for, with an empty `id`: one question asked once, of the hours a place keeps. It is listed too
  *  when a card says cases come in in the office day, with no `people` when nobody's hours matter, since the hours cases come in
@@ -78,11 +78,15 @@ const sourceOf = (n: { source?: Source }): { source?: Source } => (n.source === 
 /** Whether the hours `p` works change what a simulation of `flow` gives: they are not a system and do a step that begins in
  *  them (work.ts `startsInHours`, of the step with its work written out, as a case meets it), whatever it says of work, since a
  *  step of a day or more with no work begins in them too. One whose steps are all waits or take no time runs on the clock, and
- *  so does the step that brings a case in (entry.ts), unless a case can be sent back to it. */
+ *  so does the step that brings a case in (entry.ts), unless a case can be sent back to it or be in progress at it as a run
+ *  begins. */
 const hoursMatter = (flow: Flow, p: Person): boolean =>
   !p.system &&
   flow.steps.some(
-    s => s.by === p.id && startsInHours(withWork(flow, s)) && (s.id !== bringsIn(flow) || reaches(flow, s.id, s.id)),
+    s =>
+      s.by === p.id &&
+      startsInHours(withWork(flow, s)) &&
+      (s.id !== bringsIn(flow) || reaches(flow, s.id, s.id) || flow.volume?.inProgress !== undefined),
   );
 
 // The work of a step: its own, said or a guess, or for a person with people when it has none, the hours its role works in its

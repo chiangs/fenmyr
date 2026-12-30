@@ -15,8 +15,9 @@ import type { Event } from '../src/kit/process/engine/run.ts';
 import { advance, runCase, start } from '../src/kit/process/engine/run.ts';
 import { madeFor, simulate, simulateCases } from '../src/kit/process/engine/simulate.ts';
 import { spansOf } from '../src/kit/process/engine/time.ts';
+import { partsOf, workFlow } from '../src/kit/process/engine/workTry.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
-import { effectLine } from '../src/kit/process/views/guessWords.ts';
+import { effectLine, matterLine } from '../src/kit/process/views/guessWords.ts';
 import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { splitOf, totalOf } from '../src/kit/process/views/simSplit.ts';
@@ -214,6 +215,43 @@ await c.check(
       { id: 'ok', from: 'check', to: 'done', choice: 'Accept' },
     ];
     assert.equal(listed([ask, check], { moves: back }), true, 'a case that can be sent back to them');
+    const inProgress = { volume: volume(5, { inProgress: { count: 20, cards: ['ip'] } }) };
+    assert.equal(
+      listed([ask, check], inProgress),
+      true,
+      'a case that may be in progress at it, which goes on in their hours',
+    );
+  },
+);
+
+await c.check(
+  'the wait after the work of the first step is what is left of its time, with no nights in the work',
+  () => {
+    const ask = step('ask', 'sam', { takes: 48, work: 12, workSaid: { cards: ['w'] } });
+    const flow = readFlow(small([person('sam')], [ask]));
+    assert.deepEqual(partsOf(flow, must(flow.steps[0])), { work: 12, wait: 36 });
+    const none = workFlow(flow, { kind: 'wait', step: 'ask', hours: 0 });
+    assert.equal(
+      typeof none === 'string' ? none : none.steps[0]?.takes,
+      12,
+      'and with none of it the step is its work',
+    );
+  },
+);
+
+await c.check(
+  'trying a limit on the person who brings cases in says what a card with it gives, their day and all',
+  () => {
+    const ask = step('ask', 'sam', { takes: 4, work: 4, workSaid: { cards: ['w'] } });
+    const make = (more: Raw = {}) => readFlow(small([person('sam', more)], [ask], ANY_HOUR));
+    const flow = make();
+    const got = must(guessAll(must(doneAll(flow))));
+    assert.match(
+      must(matterLine(flow, got)),
+      /^If Sam were 1 person and not free for every case at once, at any hour, a typical case would take \d+(\.\d)? hours longer\.$/,
+    );
+    const tried = must(must(guessesOf(flow).find(t => t.key === 'limit:sam')).lower).flow;
+    assert.equal(typical(tried), typical(make({ people: { count: 1, cards: ['p'] } })));
   },
 );
 

@@ -94,8 +94,8 @@
 //   picked up by someone has a system's step first.
 //   A step with no `work` whose person has `people` has the hours they work in its `takes` as its work. Hours nobody said
 //   are one guess, for everyone who is not a system and does a step that begins in them (one that takes time and is not a
-//   wait), since those begin in their hours; not for one whose steps are all waits or take no time, or bring a case in and are
-//   never gone back to.
+//   wait), since those begin in their hours; not for one whose steps are all waits or take no time, or bring a case in,
+//   unless a case can be sent back to that step or be in progress at it as a run begins.
 //   The flow's `office` is that office day when a person sets another in What this assumes (tweaks.ts): flow.json never
 //   writes it, and with none it is 09:00 to 17:00.
 // - `volume` and the numbers on parts, `mix`, `share`, `handles`, `meets` and `people`, are what a simulation makes many cases from.
