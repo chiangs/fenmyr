@@ -1,11 +1,14 @@
 // The screens of the Repo… dialog (link.ts), one for each step, drawn from what the step holds.
 import type { Project } from '../../shared/model.ts';
-import type { GhRepo, GhUse, GitStatus, RepoSuggestion } from '../../shared/ops.ts';
+import type { GhRepo, GhUse, GitStatus, RepoHolds, RepoSuggestion } from '../../shared/ops.ts';
 import type { GitHubRepo } from '../../shared/repos.ts';
 import { esc } from '../ui/dom.ts';
+import { BACK, btns, button, CLOSE, note } from './dialogParts.ts';
 import type { Here } from './getRepo.ts';
+import { cameNote, heldBackScreen, leavingScreen } from './linkAgainScreens.ts';
 import { publicWords } from './publicRepo.ts';
 import { plural } from './states.ts';
+import type { ReadIn } from './sync.ts';
 
 export type Repo = Extract<GitStatus, { kind: 'repo' }>;
 export type GitHubLink = NonNullable<NonNullable<Project['repo']>['github']>;
@@ -15,7 +18,12 @@ export type PickStep = Extract<Step, { kind: 'pickGitHub' }>;
 export type Step =
   // boards: how many of the project's go in the repo once it is linked
   | { kind: 'start'; suggested: RepoSuggestion; boards: number }
-  | { kind: 'linked'; repo: Repo; github: GitHubLink | null }
+  // came: what the link brought in from GitHub, or null when nothing did
+  | { kind: 'linked'; repo: Repo; github: GitHubLink | null; came: ReadIn | null }
+  // boards the repo holds that are in Not synced here, by name, and how many more sit inside them
+  | { kind: 'leaving'; repo: Repo; holds: RepoHolds; boards: string[]; inside: number }
+  // folders in Not synced here that the repo has a board in which isn't here, by name
+  | { kind: 'heldBack'; folders: string[] }
   | { kind: 'gone'; path: string }
   | { kind: 'noGit'; dir: string; install: string | null }
   | { kind: 'notRepo'; dir: string }
@@ -58,19 +66,13 @@ export type Step =
   // before boards go to a repo anyone may read; known: GitHub said it is public, or it is about to be made so
   | { kind: 'public'; where: string; known: boolean; boards: number; yes: string };
 
-const button = (action: string, label: string, look = '') =>
-  `<button class="set-btn ${look}" data-a="${action}">${label}</button>`;
 const PICK = button('pick', 'Choose a folder…', 'hot'),
   PICK_OTHER = button('pick', 'Choose another folder…'),
   FROM_GITHUB = button('fromGitHub', 'Get it from GitHub…'),
   DONE = button('done', 'Done', 'hot'),
-  CLOSE = button('done', 'Close', 'hot'),
-  CANCEL = button('done', 'Cancel'),
-  BACK = button('back', 'Back');
+  CANCEL = button('done', 'Cancel');
 
 const row = (label: string, value: string) => `<div class="rl-row"><span>${label}</span><b>${value}</b></div>`;
-const btns = (buttons: string) => `<div class="tdlg-btns">${buttons}</div>`;
-const note = (words: string) => `<p class="set-note">${words}</p>`;
 
 // the same words as the git bar's tip, with the count when there are boards to go
 const boardsGo = (n: number) =>
@@ -94,7 +96,7 @@ function startScreen(s: Extract<Step, { kind: 'start' }>) {
   return `${lead}<div class="rl-rows">${where}</div><p class="set-note">${boards}</p>${actions}${other}`;
 }
 
-function linkedScreen(r: Repo, github: GitHubLink | null) {
+function linkedScreen({ repo: r, github, came }: Extract<Step, { kind: 'linked' }>) {
   const n = r.changed.length,
     path = esc(r.root),
     branch = esc(r.branch ?? 'none checked out'),
@@ -109,7 +111,8 @@ function linkedScreen(r: Repo, github: GitHubLink | null) {
     actions = btns(
       button('unlink', 'Unlink', 'danger') + button('github', github ? 'GitHub…' : 'Put it on GitHub…') + DONE,
     );
-  return `<div class="rl-rows">${rows}</div>${actions}`;
+  const brought = came ? cameNote(came) : '';
+  return `<div class="rl-rows">${rows}</div>${brought}${actions}`;
 }
 
 const accountPicker = (accounts: string[], account: string) => {
@@ -215,13 +218,10 @@ function boardsHereScreen(s: Extract<Step, { kind: 'boardsHere' }>) {
   if (here.kind === 'apart') {
     const names = new Intl.ListFormat('en-GB').format(here.projects.map(n => `“${esc(n)}”`)),
       inside = names ? `in ${names}` : '',
-      places = [inside, here.loose ? 'outside any project' : ''].filter(Boolean).join(' and '),
-      // one project has them, but not every folder, or some in Not synced
-      part = here.projects.length === 1 && !here.loose,
-      why = part ? `and ${names} can’t take in the rest` : 'and a board can’t be in two projects';
+      places = [inside, here.loose ? 'outside any project' : ''].filter(Boolean).join(' and ');
     return (
       note(
-        `Some boards or folders from ${where} are already on this computer, ${places}, ${why}. To use the version on GitHub, delete them here first, then get the repo again. Anything you changed in them here is lost when you delete them.`,
+        `Some boards or folders from ${where} are already on this computer, ${places}, and a board can’t be in two projects. To use the version on GitHub, delete them here first, then get the repo again. Anything you changed in them here is lost when you delete them.`,
       ) + btns(CLOSE)
     );
   }
@@ -229,9 +229,8 @@ function boardsHereScreen(s: Extract<Step, { kind: 'boardsHere' }>) {
     have = `“${name}” already has boards or folders from ${where}, and a board can’t be in two projects.`;
   return here.kind === 'open'
     ? note(have) + btns(CANCEL + button('openHolder', `Open “${name}”`, 'hot'))
-    : note(
-        `${have} Link “${name}” to the copy instead? Where a board differs, this computer’s version replaces the one on GitHub when you commit and push.`,
-      ) + btns(CANCEL + button('linkHolder', `Link “${name}”`, 'hot'));
+    : note(`${have} Link “${name}” to the copy instead? What changed here and what changed on GitHub are merged.`) +
+        btns(CANCEL + button('linkHolder', `Link “${name}”`, 'hot'));
 }
 
 function pickGitHubScreen(s: PickStep) {
@@ -305,7 +304,11 @@ export function screen(s: Step, fresh = false): string {
     case 'start':
       return startScreen(s);
     case 'linked':
-      return linkedScreen(s.repo, s.github);
+      return linkedScreen(s);
+    case 'leaving':
+      return leavingScreen(s);
+    case 'heldBack':
+      return heldBackScreen(s);
     case 'github':
       return githubScreen(s);
     case 'fromGitHub':

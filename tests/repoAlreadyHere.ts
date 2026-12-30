@@ -1,7 +1,8 @@
 // Getting a repo this computer already has part of. One a project here is linked to isn't copied again: the dialog offers
 // to open that project, whoever linked it and however the address is written. One whose boards are here in another
 // project, as after an unlink, is copied but never linked to a second project, which would take those boards out of the
-// repo: the dialog offers to link their own project to the copy. The new project is made in neither.
+// repo: the dialog offers to link their own project to the copy, which asks first about a board in Not synced. The new
+// project is made in neither.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -93,31 +94,59 @@ try {
     await window.__fenmyr.refreshBoards();
   }, byHand);
 
+  await c.check('boards in two projects are never linked, and none leaves the copy', async () => {
+    for (const [repo, where] of [
+      ['split', '“Acme” and “Third”'],
+      ['both', '“By hand” and “Third”, and a board can’t be in two projects'],
+    ] as const) {
+      await r.fromGitHub();
+      await r.sees(/ann\/acme/);
+      await r.choose(`ann/${repo}`);
+      await r.sees(new RegExp(`from ann\\/${repo} are already on this computer, in ${where}`));
+      assert.match(await r.screen(), /Anything you changed in them here is lost/);
+      assert.strictEqual(await page.locator('.rl-body [data-a="linkHolder"]').count(), 0, `${repo}: no link offered`);
+      await r.press('done');
+      await r.closed();
+      const waiting = execFileSync('git', ['-C', r.copyAt(repo), 'status', '--porcelain']).toString();
+      assert.strictEqual(waiting, '', `${repo}: the copy is as GitHub has it`);
+    }
+    assert.deepStrictEqual(names(), ['Acme', 'By hand', 'Third']);
+  });
+
   await c.check(
-    'boards in two projects, in Not synced or without all their folders are never linked, and none leaves the copy',
+    'a folder in Not synced that the repo has a board in stops the link, and names the folder',
     async () => {
-      for (const [repo, where] of [
-        ['split', '“Acme” and “Third”'],
-        ['kept', '“Third”'],
-        ['more', '“Third”, and “Third” can’t take in the rest'],
-        // its board isn't here yet, but the folder it would come into is in Not synced
-        ['inside', '“Third”'],
-        ['both', '“By hand” and “Third”, and a board can’t be in two projects'],
-      ] as const) {
-        await r.fromGitHub();
-        await r.sees(/ann\/acme/);
-        await r.choose(`ann/${repo}`);
-        await r.sees(new RegExp(`from ann\\/${repo} are already on this computer, in ${where}`));
-        assert.match(await r.screen(), /Anything you changed in them here is lost/);
-        assert.strictEqual(await page.locator('.rl-body [data-a="linkHolder"]').count(), 0, `${repo}: no link offered`);
-        await r.press('done');
-        await r.closed();
-        const waiting = execFileSync('git', ['-C', r.copyAt(repo), 'status', '--porcelain']).toString();
-        assert.strictEqual(waiting, '', `${repo}: the copy is as GitHub has it`);
-      }
-      assert.deepStrictEqual(names(), ['Acme', 'By hand', 'Third']);
+      await r.fromGitHub();
+      await r.sees(/ann\/acme/);
+      await r.choose('ann/inside');
+      await r.sees(/“Third” already has boards or folders from ann\/inside/);
+      await r.press('linkHolder');
+      await r.sees(
+        /The repo has boards in the folder Inside that aren’t on this computer yet, and here it is in Not synced/,
+      );
+      await r.press('done');
+      await r.closed();
+      assert.strictEqual(r.project('Third')?.repo, undefined);
+      const waiting = execFileSync('git', ['-C', r.copyAt('inside'), 'status', '--porcelain']).toString();
+      assert.strictEqual(waiting, '', 'the copy is as GitHub has it');
     },
   );
+
+  await c.check('a board in Not synced is asked about before the link, and Back leaves both as they were', async () => {
+    await r.fromGitHub();
+    await r.sees(/ann\/acme/);
+    await r.choose('ann/kept');
+    await r.sees(/“Third” already has boards or folders from ann\/kept/);
+    await r.press('linkHolder');
+    await r.sees(/The repo has the board k1, which is in Not synced here/);
+    await r.press('back');
+    await r.sees(/Made it on another computer\?/);
+    await r.press('done');
+    await r.closed();
+    assert.strictEqual(r.project('Third')?.repo, undefined);
+    const waiting = execFileSync('git', ['-C', r.copyAt('kept'), 'status', '--porcelain']).toString();
+    assert.strictEqual(waiting, '', 'the copy is as GitHub has it');
+  });
 
   await c.check(
     'a project that has one of the folders itself can’t give the copy to the one with the rest',
@@ -145,7 +174,7 @@ try {
     await r.fromGitHub();
     await r.sees(/ann\/acme/);
     await r.choose('ann/acme');
-    await r.sees(/this computer’s version replaces the one on GitHub/);
+    await r.sees(/What changed here and what changed on GitHub are merged/);
     await r.press('linkHolder');
     await r.sees(/ENOSPC/);
     await r.press('done');
@@ -209,6 +238,27 @@ try {
     await page.evaluate(() => document.getElementById('newBoard')?.click());
     await quiet(page, { motion: false });
     assert.strictEqual(await page.evaluate(() => window.__fenmyr.curBoard()?.folder), 'hns');
+  });
+
+  await c.check('a project without all of the repo’s folders takes the copy', async () => {
+    await r.fromGitHub();
+    await r.sees(/ann\/more/);
+    await r.choose('ann/more');
+    await r.sees(/“Third” already has boards or folders from ann\/more/);
+    await r.press('linkHolder');
+    await r.sees(/Online copy/);
+    await r.press('done');
+    await r.closed();
+    assert.strictEqual(r.project('Third')?.repo?.path, r.copyAt('more'));
+    // the repo's prototyping folder and the project's own become one
+    const code = r.library().folders.filter(f => f.project === 'p3' && f.kind === 'prototyping');
+    assert.strictEqual(code.length, 1);
+    assert.deepStrictEqual(
+      (await r.boards()).filter(b => b.id === 'm1').map(b => b.folder),
+      ['mf'],
+    );
+    const waiting = execFileSync('git', ['-C', r.copyAt('more'), 'status', '--porcelain', '--', 'fenmyr/boards']);
+    assert.doesNotMatch(waiting.toString(), /^ ?D/m);
   });
 
   await c.check('boards that are here in no project stop it too, and closing says where the copy is', async () => {

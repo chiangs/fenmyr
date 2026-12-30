@@ -1,3 +1,4 @@
+import type { Clash } from '../../shared/boardMerge.ts';
 import type { Board } from '../../shared/model.ts';
 import { protoSlug } from '../../shared/repos.ts';
 import { appState, session } from '../core/state.ts';
@@ -61,9 +62,12 @@ export async function fetchNow(place: RepoPlace | null, quiet = false) {
   return s?.kind === 'repo' ? s : null;
 }
 
+/** What one read did: boards changed, the other computer's edits that landed, and the clashes kept for review. */
+export type ReadIn = { boards: number; taken: number; clashes: { board: string; clash: Clash }[] };
+
 // Reading in what another computer put in the repo; readIn.ts sets it from its init, since it draws the library and the
 // board and so can't be imported from here without a cycle.
-let reader: (place: RepoPlace | null) => Promise<unknown> = () => Promise.resolve(null);
+let reader: (place: RepoPlace | null) => Promise<ReadIn | null> = () => Promise.resolve(null);
 export const readsInWith = (read: typeof reader) => {
   reader = read;
 };

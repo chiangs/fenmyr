@@ -2,7 +2,7 @@
 // to choose from or a repo's address, the question before a public one, and the copy on this computer. A repo a project
 // here already has isn't copied again, and one whose boards are here in another project isn't linked to a second: a board
 // is known by its id wherever it is, so the second project would take it out of the repo.
-import { inNotSynced, inRepoOf, projectOf } from '../../shared/boardHome.ts';
+import { projectOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
 import type { Cloned, GhRepo } from '../../shared/ops.ts';
 import { type GitHubRepo, githubOf } from '../../shared/repos.ts';
@@ -63,8 +63,8 @@ async function projectWith(gh: GitHubRepo, except: string) {
   });
 }
 
-/** Where a copy's boards and folders are already. link: one project with no repo has every folder, and can take the
- *  copy. open: one that has a repo. apart: anything else, where taking the copy would drop or hide some of them. */
+/** Where a copy's boards and folders are already. link: one project, with no repo, which can take the copy. open: one that
+ *  has a repo. apart: more than one project, or some in none, where taking the copy would drop some of them. */
 export type Here =
   | { kind: 'link'; project: Project }
   | { kind: 'open'; project: Project }
@@ -83,16 +83,7 @@ function hereAlready({ boards, folders }: Cloned, self: string): Here | null {
     [only] = projects;
   if (only && owners.size === 1) {
     if (only.repo) return { kind: 'open', project: only };
-    // Once linked, what is in Not synced leaves the repo, boards that aren't here yet with their folder, and a folder that
-    // isn't here is never read in, so its boards would have nowhere to be
-    const linked = {
-        folders: appState.folders,
-        projects: appState.projects.map(p => (p === only ? { ...p, repo: { path: '/' } } : p)),
-      },
-      stay =
-        heldBoards.every(b => inRepoOf(linked, appState.boardList, b.id, only.id)) &&
-        !heldFolders.some(f => inNotSynced(linked, f.id));
-    if (stay && heldFolders.length === folders.length) return { kind: 'link', project: only };
+    return { kind: 'link', project: only };
   }
   return { kind: 'apart', projects: projects.map(p => p.name), loose: projects.length < owners.size };
 }

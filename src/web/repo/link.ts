@@ -1,4 +1,4 @@
-import { inRepoOf, notSyncedOf } from '../../shared/boardHome.ts';
+import { notSyncedOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
 import type { RepoSuggestion } from '../../shared/ops.ts';
 import { type GitHubRepo, githubOf, repoClash } from '../../shared/repos.ts';
@@ -8,7 +8,7 @@ import { createFirstFolder, uniqueName } from '../library/create.ts';
 import { openHome } from '../library/home.ts';
 import { loadLib } from '../library/nesting.ts';
 import { refreshBoards } from '../library/rowMenu.ts';
-import { draftProject, giveNotSynced, saveLib } from '../library/tree.ts';
+import { draftProject, giveNotSynced, moveBoard, saveLib } from '../library/tree.ts';
 import { chirp, say } from '../myra/say.ts';
 import { setTab } from '../settings/colors.ts';
 import { child, closestTo, esc } from '../ui/dom.ts';
@@ -17,22 +17,16 @@ import { wholeRepo } from './codeFolder.ts';
 import { type Copy, getSteps } from './getRepo.ts';
 import { renderGitBar } from './gitbar.ts';
 import { installCommand } from './install.ts';
+import { boardsGoing, leaveSteps } from './linkLeaving.ts';
 import { type GitHubLink, type GitHubStep, type Repo, type Step, screen } from './linkScreens.ts';
 import { adoptPrototypes, newPrototypingFolder } from './prototypes.ts';
 import { activeAccount, markWarned, visibility, wasWarned } from './publicRepo.ts';
 import { putSteps } from './putOnGitHub.ts';
 import { plural } from './states.ts';
-import { readIn } from './sync.ts';
+import { type ReadIn, readIn } from './sync.ts';
 
 const NONE: RepoSuggestion = { kind: 'none' };
 const words = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
-// How many of the project's boards go in the repo once it is linked: every one outside Not synced.
-function boardsGoing(p: Project) {
-  const projects = appState.projects.map(x => (x.id === p.id ? { ...x, repo: { path: '/' } } : x)),
-    lib = { projects, folders: appState.folders };
-  return appState.boardList.filter(b => inRepoOf(lib, appState.boardList, b.id, p.id)).length;
-}
 
 // Lets go of the repo. Not synced means nothing without one: it goes when it is empty, and otherwise stays as an ordinary
 // folder (actsNotSynced), its mark kept so linking again takes it back.
@@ -127,6 +121,8 @@ function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
   };
 
   const linkTo = async (r: Repo) => {
+    let read: ReadIn | null = null;
+    await keepThem();
     const p = live();
     if (p.repo?.path !== r.root) {
       p.repo = { path: r.root, ...(made === r.root ? { made: true } : {}), ...(cloned ? { github: cloned } : {}) };
@@ -144,7 +140,7 @@ function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
       await refreshBoards();
       chirp(`Linked “${p.name}” to its repo ✦`, 3000);
       // what another computer put in the repo comes in first, its prototyping folder with it, so none is made twice
-      await readIn(wholeRepo(live())).catch(() => null);
+      read = await readIn(wholeRepo(live())).catch(() => null);
       // a new project has somewhere for its first board, when its repo brought no folder for one
       if (draft && !appState.folders.some(f => f.project === p.id && !f.kind)) await createFirstFolder(live());
       // a linked project is ready for prototypes, so it gets somewhere to keep them
@@ -158,7 +154,7 @@ function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
       openHome(`project:${p.id}`);
       return chirp(`“${live().name}” is here from GitHub${came} ✦`, 5000);
     }
-    show({ kind: 'linked', repo: r, github: live().repo?.github ?? null });
+    show({ kind: 'linked', repo: r, github: live().repo?.github ?? null, came: read });
   };
 
   // a repo with a GitHub origin of its own may be public: its boards go there at the next push
@@ -168,6 +164,15 @@ function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
     if (!gh || cloned || live().repo?.path === r.root) return link(r);
     if (await publicOk(gh, await activeAccount(), null, 'Link it', () => link(r))) return link(r);
   };
+
+  const { askLeaving, answerLeaving, keepThem } = leaveSteps({
+    show,
+    project: live,
+    link: linkAsking,
+    moveBoard,
+    firstFolder: createFirstFolder,
+    refresh: refreshBoards,
+  });
 
   const check = async (dir: string) => {
     const st = await Fenmyr.gitStatus(dir);
@@ -185,7 +190,7 @@ function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
         if (other) return show({ kind: 'clash', other: other.name });
         if (!st.identity.name || !st.identity.email)
           return show({ kind: 'identity', root: st.root, ...st.identity, problem: '' });
-        return linkAsking(st);
+        return askLeaving(st);
       }
       default: {
         const unhandled: never = st;
@@ -309,6 +314,9 @@ function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
         }
         return check(typed.root);
       }
+      case 'leaveKeep':
+      case 'leaveTake':
+        return step.kind === 'leaving' ? answerLeaving(step, a === 'leaveKeep') : undefined;
       case 'unlink':
         return show({ kind: 'unlink', path: live().repo?.path ?? '' });
       case 'github':
