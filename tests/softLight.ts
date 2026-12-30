@@ -52,8 +52,8 @@ for (const l of RUNS) {
   const run = await open(l.settings);
   const { page } = run;
   try {
-    // What is read is the shade, a few levels deep, and the matte finish's grain moves a pixel by as much: a well's light of 4
-    // levels read 1.5 where its rows fell on other grain. tests/matteFinish.ts has the grain
+    // What is read is the shade, a few levels deep, and the matte finish's grain moves a pixel by as much: five pixels along a well's
+    // light read 2.5 to 6.8 levels, by where they fell on it. tests/matteFinish.ts has the grain
     await page.evaluate(() => document.body.style.setProperty('--grain', 'none'));
     const paints = await page.evaluate(() => {
       const el = document.createElement('div');
@@ -184,11 +184,15 @@ for (const l of RUNS) {
         const across = [-20, -10, 0, 10, 20].map(d => well.x + well.width / 2 + d);
         const mean = (at: (x: number) => readonly [number, number, number]) =>
           across.map(at).reduce((s, p) => s + grey(p), 0) / across.length;
+        const bottom = Math.round(well.y + well.height);
         const face = mean(x => pixelAt(px, x, well.y - 5));
         const shade = mean(x => pixelAt(px, x, well.y + 1));
-        const light = mean(x => pixelAt(px, x, well.y + well.height - 2));
+        // The light is its brightest row at the edge, against the panel beside it. One fixed row will not do: with no graphics card,
+        // as in CI, Chromium draws the light of a dark look two levels fainter, and a matte panel is a level lighter at its top
+        const light = Math.max(...[1, 2, 3].map(up => mean(x => pixelAt(px, x, bottom - up))));
+        const beside = grey(pixelAt(px, well.x - 5, bottom - 2));
         assert.ok(face - shade >= SHADE, `the shade is ${(face - shade).toFixed(1)} levels below the panel`);
-        assert.ok(light - face >= LIGHT, `the light is ${(light - face).toFixed(1)} levels above the panel`);
+        assert.ok(light - beside >= LIGHT, `the light is ${(light - beside).toFixed(1)} levels above the panel`);
       },
     );
     assert.deepStrictEqual(run.errors, [], 'no page errors');
