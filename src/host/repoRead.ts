@@ -4,6 +4,7 @@
 // How far this computer has read is its own, kept in a file of its own, never in the repo.
 import fs from 'node:fs';
 import path from 'node:path';
+import { upgradeBoard } from '../shared/boardFormat.ts';
 import { mergeBoards } from '../shared/boardMerge.ts';
 import { mediaUsed } from '../shared/fenmyrStrip.ts';
 import { HostError } from '../shared/hostError.ts';
@@ -88,7 +89,8 @@ async function mediaFrom(root: string, at: string, boards: readonly { id: string
 function sameHere(id: string, was: unknown) {
   const file = storage.locate(id),
     ours = file ? readBoardFile(file) : null;
-  return isRecord(ours) && isRecord(was) && !mergeBoards(null, ours, was).clashes.length;
+  // an older Fenmyr may have written either, so they are compared in today's format
+  return isRecord(ours) && isRecord(was) && !mergeBoards(null, upgradeBoard(ours), upgradeBoard(was)).clashes.length;
 }
 
 /** What GitHub's branch, as last fetched, has of the kept boards that this computer hasn't read in. Nothing when there
@@ -215,7 +217,7 @@ async function boardsAside<T>(root: string, run: () => Promise<T>): Promise<T> {
 /** Refuses to commit or push a project's boards while what GitHub has of them is still to be read in after a link: the
  *  ones here may be older, and would take the place of GitHub's with nothing said. */
 export async function refuseUnread(root: string) {
-  if (!isAgain(root) || !(await theirsOf(root))) return;
+  if (!isAgain(root) || !(await theirsOf(root)) || (await incoming(root)).kind === 'none') return;
   throw new HostError(
     'refused',
     'The boards on GitHub haven’t been read in since this project was linked, so nothing was committed or pushed. Fenmyr is reading them now. Try again in a moment.',

@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { checks } from './support/checks.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-owed-')));
@@ -41,6 +42,17 @@ const link = (repo: string | null) =>
 const save = (id: string, name = id) => storage.save({ id, v: 12, name, folder: 'f', cards: [], wires: [], tray: [] });
 const REFUSED = { name: 'HostError', code: 'refused' };
 
+// the other computer, which changes what is on GitHub
+const there = path.join(work, 'there');
+const pushThere = (change: (boards: string) => void) => {
+  if (fs.existsSync(there)) run(there, 'pull', '-q');
+  else execFileSync('git', ['clone', '-q', remote, there]);
+  change(path.join(there, 'fenmyr/boards'));
+  run(there, 'add', '-A');
+  run(there, 'commit', '-qm', 'there');
+  run(there, 'push', '-q');
+};
+
 const c = checks();
 await c.check('a repo with no commit owes no read, and one with a commit does', async () => {
   link(first);
@@ -54,8 +66,18 @@ await c.check('a repo with no commit owes no read, and one with a commit does', 
   assert.ok(isAgain(first));
 });
 
-await c.check('while a read is owed, boards are refused; once it is made, they aren’t', async () => {
+await c.check('boards are refused while GitHub has some to read in, and not when it has nothing new', async () => {
+  await refuseUnread(first);
+  assert.ok(!isAgain(first), 'nothing was new, so nothing is owed');
+  link(null);
+  pushThere(boards => {
+    const file = path.join(boards, 'plan.json');
+    fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), name: 'Renamed there' }));
+  });
+  link(first);
+  run(first, 'fetch', '-q');
   await assert.rejects(refuseUnread(first), REFUSED);
+  run(first, 'pull', '-q');
   await incoming(first);
   await markRead(first, run(first, 'rev-parse', '@{u}'));
   await refuseUnread(first);
@@ -85,16 +107,6 @@ await c.check('a board taken out while linked stays out when the moved folder is
   assert.deepStrictEqual(r.kind === 'read' ? r.boards.map(b => b.id) : [], []);
 });
 
-// the other computer, which changes what is on GitHub
-const there = path.join(work, 'there');
-const pushThere = (change: (boards: string) => void) => {
-  if (fs.existsSync(there)) run(there, 'pull', '-q');
-  else execFileSync('git', ['clone', '-q', remote, there]);
-  change(path.join(there, 'fenmyr/boards'));
-  run(there, 'add', '-A');
-  run(there, 'commit', '-qm', 'there');
-  run(there, 'push', '-q');
-};
 const held = async (root: string) => {
   run(root, 'fetch', '-q');
   return (await heldIn(root)).boards.map(b => b.id).sort();
@@ -138,6 +150,28 @@ await c.check('a branch that follows none is still read against GitHub’s, and 
   const r = await incoming(loose);
   assert.strictEqual(r.kind === 'read' && r.commit, run(loose, 'rev-parse', 'origin/main'));
 });
+
+await c.check(
+  'with no record, a board an older Fenmyr wrote is the same board, so GitHub’s change comes in',
+  async () => {
+    pushThere(boards => {
+      const old = { id: 'old', v: BOARD_FORMAT - 1, name: 'Old', folder: 'f', cards: [], wires: [], tray: [] };
+      fs.writeFileSync(path.join(boards, 'old.json'), JSON.stringify(old));
+    });
+    const older = cloned('older');
+    link(null);
+    fs.rmSync(P.repoReadFile);
+    storage.save({ id: 'old', v: BOARD_FORMAT, name: 'Old', folder: 'f', cards: [], wires: [], tray: [] });
+    link(older);
+    pushThere(boards => {
+      const file = path.join(boards, 'old.json');
+      fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), name: 'Old, renamed' }));
+    });
+    run(older, 'fetch', '-q');
+    const r = await incoming(older);
+    assert.ok(r.kind === 'read' && r.boards.find(b => b.id === 'old')?.base, 'it has a version both had');
+  },
+);
 
 c.done();
 fs.rmSync(work, { recursive: true, force: true });

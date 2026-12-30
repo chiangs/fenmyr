@@ -2,7 +2,7 @@
 // This computer's alone, in a file of its own and never in the repo, so a computer that has never read a repo doesn't
 // take another computer's copies there for boards it took out. Beside it, the folders a project was linked to and hasn't
 // read since: its boards may be older or newer than the repo's, which git can't tell once the link is made.
-import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { HostError } from '../shared/hostError.ts';
 import { runGit } from './git.ts';
@@ -43,11 +43,22 @@ const writeAgains = (roots: readonly string[]) => writeAtomic(P.repoAgainFile, `
 
 /** Whether a project was linked to this repo and hasn't read it in since. */
 export const isAgain = (root: string) => agains().includes(key(root));
+// Whether nobody has committed to a repo yet, here or in what was fetched. A repo that keeps its branches some other way
+// than as files in .git, such as a linked worktree, is taken to have commits.
+function neverCommitted(root: string) {
+  const at = path.join(root, '.git');
+  try {
+    if (fs.existsSync(path.join(at, 'packed-refs'))) return false;
+    const refs = fs.readdirSync(path.join(at, 'refs'), { recursive: true, withFileTypes: true });
+    return !refs.some(f => f.isFile() && f.name !== 'HEAD');
+  } catch {
+    return false;
+  }
+}
+
 /** A project took up this repo. One with no commit of anyone's yet has nothing to read. */
 export function noteAgain(root: string) {
-  const refs = spawnSync('git', ['-C', root, 'for-each-ref', '--count=1'], { windowsHide: true, timeout: 5000 });
-  if (refs.status === 0 && !refs.stdout.length) return;
-  writeAgains([...new Set([...agains(), key(root)])]);
+  if (!neverCommitted(root)) writeAgains([...new Set([...agains(), key(root)])]);
 }
 /** The repo has been read since, or there is nothing in it to read. */
 export function clearAgain(root: string) {

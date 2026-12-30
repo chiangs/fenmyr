@@ -117,8 +117,8 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   repoIncoming: after(INCOMING),
   repoHolds: after(13 * GIT), // repoAgain.ts heldIn: GitHub's branch and where they met, then three calls for each side
   repoReadIn: after(GIT),
-  gitCommit: after(3 * GIT + STATUS + 2 * GIT + STATUS),
-  gitPush: after(GH + STATUS + REMOTE + STATUS + 7 * GIT), // what was pushed is recorded as read
+  gitCommit: after(3 * GIT + INCOMING + STATUS + 2 * GIT + STATUS),
+  gitPush: after(GH + STATUS + REMOTE + STATUS + INCOMING + 7 * GIT), // what was pushed is recorded as read
   ghStatus: after(2 * GH), // the sign-ins, then gh's version when it lists none
   ghLogin: after(20), // the sign-in itself ends with an event; this answers once gh has shown its code, in 20 s
   ghLoginCancel: LOCAL,

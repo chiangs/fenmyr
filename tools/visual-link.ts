@@ -150,7 +150,7 @@ const states: [string, Step][] = [
     async page => {
       fs.rmSync(held, { recursive: true, force: true });
       const board = (id: string, name: string, more: object) => ({ id, name, cards: [], wires: [], tray: [], ...more }),
-        plan = board('vh1', 'Plan', { folder: 'vh' }),
+        plan = board('vh1', 'Plan', { folder: 'vhf' }),
         inner = board('vh2', 'Costs', { parent: 'vh1' });
       for (const b of [plan, inner]) {
         const file = path.join(held, 'fenmyr/boards', `${b.id}.json`);
@@ -186,6 +186,7 @@ const states: [string, Step][] = [
             folders: [
               ...LIBRARY.folders,
               { id: 'vhn', name: 'Not synced', project: 'vh', kind: 'notSynced', open: true },
+              { id: 'vhf', name: 'Work', project: 'vh', open: true },
             ],
           },
           boards: [{ ...plan, folder: 'vhn' }, inner],
