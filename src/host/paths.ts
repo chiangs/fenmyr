@@ -35,6 +35,8 @@ export default {
   pendingDir: path.join(support, 'pending-update'),
   whisperDir: path.join(support, 'whisper'),
   updateLog: path.join(support, 'update.log'),
+  // the build and the installer of an update that began, until its end is known (src/host/updateEnded.ts)
+  updateBegan: path.join(support, 'update-began.json'),
   // what the host and the page write about what went wrong, for a person to send with a bug report (src/host/log.ts)
   logsDir: path.join(support, 'logs'),
 };

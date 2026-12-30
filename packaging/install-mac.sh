@@ -51,13 +51,26 @@ DEST=""
 for d in /Applications "$HOME/Applications"; do [ -d "$d/Fenmyr.app" ] && { DEST="$d"; break; }; done
 [ -n "$DEST" ] || { if [ -w /Applications ]; then DEST=/Applications; else DEST="$HOME/Applications"; fi; }
 mkdir -p "$DEST"
+# The new one is copied in whole beside the old one before Fenmyr is closed, so what can go wrong with a copy leaves the
+# open Fenmyr as it was. A run that was killed may have left either, and the old one is then the only Fenmyr there is.
+APP="$DEST/Fenmyr.app"
+[ -d "$APP" ] || [ ! -d "$APP.old" ] || mv "$APP.old" "$APP"
+rm -rf "$APP.new" "$APP.old"
+stop() { rm -rf "$APP.new"; echo "  $1"; exit 1; }
+ditto "$BUILT" "$APP.new" || stop "Fenmyr couldn't be copied into $DEST, so nothing was changed."
+# from here on nobody is left with nothing open: a run that stops opens the Fenmyr that is in place
+trap 'code=$?; [ "$code" = 0 ] || [ "$OPEN" = 0 ] || open "$APP" || true; exit "$code"' EXIT
 # let a running copy finish quitting before replacing it. -a, because the Mac's pkill and pgrep skip their own parents
 # without it, and Update now starts this from the app: the app went on running, and open only brought it to the front.
 if pkill -a -f "Fenmyr.app/Contents/MacOS/Fenmyr" 2>/dev/null; then
   for _ in $(seq 20); do pgrep -a -f "Fenmyr.app/Contents/MacOS/Fenmyr" >/dev/null || break; sleep 0.5; done
 fi
-rm -rf "$DEST/Fenmyr.app"
-ditto "$BUILT" "$DEST/Fenmyr.app"
+if [ -d "$APP" ]; then mv "$APP" "$APP.old" || stop "The installed Fenmyr couldn't be replaced, so it is as it was."; fi
+if ! mv "$APP.new" "$APP"; then
+  [ ! -d "$APP.old" ] || mv "$APP.old" "$APP" || stop "The new Fenmyr couldn't be put in place, and the one before it is in $APP.old. Run ./install.sh again."
+  stop "The new Fenmyr couldn't be put in place, so the one before it is back."
+fi
+rm -rf "$APP.old" || true
 
 echo "  ✓ Fenmyr is installed in $DEST. Open it from Launchpad or Spotlight."
 command -v claude >/dev/null || [ -x "$HOME/.local/bin/claude" ] || [ -x "$HOME/.claude/local/claude" ] || echo "  (Myra thinks with Claude Code. Install it from claude.com/claude-code so she can help on your boards.)"
@@ -65,7 +78,7 @@ command -v whisper-cli >/dev/null || command -v whisper-cpp >/dev/null || echo "
 
 # --- 4. open it ---
 if [ "$OPEN" = 1 ]; then
-  open "$DEST/Fenmyr.app"
+  open "$APP"
   echo "  🫧  Opening Fenmyr…"
 fi
 echo ""

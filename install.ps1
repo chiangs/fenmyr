@@ -228,6 +228,9 @@ if ($To -or $Update) {
   exit $LASTEXITCODE
 }
 
+# Update now's note of this update holds the PowerShell that Windows ends with Fenmyr, so the one that goes on names itself.
+# In brackets it is an aside, which Update now never shows as a step.
+if ($Piped) { Say "  (Installer $PID)" }
 Say ''
 Say "  Installing Fenmyr$Dots"
 

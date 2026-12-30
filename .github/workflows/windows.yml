@@ -527,6 +527,30 @@ jobs:
           if (-not (Select-String 'closed by itself' build\install-windows.log)) { throw 'the old copy had to be ended' }
           & "$env:RUNNER_TEMP\installed.ps1" $new
           "closed $old, opened $opened"
+      # the copy it opens again has no port to read its page through, so the note it took is put back for one that has
+      - name: Update now that can't replace Fenmyr opens the old one, which says so
+        run: |
+          $was = (Get-Content -Raw "$env:APP\resources\install.json" | ConvertFrom-Json).commit
+          [void](& "$env:RUNNER_TEMP\push.ps1" WHATSNEW.md '- Another new thing')
+          $old = & "$env:RUNNER_TEMP\driven.ps1"
+          $began = "$env:LOCALAPPDATA\Fenmyr\update-began.json"
+          $held = [IO.File]::Open("$env:APP\icon.ico", 'Open', 'Read', 'Read')
+          try {
+            & $env:OWN_NODE tools/windows-update.ts 9333 updates
+            if ($LASTEXITCODE) { throw 'Update now did not go as it should' }
+            $new = & "$env:RUNNER_TEMP\opened.ps1" $old
+          } finally { $held.Close() }
+          Get-Content -Encoding utf8 "$env:LOCALAPPDATA\Fenmyr\update.log"
+          & "$env:RUNNER_TEMP\installed.ps1" $was
+          for ($i = 0; $i -lt 40 -and (Test-Path $began); $i++) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path $began) { throw 'the copy that opened again never read the note' }
+          Get-Process Fenmyr | Stop-Process -Force -PassThru | Wait-Process
+          Move-Item "$env:LOCALAPPDATA\Fenmyr\update-began.kept.json" $began
+          Get-Content $began
+          [void](& "$env:RUNNER_TEMP\driven.ps1")
+          & $env:OWN_NODE tools/windows-update.ts 9333 told
+          if ($LASTEXITCODE) { throw 'the reopened Fenmyr did not say how the update ended' }
+          "closed $old, failed, and opened $new"
       - name: Update now with a build that fails says why, and leaves Fenmyr open
         run: |
           $was = (Get-Content -Raw "$env:APP\resources\install.json" | ConvertFrom-Json).commit

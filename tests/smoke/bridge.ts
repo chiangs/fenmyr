@@ -47,6 +47,7 @@ export async function bridge(t: Smoke) {
       update = await Fenmyr.updateCheck('stable'),
       // no installer was started, so there is no update to say anything about
       progress = await Fenmyr.updateProgress(),
+      ended = await Fenmyr.updateEnded(),
       usage = typeof (await Fenmyr.usage()).today.asks,
       // a link that isn't Spotify's is answered with nothing and no request, so this never reaches the internet
       song = await Fenmyr.songLookup({ url: 'https://example.com/not-a-spotify-song', title: 'Song', by: 'Artist' }),
@@ -107,6 +108,7 @@ export async function bridge(t: Smoke) {
       build,
       update,
       progress,
+      ended,
       usage,
       song,
       speech,
@@ -158,6 +160,7 @@ export async function bridge(t: Smoke) {
       ('behind' in r.update && typeof r.update.behind === 'number' && Array.isArray(r.update.notes)),
   });
   t.check('updateProgress', r.progress === null, r.progress);
+  t.check('updateEnded', r.ended === null, r.ended);
   t.check('range', r.range[0] === 206 && r.range[1] === 100, r.range);
   t.checkAll('first', {
     name: r.first.name === 'My first board',

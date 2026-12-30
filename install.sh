@@ -105,20 +105,47 @@ echo "  Building Fenmyr…"
 npm run build --silent
 
 # --- 3. the app itself ---
+# The new one is made whole beside the old one before Fenmyr is closed, so what can go wrong with a copy leaves the open
+# Fenmyr as it was. A run that was killed may have left either folder, and the old one is then the only Fenmyr there is.
+APP="$LIB/app"
+[ -d "$APP" ] || [ ! -d "$APP.old" ] || mv "$APP.old" "$APP"
+rm -rf "$APP.new" "$APP.old"
+stop() { rm -rf "$APP.new"; echo "  $1"; exit 1; }
+mkdir -p "$APP.new/assets" \
+  && cp -R dist web package.json LICENSE NOTICE THIRD-PARTY-NOTICES.md "$APP.new/" \
+  && cp assets/icon.png "$APP.new/assets/icon.png" \
+  || stop "Fenmyr couldn't be copied into $LIB, so nothing was changed."
+# remember where this copy came from and which commit it is, so Settings → Update now can pull, reinstall and tell what's new
+COMMIT="$(git rev-parse HEAD 2>/dev/null || true)"
+printf '{ "repo": "%s", "electron": "%s", "commit": "%s" }\n' "$REPO" "$ELECTRON" "$COMMIT" > "$APP.new/install.json" \
+  || stop "Fenmyr couldn't be copied into $LIB, so nothing was changed."
+
+open_fenmyr() {
+  if [ "$OPEN" = 1 ] && [ -x "$BIN/fenmyr" ] && { [ -n "$WAYLAND_DISPLAY" ] || [ -n "$DISPLAY" ]; }; then
+    nohup "$BIN/fenmyr" >/dev/null 2>&1 &
+  else return 1; fi
+}
 # Close the open Fenmyr and wait until it has quit, for up to 10 s: it holds the one-Fenmyr lock, so a new one opened
-# while it is still quitting closes at once. The pattern also stops its page, which it reloads first, so quitting can
-# take a few seconds.
-OPEN_APP="lectron[^ ]* .*$LIB/app( |$)"
-if pkill -f "$OPEN_APP" 2>/dev/null; then
+# while it is still quitting closes at once. Only the app itself is told to quit, and it ends its own page: a page that is
+# stopped looks like a crash, so Fenmyr loaded it again and seemed to have reopened just before it closed.
+OPEN_APP="lectron[^ ]* .*$APP( |$)"
+MAIN=""
+for pid in $(pgrep -f "$OPEN_APP" || true); do
+  case "$(ps -ww -o args= -p "$pid")" in *" --type="*) ;; *) MAIN="$MAIN $pid";; esac
+done
+# from here on nobody is left with nothing open: a run that stops opens the Fenmyr that is in place
+trap 'code=$?; [ "$code" = 0 ] || open_fenmyr || true; exit "$code"' EXIT
+if [ -n "$MAIN" ]; then
+  kill $MAIN 2>/dev/null || true
   for _ in $(seq 50); do pgrep -f "$OPEN_APP" >/dev/null || break; sleep 0.2; done
   pkill -9 -f "$OPEN_APP" 2>/dev/null || true
 fi
-rm -rf "$LIB/app"; mkdir -p "$LIB/app/assets"
-cp -R dist web package.json LICENSE NOTICE THIRD-PARTY-NOTICES.md "$LIB/app/"
-cp assets/icon.png "$LIB/app/assets/icon.png"
-# remember where this copy came from and which commit it is, so Settings → Update now can pull, reinstall and tell what's new
-COMMIT="$(git rev-parse HEAD 2>/dev/null || true)"
-printf '{ "repo": "%s", "electron": "%s", "commit": "%s" }\n' "$REPO" "$ELECTRON" "$COMMIT" > "$LIB/app/install.json"
+if [ -d "$APP" ]; then mv "$APP" "$APP.old" || stop "The installed Fenmyr couldn't be replaced, so it is as it was."; fi
+if ! mv "$APP.new" "$APP"; then
+  [ ! -d "$APP.old" ] || mv "$APP.old" "$APP" || stop "The new Fenmyr couldn't be put in place, and the one before it is in $APP.old. Run ./install.sh again."
+  stop "The new Fenmyr couldn't be put in place, so the one before it is back."
+fi
+rm -rf "$APP.old" || true
 
 # --- 4. a command, and an entry in your app launcher ---
 mkdir -p "$BIN" "$APPS"
@@ -139,8 +166,5 @@ command -v claude >/dev/null || [ -x "$HOME/.local/bin/claude" ] || [ -x "$HOME/
 command -v whisper-cli >/dev/null || command -v whisper-cpp >/dev/null || echo "  (Optional: to have voice memos written out, install whisper.cpp. Settings → Connections → whisper.cpp says how.)"
 
 # --- 5. open it ---
-if [ "$OPEN" = 1 ] && { [ -n "$WAYLAND_DISPLAY" ] || [ -n "$DISPLAY" ]; }; then
-  nohup "$BIN/fenmyr" >/dev/null 2>&1 &
-  echo "  🫧  Opening Fenmyr…"
-fi
+if open_fenmyr; then echo "  🫧  Opening Fenmyr…"; fi
 echo ""

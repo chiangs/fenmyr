@@ -170,6 +170,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   updatePrepare: TRANSFER,
   updateNow: TRANSFER, // an AppImage downloads before this answers
   updateProgress: LOCAL,
+  updateEnded: LOCAL, // waits 5 s at most for an installer that is about to end
 
   // the system
   caelestia: LOCAL,

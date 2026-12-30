@@ -193,5 +193,108 @@ assert.strictEqual(
 );
 old.kill('SIGKILL');
 
+// The app moves out of the way and the new one into its place, or the old one comes back. `mv` is stood in for by one that
+// refuses the folder a case names, and the Fenmyr that is open is a program with a page of its own, as Electron has.
+const lib = path.join(home, '.local/lib/fenmyr');
+const beside = () => fs.readdirSync(lib).filter(name => name.startsWith('app'));
+assert.deepStrictEqual(beside(), ['app'], 'a good install leaves nothing beside the app');
+const ready = path.join(r.tmp, 'ready.txt');
+const quit = path.join(r.tmp, 'quit.txt');
+const pageStopped = path.join(r.tmp, 'page.txt');
+program(
+  'oldelectron',
+  `if [ "$1" = --type=renderer ]; then
+  trap 'echo stopped > "${pageStopped}"' TERM
+  echo ready > "${ready}"
+  while [ ! -f "${quit}" ]; do sleep 0.1; done
+  exit 0
+fi
+trap 'echo quit > "${quit}"; exit 0' TERM
+"$0" --type=renderer "--app-path=$1" "$1" &
+while :; do sleep 0.1; done`,
+);
+const real = (name: string) => execFileSync('sh', ['-c', `command -v ${name}`], { encoding: 'utf8' }).trim();
+const [realMv, realCp] = [real('mv'), real('cp')];
+const refuse = (name: string, path: string, when: string) =>
+  program(name, `case "$*" in ${when}) echo "${name}: refused" >&2; exit 1;; esac\nexec "${path}" "$@"`);
+function appears(file: string, ms: number) {
+  const end = Date.now() + ms;
+  // sleeps on purpose: a program of the test's own is awaited, and there is no page
+  while (!fs.existsSync(file) && Date.now() < end) spawnSync('sleep', ['0.1']);
+  return fs.existsSync(file);
+}
+// runs the installer over an open Fenmyr, and says what it said last, whether that Fenmyr was closed and what opened
+function over() {
+  for (const file of [ready, quit, pageStopped, opened]) fs.rmSync(file, { force: true });
+  const running = spawn(path.join(bin, 'oldelectron'), [app], { stdio: 'ignore' });
+  assert.ok(appears(ready, 10_000), 'the stand-in Fenmyr is open');
+  const run = spawnSync('bash', [path.join(r.repo, 'install.sh'), '--yes'], {
+    env: { ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH}`, DISPLAY: ':99' },
+    encoding: 'utf8',
+  });
+  const closed = fs.existsSync(quit);
+  // Fenmyr opens in the background; one that was never closed must not open a second, which a second is long enough to see
+  const openedAgain = appears(opened, closed ? 10_000 : 1000);
+  running.kill('SIGKILL');
+  fs.writeFileSync(quit, '');
+  return {
+    status: run.status,
+    last:
+      run.stdout
+        .split('\n')
+        .filter(line => /^ {2}[^\s(]/.test(line))
+        .at(-1) ?? '',
+    closed,
+    opened: openedAgain,
+    pageStopped: fs.existsSync(pageStopped),
+  };
+}
+const whole = (what: string) => {
+  assert.strictEqual(installed(), ahead, `${what}: the app in place is the one there was`);
+  assert.strictEqual(copy(), 'after v1.1.0', `${what}: whole`);
+  assert.deepStrictEqual(beside(), ['app'], `${what}: with nothing left beside it`);
+};
+
+const good = over();
+assert.strictEqual(good.status, 0, 'a good install over an open Fenmyr');
+assert.deepStrictEqual([good.closed, good.opened], [true, true], 'closes it and opens the new one');
+assert.strictEqual(good.pageStopped, false, 'and tells only the app to quit, since a page that is stopped loads again');
+whole('a good install');
+
+refuse('mv', realMv, '*app.new*');
+const noSwap = over();
+assert.notStrictEqual(noSwap.status, 0, 'a new app that can’t be put in place stops the installer');
+assert.strictEqual(
+  noSwap.last,
+  "  The new Fenmyr couldn't be put in place, so the one before it is back.",
+  'it says so last',
+);
+assert.deepStrictEqual([noSwap.closed, noSwap.opened], [true, true], 'and opens Fenmyr again');
+whole('a swap that failed');
+
+refuse('mv', realMv, '*app.old');
+const noMove = over();
+assert.strictEqual(
+  noMove.last,
+  "  The installed Fenmyr couldn't be replaced, so it is as it was.",
+  'an app that can’t be moved',
+);
+assert.deepStrictEqual([noMove.closed, noMove.opened], [true, true], 'is opened again');
+whole('an app that can’t be moved');
+fs.rmSync(path.join(bin, 'mv'));
+
+refuse('cp', realCp, '*app.new*');
+const noCopy = over();
+assert.notStrictEqual(noCopy.status, 0, 'a copy that fails stops the installer');
+assert.match(noCopy.last, /^ {2}Fenmyr couldn't be copied into .*, so nothing was changed\.$/, 'it says so last');
+assert.deepStrictEqual([noCopy.closed, noCopy.opened], [false, false], 'and the open Fenmyr was never closed');
+whole('a copy that failed');
+
+// killed between the two moves, a run leaves the app only as app.old: the next one starts by putting it back
+fs.renameSync(path.join(lib, 'app'), path.join(lib, 'app.old'));
+assert.notStrictEqual(install().status, 0, 'a run whose copy fails after that');
+whole('an app left as app.old');
+fs.rmSync(path.join(bin, 'cp'));
+
 r.remove();
 console.log('UPDATE INSTALL OK');

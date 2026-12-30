@@ -17,3 +17,5 @@ const build: AppBuild = appBuildOf(appVersion(), readStamp(readJSON(stampFile())
 });
 
 export const appBuild = () => build;
+// one build told from another, the same commit built again included
+export const buildId = () => [build.commit ?? build.version, build.builtAt].filter(Boolean).join(' ');
