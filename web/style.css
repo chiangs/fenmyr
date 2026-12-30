@@ -3851,7 +3851,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   .set-btn.hot, body .set-btn.hot:hover:where(:not(:disabled)), .ob-primary, .ob-primary:hover, .cp-acts .solid, .cp-acts .solid:not(.saved-ok):hover,
   .conn button:hover, .home-close:hover, .set-btn:hover { border-color: transparent; }
   .mc-send { background: var(--action-paint); color: var(--action-ink); }
-  .mc-send:hover { background: var(--action-hover-paint); }
+  .mc-send:hover, .dt-myra:hover, .dt-myra.open { background: var(--action-hover-paint); }
   /* The ✦ under "Myra, make this…" could not be seen on the orange, so the chat's send button, its arrow, size and colours, sends
      the doc's ask in its place, centred on the field, which is taller */
   #dpAsk { align-items: center; }

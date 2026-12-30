@@ -75,6 +75,7 @@ await c.check(
         await press(page, SWITCH);
         if (t.mode === 'light')
           assert.notStrictEqual(rubber.shade, smooth.shade, `${t.id}: a light look has a deeper shade`);
+        else assert.strictEqual(rubber.shade, smooth.shade, `${t.id}: a dark look keeps its own`);
         assert.deepStrictEqual(shapes(rubber.shade), shapes(smooth.shade), `${t.id}: its edges are the smooth ones`);
         assert.match(rubber.panel, /grain(-dark)?\.png/, `${t.id}: a panel has the grain`);
         assert.match(rubber.board, /grain(-dark)?\.png/, `${t.id}: the board has the grain`);

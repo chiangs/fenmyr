@@ -4,7 +4,8 @@
 // worked out from the board's, so any theme, a colour of your own and Follow Caelestia take it.
 import { type Formulas, ownWells, sectionCards } from './themes-own-fills.ts';
 
-const SHADE: Formulas = {
+/** The shade a light look has in the matte finish, in place of derived.ts's. */
+export const MATTE_SHADE: Formulas = {
   '--lift-lo': 'oklch(from var(--board) calc(l - .25) calc(c * 1.02) h)',
   '--sink-lo': 'oklch(from var(--board) calc(l - .19) calc(c * 1.05) h)',
 };
@@ -21,12 +22,13 @@ const rule = (selectors: string[], lines: string[]) =>
 
 /** The matte finish of the raised themes, whose <body> is each of `light` and `dark`. */
 export function matteBlock(light: string[], dark: string[]) {
-  const matte = (selectors: string[]) => selectors.map(s => `${s}.matte`),
-    shade = Object.entries(SHADE).map(([name, colour]) => `${name}: ${colour}`);
+  // a theme with a light and a dark look has one class for both, so the light one's rule says it is not for the dark
+  const matte = (selectors: string[], mode = '') => selectors.map(s => `${s}.matte${mode}`),
+    shade = Object.entries(MATTE_SHADE).map(([name, colour]) => `${name}: ${colour}`);
   return [
-    rule(matte(light), [...shade, ...ACTION, GRAIN.light]),
+    rule(matte(light, ':not(.dark)'), [...shade, ...ACTION, GRAIN.light]),
     rule(matte(dark), [...ACTION, GRAIN.dark]),
-    ownWells(SHADE, 'matte'),
-    sectionCards(SHADE, 'matte'),
+    ownWells(MATTE_SHADE, 'matte'),
+    sectionCards(MATTE_SHADE, 'matte'),
   ].join('\n');
 }

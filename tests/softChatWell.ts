@@ -120,7 +120,8 @@ for (const [name, settings, dark] of [
   ['Polar Night', { theme: 'dark', darkTheme: 'polar-night' }, true],
   ['Fog dark', { theme: 'dark', darkTheme: 'fog' }, true],
 ] as const) {
-  const l = await open(settings);
+  // smooth, since the fills and edges are read from single pixels, which the matte finish's grain moves
+  const l = await open({ ...settings, matte: false });
   const { page } = l;
   try {
     const t = await tokens(page);

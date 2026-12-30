@@ -3105,12 +3105,12 @@ body.dark.theme-lantern.glass-panels {
     --lift-rim: transparent;
   }
 }
-body:not(.dark):not(.theme-fog):not(.theme-midsummer):not(.theme-cranberry-cream):not(.theme-cranberry-jam):not(.theme-pool):not(.theme-clear).matte,
-body.theme-fog.matte,
-body.theme-midsummer.matte,
-body.theme-cranberry-cream.matte,
-body.theme-cranberry-jam.matte,
-body.theme-pool.matte {
+body:not(.dark):not(.theme-fog):not(.theme-midsummer):not(.theme-cranberry-cream):not(.theme-cranberry-jam):not(.theme-pool):not(.theme-clear).matte:not(.dark),
+body.theme-fog.matte:not(.dark),
+body.theme-midsummer.matte:not(.dark),
+body.theme-cranberry-cream.matte:not(.dark),
+body.theme-cranberry-jam.matte:not(.dark),
+body.theme-pool.matte:not(.dark) {
   --lift-lo: oklch(from var(--board) calc(l - .25) calc(c * 1.02) h);
   --sink-lo: oklch(from var(--board) calc(l - .19) calc(c * 1.05) h);
   --action-fill: var(--pink-deep);
