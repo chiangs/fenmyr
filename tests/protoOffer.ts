@@ -150,7 +150,9 @@ const until = async (check: () => boolean | Promise<boolean>, what: string, ms =
 const press = async (action: string) => {
   await l.page.click(`.rl-body [data-a="${action}"]`);
   await l.page.waitForFunction(
-    () => !document.querySelector('.rl-body') || !!document.querySelector('.rl-body button:not([disabled])'),
+    () =>
+      !document.querySelector('.rl-body') ||
+      !!document.querySelector('.rl-body:not(:has([aria-busy])) button:not([disabled])'),
   );
 };
 

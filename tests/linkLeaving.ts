@@ -30,6 +30,7 @@ const CASES = [
   'unseen',
   'behind',
   'elsewhere',
+  'newcomer',
   'closed',
   'closed-later',
 ] as const;
@@ -285,6 +286,16 @@ try {
     assert.strictEqual(r.project('elsewhere')?.repo, undefined);
     assert.strictEqual(await folderOf('elsewhere-plan'), 'none-ideas');
   });
+  await c.check('nor is one with a new board on GitHub in a folder that is another project’s here', async () => {
+    await change('newcomer-plan', { folder: 'newcomer-ideas' });
+    await pickOld('newcomer', {
+      'fenmyr/boards/newcomer-new.json': board('newcomer-new', 'New there', { folder: 'none-ideas' }),
+    });
+    await r.sees(/Some boards or folders this repo holds are now in none\./);
+    await r.press('done');
+    await r.closed();
+    assert.strictEqual(r.project('newcomer')?.repo, undefined);
+  });
   await c.check('closing the dialog while GitHub is asked links nothing, whatever it is asked', async () => {
     for (const [name, op] of [
       ['closed', 'gitFetch'],
@@ -294,7 +305,7 @@ try {
       const held = await heldBack(page, op);
       await pickOld(name);
       await held.reached();
-      await r.sees(/Asking GitHub what’s new in this repo/);
+      await page.waitForSelector('.rl-body [aria-busy]:has-text("Asking GitHub what’s new in this repo")');
       await page.click('.rl-body [data-a="done"]');
       await r.closed();
       await held.letGo();

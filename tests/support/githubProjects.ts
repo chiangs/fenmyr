@@ -42,13 +42,15 @@ export function repoDialog(l: Launched) {
   const screen = () => page.evaluate(() => document.querySelector('.rl-body')?.textContent ?? '');
   const ready = () =>
     page.waitForFunction(
-      () => !document.querySelector('.rl-body') || !!document.querySelector('.rl-body button:not([disabled])'),
+      () =>
+        !document.querySelector('.rl-body') ||
+        !!document.querySelector('.rl-body:not(:has([aria-busy])) button:not([disabled])'),
     );
   const sees = (words: RegExp) =>
     page.waitForFunction(
       ([source, flags]) =>
         new RegExp(source ?? '', flags).test(document.querySelector('.rl-body')?.textContent ?? '') &&
-        !!document.querySelector('.rl-body button:not([disabled])'),
+        !!document.querySelector('.rl-body:not(:has([aria-busy])) button:not([disabled])'),
       [words.source, words.flags],
     );
   const press = async (action: string) => {

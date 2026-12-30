@@ -31,7 +31,11 @@ export function leavingScreen({ repo, boards, inside, brings }: Extract<Step, { 
   return note([said, then, also].filter(Boolean).join(' ')) + btns(BACK + take + keep);
 }
 
-export const askingScreen = () => note('Asking GitHub what’s new in this repo…') + btns(CANCEL);
+export function askingScreen() {
+  const said = note('Asking GitHub what’s new in this repo…'),
+    stop = btns(CANCEL);
+  return `<div aria-busy="true">${said}${stop}</div>`;
+}
 
 export function heldBackScreen({ folders }: Extract<Step, { kind: 'heldBack' }>) {
   const which = names.format(folders.map(bold)),

@@ -68,7 +68,7 @@ function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
   const show = (s: Step) => {
     const field = document.activeElement,
       caret = field instanceof HTMLInputElement && field.id === 'rlAddr' ? field.selectionStart : null;
-    step = s;
+    if (s.kind !== 'asking') step = s; // Back goes to a screen, never to a wait
     body.innerHTML = screen(s, !!draft);
     // focus inside the dialog, so Escape reaches it on screens with nothing to type
     body.querySelector<HTMLElement>('input, select, .set-btn.hot, .set-btn')?.focus();

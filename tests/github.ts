@@ -60,7 +60,9 @@ const screen = () => page.evaluate(() => document.querySelector('.rl-body')?.tex
 const press = async (action: string) => {
   await page.click(`.rl-body [data-a="${action}"]`);
   await page.waitForFunction(
-    () => !document.querySelector('.rl-body') || !!document.querySelector('.rl-body button:not([disabled])'),
+    () =>
+      !document.querySelector('.rl-body') ||
+      !!document.querySelector('.rl-body:not(:has([aria-busy])) button:not([disabled])'),
   );
 };
 const openRepo = async (name: string) => {

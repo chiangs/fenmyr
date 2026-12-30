@@ -56,11 +56,13 @@ function leaving(p: Project, root: string, holds: RepoHolds) {
 }
 
 // Where the repo's boards and folders are, when some are in another project or in none. The link would take those out of
-// the repo, since a board is in one project, so it isn't made.
+// the repo, since a board is in one project, so it isn't made. A board that isn't here yet goes where its folder is.
 function elsewhere(p: Project, holds: RepoHolds) {
   const boards = new Set(holds.boards.map(b => b.id)),
+    here = new Set(appState.boardList.map(b => b.id)),
+    folders = new Set([...holds.folders, ...holds.boards.filter(b => !here.has(b.id)).map(b => b.folder)]),
     owners = new Set([
-      ...appState.folders.filter(f => holds.folders.includes(f.id)).map(f => f.project ?? null),
+      ...appState.folders.filter(f => folders.has(f.id)).map(f => f.project ?? null),
       ...appState.boardList.filter(b => boards.has(b.id)).map(b => projectOf(appState, appState.boardList, b.id)),
     ]);
   owners.delete(p.id);

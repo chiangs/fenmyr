@@ -43,6 +43,7 @@ const writeAgains = (roots: readonly string[]) => writeAtomic(P.repoAgainFile, `
 
 /** Whether a project was linked to this repo and hasn't read it in since. */
 export const isAgain = (root: string) => agains().includes(key(root));
+
 // Whether nobody has committed to a repo yet, here or in what was fetched. A repo that keeps its branches some other way
 // than as files in .git, such as a linked worktree, is taken to have commits.
 function neverCommitted(root: string) {
@@ -62,6 +63,7 @@ function neverCommitted(root: string) {
 export function noteAgain(root: string) {
   if (!neverCommitted(root)) writeAgains([...new Set([...agains(), key(root)])]);
 }
+
 /** The repo has been read since, or there is nothing in it to read. */
 export function clearAgain(root: string) {
   if (isAgain(root)) writeAgains(agains().filter(r => r !== key(root)));

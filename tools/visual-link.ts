@@ -27,7 +27,7 @@ const openRepo = async (page: Page, name: string) => {
     head?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }));
     document.querySelector<HTMLElement>('#rowMenu [data-m="repo"]')?.click();
   }, name);
-  await page.waitForFunction(() => !!document.querySelector('.rl-body button:not([disabled])'));
+  await page.waitForFunction(() => !!document.querySelector('.rl-body:not(:has([aria-busy])) button:not([disabled])'));
 };
 const tap =
   (selector: string, then: string): Step =>
@@ -35,7 +35,9 @@ const tap =
     if (!(await page.locator(selector).count())) return;
     await page.click(selector);
     await page.waitForSelector(then);
-    await page.waitForFunction(() => !!document.querySelector('.rl-body button:not([disabled])'));
+    await page.waitForFunction(
+      () => !!document.querySelector('.rl-body:not(:has([aria-busy])) button:not([disabled])'),
+    );
   };
 
 const LIBRARY = {

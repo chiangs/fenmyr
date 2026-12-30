@@ -145,7 +145,9 @@ const pickFolder = (dir: string) =>
 const press = async (action: string) => {
   await l.page.click(`.rl-body [data-a="${action}"]`);
   await l.page.waitForFunction(
-    () => !document.querySelector('.rl-body') || !!document.querySelector('.rl-body button:not([disabled])'),
+    () =>
+      !document.querySelector('.rl-body') ||
+      !!document.querySelector('.rl-body:not(:has([aria-busy])) button:not([disabled])'),
   );
 };
 // the offer is still there to press: its buttons under her line, and in the board's file
