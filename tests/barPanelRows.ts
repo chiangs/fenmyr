@@ -70,18 +70,21 @@ try {
   });
   await c.check('a right-click in the notch reaches the board, not the bar', async () => {
     const at = await notch();
-    const heard = page.evaluate(
-      () =>
-        new Promise<string>(done =>
-          document.addEventListener(
-            'contextmenu',
-            e => done(e.target instanceof Element && e.target.closest('.selbar') ? 'bar' : 'board'),
-            { once: true },
-          ),
-        ),
+    // it listens before the press is sent, or a press that got there first would leave the test waiting for ever
+    await page.evaluate(() =>
+      document.addEventListener(
+        'contextmenu',
+        e => {
+          const bar = e.target instanceof Element && e.target.closest('.selbar');
+          document.body.dataset.rightClicked = bar ? 'bar' : 'board';
+        },
+        { once: true },
+      ),
     );
     await page.mouse.click(at.x, at.y, { button: 'right' });
-    assert.strictEqual(await heard, 'board', 'the right-click reached the board');
+    await page.waitForFunction(() => document.body.dataset.rightClicked);
+    const reached = await page.evaluate(() => document.body.dataset.rightClicked);
+    assert.strictEqual(reached, 'board', 'the right-click reached the board');
     await page.keyboard.press('Escape');
     await view(300, 300);
   });
