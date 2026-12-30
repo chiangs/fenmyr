@@ -9,6 +9,7 @@ import path from 'node:path';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
 import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-build-race-')));
 const repo = path.join(work, 'acme'),
@@ -50,10 +51,7 @@ const builtRows = () =>
       .filter(m => m.firstChild?.textContent === 'I built it.')
       .map(m => [...m.querySelectorAll('.m-acts button')].map(b => b.textContent ?? '')),
   );
-const until = async (check: () => Promise<boolean>, what: string) => {
-  for (let end = Date.now() + 20000; Date.now() < end; await quiet(page, { motion: false })) if (await check()) return;
-  assert.fail(`${what}: ${JSON.stringify(await lines())}`);
-};
+const until = untilOn(page, 20000, async () => JSON.stringify(await lines()));
 const build = (request: string) =>
   page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, 'build it'), request);
 const newest = () =>

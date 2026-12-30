@@ -16,6 +16,7 @@ import type { Locator } from 'playwright';
 import { launch } from './support/launch.ts';
 import { buildFlow } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-process-try-')));
 const repo = path.join(work, 'acme');
@@ -35,14 +36,7 @@ const scorecard = frame.locator('section[aria-label="What the changes do"]');
 const conflict = frame.locator('section[aria-label="A change goes against a rule"]');
 const tab = (name: string) => frame.getByRole('tab', { name, exact: true });
 const click = (where: Locator) => where.dispatchEvent('click');
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 15000;
-  while (Date.now() < end) {
-    if (await check().catch(() => false)) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(what);
-};
+const until = untilOn(page, 15000);
 const conference = () => texts(rows.nth(4).locator('th, td'));
 const opener = frame.getByRole('button', { name: 'Try a change', exact: true });
 const close = panel.getByRole('button', { name: 'Close', exact: true });

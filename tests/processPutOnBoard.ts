@@ -20,8 +20,8 @@ import { expenseCards } from './support/expenseCards.ts';
 import { launch } from './support/launch.ts';
 import { openCapture } from './support/openCapture.ts';
 import { buildFlow, freshRepo } from './support/prototype.ts';
-import { quiet } from './support/settled.ts';
 import { storedBoard } from './support/storedBoard.ts';
+import { untilOn } from './support/until.ts';
 
 const { work, repo } = freshRepo('fenmyr-put-on-board-');
 const data = path.join(work, 'data');
@@ -43,14 +43,7 @@ const c = checks();
 const panel = frame.locator('aside[aria-label="Try a change"]');
 const conflict = frame.locator('section[aria-label="A change goes against a rule"]');
 const click = (where: Locator) => where.dispatchEvent('click');
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 30000;
-  while (Date.now() < end) {
-    if (await check().catch(() => false)) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(what);
-};
+const until = untilOn(page, 30000);
 const BIG = 'Manager approves → Finance checks, after Approve, when Amount is over £1,000';
 const SMALL = 'Manager approves → Pay, after Approve, when Amount is £1,001 or less';
 const changeNumber = async (move: string, amount: string) => {

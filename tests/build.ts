@@ -14,6 +14,7 @@ import { fromGitMenu } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 import { standIn } from './support/standIn.ts';
 import { storedBoard } from './support/storedBoard.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-build-')));
 const repo = path.join(work, 'acme');
@@ -60,14 +61,7 @@ const l = await launch({ env: { PATH: `${bin}${path.delimiter}${process.env.PATH
 const { page } = l;
 const lastMyra = () =>
   page.evaluate(() => [...document.querySelectorAll('#mcList .mc-msg.myra')].map(m => m.textContent ?? '').join(' | '));
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 20000;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${await lastMyra()}`);
-};
+const until = untilOn(page, 20000, lastMyra);
 const build = (request: string) =>
   page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, 'build it'), request);
 

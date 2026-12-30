@@ -15,6 +15,7 @@ import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 import { storedBoard } from './support/storedBoard.ts';
+import { untilOn } from './support/until.ts';
 
 const { work, repo } = freshRepo('fenmyr-unasked-button-');
 const data = path.join(work, 'data');
@@ -66,14 +67,7 @@ const lines = () =>
       buttons: [...m.querySelectorAll('.m-acts button')].map(b => b.textContent ?? ''),
     })),
   );
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 30000;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${JSON.stringify(await lines())}`);
-};
+const until = untilOn(page, 30000, async () => JSON.stringify(await lines()));
 const build = async (request: string, files: Record<string, string>) => {
   standIn.next({ files, reply: `Done: ${request}` });
   await page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, r), request);

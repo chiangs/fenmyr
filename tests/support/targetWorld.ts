@@ -8,6 +8,7 @@ import type { Card, Wire } from '../../src/shared/model.ts';
 import { launch } from './launch.ts';
 import { buildFlow } from './prototype.ts';
 import { quiet } from './settled.ts';
+import { untilOn } from './until.ts';
 
 // What tests/processTarget.ts and tests/processTargetCases.ts share: Electron with a process prototype's preview, a copy of the
 // client onboarding flow with a target and what people say it takes, the words and numbers read off the Time and Cases views,
@@ -28,14 +29,7 @@ export async function targetWorld({ claude = false }: { claude?: boolean } = {})
   const text = async (where: Locator) => (await texts(where))[0] ?? '';
   const tab = (name: string) => frame.getByRole('tab', { name, exact: true });
   const click = (where: Locator) => where.dispatchEvent('click');
-  const until = async (check: () => Promise<boolean>, what: string) => {
-    const end = Date.now() + 15000;
-    while (Date.now() < end) {
-      if (await check().catch(() => false)) return;
-      await quiet(page, { motion: false });
-    }
-    assert.fail(what);
-  };
+  const until = untilOn(page, 15000);
   const headline = frame.locator('[role="tabpanel"] h2');
   const aimLine = frame.locator('[role="tabpanel"] p', { hasText: /^(The target is|Target )/ });
   const planned = frame.locator('section[aria-label="Planned against actual"]');

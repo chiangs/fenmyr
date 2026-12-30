@@ -11,6 +11,7 @@ import { type Launched, launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
 import { quiet, still } from './support/settled.ts';
 import { standIn } from './support/standIn.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-done-')));
 const repo = path.join(work, 'acme'),
@@ -61,14 +62,8 @@ const shot = async (name: string) => {
   stage++;
   await page.screenshot({ path: path.join(out, `${String(stage).padStart(2, '0')}-${name}.png`) });
 };
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 30000;
-  while (Date.now() < end) {
-    if (await check().catch(() => false)) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(what);
-};
+// the page is another one once Fenmyr is opened again
+const until = (check: () => Promise<boolean>, what: string) => untilOn(page, 30000)(check, what);
 const myra = () =>
   page.evaluate(() => [...document.querySelectorAll('#mcList .mc-msg.myra')].map(m => m.textContent ?? '').join(' | '));
 // the chat's words, without the buttons under them, which last only as long as the window

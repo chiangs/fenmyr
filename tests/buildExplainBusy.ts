@@ -12,7 +12,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
-import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-explain-busy-');
 const git = (...args: string[]) =>
@@ -33,14 +33,11 @@ const heads = () =>
     [...document.querySelectorAll('#mcList .mc-msg.bare .m-summary > b')].map(b => b.textContent ?? ''),
   );
 const say = () => page.evaluate(() => document.querySelector('#mcStatusSay')?.firstChild?.textContent ?? '');
-const until = async (check: () => Promise<boolean> | boolean, what: string, ms = 30000) => {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${JSON.stringify(await texts())} ${JSON.stringify(await heads())} ${await say()}`);
-};
+const until = untilOn(
+  page,
+  30000,
+  async () => `${JSON.stringify(await texts())} ${JSON.stringify(await heads())} ${await say()}`,
+);
 const ask = (request: string) =>
   page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, r), request);
 const landed = (request: string) =>

@@ -17,6 +17,7 @@ import { launch } from './support/launch.ts';
 import { openCapture, previewLoads } from './support/openCapture.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const { work, repo } = freshRepo('fenmyr-process-compare-');
 const git = (...a: string[]) =>
@@ -57,14 +58,7 @@ const tab = (name: string) => frame.getByRole('tab', { name, exact: true });
 const select = page.locator('[data-pv-compare]');
 const options = () => select.locator('option').allTextContents();
 const click = (where: Locator) => where.dispatchEvent('click');
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 15000;
-  while (Date.now() < end) {
-    if (await check().catch(() => false)) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(what);
-};
+const until = untilOn(page, 15000);
 const WIDE = 1100;
 
 // The preview's frame at a width, dragged from its handle as a person does, as processTry.ts does.

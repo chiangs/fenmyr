@@ -19,7 +19,7 @@ import { flowCards } from './support/flowCards.ts';
 import { launch } from './support/launch.ts';
 import { buildFlow, freshRepo } from './support/prototype.ts';
 import { readFlow } from './support/readFlow.ts';
-import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const { work, repo } = freshRepo('fenmyr-try-volume-');
 const data = path.join(work, 'data');
@@ -40,14 +40,7 @@ const c = checks();
 
 const texts = (where: Locator) => where.allInnerTexts().then(all => all.map(t => t.replace(/\s+/g, ' ').trim()));
 const click = (where: Locator) => where.dispatchEvent('click');
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 30000;
-  while (Date.now() < end) {
-    if (await check().catch(() => false)) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(what);
-};
+const until = untilOn(page, 30000);
 const panel = frame.locator('aside[aria-label="Try a change"]');
 const tries = panel.locator('ol > li');
 const said = async () => (await texts(tries)).map(t => t.replace(/ Undo$/, '').replace(/Undo /, ''));

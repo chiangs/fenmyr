@@ -15,6 +15,7 @@ import { readKit } from '../src/host/kitPlan.ts';
 import { launch, ROOT } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 // a folder the app runs from that is this build in all but its kit, which is a version newer
 function newerKitApp() {
@@ -47,14 +48,7 @@ const l = await launch({ dir: app.dir });
 const { page } = l;
 const offer = page.locator('#pr-preview .pv-kit');
 const update = offer.locator('[data-kit="update"]');
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 15000;
-  while (Date.now() < end) {
-    if (await check().catch(() => false)) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(what);
-};
+const until = untilOn(page, 15000);
 const offerSays = () => offer.evaluate((el: HTMLElement) => (el.hidden ? '' : (el.textContent ?? '')));
 
 try {

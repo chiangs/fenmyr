@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
-import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-controls-')));
 const repo = path.join(work, 'acme');
@@ -40,14 +40,7 @@ const field = (what: string) =>
   frame
     .locator('input.field')
     .evaluate((i, w) => (w === 'type' ? i.getAttribute('type') : getComputedStyle(i).borderTopLeftRadius), what);
-const until = async (check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 15000;
-  while (Date.now() < end) {
-    if (await check().catch(() => false)) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(what);
-};
+const until = untilOn(page, 15000);
 
 try {
   const dir = await page.evaluate(async repo => {

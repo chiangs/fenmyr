@@ -14,8 +14,8 @@ import { buildStandIn } from './support/buildStandIn.ts';
 import { eventually } from './support/eventually.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
-import { quiet } from './support/settled.ts';
 import { storedBoard } from './support/storedBoard.ts';
+import { untilOn } from './support/until.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-checks-queue-');
 const git = (...args: string[]) =>
@@ -43,14 +43,7 @@ const lastLine = async () => (await blocks()).at(-1)?.lines.at(-1) ?? '';
 const heard = () => page.evaluate(() => document.querySelector('#mcStatusSay .mc-heard')?.textContent ?? '');
 const texts = () =>
   page.evaluate(() => [...document.querySelectorAll('#mcList .mc-msg')].map(m => m.firstChild?.textContent ?? ''));
-const until = async (check: () => Promise<boolean> | boolean, what: string, ms = 30000) => {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${JSON.stringify(await blocks())} ${JSON.stringify(await texts())}`);
-};
+const until = untilOn(page, 30000, async () => `${JSON.stringify(await blocks())} ${JSON.stringify(await texts())}`);
 const ask = (request: string) =>
   page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, r), request);
 const open = async (id: string) => {

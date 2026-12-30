@@ -3,9 +3,9 @@ import type { Locator } from 'playwright';
 import { columnFigures } from '../../src/kit/process/views/simColumnFigures.ts';
 import { queueWords } from '../../src/kit/process/views/simQueue.ts';
 import { sayOf } from '../../src/kit/process/views/simWords.ts';
-import { quiet } from './settled.ts';
 import type { Columns } from './simChanges.ts';
 import { need, PHONE, type simWorld, WIDE } from './simWorld.ts';
+import { untilOn } from './until.ts';
 
 // What the test of Simulate with changes tried does on the page: the keyboard through the panel's forms for each change, a watch
 // on which columns are worked out and how long the page is held up, what Fenmyr is told to put on the board, and a look at the
@@ -191,13 +191,15 @@ export function changesPage(w: Awaited<ReturnType<typeof simWorld>>) {
     });
 
   // nothing sticks out or lies over another, and the results have the room they need beside the column of panels
+  const fits = untilOn(page, 5000, async () =>
+    JSON.stringify({ outside: await w.outside(), sideways: await w.sideways() }),
+  );
   const layout = async (why: string, wide: boolean) => {
     // the charts take the width of their column a frame after it changes, so wait for that before looking
-    const end = Date.now() + 5000;
-    while (Date.now() < end && ((await w.outside()).length > 0 || (await w.sideways())))
-      await quiet(page, { motion: false });
-    assert.strictEqual(await w.sideways(), false, `${why}: nothing scrolls sideways`);
-    assert.deepStrictEqual(await w.outside(), [], `${why}: nothing sticks out`);
+    await fits(
+      async () => (await w.outside()).length === 0 && !(await w.sideways()),
+      `${why}: nothing sticks out or scrolls sideways`,
+    );
     const boxes = await w.boxes(cols);
     assert.deepStrictEqual(
       boxes.flatMap((a, i) =>

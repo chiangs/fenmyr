@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
 import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-setup-')));
 const bin = path.join(work, 'bin');
@@ -51,14 +52,8 @@ const press = async (action: string) => {
   await page.click(`#gitSetup [data-g="${action}"]`);
   await quiet(page, { motion: false });
 };
-const until = async (re: RegExp, what: string) => {
-  const end = Date.now() + 8000;
-  while (Date.now() < end) {
-    if (re.test(await text())) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${await text()}`);
-};
+const waitFor = untilOn(page, 8000, text);
+const until = (re: RegExp, what: string) => waitFor(async () => re.test(await text()), what);
 
 try {
   await page.evaluate(() =>

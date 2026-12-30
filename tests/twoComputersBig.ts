@@ -12,6 +12,7 @@ import { checks } from './support/checks.ts';
 import { type Launched, launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { untilOn } from './support/until.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-two-big-')));
 const github = path.join(work, 'github.git'),
@@ -47,14 +48,8 @@ const said = (page: Page) =>
       .map(m => m.text)
       .join(' | '),
   );
-const until = async (page: Page, check: () => Promise<boolean>, what: string) => {
-  const end = Date.now() + 20000;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await quiet(page, { motion: false });
-  }
-  assert.fail(`${what}: ${await said(page)}`);
-};
+const until = (page: Page, check: () => Promise<boolean>, what: string) =>
+  untilOn(page, 20000, () => said(page))(check, what);
 const bar = async (page: Page) => (await page.locator('#prGit').textContent()) ?? '';
 async function chatOpen(page: Page) {
   if (!(await page.evaluate(() => document.getElementById('myra')?.classList.contains('chat'))))
