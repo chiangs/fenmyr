@@ -71,7 +71,16 @@ const cards = [...prompt.matchAll(/^\\d+\\. (\\S+) \\(card "([^"]*)", (.*)\\)$/g
       if (hit) return hit;
       await page.waitForTimeout(100);
     }
-    throw new Error(`not sent: ${what}`);
+    // what the page shows says which it was: words still in the box, a line from Myra that she can't, or neither
+    const seen = await page.evaluate(() => {
+      const box = document.getElementById('mcInput');
+      return {
+        box: box instanceof HTMLTextAreaElement ? box.value : null,
+        chat: document.getElementById('mcList')?.innerText.slice(-600) ?? null,
+      };
+    });
+    const began = logLines(begun).length;
+    throw new Error(`not sent: ${what} (${began} begun; the page shows ${JSON.stringify(seen)})`);
   }
   const sentFor = (q: string) => sentWhere(s => s.q.endsWith(q), q);
   // a run that is not a question, such as a rewrite, has no question to find it by: its prompt holds these words
