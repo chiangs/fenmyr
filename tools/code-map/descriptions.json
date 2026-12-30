@@ -1468,6 +1468,7 @@
     "tests/publicCommitNote.ts": "The commit question names a GitHub repo not known to be private once, before boards joining it for the first time; not again, and not for a private one.",
     "tests/repoPictureLimit.ts": "The repo's picture limit at the host move (25 MB less a byte, exactly, a byte more), the note left in its place, the sweep, the commit question's facts and the 30-day original. Node, no window.",
     "tests/twoComputersBig.ts": "Two computers and a bare remote: a 30 MB picture on a repo board is pushed without blocking the push, and the other computer's card says it was too big for the repo.",
+    "tests/repoAgain.ts": "Linking a project to a repo that has its boards, on real git: what the repo holds, which version the merge starts from, boards moved to Not synced, and the end of the link.",
     "tests/repoRead.ts": "Reading in another computer's boards on real git: what is listed and from which version, a pull that reads in first with this computer's boards set aside, and boards left alone until read.",
     "tests/repoAlreadyHere.ts": "Checks getting a repo that is here already: one a project is linked to opens that project, and one whose boards another project has is linked to that project instead.",
     "tests/linkAgain.ts": "Checks, in the app, that linking a project to its repo again merges as a pull does: both computers’ changes are kept, clashes wait for a look and nothing of GitHub’s is taken back.",
