@@ -81,45 +81,50 @@ async function measure(page: Page, column: string, end: 'top' | 'bottom') {
   );
 }
 
-const l = await launch({ boards: [board], open: 'b', settings: { theme: 'light' } });
 const c = checks();
-try {
-  // short enough that the left column has more panels than it can show, so it scrolls
-  await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1440, 460));
-  await still(l.page);
+for (const finish of ['smooth', 'matte'] as const) {
+  const l = await launch({ boards: [board], open: 'b', settings: { theme: 'light', matte: finish === 'matte' } });
+  try {
+    // short enough that the left column has more panels than it can show, so it scrolls
+    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1440, 460));
+    await still(l.page);
 
-  for (const [name, column] of [
-    ['left column', 'side'],
-    ['right column', 'sideR'],
-  ] as const) {
-    for (const end of ['top', 'bottom'] as const) {
-      await c.check(
-        `${name} scrolled to its ${end}: its box reaches past every panel as far as the shadow does`,
-        async () => {
-          const m = await measure(l.page, column, end);
-          assert.ok(m.panels > 0, 'it has panels');
-          assert.ok(
-            m.need.right > 20 && m.need.bottom > 20,
-            `the shadow reaches further than the 20 px a column once kept (${m.shadow})`,
-          );
-          for (const side of ['left', 'right'] as const)
+    for (const [name, column] of [
+      ['left column', 'side'],
+      ['right column', 'sideR'],
+    ] as const) {
+      for (const end of ['top', 'bottom'] as const) {
+        await c.check(
+          `${finish}, ${name} scrolled to its ${end}: its box reaches past every panel as far as the shadow does`,
+          async () => {
+            const m = await measure(l.page, column, end);
+            assert.ok(m.panels > 0, 'it has panels');
             assert.ok(
-              m.have[side] >= m.need[side],
-              `${side}: ${m.have[side]} px of room for a shadow that reaches ${m.need[side]}`,
+              m.need.right > 20 && m.need.bottom > 20,
+              `the shadow reaches further than the 20 px a column once kept (${m.shadow})`,
             );
-          const edge = end === 'top' ? 'top' : 'bottom';
-          assert.ok(
-            m.have[edge] >= m.need[edge],
-            `${edge}: ${m.have[edge]} px of room for a shadow that reaches ${m.need[edge]}`,
-          );
-        },
-      );
+            for (const side of ['left', 'right'] as const)
+              assert.ok(
+                m.have[side] >= m.need[side],
+                `${side}: ${m.have[side]} px of room for a shadow that reaches ${m.need[side]}`,
+              );
+            const edge = end === 'top' ? 'top' : 'bottom';
+            assert.ok(
+              m.have[edge] >= m.need[edge],
+              `${edge}: ${m.have[edge]} px of room for a shadow that reaches ${m.need[edge]}`,
+            );
+          },
+        );
+      }
     }
+    await c.check(
+      `${finish}, the left column does scroll in a short window, so the scrolled ends are the ones read`,
+      async () => {
+        assert.ok((await measure(l.page, 'side', 'bottom')).scrolls, 'it overflows');
+      },
+    );
+  } finally {
+    await l.close();
   }
-  await c.check('the left column does scroll in a short window, so the scrolled ends are the ones read', async () => {
-    assert.ok((await measure(l.page, 'side', 'bottom')).scrolls, 'it overflows');
-  });
-} finally {
-  await l.close();
 }
 c.done();

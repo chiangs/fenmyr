@@ -7,8 +7,8 @@ import { type Formulas, ownWells, sectionCards } from './themes-own-fills.ts';
 const from = (l: string, c: string) => `oklch(from var(--board) calc(l ${l}) calc(c * ${c}) h)`;
 
 const LIGHT: Formulas = {
-  // the light around a raised piece, barely there
-  '--lift-hi': [from('+ .022', '1'), from('+ .015', '1')],
+  // the light a raised piece throws at its top left, which is what joins it to the board. It has less colour than the board, or it glows
+  '--lift-hi': [from('+ .055', '.7'), from('+ .035', '1')],
   '--lift-lo': [from('- .25', '1.02'), from('- .15', '.6')],
   '--lift-lo-soft': 'color-mix(in oklab, var(--lift-lo) 62%, transparent)',
   '--lift-rim': 'color-mix(in oklab, var(--matte-hi) 60%, transparent)',
@@ -18,6 +18,7 @@ const LIGHT: Formulas = {
   '--sink-hi': [from('+ .05', '1'), from('+ .05', '1')],
   '--sink-lo': [from('- .19', '1.05'), from('- .15', '.75')],
   '--sink-wash': 'transparent',
+  '--grain': ['url("grain.png")', 'url("grain-dark.png")'],
 };
 
 const share = (token: string, percent: number) => `color-mix(in oklab, var(${token}) ${percent}%, transparent)`;
@@ -28,25 +29,30 @@ const INSET = `--inset-shadow: ${[
   'inset -2px -2px 4px var(--sink-hi)',
 ].join(', ')}`;
 
-// a thick edge with the light rolling over it at the top left and the shade at the bottom right
+// a thick edge that turns away slowly, the light rolling over it at the top left and the shade at the bottom right. It has no crisp
+// line, which cuts a piece out of the board
 const BEVEL = [
-  `inset 2px 2px 3px ${share('--matte-hi', 95)}`,
-  `inset 5px 5px 10px ${share('--matte-hi', 45)}`,
+  `inset 3px 3px 7px ${share('--matte-hi', 55)}`,
+  `inset 8px 8px 16px ${share('--matte-hi', 35)}`,
   `inset -2px -2px 4px ${share('--lift-lo', 38)}`,
   `inset -7px -8px 14px ${share('--lift-lo', 20)}`,
 ];
-// where the piece touches, close by, and wide. The widest reaches 32 px, the room the columns keep (tests/shadowRoom.ts)
+// The light spilt on the board. What rests in the window's well keeps it short, as it lies over cards; the rest throw it as far as the
+// smooth panels do
+const GLOW = [`-2px -2px 4px ${share('--lift-hi', 80)}`, `-9px -9px 16px ${share('--lift-hi', 85)}`];
+const WELL_GLOW = [`-1px -1px 3px ${share('--lift-hi', 80)}`, `-5px -5px 10px ${share('--lift-hi', 70)}`];
+// where the piece touches, close by, and wide. The widest reaches 31 px, inside the 32 the columns keep (tests/shadowRoom.ts)
 const FALL = [
   `1px 2px 3px ${share('--matte-deep', 60)}`,
   `4px 6px 10px ${share('--lift-lo', 70)}`,
-  '9px 11px 21px var(--lift-lo-soft)',
+  '9px 10px 21px var(--lift-lo-soft)',
 ];
 const LINES = [
-  `--matte-bevel: ${BEVEL.join(', ')}`,
-  `--raised-shadow: ${[...BEVEL, `-8px -8px 18px ${share('--lift-hi', 70)}`, ...FALL].join(', ')}`,
-  `--rest-shadow: ${[...BEVEL, ...FALL].join(', ')}`,
+  `--raised-shadow: ${[...BEVEL, ...GLOW, ...FALL].join(', ')}`,
+  `--rest-shadow: ${[...BEVEL, ...WELL_GLOW, ...FALL].join(', ')}`,
   `--raised-shadow-sm: ${[
-    `inset 1.5px 1.5px 2px ${share('--matte-hi', 95)}`,
+    `inset 1.5px 1.5px 3px ${share('--matte-hi', 60)}`,
+    `-2px -2px 4px ${share('--lift-hi', 90)}`,
     `inset -1.5px -2px 3px ${share('--lift-lo', 40)}`,
     `1px 1px 2px ${share('--matte-deep', 50)}`,
     `3px 4px 7px ${share('--lift-lo', 65)}`,

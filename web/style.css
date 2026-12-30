@@ -4608,7 +4608,7 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
    is on <body> only where the look is raised. The board's own grain is on #ground, which moves with it (canvas/view.ts), and the
    cards take none, so they lie on it as paper */
 .ground { display: none; position: absolute; inset: 0; pointer-events: none; }
-body.matte { --grain: url("grain.png"); --grain-size: 256px; }
+body.matte { --grain-size: 256px; }
 body.matte .ground { display: block; }
 body.matte .home { background-image: var(--grain); background-size: var(--grain-size); }
 body.matte:not(.phone) .vitre::after, body.matte:not(.phone) .selbar.sb-stacked > .sb-panel > .sb-tint { --face: var(--vitre-fill); }
@@ -4619,5 +4619,3 @@ body.matte :is(.row-menu, .cover-menu, .cpop, .set-panel, .ob-panel, .tdlg, .cla
   background-image: var(--grain), linear-gradient(150deg, oklch(from var(--face) calc(l + .03) c h), var(--face) 45%, oklch(from var(--face) calc(l - .022) c h));
   background-size: var(--grain-size), auto;
 }
-/* a panel's fill is a layer over its own box, which would hide the edge its shadow draws inside it */
-body.matte:not(.phone) .vitre:not(.fold-panel)::after { box-shadow: var(--matte-bevel); }

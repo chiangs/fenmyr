@@ -1913,7 +1913,7 @@
     "tools/wordsLists.ts": "Reads what the words of the tours, setup and /learn rest on (tool groups, Settings tabs, the Layout tab’s rows, setup’s rows, a process’s views, the preview’s bar) and says which steps rest on each.",
     "tools/licence-check.ts": "Fails when Fenmyr's own licence is named differently in package.json, LICENSE, NOTICE, the docs, About and the two generated notice files.",
     "tools/make-icon.ts": "Draws the app icon, its Windows .ico and the browser tab icon.",
-    "tools/grain.ts": "Draws web/grain.png, the seamless grain the matte finish lies over the board and the panels.",
+    "tools/grain.ts": "Draws web/grain.png and web/grain-dark.png, the seamless grain the matte finish lies over the board and the panels.",
     "tools/metrics.ts": "Counts files and lines of code per area of the project.",
     "tools/notices.ts": "Writes the third-party notices and the licences list.",
     "tools/shortcuts-doc.ts": "Writes docs/shortcuts.md from the toolbar table and the keymap, and fails in check:fast when the page is out of date.",

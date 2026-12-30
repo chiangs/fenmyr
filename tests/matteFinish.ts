@@ -72,8 +72,8 @@ await c.check(
         const rubber = await look(page);
         await press(page, SWITCH);
         assert.notStrictEqual(rubber.shade, smooth.shade, `${t.id}: the shade is the finish's`);
-        assert.match(rubber.panel, /grain\.png/, `${t.id}: a panel has the grain`);
-        assert.match(rubber.board, /grain\.png/, `${t.id}: the board has the grain`);
+        assert.match(rubber.panel, /grain(-dark)?\.png/, `${t.id}: a panel has the grain`);
+        assert.match(rubber.board, /grain(-dark)?\.png/, `${t.id}: the board has the grain`);
         assert.strictEqual(smooth.board, '', `${t.id}: the smooth board has none`);
       }
       assert.deepStrictEqual(l.errors, [], 'no page errors');

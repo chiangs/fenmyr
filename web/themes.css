@@ -3111,7 +3111,7 @@ body.theme-midsummer.matte,
 body.theme-cranberry-cream.matte,
 body.theme-cranberry-jam.matte,
 body.theme-pool.matte {
-  --lift-hi: oklch(from var(--board) calc(l + .022) calc(c * 1) h);
+  --lift-hi: oklch(from var(--board) calc(l + .055) calc(c * .7) h);
   --lift-lo: oklch(from var(--board) calc(l - .25) calc(c * 1.02) h);
   --lift-lo-soft: color-mix(in oklab, var(--lift-lo) 62%, transparent);
   --lift-rim: color-mix(in oklab, var(--matte-hi) 60%, transparent);
@@ -3120,11 +3120,11 @@ body.theme-pool.matte {
   --sink-hi: oklch(from var(--board) calc(l + .05) calc(c * 1) h);
   --sink-lo: oklch(from var(--board) calc(l - .19) calc(c * 1.05) h);
   --sink-wash: transparent;
-  --matte-bevel: inset 2px 2px 3px color-mix(in oklab, var(--matte-hi) 95%, transparent), inset 5px 5px 10px color-mix(in oklab, var(--matte-hi) 45%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent);
-  --raised-shadow: inset 2px 2px 3px color-mix(in oklab, var(--matte-hi) 95%, transparent), inset 5px 5px 10px color-mix(in oklab, var(--matte-hi) 45%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent), -8px -8px 18px color-mix(in oklab, var(--lift-hi) 70%, transparent), 1px 2px 3px color-mix(in oklab, var(--matte-deep) 60%, transparent), 4px 6px 10px color-mix(in oklab, var(--lift-lo) 70%, transparent), 9px 11px 21px var(--lift-lo-soft);
-  --rest-shadow: inset 2px 2px 3px color-mix(in oklab, var(--matte-hi) 95%, transparent), inset 5px 5px 10px color-mix(in oklab, var(--matte-hi) 45%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent), 1px 2px 3px color-mix(in oklab, var(--matte-deep) 60%, transparent), 4px 6px 10px color-mix(in oklab, var(--lift-lo) 70%, transparent), 9px 11px 21px var(--lift-lo-soft);
-  --raised-shadow-sm: inset 1.5px 1.5px 2px color-mix(in oklab, var(--matte-hi) 95%, transparent), inset -1.5px -2px 3px color-mix(in oklab, var(--lift-lo) 40%, transparent), 1px 1px 2px color-mix(in oklab, var(--matte-deep) 50%, transparent), 3px 4px 7px color-mix(in oklab, var(--lift-lo) 65%, transparent);
-  --float-shadow: inset 2px 2px 3px color-mix(in oklab, var(--matte-hi) 95%, transparent), inset 5px 5px 10px color-mix(in oklab, var(--matte-hi) 45%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent), 2px 3px 8px color-mix(in oklab, var(--matte-deep) 60%, transparent), 10px 16px 36px var(--lift-lo-soft);
+  --grain: url("grain.png");
+  --raised-shadow: inset 3px 3px 7px color-mix(in oklab, var(--matte-hi) 55%, transparent), inset 8px 8px 16px color-mix(in oklab, var(--matte-hi) 35%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent), -2px -2px 4px color-mix(in oklab, var(--lift-hi) 80%, transparent), -9px -9px 16px color-mix(in oklab, var(--lift-hi) 85%, transparent), 1px 2px 3px color-mix(in oklab, var(--matte-deep) 60%, transparent), 4px 6px 10px color-mix(in oklab, var(--lift-lo) 70%, transparent), 9px 10px 21px var(--lift-lo-soft);
+  --rest-shadow: inset 3px 3px 7px color-mix(in oklab, var(--matte-hi) 55%, transparent), inset 8px 8px 16px color-mix(in oklab, var(--matte-hi) 35%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent), -1px -1px 3px color-mix(in oklab, var(--lift-hi) 80%, transparent), -5px -5px 10px color-mix(in oklab, var(--lift-hi) 70%, transparent), 1px 2px 3px color-mix(in oklab, var(--matte-deep) 60%, transparent), 4px 6px 10px color-mix(in oklab, var(--lift-lo) 70%, transparent), 9px 10px 21px var(--lift-lo-soft);
+  --raised-shadow-sm: inset 1.5px 1.5px 3px color-mix(in oklab, var(--matte-hi) 60%, transparent), -2px -2px 4px color-mix(in oklab, var(--lift-hi) 90%, transparent), inset -1.5px -2px 3px color-mix(in oklab, var(--lift-lo) 40%, transparent), 1px 1px 2px color-mix(in oklab, var(--matte-deep) 50%, transparent), 3px 4px 7px color-mix(in oklab, var(--lift-lo) 65%, transparent);
+  --float-shadow: inset 3px 3px 7px color-mix(in oklab, var(--matte-hi) 55%, transparent), inset 8px 8px 16px color-mix(in oklab, var(--matte-hi) 35%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent), 2px 3px 8px color-mix(in oklab, var(--matte-deep) 60%, transparent), 10px 16px 36px var(--lift-lo-soft);
   --inset-shadow: inset 2px 2px 3px color-mix(in oklab, var(--matte-deep) 45%, transparent), inset 5px 6px 11px var(--sink-lo), inset -2px -2px 4px var(--sink-hi);
 }
 body.dark:not(.theme-fog):not(.theme-polar-night):not(.theme-cranberry-jam):not(.theme-moss):not(.theme-pool):not(.theme-lantern).matte,
@@ -3133,7 +3133,7 @@ body.dark.theme-polar-night.matte,
 body.dark.theme-cranberry-jam.matte,
 body.dark.theme-moss.matte,
 body.dark.theme-pool.matte {
-  --lift-hi: oklch(from var(--board) calc(l + .015) calc(c * 1) h);
+  --lift-hi: oklch(from var(--board) calc(l + .035) calc(c * 1) h);
   --lift-lo: oklch(from var(--board) calc(l - .15) calc(c * .6) h);
   --lift-lo-soft: color-mix(in oklab, var(--lift-lo) 62%, transparent);
   --lift-rim: color-mix(in oklab, var(--matte-hi) 60%, transparent);
@@ -3142,11 +3142,11 @@ body.dark.theme-pool.matte {
   --sink-hi: oklch(from var(--board) calc(l + .05) calc(c * 1) h);
   --sink-lo: oklch(from var(--board) calc(l - .15) calc(c * .75) h);
   --sink-wash: transparent;
-  --matte-bevel: inset 2px 2px 3px color-mix(in oklab, var(--matte-hi) 95%, transparent), inset 5px 5px 10px color-mix(in oklab, var(--matte-hi) 45%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent);
-  --raised-shadow: inset 2px 2px 3px color-mix(in oklab, var(--matte-hi) 95%, transparent), inset 5px 5px 10px color-mix(in oklab, var(--matte-hi) 45%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent), -8px -8px 18px color-mix(in oklab, var(--lift-hi) 70%, transparent), 1px 2px 3px color-mix(in oklab, var(--matte-deep) 60%, transparent), 4px 6px 10px color-mix(in oklab, var(--lift-lo) 70%, transparent), 9px 11px 21px var(--lift-lo-soft);
-  --rest-shadow: inset 2px 2px 3px color-mix(in oklab, var(--matte-hi) 95%, transparent), inset 5px 5px 10px color-mix(in oklab, var(--matte-hi) 45%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent), 1px 2px 3px color-mix(in oklab, var(--matte-deep) 60%, transparent), 4px 6px 10px color-mix(in oklab, var(--lift-lo) 70%, transparent), 9px 11px 21px var(--lift-lo-soft);
-  --raised-shadow-sm: inset 1.5px 1.5px 2px color-mix(in oklab, var(--matte-hi) 95%, transparent), inset -1.5px -2px 3px color-mix(in oklab, var(--lift-lo) 40%, transparent), 1px 1px 2px color-mix(in oklab, var(--matte-deep) 50%, transparent), 3px 4px 7px color-mix(in oklab, var(--lift-lo) 65%, transparent);
-  --float-shadow: inset 2px 2px 3px color-mix(in oklab, var(--matte-hi) 95%, transparent), inset 5px 5px 10px color-mix(in oklab, var(--matte-hi) 45%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent), 2px 3px 8px color-mix(in oklab, var(--matte-deep) 60%, transparent), 10px 16px 36px var(--lift-lo-soft);
+  --grain: url("grain-dark.png");
+  --raised-shadow: inset 3px 3px 7px color-mix(in oklab, var(--matte-hi) 55%, transparent), inset 8px 8px 16px color-mix(in oklab, var(--matte-hi) 35%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent), -2px -2px 4px color-mix(in oklab, var(--lift-hi) 80%, transparent), -9px -9px 16px color-mix(in oklab, var(--lift-hi) 85%, transparent), 1px 2px 3px color-mix(in oklab, var(--matte-deep) 60%, transparent), 4px 6px 10px color-mix(in oklab, var(--lift-lo) 70%, transparent), 9px 10px 21px var(--lift-lo-soft);
+  --rest-shadow: inset 3px 3px 7px color-mix(in oklab, var(--matte-hi) 55%, transparent), inset 8px 8px 16px color-mix(in oklab, var(--matte-hi) 35%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent), -1px -1px 3px color-mix(in oklab, var(--lift-hi) 80%, transparent), -5px -5px 10px color-mix(in oklab, var(--lift-hi) 70%, transparent), 1px 2px 3px color-mix(in oklab, var(--matte-deep) 60%, transparent), 4px 6px 10px color-mix(in oklab, var(--lift-lo) 70%, transparent), 9px 10px 21px var(--lift-lo-soft);
+  --raised-shadow-sm: inset 1.5px 1.5px 3px color-mix(in oklab, var(--matte-hi) 60%, transparent), -2px -2px 4px color-mix(in oklab, var(--lift-hi) 90%, transparent), inset -1.5px -2px 3px color-mix(in oklab, var(--lift-lo) 40%, transparent), 1px 1px 2px color-mix(in oklab, var(--matte-deep) 50%, transparent), 3px 4px 7px color-mix(in oklab, var(--lift-lo) 65%, transparent);
+  --float-shadow: inset 3px 3px 7px color-mix(in oklab, var(--matte-hi) 55%, transparent), inset 8px 8px 16px color-mix(in oklab, var(--matte-hi) 35%, transparent), inset -2px -2px 4px color-mix(in oklab, var(--lift-lo) 38%, transparent), inset -7px -8px 14px color-mix(in oklab, var(--lift-lo) 20%, transparent), 2px 3px 8px color-mix(in oklab, var(--matte-deep) 60%, transparent), 10px 16px 36px var(--lift-lo-soft);
   --inset-shadow: inset 2px 2px 3px color-mix(in oklab, var(--matte-deep) 45%, transparent), inset 5px 6px 11px var(--sink-lo), inset -2px -2px 4px var(--sink-hi);
 }
   body.matte .card.section:not(.look-sketch, .c-white) .sec-glass,
@@ -3171,14 +3171,14 @@ body.dark.theme-pool.matte {
     --matte-deep: oklch(from var(--well-fill) calc(l - .22) calc(c * .4) h);
   }
   body.matte .card[data-ground] {
-    --lift-hi: oklch(from var(--ground) calc(l + .022) calc(c * 1) h);
+    --lift-hi: oklch(from var(--ground) calc(l + .055) calc(c * .7) h);
     --lift-lo: oklch(from var(--ground) calc(l - .25) calc(c * 1.02) h);
     --lift-lo-soft: color-mix(in oklab, var(--lift-lo) 62%, transparent);
     --lift-rim: color-mix(in oklab, var(--matte-hi) 60%, transparent);
     --matte-hi: oklch(from var(--ground) calc(l + .06) calc(c * .9) h);
   }
   body.dark.matte .card[data-ground] {
-    --lift-hi: oklch(from var(--ground) calc(l + .015) calc(c * 1) h);
+    --lift-hi: oklch(from var(--ground) calc(l + .035) calc(c * 1) h);
     --lift-lo: oklch(from var(--ground) calc(l - .15) calc(c * .6) h);
     --lift-lo-soft: color-mix(in oklab, var(--lift-lo) 62%, transparent);
     --lift-rim: color-mix(in oklab, var(--matte-hi) 60%, transparent);

@@ -1,62 +1,74 @@
-// Draws web/grain.png, the grain of the matte finish (src/web/settings/matteFinish.ts): a rough face lit from the top left, as black
-// and white at a low alpha, so one picture lies over every theme's colours. It is drawn ahead and not by an SVG filter, which the
-// browser would run again each time the board pans. The noise comes from a seed and wraps, so the tile has no seam.
+// Draws web/grain.png and web/grain-dark.png, the grain of the matte finish (src/web/settings/matteFinish.ts): fine noise lit from the
+// top left, as black and white at a low alpha, so it lies over any theme's colours. An SVG filter draws it here, once, as in the app
+// the browser would run the filter again each time the board pans. The noise wraps, so the tile has no seam.
 //
 //   node tools/grain.ts
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { launch } from '../tests/support/launch.ts';
 
-const FILE = path.resolve(import.meta.dirname, '..', 'web', 'grain.png');
+const WEB = path.resolve(import.meta.dirname, '..', 'web');
 // twice the 256 px style.css draws it at, so it is as fine as a pixel on a dense screen
 const SIZE = 512;
-// how steep the bumps are, and how much of black and of white the steepest slopes take, out of 255
-const SLOPE = 2.2;
-const DARK = 28;
-const LIGHT = 34;
+// How much of black and of white a point takes for how far its grey is from the middle. White shows far more than black on a dark
+// board, so the dark looks have a picture of their own with less of it
+const FILES = [
+  { file: 'grain.png', shade: 0.25, light: 0.38 },
+  { file: 'grain-dark.png', shade: 0.52, light: 0.1 },
+];
+// the light's height in degrees and how strong the relief is; the last step puts a flat face at the middle grey
+const ELEVATION = 58;
+const GAIN = 0.55;
+const flat = Math.sin((ELEVATION * Math.PI) / 180) - 0.035,
+  middle = 0.5 - flat * GAIN,
+  channels = ['R', 'G', 'B'].map(c => `<feFunc${c} type="linear" slope="${GAIN}" intercept="${middle}"/>`).join('');
+const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 256 256">
+  <filter id="g" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="1.5" numOctaves="2" seed="7" stitchTiles="stitch"/>
+    <feDiffuseLighting surfaceScale="1.1" lighting-color="#fff">
+      <feDistantLight azimuth="225" elevation="${ELEVATION}"/>
+    </feDiffuseLighting>
+    <feComponentTransfer>${channels}</feComponentTransfer>
+  </filter>
+  <rect width="256" height="256" filter="url(#g)"/>
+</svg>`;
 
-function random(seed: number) {
-  let s = seed;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(s ^ (s >>> 15), s | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
-  };
+// the drawing's greys, one for each point
+async function draw() {
+  const l = await launch();
+  try {
+    return await l.page.evaluate(
+      async ([svg, size]) => {
+        const picture = new Image();
+        picture.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+        await picture.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('no canvas to draw on');
+        ctx.drawImage(picture, 0, 0);
+        const { data } = ctx.getImageData(0, 0, size, size);
+        return Array.from({ length: size * size }, (_, i) => data[i * 4] ?? 0);
+      },
+      [SVG, SIZE] as const,
+    );
+  } finally {
+    await l.close();
+  }
 }
 
-const at = (field: Float64Array, x: number, y: number) => field[((y + SIZE) % SIZE) * SIZE + ((x + SIZE) % SIZE)] ?? 0;
-
-const each = (fn: (x: number, y: number) => number) =>
-  Float64Array.from({ length: SIZE * SIZE }, (_, i) => fn(i % SIZE, Math.floor(i / SIZE)));
-
-// each point with its neighbours, weighed 1 2 1 across and then down
-const soften = (field: Float64Array) => {
-  const across = each((x, y) => (at(field, x - 1, y) + 2 * at(field, x, y) + at(field, x + 1, y)) / 4);
-  return each((x, y) => (at(across, x, y - 1) + 2 * at(across, x, y) + at(across, x, y + 1)) / 4);
-};
-
-function heights() {
-  const next = random(7),
-    fine = soften(each(() => next())),
-    broad = soften(soften(soften(each(() => next()))));
-  return each((x, y) => at(fine, x, y) + 0.3 * at(broad, x, y));
-}
-
-// grey and alpha: a slope that faces the top left is lit, one that faces away is shaded
-function pixels() {
-  const h = heights(),
-    rows = Buffer.alloc(SIZE * (1 + SIZE * 2));
-  for (let y = 0; y < SIZE; y++)
-    for (let x = 0; x < SIZE; x++) {
-      const slope = at(h, x + 1, y) - at(h, x - 1, y) + at(h, x, y + 1) - at(h, x, y - 1),
-        lit = Math.max(-1, Math.min(1, slope * SLOPE)),
-        to = y * (1 + SIZE * 2) + 1 + x * 2;
-      rows[to] = lit > 0 ? 255 : 0;
-      // in steps of 2, which packs the file to a third and can't be told from every step
-      rows[to + 1] = Math.round((Math.abs(lit) * (lit > 0 ? LIGHT : DARK)) / 2) * 2;
-    }
-  return rows;
+// each row a byte of 0, then grey and alpha for each point
+function rows(greys: number[], shade: number, light: number) {
+  const out = Buffer.alloc(SIZE * (1 + SIZE * 2)),
+    mean = greys.reduce((sum, g) => sum + g, 0) / greys.length;
+  for (const [i, grey] of greys.entries()) {
+    const off = (grey - mean) / 127.5,
+      to = Math.floor(i / SIZE) * (1 + SIZE * 2) + 1 + (i % SIZE) * 2;
+    out[to] = off > 0 ? 255 : 0;
+    out[to + 1] = Math.min(255, Math.round(Math.abs(off) * (off > 0 ? light : shade) * 255));
+  }
+  return out;
 }
 
 function chunk(type: string, data: Buffer) {
@@ -74,11 +86,15 @@ head.writeUInt32BE(SIZE, 4);
 // 8 bits a channel, grey with alpha
 head.writeUInt8(8, 8);
 head.writeUInt8(4, 9);
-const png = Buffer.concat([
-  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  chunk('IHDR', head),
-  chunk('IDAT', zlib.deflateSync(pixels(), { level: 9 })),
-  chunk('IEND', Buffer.alloc(0)),
-]);
-fs.writeFileSync(FILE, png);
-console.log(`wrote web/grain.png (${Math.round(png.length / 1024)} KB)`);
+
+const greys = await draw();
+for (const { file, shade, light } of FILES) {
+  const png = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', head),
+    chunk('IDAT', zlib.deflateSync(rows(greys, shade, light), { level: 9 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+  fs.writeFileSync(path.join(WEB, file), png);
+  console.log(`wrote web/${file} (${Math.round(png.length / 1024)} KB)`);
+}
