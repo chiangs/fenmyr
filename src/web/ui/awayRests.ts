@@ -6,12 +6,8 @@
 // `animation-iteration-count: 0` and `animation-fill-mode: forwards`, so one that starts while away (a stamp added, a glow
 // that ends) is drawn at rest. Without them only the animations that were running when away began would rest.
 
-// the moving stamps and the birthday note's Myra. The pill's glow is three layers in it (the still shadow and the halo's
-// two), whose animations are all named m-glow-, so it is those layers that the busy classes on the pill rule out: a
-// timer ending or hurry means something, and keeps going.
+// the moving stamps and the birthday note's Myra
 const STAMP_IMG = '.card.stamp .st img, .sp-grid img, .ws-ring img, .card.note .nmyra';
-const IDLE_GLOW = '.m-pill:not(.glow-red, .glow-green, .hurry) > :is(.m-still, .m-halo)';
-const IDLE_PILL = '.m-pill:not(.glow-red, .glow-green, .hurry)';
 
 export type Rest = {
   /** the keyframe name, whole or as the start of it */
@@ -25,16 +21,6 @@ export type Rest = {
 
 export const REST_WHILE_AWAY: readonly Rest[] = [
   { name: 'm-wobble', kind: 'name', rules: ['body.away .m-pill'] },
-  {
-    name: 'm-glow',
-    kind: 'prefix',
-    on: IDLE_GLOW,
-    rules: [
-      `body.away ${IDLE_PILL} .m-still`,
-      `body.away ${IDLE_PILL} .m-halo::before`,
-      `body.away ${IDLE_PILL} .m-halo::after`,
-    ],
-  },
   { name: 'mv-', kind: 'prefix', on: STAMP_IMG, rules: [`body.away :is(${STAMP_IMG})`] },
   { name: 'coach-pulse', kind: 'name', rules: ['body.away .coach-ring'] },
 ];

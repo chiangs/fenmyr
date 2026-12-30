@@ -1,6 +1,6 @@
 // The away signal (src/web/ui/away.ts) and what it does to decorative motion. Away comes on when the window has been
 // blurred past its grace or has had no input for a long time, and ends on input or focus. While it is on, the pill's
-// glow and wobble and the moving stamps play out the cycle they are in and hold still, with no jump; a busy glow keeps
+// wobble and the moving stamps play out the cycle they are in and hold still, with no jump; a timer's glow keeps
 // going; and the first input starts them again from the start of a cycle.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
@@ -75,9 +75,6 @@ const seek = (name: string, at: number) =>
     [name, at] as const,
   );
 const midCycle = async () => {
-  await seek('m-glow', 0.5);
-  await seek('m-glow-rest', 0.5);
-  await seek('m-glow-still', 0.5);
   await seek('m-wobble', 0.9);
   await seek('mv-pulse', 0.5);
   await seek('mv-wiggle', 0.5);
@@ -85,10 +82,7 @@ const midCycle = async () => {
   await seek('mv-spin', 0.3);
   await seek('coach-pulse', 0.25);
 };
-const DECORATIVE = [
-  ...['coach-pulse', 'm-glow', 'm-glow-rest', 'm-glow-still', 'm-wobble'],
-  ...['mv-float', 'mv-pulse', 'mv-spin', 'mv-wiggle'],
-];
+const DECORATIVE = ['coach-pulse', 'm-wobble', ...['mv-float', 'mv-pulse', 'mv-spin', 'mv-wiggle']];
 
 // how far into its cycle each running infinite animation is, in ms (the furthest, where a name has several)
 const phases = () =>
@@ -193,16 +187,14 @@ try {
       new Promise<Row[]>(done => {
         const tracked = document
           .getAnimations()
-          .filter(a => a instanceof CSSAnimation && /^(coach-pulse|m-glow|m-wobble|mv-)/.test(a.animationName));
-        // what each one draws: a glow is the opacity of its layer, the rest a transform ('none' and the identity matrix are one pose)
+          .filter(a => a instanceof CSSAnimation && /^(coach-pulse|m-wobble|mv-)/.test(a.animationName));
+        // what each one draws: the tour ring a shadow, the rest a transform ('none' and the identity matrix are one pose)
         const poseOf = (a: CSSAnimation) => {
           const effect = a.effect instanceof KeyframeEffect ? a.effect : null;
           const style = effect?.target && getComputedStyle(effect.target, effect.pseudoElement);
           if (!style) return '';
           if (a.animationName === 'coach-pulse') return style.boxShadow;
-          return a.animationName.startsWith('m-glow')
-            ? style.opacity
-            : style.transform.replace(/^none$/, 'matrix(1, 0, 0, 1, 0, 0)');
+          return style.transform.replace(/^none$/, 'matrix(1, 0, 0, 1, 0, 0)');
         };
         const rows: Row[] = [];
         const give = performance.now() + 12000;
@@ -242,9 +234,7 @@ try {
     const mine = frames.map(f => f.anims[i]);
     const ended = mine.findIndex(a => a?.state === 'finished');
     assert(ended > 0, `${name} finishes its cycle`);
-    // the still shadow only holds at nothing while she breathes: it has no pose to move through
-    if (name !== 'm-glow-still')
-      assert(new Set(mine.slice(0, ended).map(a => a?.pose)).size > 1, `${name} was moving until its cycle ended`);
+    assert(new Set(mine.slice(0, ended).map(a => a?.pose)).size > 1, `${name} was moving until its cycle ended`);
     for (const a of mine.slice(ended))
       assert.strictEqual(a?.pose, mine[ended]?.pose, `${name} holds its last frame, through body.away`);
   }
@@ -302,7 +292,7 @@ try {
     () =>
       document
         .getAnimations()
-        .filter(a => a instanceof CSSAnimation && /^mv-|^m-glow/.test(a.animationName))
+        .filter(a => a instanceof CSSAnimation && /^mv-/.test(a.animationName))
         .every(a => a.playState === 'finished'),
     null,
     { timeout: 10000 },
@@ -340,16 +330,16 @@ try {
   await classOn();
   assert.deepStrictEqual(
     await running(),
-    ['m-glow-hot', 'm-glow-hot-rest', 'm-glow-hot-still'],
-    'a working Myra keeps glowing while away',
+    ['m-glow', 'm-glow-rest', 'm-glow-still'],
+    'a finished timer keeps her glowing while away',
   );
-  // her work ends while away: the glow that takes its place is drawn at rest, and wakes from the start of its cycle
+  // it ends while away: the wobble that takes its place is drawn at rest, and wakes from the start of its cycle
   await page.evaluate(() => document.getElementById('mPill')?.classList.remove('glow-green'));
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   assert.deepStrictEqual(await running(), [], 'a glow that ends while away leaves the pill at rest');
   await letTimePass(1000);
   const glowWoke = await wakeUp();
-  assert.deepStrictEqual(await running(), [...DECORATIVE, 'mv-hop'].sort(), 'and then the pill glows and wobbles');
+  assert.deepStrictEqual(await running(), [...DECORATIVE, 'mv-hop'].sort(), 'and then the pill wobbles');
   await startAtRest(glowWoke);
   await page.evaluate(() => document.getElementById('mPill')?.classList.add('hurry'));
   await midCycle();

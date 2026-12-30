@@ -1315,7 +1315,7 @@
     "tests/glideNewer.ts": "Tests in the app that a glide of the view asked for during another ends it, so the view rests on the newer target from the Layers panel, Find and the zoom keys.",
     "tests/calmGlide.ts": "Tests in the app that with motion off in Settings or the system, fitting the board and picking an off-screen layer move the view in one frame.",
     "tests/motionHelper.ts": "Tests in the app that a height grip jumps to its hot shape with motion off in Settings or the system, and waits out a motion delay before it starts.",
-    "tests/motionOffMyra.ts": "Checks Myra's button holds its wobble and resting glow still with Motion off or reduced motion, also after the window was away, while a timer's glow and the faster last two minutes keep going.",
+    "tests/motionOffMyra.ts": "Checks Myra's button holds its wobble still with Motion off or reduced motion, also after the window was away, that it casts the toolbar's shade with no glow, and that a timer still makes it glow.",
     "tests/modeCard.ts": "Drawing's card and the Wireframe column left of the tools panel and find's bar over the bottom bar: where each sits, what keeps clear of them, and one thing at a time left of the panel.",
     "tests/modeRoom.ts": "What sits around find's bar keeps clear of it or to its place: Myra's reply, chat and timer, on a short window too, and the tools' pickers.",
     "tests/model.ts": "Checks library and board files keep what they had and prototype fields are validated.",
