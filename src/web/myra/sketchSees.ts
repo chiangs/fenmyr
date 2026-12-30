@@ -1,4 +1,4 @@
-import { type AskFile, MAX_CHAT_SKETCHES } from '../../shared/askFiles.ts';
+import { type AskFile, MAX_CHAT_SKETCHES, MAX_FILE_NAME } from '../../shared/askFiles.ts';
 import { pictureTokens } from '../../shared/contextFit.ts';
 import type { Card, Wire } from '../../shared/model.ts';
 import { aboutSelection, type Box, type Sketch, sketchesOf, union, wholeSketch } from '../../shared/sketches.ts';
@@ -122,6 +122,11 @@ export function seenOf(sketches: readonly Sketch[], board: readonly Card[]) {
 export const sketchTokens = (sketches: readonly Sketch[], board: readonly Card[]) =>
   seenOf(sketches, board).reduce((n, s) => n + pictureTokens(...sketchPictureSize(s.box.w, s.box.h)), 0);
 
+// A sketch goes by its screen's name, which can be any length and hold a slash. The host reads a file's kind from its ending
+// and its name from after the last slash, so a name that kept either would lose the sketch or its name.
+const PNG = '.png';
+const fileName = (name: string) => `${name.replace(/[/\\]/g, '-').slice(0, MAX_FILE_NAME - PNG.length)}${PNG}`;
+
 /** The pictures of `sketches` as files to send with a message, each named after its sketch, and the ids of the sketches
  *  they are of. One that can't be drawn is left out. */
 export async function sketchPictures(sketches: readonly Sketch[], board: readonly Card[]) {
@@ -130,7 +135,7 @@ export async function sketchPictures(sketches: readonly Sketch[], board: readonl
   for (const { id, name, strokes } of seenOf(sketches, board)) {
     const data = await strokesPicture(strokes).catch(() => null);
     if (!data) continue;
-    files.push({ name: `${name}.png`, data });
+    files.push({ name: fileName(name), data });
     ids.push(id);
   }
   return { files, ids };

@@ -1,7 +1,8 @@
 // A message about wireframe screens that are out of view. A screen's layout can't be pictured then, but the sketch drawn
 // on it goes with the message as a picture of its own. Her prompt says so for each such screen, and so does the box under
 // her reply. A screen with nothing drawn on it says only that it was out of view, and so does one whose sketch is past the
-// most a message takes. Only the stand-in Claude Code is asked.
+// most a message takes, or whose sketch can't be drawn. A sketch goes whatever its screen is called: a name longer than a
+// file's may be, or one with a slash in it. Only the stand-in Claude Code is asked.
 import assert from 'node:assert';
 import { MAX_CHAT_SKETCHES } from '../src/shared/askFiles.ts';
 import type { Card } from '../src/shared/model.ts';
@@ -10,7 +11,7 @@ import { calm } from './support/calm.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 
-const screen = (id: string, i: number): Card => ({
+const screen = (id: string, i: number, name = `Screen ${id}`): Card => ({
   id,
   type: 'screen',
   x: i * 400,
@@ -19,7 +20,7 @@ const screen = (id: string, i: number): Card => ({
   h: 500,
   device: 'iPhone',
   radius: 44,
-  name: `Screen ${id}`,
+  name,
 });
 const stroke = (id: string, i: number): Card => ({
   id,
@@ -36,11 +37,16 @@ const stroke = (id: string, i: number): Card => ({
   ],
 });
 const DRAWN = ['d0', 'd1', 'd2', 'd3'];
+const LONG = 'Checkout, where the person picks a delivery slot and sees the total '.repeat(3).trim();
 const cards: Card[] = [
   { id: 'n1', type: 'note', x: 40, y: 40, w: 220, h: 120, body: 'Show the total first' },
   screen('bare', 5),
-  ...DRAWN.map(screen),
+  ...DRAWN.map((id, i) => screen(id, i)),
   ...DRAWN.map((id, i) => stroke(`on-${id}`, i)),
+  screen('long', 6, LONG),
+  stroke('on-long', 6),
+  screen('slash', 7, 'Login / Sign up'),
+  stroke('on-slash', 7),
 ];
 
 const l = await launch({
@@ -125,6 +131,30 @@ try {
       '4 screens weren’t in view, so their layouts went without a picture',
       'The sketches on 3 of them went as pictures',
     ]);
+  });
+  await c.check('a screen’s sketch goes when its name is too long for a file’s, or has a slash in it', async () => {
+    const { missing, sketches, lines } = await ask(['long', 'slash'], 'and the ones with odd names?');
+    assert.strictEqual(sketches.length, 2, `both sketches go: ${JSON.stringify(sketches)}`);
+    assert(
+      sketches.some(s => s.length > 100 && LONG.startsWith(s)),
+      'the long one by the start of its name',
+    );
+    assert(sketches.includes('Login - Sign up'), 'and the other by all of its name');
+    assert.deepStrictEqual(
+      [missing, lines[1]],
+      [`"long"${WITH}, "slash"${WITH}`, 'Their sketches went as pictures'],
+      'and both are said to have gone',
+    );
+  });
+  await c.check('a sketch that can’t be drawn is not said to have gone', async () => {
+    await page.evaluate(() => {
+      HTMLImageElement.prototype.decode = () => Promise.reject(new Error('not drawn'));
+    });
+    const { missing, sketches, lines } = await ask(['d2'], 'and one that fails?');
+    assert.deepStrictEqual(
+      [missing, sketches, lines],
+      [`"d2"${WITHOUT}`, [], ['1 screen wasn’t in view, so its layout went without a picture']],
+    );
   });
   assert.deepStrictEqual(l.errors, []);
   c.done();
