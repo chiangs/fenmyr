@@ -157,6 +157,14 @@ try {
     await getCopy('back');
     await r.sees(ASKED);
     assert.doesNotMatch(await r.screen(), /Diary/);
+    await page.hover('.rl-body [data-a="leaveTake"]');
+    await quiet(page);
+    const [ink, fill] = await page.evaluate(() => {
+      const take = document.querySelector('.rl-body [data-a="leaveTake"]'),
+        look = take ? getComputedStyle(take) : null;
+      return [look?.color ?? '', look?.backgroundColor ?? ''];
+    });
+    assert.notStrictEqual(ink, fill, 'its words can be read under the pointer');
     await r.press('back');
     await r.sees(/Made it on another computer\?/);
     await r.press('done');

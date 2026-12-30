@@ -4536,7 +4536,7 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
    buttons. tests/softSettings.ts holds it. */
 @container style(--surface-kind: raised) {
   .set-btn:not(.hot, .solid, .sure), .conn button { border-color: transparent; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); color: var(--ink); }
-  .set-btn.danger:not(.solid, .sure) { color: var(--danger); }
+  .set-btn.danger:not(.solid, .sure, :hover) { color: var(--danger); }
   .set-btn:not(.hot, .solid, .sure, .danger):not(:disabled):hover,
   :where(.conn button):is(.conn button, .set-btn:not(.hot, .solid, .sure, .danger)):not(:disabled):hover { background: var(--blush); color: var(--ink); }
   .set-btn:not(.hot, .solid, .sure):not(:disabled):active,
