@@ -139,13 +139,15 @@ done
 ended() {
   code=$?
   [ "$code" != 0 ] || exit 0
+  # a second Ctrl+C waits for this, and what the output went to may have gone with the first. Not '', which Fenmyr would inherit
+  trap : INT HUP TERM PIPE
   put_back || true
   rm -rf "$APP.new" || true
   [ ! -d "$APP" ] || open_fenmyr || true
   exit "$code"
 }
 trap ended EXIT
-trap 'stop "The installer was stopped before it finished."' INT HUP TERM
+trap 'trap : INT HUP TERM PIPE; stop "The installer was stopped before it finished."' INT HUP TERM PIPE
 if [ -n "$MAIN" ]; then
   kill $MAIN 2>/dev/null || true
   for _ in $(seq 50); do pgrep -f "$OPEN_APP" >/dev/null || break; sleep 0.2; done

@@ -64,13 +64,15 @@ ditto "$BUILT" "$APP.new" || stop "Fenmyr couldn't be copied into $DEST, so noth
 ended() {
   code=$?
   [ "$code" != 0 ] || exit 0
+  # a second Ctrl+C waits for this, and what the output went to may have gone with the first. Not '', which Fenmyr would inherit
+  trap : INT HUP TERM PIPE
   put_back || true
   rm -rf "$APP.new" || true
   [ "$OPEN" = 0 ] || [ ! -d "$APP" ] || open "$APP" || true
   exit "$code"
 }
 trap ended EXIT
-trap 'stop "The installer was stopped before it finished."' INT HUP TERM
+trap 'trap : INT HUP TERM PIPE; stop "The installer was stopped before it finished."' INT HUP TERM PIPE
 # let a running copy finish quitting before replacing it. -a, because the Mac's pkill and pgrep skip their own parents
 # without it, and Update now starts this from the app: the app went on running, and open only brought it to the front.
 if pkill -a -f "Fenmyr.app/Contents/MacOS/Fenmyr" 2>/dev/null; then

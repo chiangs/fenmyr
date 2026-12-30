@@ -137,6 +137,10 @@ try {
     assert.strictEqual((await bar(page)).bar, false);
     await check(page);
     assert.strictEqual((await bar(page)).bar, false);
+    // as for a version × has not hidden
+    await page.evaluate(() => localStorage.removeItem('fenmyr:upbarHidden'));
+    await check(page);
+    assert.strictEqual((await bar(page)).text, 'Fenmyr 1.1 is ready', 'the bar is the ordinary one again');
   });
   // a page that loads again asks again, and this copy still knows
   const again = async () => {
@@ -162,7 +166,7 @@ try {
       await page.evaluate(() => Reflect.get(window, '__fail')(new Error('It could not start.')));
       await page.waitForFunction(() => document.getElementById('ubText')?.textContent === 'It could not start.');
       await check(page);
-      assert.doesNotMatch((await bar(page)).text, /stopped before it finished/, 'and a check may write over it again');
+      assert.strictEqual((await bar(page)).text, 'Fenmyr 1.1 is ready', 'and a check may write over it again');
     },
   );
   await c.check('Update now in Settings puts the words away', async () => {
