@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { projectOf } from '../shared/boardHome.ts';
 import { parseLibrary } from '../shared/model.ts';
 import type { Board, BoardSummary, Template } from '../shared/ops.ts';
 import { readProto } from '../shared/repos.ts';
@@ -32,6 +33,7 @@ import { sweepUnused } from './mediaSweep.ts';
 import { withPicturesMoved } from './oldPictures.ts';
 import P from './paths.ts';
 import { noteGone, projectsInStep, sweepRepoMedia } from './repoCopies.ts';
+import { noteAgain } from './repoReadAt.ts';
 import { bringBackFirst, clearRepo } from './unlinkMove.ts';
 import { isRecord, jsonSafe, readJSONKeeping, writeAtomic } from './util.ts';
 
@@ -347,12 +349,33 @@ export const folders = (): unknown => readJSONKeeping(P.foldersFile) ?? [];
 export function saveFolders(f: unknown): true {
   const next = storedLibrary(f ?? [], readJSONKeeping(P.foldersFile)),
     // a project that lets go of its repo has its boards written back here before the library says so
-    moving = bringBackFirst(library(), parseLibrary(next));
+    was = library(),
+    now = parseLibrary(next),
+    moving = bringBackFirst(was, now);
   writeAtomic(P.foldersFile, jsonSafe(next));
   forgetLibrary();
   for (const m of moving) clearRepo(m);
+  for (const p of now.projects)
+    if (p.repo && p.repo.path !== was.projects.find(x => x.id === p.id)?.repo?.path) noteAgain(p.repo.path);
   settle();
   return true;
+}
+
+/** The folders this computer's library has, by id. */
+export const folderIds = () => new Set(library().folders.map(f => f.id));
+
+/** Of the boards a repo holds, the ones its project keeps in Not synced here left it, and the project file says so. */
+export function noteNotSynced(root: string, held: readonly string[]) {
+  const lib = library(),
+    project = lib.projects.find(p => p.repo?.path === root);
+  if (!project) return;
+  const boards = [...placements().values()],
+    left = held.filter(
+      id => projectOf(lib, boards, id) === project.id && homeAt(lib, placements(), id, null).kind === 'fenmyr',
+    );
+  if (!left.length) return;
+  for (const id of left) noteGone(root, id, 'notSynced');
+  inStep(lib);
 }
 
 /** Boards whose files went to the trash with their project: nothing is kept of where they were. */

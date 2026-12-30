@@ -8,7 +8,8 @@ import { cloneWithGit } from '../gitClone.ts';
 import { keepMine, refuseMidRebase } from '../gitPull.ts';
 import { packageManager } from '../install.ts';
 import { trashProject } from '../projectTrash.ts';
-import { incoming, pullAfterRead, takeTheirsAfterRead } from '../repoRead.ts';
+import { heldAtHead } from '../repoAgain.ts';
+import { incoming, pullAfterRead, readOwnPush, takeTheirsAfterRead } from '../repoRead.ts';
 import { markRead } from '../repoReadAt.ts';
 import { makeFolder, suggest } from '../repoSuggest.ts';
 import { trashWith } from '../trash.ts';
@@ -76,7 +77,13 @@ export const repoHandlers = {
     refuseMidRebase(root);
     return git.commit(root, scope, message);
   },
-  gitPush: async a => git.push(need.path(a.root, 'root'), await signedInAs(a.account)),
+  gitPush: async a => {
+    const root = need.path(a.root, 'root'),
+      s = await git.push(root, await signedInAs(a.account));
+    await readOwnPush(root, s.kind === 'repo' ? s.head : null);
+    return s;
+  },
+  repoHolds: a => heldAtHead(need.path(a.root, 'root')),
   ghRepoVisibility: a =>
     gh.visibility(need.id(a.owner, 'owner'), need.id(a.name, 'name'), need.id(a.account, 'account')),
   ghRepoList: a => gh.listRepos(need.text(a.account, 'account')),

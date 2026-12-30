@@ -17,7 +17,7 @@ const GH = 30; // gh.ts: one gh call, such as the sign-in it reads for an accoun
 const LS_REMOTE = 60; // ghUse.ts remoteHead: what GitHub's copy holds
 const LOOK = GH + LS_REMOTE; // gh.ts lookFor: whether the account has the repo, and whether it is empty
 const CLONE = 600; // gh.ts cloneRepo and gitClone.ts cloneWithGit: a repo with many pictures, on a slow line
-const INCOMING = 10 * GIT; // repoRead.ts incoming: ten git calls at most, every board read in one
+const INCOMING = 14 * GIT; // repoRead.ts incoming: ten git calls, every board read in one, and a few more after a link
 const ASIDE = 3 * GIT; // repoRead.ts boardsAside: the boards set aside around git, then put back
 const UPDATE_FETCH = 40; // update.ts: the fetch that looks for a newer version
 const FIND_CLAUDE = 12; // claudePath.ts: two tries through the person's shell, 6 s each
@@ -115,9 +115,10 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   gitKeepMine: after(GH + STATUS + GIT + REMOTE + STATUS),
   gitTakeTheirs: after(INCOMING + ASIDE + STATUS + 2 * GIT + STATUS),
   repoIncoming: after(INCOMING),
+  repoHolds: after(3 * GIT), // repoAgain.ts heldAtHead: whether there is a commit, its files, then the boards in one
   repoReadIn: after(GIT),
   gitCommit: after(STATUS + 2 * GIT + STATUS),
-  gitPush: after(GH + STATUS + REMOTE + STATUS),
+  gitPush: after(GH + STATUS + REMOTE + STATUS + GIT), // what was pushed is recorded as read
   ghStatus: after(2 * GH), // the sign-ins, then gh's version when it lists none
   ghLogin: after(20), // the sign-in itself ends with an event; this answers once gh has shown its code, in 20 s
   ghLoginCancel: LOCAL,

@@ -4,106 +4,46 @@
 // How far this computer has read is its own, kept in a file of its own, never in the repo.
 import fs from 'node:fs';
 import path from 'node:path';
+import { mergeBoards } from '../shared/boardMerge.ts';
 import { mediaUsed } from '../shared/fenmyrStrip.ts';
 import type { Incoming } from '../shared/ops.ts';
 import { BOARD_HOME, tooBigFile } from '../shared/repos.ts';
 import { hold } from './aside.ts';
 import { noteFile } from './bigPictures.ts';
 import { boardFilesIn, findMedia, inRepo, isFile, readBoardFile, repoBoards, repoMedia } from './boardPlaces.ts';
-import { fetchOrigin, runGit, unanswered } from './git.ts';
+import { fetchOrigin, runGit } from './git.ts';
 import { HalfDone, pull, refuseMidRebase, takeTheirs } from './gitPull.ts';
+import { blobs, idOf, isAncestor, isCopy, list, readAll, text } from './gitRead.ts';
 import { gitPath } from './inside.ts';
 import { keepOriginal } from './oldPictures.ts';
 import P from './paths.ts';
-import { markRead, readAt } from './repoReadAt.ts';
+import { boardsAtHead, lastShared, withoutUnknown } from './repoAgain.ts';
+import { clearAgain, isAgain, markRead, readAt } from './repoReadAt.ts';
 import * as storage from './storage.ts';
 import { isRecord, readJSON, readJSONKeeping } from './util.ts';
 
-const NO_ANSWER = 'Git couldn’t read this project’s repo. Try again in a minute.';
-// An answer that never came, taken for a no, would have what GitHub has marked as read when it never was.
-const ask = async (root: string, args: string[], input?: string) => {
-  const r = await runGit(root, args, 30, {}, input);
-  if (unanswered(r)) throw new Error(NO_ANSWER);
-  return r;
-};
-// the output of a git command, or null when it failed
-const text = async (root: string, args: string[]) => {
-  const r = await ask(root, args);
-  return r.code === 0 ? r.out.toString('utf8') : null;
-};
-// the names a git command lists, where failing is never the same as listing none
-const list = async (root: string, args: string[]) => {
-  const out = await text(root, args);
-  if (out === null) throw new Error(NO_ANSWER);
-  return out.split('\0').filter(Boolean);
-};
-const isAncestor = async (root: string, a: string, b: string) =>
-  (await ask(root, ['merge-base', '--is-ancestor', a, b])).code === 0;
+// again: the project was linked to this repo again and hasn't read it since (repoAgain.ts). known: a commit whose boards
+// this computer had read; unknown: there is none, so `at` is only where the branch meets GitHub's
+type Base = { first: boolean; at: string | null; again?: 'known' | 'unknown' };
 
 // The version both computers last had: the newer of where this computer last read and where its branch meets GitHub's,
 // since the branch only ever moves past the last read by this computer's own commits (a pull reads in first). `first`:
 // it has never read this repo, or what it read is gone from GitHub's history.
-async function baseOf(root: string, theirs: string) {
-  const read = readAt(root),
-    met = (await text(root, ['merge-base', 'HEAD', theirs]))?.trim() || null;
+async function baseOf(root: string, theirs: string): Promise<Base> {
+  const met = (await text(root, ['merge-base', 'HEAD', theirs]))?.trim() || null;
+  if (isAgain(root)) {
+    const at = await lastShared(root, theirs);
+    return at ? { first: false, at, again: 'known' } : { first: true, at: met, again: 'unknown' };
+  }
+  const read = readAt(root);
   if (!read || !(await isAncestor(root, read, theirs))) return { first: true, at: met };
   return { first: false, at: met && (await isAncestor(root, read, met)) ? met : read };
 }
-
-// a board's copy, fenmyr/boards/<id>.json, and not a file in a folder under it
-const isCopy = (file: string) =>
-  file.startsWith(`${BOARD_HOME.boards}/`) &&
-  file.endsWith('.json') &&
-  !file.slice(BOARD_HOME.boards.length + 1).includes('/');
 
 // the boards this computer's own copy of the project file says were taken out here
 function goneHere(root: string): Set<string> {
   const file = readJSONKeeping(path.join(root, BOARD_HOME.project));
   return new Set(isRecord(file) && isRecord(file.gone) ? Object.keys(file.gone) : []);
-}
-
-// Many files at given commits (`<commit>:<path>`), read by one git call: each its bytes, or null when it isn't there.
-async function blobs(root: string, specs: readonly string[]): Promise<(Buffer | null)[]> {
-  if (!specs.length) return [];
-  const r = await ask(root, ['cat-file', '--batch'], specs.map(spec => `${spec}\n`).join(''));
-  if (r.code !== 0) throw new Error(NO_ANSWER);
-  const found: (Buffer | null)[] = [];
-  let at = 0;
-  for (let i = 0; i < specs.length; i++) {
-    const end = r.out.indexOf(10, at);
-    if (end < 0) found.push(null);
-    else {
-      const head = r.out.toString('utf8', at, end).split(' ');
-      at = end + 1;
-      if (head[1] !== 'blob') found.push(null);
-      else {
-        const size = Number(head[2]);
-        found.push(r.out.subarray(at, at + size));
-        at += size + 1;
-      }
-    }
-  }
-  return found;
-}
-
-const parsed = (b: Buffer | null): unknown => {
-  try {
-    return b ? JSON.parse(b.toString('utf8')) : null;
-  } catch {
-    return null;
-  }
-};
-
-// files at given commits, each parsed as JSON; null when it isn't there, isn't JSON, or has no commit to read it at
-async function readAll(root: string, wanted: { at: string | null; file: string }[]): Promise<unknown[]> {
-  const asked = wanted.filter(w => w.at !== null),
-    found = (
-      await blobs(
-        root,
-        asked.map(w => `${w.at}:${w.file}`),
-      )
-    ).map(parsed);
-  return wanted.map(w => (w.at === null ? null : (found.shift() ?? null)));
 }
 
 // a media file's name as Fenmyr gives one: a hash and an extension, never a place
@@ -147,26 +87,52 @@ async function mediaFrom(root: string, at: string, boards: readonly { id: string
   });
 }
 
+// whether this computer's board, as a repo would hold it, is still `was`
+function sameHere(id: string, was: unknown) {
+  const file = storage.locate(id),
+    ours = file ? readBoardFile(file) : null;
+  return isRecord(ours) && isRecord(was) && !mergeBoards(null, ours, was).clashes.length;
+}
+
 /** What GitHub's branch, as last fetched, has of the kept boards that this computer hasn't read in. Nothing when there
  *  is nothing new; when only other files changed, the read is recorded and nothing is asked of the page. */
 export async function incoming(root: string): Promise<Incoming> {
+  if (isAgain(root)) storage.noteNotSynced(root, await boardsAtHead(root));
   const theirs = (await text(root, ['rev-parse', '--verify', '-q', '@{u}']))?.trim();
-  if (!theirs) return { kind: 'none' };
+  if (!theirs) {
+    // nothing to merge with, so the boards here are the project's
+    clearAgain(root);
+    return { kind: 'none' };
+  }
   const base = await baseOf(root, theirs);
-  if (!base.first && base.at === theirs) return { kind: 'none' };
+  if (!base.first && !base.again && base.at === theirs) {
+    // only this computer's own push is new, and what it pushed is read
+    if (readAt(root) !== theirs) await markRead(root, theirs);
+    return { kind: 'none' };
+  }
   const where = [BOARD_HOME.boards, BOARD_HOME.project],
     changed = new Set([
       ...(base.at ? await list(root, ['diff', '--name-only', '-z', base.at, theirs, '--', ...where]) : []),
-      ...(base.first ? await list(root, ['ls-tree', '-r', '--name-only', '-z', theirs, '--', ...where]) : []),
+      ...(base.first || base.again
+        ? await list(root, ['ls-tree', '-r', '--name-only', '-z', theirs, '--', ...where])
+        : []),
     ]);
-  // On the first read, a board this computer has, or took out, shares the merge base with GitHub's; any other is new.
+  // On the first read, or the first since the project was linked again, a board this computer has, or took out, shares
+  // the base with GitHub's; any other is new.
   const here = storage.ownBoards(),
-    gone = base.first ? goneHere(root) : new Set<string>(),
-    shares = (id: string) => !base.first || here.has(id) || gone.has(id),
+    fresh = base.first || !!base.again,
+    gone = fresh ? goneHere(root) : new Set<string>(),
+    shares = (id: string) => !fresh || here.has(id) || gone.has(id),
     files = [...changed].filter(f => f === BOARD_HOME.project || isCopy(f)),
-    idOf = (f: string) => f.slice(BOARD_HOME.boards.length + 1, -'.json'.length),
     // the project file too, once this computer has any of the repo's boards: it has been writing that file itself
-    sharesProject = files.some(f => isCopy(f) && base.at !== null && shares(idOf(f)) && here.has(idOf(f))),
+    sharesProject =
+      !!base.again || files.some(f => isCopy(f) && base.at !== null && shares(idOf(f)) && here.has(idOf(f))),
+    // a board that differs from a version not known to be the last both had has no shared version
+    sharedOf = (f: string, was: unknown) => {
+      if (!base.again) return was;
+      if (f === BOARD_HOME.project) return withoutUnknown(was, storage.folderIds());
+      return base.again === 'known' || !here.has(idOf(f)) || sameHere(idOf(f), was) ? was : null;
+    },
     bases = files.map(f => ({
       at: (f === BOARD_HOME.project ? sharesProject : shares(idOf(f))) ? base.at : null,
       file: f,
@@ -175,7 +141,7 @@ export async function incoming(root: string): Promise<Incoming> {
   const boards: { id: string; base: unknown; theirs: unknown }[] = [];
   let project: { base: unknown; theirs: unknown } | null = null;
   for (const [i, f] of files.entries()) {
-    const was = read[i] ?? null,
+    const was = sharedOf(f, read[i] ?? null),
       now = read[files.length + i] ?? null;
     if (JSON.stringify(was) === JSON.stringify(now)) continue;
     // a board git put in the folder as GitHub has it, as in a fresh clone, has nothing to read in
@@ -243,6 +209,12 @@ async function boardsAside<T>(root: string, run: () => Promise<T>): Promise<T> {
     storage.putBackAside(root, stuck);
     storage.settle();
   }
+}
+
+/** This computer has read what it just pushed: GitHub takes a push only when it holds everything GitHub had. A repo it
+ *  has never read, or was linked to again and hasn't read since, is read in first. */
+export async function readOwnPush(root: string, pushed: string | null) {
+  if (pushed && readAt(root) && !isAgain(root)) await markRead(root, pushed);
 }
 
 /** Fetches, then pulls what was fetched with the boards aside, unless GitHub has boards this computer hasn't read in:
