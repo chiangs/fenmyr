@@ -163,7 +163,9 @@ function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
     const origin = r.remotes.find(x => x.name === 'origin'),
       gh = origin ? githubOf(origin.url) : null;
     if (!gh || cloned || live().repo?.path === r.root) return link(r);
-    if (await publicOk(gh, await activeAccount(), null, 'Link it', () => link(r))) return link(r);
+    const watched = d.isConnected,
+      ok = await publicOk(gh, await activeAccount(), null, 'Link it', () => link(r));
+    if (ok && (d.isConnected || !watched)) return link(r);
   };
 
   const { askLeaving, answerLeaving, keepThem, keeping } = leaveSteps({

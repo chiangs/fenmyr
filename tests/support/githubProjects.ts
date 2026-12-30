@@ -112,7 +112,10 @@ export function repoDialog(l: Launched) {
 }
 
 /** Holds back a bridge call, and any made again meanwhile, until `letGo` is called, so the app is caught in the middle. */
-export async function heldBack(page: Page, op: 'ghRepoClone' | 'ghRepoList' | 'ghRepoVisibility' | 'saveFolders') {
+export async function heldBack(
+  page: Page,
+  op: 'ghRepoClone' | 'ghRepoList' | 'ghRepoVisibility' | 'gitFetch' | 'saveFolders',
+) {
   await page.evaluate(op => {
     const real = window.Fenmyr[op],
       waiting: (() => void)[] = [];

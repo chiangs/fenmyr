@@ -48,6 +48,8 @@ export const isAgain = (root: string) => agains().includes(key(root));
 function neverCommitted(root: string) {
   const at = path.join(root, '.git');
   try {
+    // a HEAD that names a commit and not a branch has one
+    if (!fs.readFileSync(path.join(at, 'HEAD'), 'utf8').startsWith('ref:')) return false;
     if (fs.existsSync(path.join(at, 'packed-refs'))) return false;
     const refs = fs.readdirSync(path.join(at, 'refs'), { recursive: true, withFileTypes: true });
     return !refs.some(f => f.isFile() && f.name !== 'HEAD');

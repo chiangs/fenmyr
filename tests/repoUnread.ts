@@ -141,6 +141,27 @@ await c.check('a board taken out before a clone was made and put back since is h
   assert.deepStrictEqual(await held(clone), ['gone', 'new', 'plan']);
 });
 
+await c.check(
+  'boards a commit made while unlinked deleted are held, and ones the project took out aren’t',
+  async () => {
+    const code = cloned('code');
+    fs.rmSync(path.join(code, 'fenmyr'), { recursive: true });
+    run(code, 'add', '-A');
+    run(code, 'commit', '-qm', 'code, in a terminal');
+    assert.deepStrictEqual(await held(code), ['gone', 'new', 'plan']);
+    assert.deepStrictEqual((await heldIn(code)).folders, ['f']);
+    const linked = cloned('linked'),
+      file = path.join(linked, 'fenmyr/project.json');
+    fs.rmSync(path.join(linked, 'fenmyr/boards/new.json'));
+    fs.writeFileSync(
+      file,
+      JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), gone: { new: 'notSynced' } }),
+    );
+    run(linked, 'commit', '-qam', 'taken out');
+    assert.deepStrictEqual(await held(linked), ['gone', 'plan']);
+  },
+);
+
 await c.check('a branch that follows none is still read against GitHub’s, and its boards wait for that', async () => {
   const loose = cloned('loose');
   run(loose, 'branch', '--unset-upstream');

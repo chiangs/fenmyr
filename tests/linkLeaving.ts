@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { checks } from './support/checks.ts';
 import { ghStandIn, githubRepo } from './support/ghStandIn.ts';
-import { repoDialog } from './support/githubProjects.ts';
+import { heldBack, repoDialog } from './support/githubProjects.ts';
 import { launch } from './support/launch.ts';
 import { quiet } from './support/settled.ts';
 
@@ -31,6 +31,7 @@ const CASES = [
   'behind',
   'elsewhere',
   'closed',
+  'closed-later',
 ] as const;
 type Case = (typeof CASES)[number];
 const board = (id: string, name: string, more: Record<string, unknown>) => ({
@@ -284,23 +285,22 @@ try {
     assert.strictEqual(r.project('elsewhere')?.repo, undefined);
     assert.strictEqual(await folderOf('elsewhere-plan'), 'none-ideas');
   });
-  await c.check('closing the dialog while GitHub is asked links nothing', async () => {
-    await change('closed-plan', { folder: 'closed-ideas' });
-    await page.evaluate(() => {
-      const real = window.Fenmyr.gitFetch;
-      Reflect.set(window.Fenmyr, 'gitFetch', async (a: Parameters<typeof real>[0]) => {
-        await new Promise<void>(go => Reflect.set(window, '__answer', go));
-        Reflect.set(window.Fenmyr, 'gitFetch', real);
-        return real(a);
-      });
-    });
-    await pickOld('closed');
-    await r.sees(/Asking GitHub what’s new in this repo/);
-    await page.click('.rl-body [data-a="done"]');
-    await r.closed();
-    await page.evaluate(() => Reflect.get(window, '__answer')());
-    await quiet(page, { motion: false });
-    assert.strictEqual(r.project('closed')?.repo, undefined);
+  await c.check('closing the dialog while GitHub is asked links nothing, whatever it is asked', async () => {
+    for (const [name, op] of [
+      ['closed', 'gitFetch'],
+      ['closed-later', 'ghRepoVisibility'],
+    ] as const) {
+      await change(`${name}-plan`, { folder: `${name}-ideas` });
+      const held = await heldBack(page, op);
+      await pickOld(name);
+      await held.reached();
+      await r.sees(/Asking GitHub what’s new in this repo/);
+      await page.click('.rl-body [data-a="done"]');
+      await r.closed();
+      await held.letGo();
+      await quiet(page, { motion: false });
+      assert.strictEqual(r.project(name)?.repo, undefined, op);
+    }
   });
   assert.deepStrictEqual(l.errors, []);
 } finally {
