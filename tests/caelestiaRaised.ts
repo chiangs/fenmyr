@@ -95,7 +95,8 @@ for (const look of LOOKS) {
   assert(scheme, `${look.scheme} is read as a scheme`);
   const tokens = caelestiaTokens(scheme, theme),
     mode = theme.mode,
-    l = await launch({ settings: { ...look.settings, caelestia: true }, env: { XDG_STATE_HOME: state } });
+    // smooth, whose light and shade are derived.ts's; tests/cardGround.ts and tests/ownWells.ts hold the matte finish's
+    l = await launch({ settings: { ...look.settings, caelestia: true, matte: false }, env: { XDG_STATE_HOME: state } });
   try {
     await l.page.waitForFunction(() => document.body.classList.contains('following-caelestia'));
     await installPaint(l.page);

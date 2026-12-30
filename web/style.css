@@ -296,7 +296,7 @@ button.zoom { font-family: inherit; font-size: 12px; font-variant-numeric: tabul
   --chat-shadow: #3a2816;
   --proto-shadow: #3c2814;
 }
-.m-pill { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 18px 0 10px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: rgb(from var(--chat-bg) r g b / .94); color: var(--snow); box-shadow: 0 12px 30px rgb(from var(--chat-shadow) r g b / .3); cursor: pointer; transition: width .35s cubic-bezier(.2, .8, .3, 1); }
+.m-pill { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 18px 0 10px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: rgb(from var(--chat-bg) r g b / .94); color: var(--snow); cursor: pointer; transition: width .35s cubic-bezier(.2, .8, .3, 1); }
 .m-pill canvas { width: 40px; height: 35px; image-rendering: pixelated; }
 .m-ask { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 14px/1.2 var(--font); color: color-mix(in oklch, currentColor 70%, transparent); }
 /* a closed chat holding text: a dot and "Draft · 3 lines" in place of "Ask Myra…" */
@@ -1012,7 +1012,7 @@ body.away :is(.card.stamp .st img, .sp-grid img, .ws-ring img, .card.note .nmyra
 
 .row-menu .rm-sep { height: 1px; margin: 4px 6px; background: var(--m-rm-sep-bg); }
 /* while exporting: just the cards, no app around them */
-body.exporting .side, body.exporting .tools, body.exporting .dock, body.exporting .selbar, body.exporting .modebar, body.exporting .tray, body.exporting .top, body.exporting .keys, body.exporting .ghost, body.exporting .grid,
+body.exporting .side, body.exporting .tools, body.exporting .dock, body.exporting .selbar, body.exporting .modebar, body.exporting .tray, body.exporting .top, body.exporting .keys, body.exporting .ghost, body.exporting .grid, body.exporting .ground,
 body.exporting .marquee, body.exporting .shapepick, body.exporting .wheel-stamps, body.exporting .stamp-pick, body.exporting .screen-hints, body.exporting .sketch-nudge, body.exporting .piece-pick { visibility: hidden !important; }
 body.exporting .card .handle, body.exporting .card .knob, body.exporting .card .chip, body.exporting .card .wait-mark { display: none !important; }
 body.exporting .card.sel::after { display: none; }
@@ -1101,7 +1101,7 @@ body.calm .seg::before, body.calm .seg button { transition: none; }
 #noteColors button.rand, #obNotes button.rand { background: conic-gradient(var(--notecolors-bg), var(--notecolors-bg-2), var(--notecolors-bg-3), var(--notecolors-bg-4), var(--notecolors-bg), var(--notecolors-bg)); }
 
 /* Myra's chat: white in light mode, dark in dark mode */
-.m-pill { background: var(--m-m-pill-bg); color: var(--ink); box-shadow: var(--raised-shadow, 0 12px 30px rgba(var(--sh), calc(.2 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); }
+.m-pill { background: var(--m-m-pill-bg); color: var(--ink); }
 .m-bubble { box-shadow: 0 12px 30px rgba(var(--sh), calc(.2 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); }
 .m-acts button { border-color: var(--m-m-acts-button-line); background: var(--m-m-acts-button-bg); color: var(--surface); }
 .m-acts button.m-quiet { background: none; color: var(--ink); }
@@ -1135,7 +1135,7 @@ body.dark .collection-header { color: var(--vn-bg); }
 body.dark .collection-paper { background: color-mix(in srgb, var(--cframe) 16%, var(--kb-bg)); }
 body.dark .wires path.w { stroke: var(--wires-ink); }
 /* Myra's chat goes dark with the room */
-body.dark .m-pill { color: var(--hilite); --m-still: 0 12px 30px rgb(from var(--shade) r g b / .45), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
+body.dark .m-pill { color: var(--hilite); }
 body.dark .m-bubble { box-shadow: 0 12px 30px rgb(from var(--shade) r g b / .45), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
 body.dark .m-acts button { color: var(--chat-ink); }
 body.dark .tray-head b, body.dark .sb-dots button, body.dark .tile .mf { color: var(--sb-ink-4); }
@@ -2844,50 +2844,41 @@ body[data-tb="s"] .tools, body[data-tb="s"] .side, body[data-tb="s"] .top { --tb
 body[data-tb="s"] #tools svg[viewBox="0 0 24 24"], body[data-tb="s"] :is(.tools, .rail) .ic { width: 17px !important; height: 17px !important; }
 /* Myra's box is as tall as the tool buttons at both icon sizes: Small 46, Default 50 */
 body[data-tb="s"] .m-pill { height: 46px; }
-/* Myra's button: no outline ring (it made her look taller than the toolbar), the toolbar's own shadow, plus a soft cloudberry-amber glow that breathes and a tiny wobble
-   every few seconds. Glows and transforms never change the box, so she stays exactly the toolbar's height. Calm mode, Motion off and reduced motion keep the glow still.
-   The glow breathes by opacity, which the compositor runs without repainting her glass: animating the box's own shadow repainted the box,
-   and the blur behind it, every frame. So the box draws no shadow itself, and three layers under her glass do. .m-still holds her shadow
-   as it stands (--m-still, which Calm, Motion off, reduced motion and a frame with its animations removed show) and fades out for as long as she
-   breathes. .m-halo's ::before holds the glow at rest (--m-rest) and its ::after the glow at its peak (--m-peak), and the breath trades
-   one for the other: the pair draws the old shadow exactly at both ends, where a rest shadow with the peak faded in over it is too
-   bright at the top. Her toolbar shadow (--m-base) is in both, over the glow as it was. The layers sit at z-index -2 and are no parent
-   of the glass layers (-1), so they make no backdrop root for them. */
-.m-pill { --m-base: var(--raised-shadow, var(--m-pill-base)); --m-glow: var(--butter-deep, #f0b04a); transform-origin: 50% 60%; box-shadow: none;
-  --m-still: var(--m-base), 0 0 16px 1px color-mix(in srgb, var(--m-glow) 44%, transparent);
-  --m-rest: 0 0 14px 1px color-mix(in srgb, var(--m-glow) 36%, transparent);
-  --m-peak: 0 0 20px 2px color-mix(in srgb, var(--m-glow) 48%, transparent);
-  animation: m-wobble 8s ease-in-out infinite; }
+/* Myra's button: no outline ring (it made her look taller than the toolbar), the shade the bars and panels cast, and a tiny wobble every few
+   seconds. Transforms never change the box, so she stays exactly the toolbar's height. Calm mode, Motion off and reduced motion keep her still.
+   A timer makes her glow: cloudberry in its last two minutes (.hurry), then red or green when it ends. The glow breathes by opacity,
+   which the compositor runs without repainting her glass: animating the box's own shadow repainted the box, and the blur behind it,
+   every frame. So the box draws no shadow itself, and layers under her glass do. .m-still holds her shadow as it stands (--m-still) and
+   fades out for as long as she breathes. .m-halo's ::before holds the glow at rest (--m-rest) and its ::after the glow at its peak
+   (--m-peak), and the breath trades one for the other: the pair draws the old shadow exactly at both ends, where a rest shadow with
+   the peak faded in over it is too bright at the top. Her own shade (--m-base) is in both, over the glow. The layers sit at
+   z-index -2 and are no parent of the glass layers (-1), so they make no backdrop root for them. */
+.m-pill { --m-base: var(--rest-shadow, var(--m-pill-base)); --m-still: var(--m-base); transform-origin: 50% 60%; box-shadow: none; animation: m-wobble 8s ease-in-out infinite; }
 .m-still, .m-halo { position: absolute; inset: 0; z-index: -2; border-radius: inherit; corner-shape: inherit; pointer-events: none; }
 .m-still { box-shadow: var(--m-still); }
-.m-halo::before, .m-halo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; opacity: 0; }
-.m-halo::before { box-shadow: var(--m-base), var(--m-rest); }
-.m-halo::after { box-shadow: var(--m-base), var(--m-peak); }
+.m-pill.hurry { --m-glow: var(--butter-deep, #f0b04a);
+  --m-still: var(--m-base), 0 0 16px 1px color-mix(in srgb, var(--m-glow) 44%, transparent);
+  --m-rest: 0 0 14px 1px color-mix(in srgb, var(--m-glow) 36%, transparent);
+  --m-peak: 0 0 20px 2px color-mix(in srgb, var(--m-glow) 48%, transparent); }
+.m-pill:is(.glow-red, .glow-green, .hurry) .m-halo::before, .m-pill:is(.glow-red, .glow-green, .hurry) .m-halo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; opacity: 0; }
+.m-pill:is(.glow-red, .glow-green, .hurry) .m-halo::before { box-shadow: var(--m-base), var(--m-rest); }
+.m-pill:is(.glow-red, .glow-green, .hurry) .m-halo::after { box-shadow: var(--m-base), var(--m-peak); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.myra-calm) .m-still { animation: m-glow-still 3.6s linear infinite; }
-  body:not(.myra-calm) .m-halo::before { animation: m-glow-rest 3.6s ease-in-out infinite; }
-  body:not(.myra-calm) .m-halo::after { animation: m-glow 3.6s ease-in-out infinite; }
-  body:not(.myra-calm) .m-pill:is(.glow-red, .glow-green) .m-still { animation-name: m-glow-hot-still; }
-  body:not(.myra-calm) .m-pill:is(.glow-red, .glow-green) .m-halo::before { animation-name: m-glow-hot-rest; }
-  body:not(.myra-calm) .m-pill:is(.glow-red, .glow-green) .m-halo::after { animation-name: m-glow-hot; }
-  body:not(.myra-calm) .m-pill.hurry .m-still, body:not(.myra-calm) .m-pill.hurry .m-halo::before, body:not(.myra-calm) .m-pill.hurry .m-halo::after { animation-duration: 2.2s; }   /* the last two minutes of a timer: her own glow runs a little faster; when it ends it goes back to her normal pace */
+  body:not(.myra-calm) .m-pill:is(.glow-red, .glow-green, .hurry) .m-still { animation: m-glow-still 3.6s linear infinite; }
+  body:not(.myra-calm) .m-pill:is(.glow-red, .glow-green, .hurry) .m-halo::before { animation: m-glow-rest 3.6s ease-in-out infinite; }
+  body:not(.myra-calm) .m-pill:is(.glow-red, .glow-green, .hurry) .m-halo::after { animation: m-glow 3.6s ease-in-out infinite; }
+  body:not(.myra-calm) .m-pill.hurry .m-still, body:not(.myra-calm) .m-pill.hurry .m-halo::before, body:not(.myra-calm) .m-pill.hurry .m-halo::after { animation-duration: 2.2s; }
 }
 @keyframes m-glow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 @keyframes m-glow-rest { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 @keyframes m-glow-still { 0%, 100% { opacity: 0; } }
-/* a timer's glow breathes the same way under names of its own: when it ends, the pill's own glow is a new animation, drawn at rest if she is away, not the one that was running */
-@keyframes m-glow-hot { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
-@keyframes m-glow-hot-rest { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-@keyframes m-glow-hot-still { 0%, 100% { opacity: 0; } }
 @keyframes m-wobble { 0%, 86%, 100% { transform: none; } 89% { transform: rotate(-.9deg); } 92% { transform: rotate(.8deg); } 95% { transform: rotate(-.4deg); } 97.5% { transform: rotate(.2deg); } }
 @media (prefers-reduced-motion: reduce) { .m-pill { animation: none; } }
-/* away: her glow and wobble rest as the stamps do; a busy glow keeps going, and hurry keeps its faster glow (a busy pill has no wobble of its own) */
+/* away: her wobble rests as the stamps do, and a timer's glow keeps going */
 body.away .m-pill { animation-iteration-count: 0; animation-fill-mode: forwards; }
-body.away .m-pill:not(.glow-red, .glow-green, .hurry) .m-still, body.away .m-pill:not(.glow-red, .glow-green, .hurry) .m-halo::before, body.away .m-pill:not(.glow-red, .glow-green, .hurry) .m-halo::after { animation-iteration-count: 0; animation-fill-mode: forwards; }
-/* Motion off (Settings' switch, body.calm) holds her wobble and glow as reduced motion does above: no animation, so .m-still shows her glow at rest. Away's way (a cycle drawn at its first
-   frame) would start again when a window that went away comes back, since ui/away.ts wakes every animation drawn at rest. A busy glow and hurry keep going, as they do away. */
+/* Motion off (Settings' switch, body.calm) holds her wobble as reduced motion does above: no animation. Away's way (a cycle drawn at its first
+   frame) would start again when a window that went away comes back, since ui/away.ts wakes every animation drawn at rest. A timer's glow keeps going, as it does away. */
 body.calm .m-pill { animation: none; }
-body.calm .m-pill:not(.glow-red, .glow-green, .hurry) .m-still, body.calm .m-pill:not(.glow-red, .glow-green, .hurry) .m-halo::before, body.calm .m-pill:not(.glow-red, .glow-green, .hurry) .m-halo::after { animation: none; }
 .tools .tb-over { display: none !important; }
 /* ··· is always the last cell */
 .tools .tb-more { order: 1; }
@@ -3045,9 +3036,9 @@ svg.ico.ico.ico.ico .t2 { fill: var(--ico-tint2) !important; fill-opacity: var(-
 /* a tool's hover fill (the pack's h, drawn under the outline): the accent, shown by the tools panel's rules and nowhere else */
 svg.ico .ico-h { opacity: 0; }
 svg.ico.ico.ico.ico .ico-h :is(path, circle, rect, ellipse, polygon, polyline, line) { fill: var(--tool-fill, var(--pink-deep)) !important; }
-/* Polar Night's accent is mint, a Caelestia scheme's can be anything (#607), and the light Cranberry themes' is charcoal, which
-   as a fill says nothing (#1347); the fill stays amber there */
-body:is(.dark.theme-polar-night, .following-caelestia, .theme-cranberry-cream:not(.dark), .theme-cranberry-jam:not(.dark)) { --tool-fill: var(--tool-amber); }
+/* Polar Night's accent is mint, a Caelestia scheme's can be anything (#607), and the light Cranberry themes' is charcoal and
+   light Pool's a dark teal, which as a fill say nothing (#1347); the fill stays amber there */
+body:is(.dark.theme-polar-night, .following-caelestia, .theme-cranberry-cream:not(.dark), .theme-cranberry-jam:not(.dark), .theme-pool:not(.dark)) { --tool-fill: var(--tool-amber); }
 :root { --ico-tint2: #4f9a3d; --ico-tint-op: .55; }
 /* tuned so the outline keeps strong contrast against the tint (at least 4:1) and the tint stands out from the background */
 body.dark { --ico-tint2: #7fcf5f; --ico-tint-op: .55; }
@@ -3860,7 +3851,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   .set-btn.hot, body .set-btn.hot:hover:where(:not(:disabled)), .ob-primary, .ob-primary:hover, .cp-acts .solid, .cp-acts .solid:not(.saved-ok):hover,
   .conn button:hover, .home-close:hover, .set-btn:hover { border-color: transparent; }
   .mc-send { background: var(--action-paint); color: var(--action-ink); }
-  .mc-send:hover { background: var(--action-hover-paint); }
+  .mc-send:hover, .dt-myra:hover, .dt-myra.open { background: var(--action-hover-paint); }
   /* The ✦ under "Myra, make this…" could not be seen on the orange, so the chat's send button, its arrow, size and colours, sends
      the doc's ask in its place, centred on the field, which is taller */
   #dpAsk { align-items: center; }
@@ -4103,6 +4094,8 @@ body.cards-splash:not(.exporting) .card.section .sec-name::before { background: 
   .node-head, .ly, .row-menu button, .cover-menu button, .tag-pop button, .dp-row, .tp-row { border-radius: var(--row-r); }
   /* Quote's preview in the text style menu draws a quote's bar inside its row, straight, and not as the row's left edge, which
      bent round the row's round end: the row keeps every row's shape, hover and chosen fill */
+  /* a list that scrolls clips at its box, so it reaches past its rows for the chosen one's light and shade (tests/shadowRoom.ts) */
+  .dp-scroll { margin: 0 -6px; padding: 4px 8px 8px 6px; }
   .dp-row.st-quote { position: relative; padding-left: 23px; border-left: 0; }
   .dp-row.st-quote::before { content: ""; position: absolute; left: 10px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--pink-deep); }
   .node-head { gap: 6px; }   /* a folder nested in a well is narrow, so its name keeps room beside its buttons: Not synced and its + fit whole */
@@ -4228,7 +4221,8 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button { tra
      the board, it was drawn again wherever anything over it changed: opening a doc, whose desk is opaque here, drew it again
      under the whole desk (tests/perf.ts, docOpenMs) */
   body:not(.proto, .phone, .exporting)::before {
-    z-index: 14; box-shadow: inset 10px 10px 22px var(--sink-lo), inset 4px 4px 6px var(--sink-lo), inset -10px -10px 22px var(--sink-hi);
+    /* it ends in a narrow lip of light, as every well does: a wide one is a haze over a card or a section under it */
+    z-index: 14; box-shadow: inset 10px 10px 22px var(--sink-lo), inset 4px 4px 6px var(--sink-lo), inset -2px -2px 1px var(--lift-hi), inset -3px -3px 4px var(--sink-hi);
     will-change: transform;
   }
   /* The doc's desk is opaque here, where the frosted desk of the other looks has a layer of its own, so it is given one: drawn with
@@ -4239,6 +4233,8 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button { tra
   body:is(.proto, .phone) .side, body:is(.proto, .phone) .tools, body:is(.proto, .phone) .top, body:is(.proto, .phone) .keys,
   body:is(.proto, .phone) .myra, body:is(.proto, .phone) :is(.win-ctl, .win-drag) { --frame-in: 0px; }
   body:not(.proto, .phone) .side-r { right: calc(-6px + var(--frame-in)); }
+  /* Myra's box is as far inside the well as the columns and the toolbar are */
+  body:not(.proto, .phone) .dock { bottom: calc(14px + var(--frame-in)); }
   body:not(.proto, .phone) .tools { right: calc(14px + var(--frame-in)); }
   html.native:is(.linux, .windows).no-win-buttons body:not(.proto, .phone) :where(.side):is(.side, #sideR),
   html.native:is(.linux, .windows).no-win-buttons body:not(.proto, .phone) :where(.tools):is(.tools, #sideR),
@@ -4601,4 +4597,22 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   .col-chip { border-radius: var(--row-r); background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
   .col-chip:hover { transform: none; background: var(--blush); }
   .col-chip:active { box-shadow: var(--inset-shadow); }
+}
+
+/* The matte finish (src/web/settings/matteFinish.ts): a raised look as matte rubber, with the edges of the raised look and the shade
+   tools/themes-matte.ts writes; here is its face, a grain over a fill that is barely lighter at the top left and never
+   darker than the panel's own colour, as a flat face in an even light is. The class is on <body>
+   only where the look is raised. The board's own grain is on #ground, which moves with it (canvas/view.ts), and the cards take none,
+   so they lie on it as paper */
+.ground { display: none; position: absolute; inset: 0; pointer-events: none; }
+body.matte { --grain-size: 256px; }
+body.matte .ground { display: block; }
+body.matte .home { background-image: var(--grain); background-size: var(--grain-size); }
+body.matte:not(.phone) .vitre::after, body.matte:not(.phone) .selbar.sb-stacked > .sb-panel > .sb-tint { --face: var(--vitre-fill); }
+body.matte :is(.row-menu, .cover-menu, .cpop, .set-panel, .ob-panel, .tdlg, .clash-review, .capture, .dv-pop, .sb-pop, .tilt-pop, .tag-pop, .slash-menu, .upbar) { --face: var(--float-fill); }
+body.matte .tile { --face: var(--raised-fill); }
+body.matte:not(.phone) .vitre::after, body.matte:not(.phone) .selbar.sb-stacked > .sb-panel > .sb-tint,
+body.matte :is(.row-menu, .cover-menu, .cpop, .set-panel, .ob-panel, .tdlg, .clash-review, .capture, .dv-pop, .sb-pop, .tilt-pop, .tag-pop, .slash-menu, .upbar, .tile) {
+  background-image: var(--grain), linear-gradient(150deg, oklch(from var(--face) calc(l + .01) c h), var(--face) 60%);
+  background-size: var(--grain-size), auto;
 }

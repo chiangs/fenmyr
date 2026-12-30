@@ -19,6 +19,7 @@ import {
   themeClass,
 } from '../src/web/settings/themes.ts';
 import { CSS_VARS } from '../src/web/settings/themeVars.ts';
+import { matteBlock } from './themes-matte.ts';
 import { groundBlock, ownWellBlock } from './themes-own-fills.ts';
 
 const FILE = path.resolve(import.meta.dirname, '..', 'web', 'themes.css');
@@ -346,6 +347,8 @@ const insetShadow = () => {
   return inset;
 };
 
+const raisedBodies = (mode: Theme['mode']) => THEMES.filter(t => t.mode === mode && t.surface === 'raised').map(bodyOf);
+
 const themesCss = () => {
   const blocks = [
     ...THEMES.flatMap(t => [blockOf(t), rootRaised(t)]),
@@ -357,6 +360,7 @@ const themesCss = () => {
     floatBlock(),
     ownWellBlock(insetShadow()),
     groundBlock(),
+    matteBlock(raisedBodies('light'), raisedBodies('dark')),
     edgeBlock(),
   ];
   return `/* Written by tools/themes-css.ts from src/web/settings/themes.ts. Change the table, not this file. */\n${blocks.filter(Boolean).join('\n')}\n`;

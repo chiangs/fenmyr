@@ -1,5 +1,5 @@
 // Settings in the raised look (#1041, DESIGN.md's Raised patterns): a secondary button is a raised pill of the popup's colour
-// with no ring, beside the main actions, which keep the accent's gradient, and an info box is a well of the popup's colour,
+// with no ring, beside the main actions, which keep the accent, and an info box is a well of the popup's colour,
 // as the board list is, the Colours tiles are raised buttons with a row's radius and git's steps are marked in the accent. Clear keeps every one of
 // them as it was. In every look a link is in the accent's text colour.
 import assert from 'node:assert';
@@ -89,9 +89,10 @@ for (const lk of LOOKS) {
         const b = await page.evaluate(s => {
           const el = document.querySelector(s);
           if (!el) throw new Error(`no ${s}`);
-          return getComputedStyle(el).backgroundImage;
+          const accent = getComputedStyle(document.body).getPropertyValue('--pink-deep');
+          return { fill: window.__paint(getComputedStyle(el).backgroundColor), accent: window.__paint(accent) };
         }, sel);
-        if (lk.raised) assert.match(b, /gradient/, `${sel} is filled with the accent's gradient`);
+        if (lk.raised) assert.deepStrictEqual(b.fill, b.accent, `${sel} is filled with the accent`);
       }
     });
 
@@ -156,12 +157,12 @@ for (const lk of LOOKS) {
         return {
           accent: paint(css.getPropertyValue('--accent-text')),
           select: paint(css.getPropertyValue('--select')),
+          main: paint(css.getPropertyValue('--pink-deep')),
           soft: paint(css.getPropertyValue('--ink-soft')),
           steps: [...document.querySelectorAll('#gsProbe .gs-n')].map(n => {
             const s = getComputedStyle(n);
             return {
               fill: paint(s.backgroundColor),
-              image: s.backgroundImage,
               shadow: s.boxShadow,
               ink: paint(s.color),
             };
@@ -175,7 +176,7 @@ for (const lk of LOOKS) {
         return;
       }
       assert.notStrictEqual(done.fill, marks.select, "a done step's mark is not the selection's blue");
-      assert.match(done.image, /gradient/, "a done step's mark is the accent's fill");
+      assert.strictEqual(done.fill, marks.main, "a done step's mark is the accent's fill");
       assert.strictEqual(now.ink, marks.accent, "the step to do now has its number in the accent's text colour");
       assert.notStrictEqual(now.shadow, later.shadow, 'the step to do now is raised out of the panel');
       assert.notStrictEqual(now.shadow, 'none', 'the step to do now is raised out of the panel');

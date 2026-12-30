@@ -118,6 +118,7 @@
 
 <main class="stage" id="stage">
   <div class="grid" id="grid"></div>
+  <div class="ground" id="ground"></div>
   <div class="world" id="world">
     <svg class="wires" id="wires"></svg>
     <div class="wire-labels" id="wireLabels"></div>
@@ -316,7 +317,7 @@
       <section data-tab="appearance"><h3>Look</h3>
         <div class="set-row" data-find="dark mode light mode night appearance scheme contrast"><div><b>Theme <kbd class="keycap" id="themeKey"></kbd></b><small>Light, dark, or whatever your system is using</small></div><div class="seg" role="radiogroup" aria-label="Theme" data-seg="theme"><button type="button" role="radio" aria-checked="false" data-v="light">Light</button><button type="button" role="radio" aria-checked="false" data-v="dark">Dark</button><button type="button" role="radio" aria-checked="false" data-v="system">Match my system</button></div></div>
         <div class="tp" id="themePick">
-          <div class="tp-grp" data-find="default fog midsummer cranberry cream jam clear accessible"><b id="tpLight">Light theme</b><div id="themeLight" role="radiogroup" aria-labelledby="tpLight" data-seg="lightTheme"></div></div>
+          <div class="tp-grp" data-find="default fog midsummer cranberry cream jam pool clear accessible"><b id="tpLight">Light theme</b><div id="themeLight" role="radiogroup" aria-labelledby="tpLight" data-seg="lightTheme"></div></div>
           <div class="tp-grp" data-find="default fog polar night cranberry jam moss pool lantern accessible"><b id="tpDark">Dark theme</b><div id="themeDark" role="radiogroup" aria-labelledby="tpDark" data-seg="darkTheme"></div></div>
           <p class="tp-note" id="themeNote" hidden>Your own colours sit on top of the theme you pick. <button class="set-btn" id="themeReset">Reset to theme</button></p>
         </div>
@@ -332,6 +333,7 @@
         </div>
         <div class="set-row" data-find="duotone outline"><div><b>Icon style</b><small>Regular is plain outlines. Duotone adds a tint to the tools, the bottom bar and Myra's chat header.</small></div><div class="seg" role="radiogroup" aria-label="Icon style" data-seg="iconStyle"><button type="button" role="radio" aria-checked="false" data-v="regular">Regular</button><button type="button" role="radio" aria-checked="false" data-v="duotone">Duotone</button></div></div>
         <label class="set-row native-only win-only" data-find="title bar controls close minimise"><div><b>Window buttons</b><small>Close, minimise and maximise dots at the top left. Leave them off on a desktop that places windows for you.</small></div><input type="checkbox" class="tgl" data-set="winButtons"></label>
+        <label class="set-row" id="matteRow" data-find="finish rubber plastic grain texture smooth"><div><b>Matte finish <kbd class="keycap" id="matteKey"></kbd></b><small>A fine grain on the board and the panels, like matte rubber, with the grid pressed in</small></div><input type="checkbox" class="tgl" data-set="matte"></label>
       </section>
       <section data-tab="appearance"><h3>Cards and grid</h3>
         <div class="set-row" data-find="typeface text lettering"><div><b>Default font</b><small>For board text and docs without their own font. Menus and panels don't change.</small></div><button class="set-btn set-font" id="defaultFontBtn" data-sbfont="default" type="button"></button></div>

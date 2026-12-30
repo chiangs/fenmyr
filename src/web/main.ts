@@ -84,6 +84,7 @@ import { initCardStyleKey } from './settings/cardStyleKey.ts';
 import { initColours } from './settings/colors.ts';
 import { initCursor } from './settings/cursor.ts';
 import { initLicences } from './settings/licenses.ts';
+import { initMatteKey } from './settings/matteKey.ts';
 import { initFitAtFold } from './settings/panelHeights.ts';
 import { initPanelsChoice } from './settings/panelsChoice.ts';
 import { initSettings } from './settings/settings.ts';
@@ -177,6 +178,7 @@ const STEPS: Step[] = [
   ['card style choice', initCardStyleChoice],
   ['card style key', initCardStyleKey],
   ['theme key', initThemeKey],
+  ['matte key', initMatteKey],
   ['rails', initRails],
   ['licences', initLicences],
   ['settings search', initSettingsField],

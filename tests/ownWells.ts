@@ -1,4 +1,4 @@
-// A well filled with a colour of its own is lit and shaded from that colour in a raised look, by the formulas derived.ts works
+// A well filled with a colour of its own is lit and shaded from that colour in a raised look, by the formulas the look works
 // the board's wells out with, and is listed in OWN_WELLS in tools/themes-own-fills.ts, which writes its rules. Each place such a
 // well shows is opened in Fog light and Fog dark: a section with a colour, Myra's chat, a section's colour menu, the draw bar
 // with a colour chosen, and Settings with a switch on. Every well there whose fill differs from what it sits on has to be listed,
@@ -7,10 +7,10 @@
 // layer is the light on its rim.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
-import { DERIVED } from '../src/web/settings/derived.ts';
 import { OWN_WELLS } from '../tools/themes-own-fills.ts';
 import { checks } from './support/checks.ts';
 import { draw, pick } from './support/drawKit.ts';
+import { FINISHES, type Finish, shadeFormula } from './support/finishShade.ts';
 import { type Board, launch } from './support/launch.ts';
 import { quiet, still } from './support/settled.ts';
 
@@ -31,10 +31,8 @@ const SELECTORS = OWN_WELLS.map(([selector]) => selector);
 
 // every well on the page: its name, the entry it matches, the colours of its soft inset layers and the shade derived.ts would
 // give it from its own fill, each as oklab numbers
-const wells = (page: Page, mode: 0 | 1) => {
-  const lo = DERIVED['--sink-lo'];
-  const formula = Array.isArray(lo) ? lo[mode] : lo;
-  if (!formula) throw new Error('no --sink-lo in derived.ts');
+const wells = (page: Page, mode: 0 | 1, finish: Finish) => {
+  const formula = shadeFormula('--sink-lo', mode, finish);
   return page.evaluate(
     ({ selectors, formula }) => {
       const probe = document.createElement('i');
@@ -141,16 +139,22 @@ const SCENES: [string, (page: Page) => Promise<void>][] = [
 const near = (a: number[], b: number[]) => a.slice(0, 3).every((v, i) => Math.abs(v - (b[i] ?? 0)) < 0.01);
 const c = checks();
 
-for (const [look, mode, settings] of [
+const LOOKS = [
   ['Fog light', 0, { theme: 'light', lightTheme: 'fog' }],
   ['Fog dark', 1, { theme: 'dark', darkTheme: 'fog' }],
-] as const) {
-  const l = await launch({ boards: [board], open: 'b', settings: { keys: false, ...settings } });
+] as const;
+for (const [name, mode, settings, finish] of LOOKS.flatMap(look => FINISHES.map(f => [...look, f] as const))) {
+  const look = `${name}, ${finish}`;
+  const l = await launch({
+    boards: [board],
+    open: 'b',
+    settings: { keys: false, matte: finish === 'matte', ...settings },
+  });
   const seen = new Set<string>();
   try {
     for (const [scene, reach] of SCENES) {
       await reach(l.page);
-      const found = await wells(l.page, mode);
+      const found = await wells(l.page, mode, finish);
       for (const w of found) if (w.listed) seen.add(w.listed);
       await c.check(`${look}, ${scene}: every well with a fill of its own is in OWN_WELLS`, () => {
         assert.deepStrictEqual(
@@ -159,7 +163,7 @@ for (const [look, mode, settings] of [
           'list it in tools/themes-own-fills.ts with its fill',
         );
       });
-      await c.check(`${look}, ${scene}: each is shaded from its own fill, by derived.ts's formula`, () => {
+      await c.check(`${look}, ${scene}: each is shaded from its own fill, by the look's own formula`, () => {
         for (const w of found.filter(w => w.listed)) {
           assert.ok(w.expected, `${w.name} has its --well-fill`);
           assert.ok(

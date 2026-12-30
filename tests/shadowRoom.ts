@@ -81,45 +81,75 @@ async function measure(page: Page, column: string, end: 'top' | 'bottom') {
   );
 }
 
-const l = await launch({ boards: [board], open: 'b', settings: { theme: 'light' } });
 const c = checks();
-try {
-  // short enough that the left column has more panels than it can show, so it scrolls
-  await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1440, 460));
-  await still(l.page);
+for (const finish of ['smooth', 'matte'] as const) {
+  const l = await launch({ boards: [board], open: 'b', settings: { theme: 'light', matte: finish === 'matte' } });
+  try {
+    // short enough that the left column has more panels than it can show, so it scrolls
+    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1440, 460));
+    await still(l.page);
 
-  for (const [name, column] of [
-    ['left column', 'side'],
-    ['right column', 'sideR'],
-  ] as const) {
-    for (const end of ['top', 'bottom'] as const) {
-      await c.check(
-        `${name} scrolled to its ${end}: its box reaches past every panel as far as the shadow does`,
-        async () => {
-          const m = await measure(l.page, column, end);
-          assert.ok(m.panels > 0, 'it has panels');
-          assert.ok(
-            m.need.right > 20 && m.need.bottom > 20,
-            `the shadow reaches further than the 20 px a column once kept (${m.shadow})`,
-          );
-          for (const side of ['left', 'right'] as const)
+    for (const [name, column] of [
+      ['left column', 'side'],
+      ['right column', 'sideR'],
+    ] as const) {
+      for (const end of ['top', 'bottom'] as const) {
+        await c.check(
+          `${finish}, ${name} scrolled to its ${end}: its box reaches past every panel as far as the shadow does`,
+          async () => {
+            const m = await measure(l.page, column, end);
+            assert.ok(m.panels > 0, 'it has panels');
             assert.ok(
-              m.have[side] >= m.need[side],
-              `${side}: ${m.have[side]} px of room for a shadow that reaches ${m.need[side]}`,
+              m.need.right > 20 && m.need.bottom > 20,
+              `the shadow reaches further than the 20 px a column once kept (${m.shadow})`,
             );
-          const edge = end === 'top' ? 'top' : 'bottom';
-          assert.ok(
-            m.have[edge] >= m.need[edge],
-            `${edge}: ${m.have[edge]} px of room for a shadow that reaches ${m.need[edge]}`,
-          );
-        },
-      );
+            for (const side of ['left', 'right'] as const)
+              assert.ok(
+                m.have[side] >= m.need[side],
+                `${side}: ${m.have[side]} px of room for a shadow that reaches ${m.need[side]}`,
+              );
+            const edge = end === 'top' ? 'top' : 'bottom';
+            assert.ok(
+              m.have[edge] >= m.need[edge],
+              `${edge}: ${m.have[edge]} px of room for a shadow that reaches ${m.need[edge]}`,
+            );
+          },
+        );
+      }
     }
+    await c.check(
+      `${finish}, the left column does scroll in a short window, so the scrolled ends are the ones read`,
+      async () => {
+        assert.ok((await measure(l.page, 'side', 'bottom')).scrolls, 'it overflows');
+      },
+    );
+    await c.check(
+      `${finish}, the font list reaches past its chosen row as far as the row's light and shade do`,
+      async () => {
+        await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1440, 900));
+        await still(l.page);
+        await l.page.evaluate(() => window.__fenmyr.selectOnly(['n']));
+        await l.page.click('#selbar [data-sbfont]');
+        await still(l.page);
+        const { room, shadow } = await l.page.evaluate(() => {
+          const row = document.querySelector('#fontPop .dp-row.on'),
+            list = row?.closest('.dp-scroll');
+          if (!row || !list) throw new Error('no chosen font in the list');
+          const r = row.getBoundingClientRect(),
+            b = list.getBoundingClientRect();
+          return {
+            room: { left: r.left - b.left, top: r.top - b.top, right: b.left + list.clientWidth - r.right },
+            shadow: getComputedStyle(row).boxShadow,
+          };
+        });
+        assert.notStrictEqual(shadow, 'none', 'the chosen row is raised');
+        // a chip's light is 2 px out with a blur of 3, and its shade 2 px with one of 5 (tools/themes-css.ts); a blur has all but
+        // gone by four fifths of its reach
+        assert.ok(room.left >= 5 && room.top >= 4 && room.right >= 7, `it is cut: ${JSON.stringify(room)}`);
+      },
+    );
+  } finally {
+    await l.close();
   }
-  await c.check('the left column does scroll in a short window, so the scrolled ends are the ones read', async () => {
-    assert.ok((await measure(l.page, 'side', 'bottom')).scrolls, 'it overflows');
-  });
-} finally {
-  await l.close();
 }
 c.done();

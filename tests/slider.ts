@@ -325,7 +325,8 @@ try {
 }
 
 // the raised look: one inset track under the whole width with the accent's fill up to the handle, and a disc for the handle
-const raised = await launch({ boards: [BOARD], open: 'b' });
+// smooth, since the handle's shadow is read from single pixels, which the matte finish's grain moves
+const raised = await launch({ boards: [BOARD], open: 'b', settings: { matte: false } });
 page = raised.page;
 try {
   await installPaint(page);

@@ -49,6 +49,8 @@ export const DEFAULTS = {
   // whether the panels are glass, which lets the board show through, blurred, in place of the theme's own surface: solid for
   // Clear and Lantern, raised for the rest
   glassPanels: false,
+  // whether a raised look is drawn as hard matte rubber (matteFinish.ts)
+  matte: true,
   // off, since a tiling compositor closes and places the window itself; on where Windows does neither (readSettings)
   winButtons: false,
   webAccess: false,

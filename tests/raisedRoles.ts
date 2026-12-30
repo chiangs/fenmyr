@@ -92,7 +92,7 @@ for (const [name, settings, id] of [
   ['Midsummer', { theme: 'light', lightTheme: 'midsummer' }, 'midsummer-light'],
   ['Polar Night', { theme: 'dark', darkTheme: 'polar-night' }, 'polar-night-dark'],
 ] as const) {
-  const l = await open(settings);
+  const l = await open({ ...settings, matte: false });
   try {
     const d: Drawn = await drawn(l.page),
       tokens = THEME(id),
@@ -136,6 +136,28 @@ for (const [name, settings, id] of [
       assert.strictEqual(hex(d.zoom.ink), tokens.accentText, 'and the Zoom percentage');
       assert.strictEqual(d.zoom.weight, '700');
       assert.strictEqual(d.zoom.bg[3], 0, 'with no pill behind it');
+    });
+    assert.deepStrictEqual(l.errors, [], 'no page errors');
+  } finally {
+    await l.close();
+  }
+}
+
+// the matte finish draws what is filled with the accent's gradient in the plain accent, with the same lift and label
+for (const [name, settings, id] of [
+  ['Default light', { theme: 'light' }, 'default-light'],
+  ['Default dark', { theme: 'dark' }, 'default-dark'],
+] as const) {
+  const l = await open({ ...settings, matte: true });
+  try {
+    const { done, count } = await drawn(l.page),
+      tokens = THEME(id);
+    await c.check(`${name}, matte: a main action and the Unsorted count are the plain accent`, () => {
+      assert.deepStrictEqual([done.image, count.image], ['none', 'none'], 'no gradient');
+      assert.deepStrictEqual([hex(done.bg), hex(count.bg)], [tokens.accent, tokens.accent]);
+      assert.deepStrictEqual([hex(done.ink), hex(count.ink)], [tokens.onAccent, tokens.onAccent]);
+      assert.match(done.shadow, /-4px -4px 6px/, 'lit from the top left');
+      assert.match(done.shadow, /3px 4px 9px/, 'and cast in the accent');
     });
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {

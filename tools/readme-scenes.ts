@@ -99,6 +99,7 @@ const LOOKS: [(typeof MODES)[number], string][] = [
   ['light', 'midsummer'],
   ['light', 'cranberry-cream'],
   ['light', 'cranberry-jam'],
+  ['light', 'pool'],
   ['light', 'clear'],
   ['dark', 'default'],
   ['dark', 'fog'],

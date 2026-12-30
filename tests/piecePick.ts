@@ -98,6 +98,11 @@ try {
     if (shows) assert.strictEqual(label, 'does', `for ${why} Pieces sits with what the card does`);
   }
 
+  // the picker keeps clear of Myra's box, so its screen sits high enough for the whole of it to fit level with the top
+  await page.evaluate(() => {
+    window.__fenmyr.view.y -= 40;
+    window.__fenmyr.applyView(0);
+  });
   await select(['signin']);
   const opened = await picker(),
     screenBox = await toScreen(await card('signin'));

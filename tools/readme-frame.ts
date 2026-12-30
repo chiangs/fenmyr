@@ -1,5 +1,6 @@
 // What tools/readme-shots.ts and tools/readme-scenes.ts share: opening the app at the size the README's screenshots are
 // taken at, grabbing the window or a part of it, and scaling a grab (or joining several) into a PNG in assets/readme/.
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -187,6 +188,10 @@ function write(name: string, url: string) {
 /** Saves the window, or `clip` of it, as assets/readme/<name>.png, WIDTH wide. */
 export async function save(page: Page, name: string, clip?: Clip) {
   write(name, await draw(page, WIDTH, null, [{ url: await grab(page, clip), x: 0, y: 0, width: WIDTH }]));
+  // the matte finish's grain makes a full-colour PNG of the window about 3 MB, and in 256 colours it looks the same at a fifth of
+  // that. A joined picture keeps its colours, since every theme's are in it
+  const file = path.join(OUT, `${name}.png`);
+  execFileSync('magick', [file, '+dither', '-colors', '256', '-strip', '-define', 'png:compression-level=9', file]);
 }
 
 /** Saves grabs of one size joined into `cols` columns, left to right and top to bottom, with a gap and rounded corners. */

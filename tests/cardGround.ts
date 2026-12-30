@@ -1,11 +1,11 @@
-// In a raised look a card resting on a section with a colour is lit and shaded from that section's fill, by derived.ts's own
-// formulas, instead of from the board's colour, in a light look and a dark one: the innermost section with a colour wins, a white
+// In a raised look a card resting on a section with a colour is lit and shaded from that section's fill, by the raised look's own
+// formulas in either finish, instead of from the board's colour, in a light look and a dark one: the innermost section with a colour wins, a white
 // or a sketch section is no ground, a card dragged in takes its new ground once it is let go, and one on a section that is given
 // another colour follows it. Clear draws every card from the board's colour as before.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
-import { DERIVED } from '../src/web/settings/derived.ts';
 import { checks } from './support/checks.ts';
+import { FINISHES, type Finish, shadeFormula } from './support/finishShade.ts';
 import { type Board, type Launched, launch } from './support/launch.ts';
 import { installPaint } from './support/paint.ts';
 import { type Rect, rect, still } from './support/settled.ts';
@@ -89,14 +89,13 @@ const shadeOf = (page: Page, id: string) =>
     return { hi: colour('-7px -7px 11px 0px'), lo: colour('1px 1px 4px 0px') };
   }, id);
 
-// derived.ts's light and shade worked out from `of`: the board's colour, or a section's fill as its well paints it
-const shadeFrom = (page: Page, of: { section: string } | 'board', mode: 0 | 1): Promise<Shade> => {
-  const formula = (name: string) => {
-    const e = DERIVED[name];
-    const v = Array.isArray(e) ? e[mode] : e;
-    if (!v) throw new Error(`no ${name} in derived.ts`);
-    return v;
-  };
+// the light and shade worked out from `of`: the board's colour, or a section's fill as its well paints it
+const shadeFrom = (
+  page: Page,
+  of: { section: string } | 'board',
+  mode: 0 | 1,
+  finish: Finish = 'matte',
+): Promise<Shade> => {
   return page.evaluate(
     ({ of, hi, lo }) => {
       const glass = of === 'board' ? null : document.querySelector(`.card[data-id="${of.section}"] .sec-glass`);
@@ -114,7 +113,7 @@ const shadeFrom = (page: Page, of: { section: string } | 'board', mode: 0 | 1): 
       };
       return { hi: paint(hi), lo: paint(lo) };
     },
-    { of, hi: formula('--lift-hi'), lo: formula('--lift-lo') },
+    { of, hi: shadeFormula('--lift-hi', mode, finish), lo: shadeFormula('--lift-lo', mode, finish) },
   );
 };
 
@@ -133,19 +132,21 @@ for (const [look, settings, mode] of [
   ['Fog light', { theme: 'light', lightTheme: 'fog' }, 0],
   ['Fog dark', { theme: 'dark', darkTheme: 'fog' }, 1],
 ] as const) {
-  l = await open(settings);
-  const { page } = l;
-  await c.check(
-    `${look}: a card on a butter section is lit and shaded from its fill, one off it from the board`,
-    async () => {
-      const fromBoard = await shadeFrom(page, 'board', mode),
-        fromButter = await shadeFrom(page, { section: 'butter' }, mode);
-      assertNotShade(fromButter, fromBoard, 'the butter section is not the board');
-      assertShade(await shadeOf(page, 'in'), fromButter, 'the card on the section');
-      assertShade(await shadeOf(page, 'out'), fromBoard, 'the card off it');
-    },
-  );
-  await l.close();
+  for (const finish of FINISHES) {
+    l = await open({ ...settings, matte: finish === 'matte' });
+    const { page } = l;
+    await c.check(
+      `${look}, ${finish}: a card on a butter section is lit and shaded from its fill, one off it from the board`,
+      async () => {
+        const fromBoard = await shadeFrom(page, 'board', mode, finish),
+          fromButter = await shadeFrom(page, { section: 'butter' }, mode, finish);
+        assertNotShade(fromButter, fromBoard, 'the butter section is not the board');
+        assertShade(await shadeOf(page, 'in'), fromButter, 'the card on the section');
+        assertShade(await shadeOf(page, 'out'), fromBoard, 'the card off it');
+      },
+    );
+    await l.close();
+  }
 }
 
 l = await open({ theme: 'light', lightTheme: 'fog' });

@@ -1,10 +1,10 @@
 import type { View } from '../../shared/model.ts';
-import { $, grid, stage, world } from '../core/dom.ts';
+import { $, grid, ground, stage, world } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { nudge } from '../ui/away.ts';
 import { frameLoop, motionOff } from '../ui/motion.ts';
 import { tabsSoon } from '../wireframe/sectionTabs.ts';
-import { gridLook, isGridShape } from './gridLook.ts';
+import { gridEdges, gridLook, isGridShape } from './gridLook.ts';
 import { gridTile, nearestGridSize, onDevicePixel } from './gridTile.ts';
 import { rhEl } from './handles.ts';
 import { recount } from './offView.ts';
@@ -12,6 +12,19 @@ import { recount } from './offView.ts';
 let movingT: ReturnType<typeof setTimeout> | undefined;
 let shown = '';
 let gridMask = '';
+let groundImage = '';
+
+// The matte finish's ground: the edges of the grid's shapes over the grain, both moving with the board
+function paintGround(edges: string | null, size: string, at: string) {
+  const image = `${edges ?? 'none'}, var(--grain)`,
+    count = edges?.startsWith('radial') ? 2 : 1;
+  if (image !== groundImage) {
+    groundImage = image;
+    ground.style.backgroundImage = image;
+  }
+  ground.style.backgroundSize = `${`${size}, `.repeat(count)}var(--grain-size)`;
+  ground.style.backgroundPosition = at;
+}
 
 // The grid's tile and origin are whole device pixels, so its shapes aren't resampled. A shape drawn for a screen under
 // 2 device pixels per CSS pixel depends on the tile's size, so its mask is asked for again at each size. The grid's
@@ -26,6 +39,9 @@ function paintGrid() {
   grid.style.backgroundSize = size;
   grid.style.backgroundPosition = at;
   const shape = grid.dataset.shape;
+  const { classList } = document.body;
+  if (classList.contains('matte') && isGridShape(shape))
+    paintGround(gridEdges(shape, tile.css, dpr, spacing, classList.contains('dark') ? 'dark' : 'light'), size, at);
   if (!grid.classList.contains('shaped') || !isGridShape(shape)) return;
   grid.style.webkitMaskSize = grid.style.maskSize = size;
   grid.style.webkitMaskPosition = grid.style.maskPosition = at;

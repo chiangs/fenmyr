@@ -11,7 +11,6 @@ import path from 'node:path';
 // each surface that rests on the board and is lit, by name, and the selector that names it as it is written in the stylesheet
 const RESTING: Record<string, string> = {
   "Home's tiles": '.tile',
-  "Myra's pill": '.m-pill',
 };
 // each widget that rests in the window's well and draws the shade alone (--rest-shadow), so it throws no light over the cards
 // under it; the raised controls inside them keep their own
@@ -31,6 +30,7 @@ const IN_WELL: Record<string, string> = {
   'the stamp picker': '.stamp-pick',
   'the stamp wheel': '.wheel-stamps',
   'the pieces picker': '.piece-pick',
+  "Myra's pill": '.m-pill',
   'the timer over her pill': '.timer-chip',
 };
 

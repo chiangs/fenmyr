@@ -27,6 +27,24 @@
     {
       "kind": "css",
       "file": "web/style.css",
+      "match": "m-glow",
+      "reason": "Myra's button while a timer is in its last two minutes, and for up to two minutes once it ends. It means something: time is nearly up, or is. It goes when the timer is dismissed, or by itself."
+    },
+    {
+      "kind": "css",
+      "file": "web/style.css",
+      "match": "m-glow-rest",
+      "reason": "Myra's button while a timer is in its last two minutes, and for up to two minutes once it ends. It means something: time is nearly up, or is. It goes when the timer is dismissed, or by itself."
+    },
+    {
+      "kind": "css",
+      "file": "web/style.css",
+      "match": "m-glow-still",
+      "reason": "Myra's button while a timer is in its last two minutes, and for up to two minutes once it ends. It means something: time is nearly up, or is. It goes when the timer is dismissed, or by itself."
+    },
+    {
+      "kind": "css",
+      "file": "web/style.css",
       "match": "dtBusy",
       "reason": "The ring on Myra's button in a doc while she rewrites a selection. It shows only while she is working, and goes when she stops. It animates a box-shadow, so it repaints on every frame."
     },

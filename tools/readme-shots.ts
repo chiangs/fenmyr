@@ -4,7 +4,7 @@
 //
 //   npm run build && node tools/readme-shots.ts [board plan themes access point]
 //
-// With names it takes only those. Each is shot at twice the size of a 1440 × 900 window and scaled to 1760 px wide, which
+// With names it takes only those. It needs ImageMagick. Each is shot at twice the size of a 1440 × 900 window and scaled to 1760 px wide, which
 // is GitHub's README column at twice its pixels; a close-up is a part of that window, scaled the same.
 //
 // The prototype board's picture, proto-built-light.png and proto-built-dark.png, is the owner's own screenshots of a real

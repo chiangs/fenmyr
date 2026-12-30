@@ -44,6 +44,7 @@ assert.deepStrictEqual(
     ['midsummer', 'Midsummer', 10],
     ['cranberry-cream', 'Cranberry Cream', 10],
     ['cranberry-jam', 'Cranberry Jam', 10],
+    ['pool', 'Pool', 10],
     ['clear', 'Clear, accessible', 10],
   ],
   'the light group: the raised themes, the tinted ones, and the accessible one last',
@@ -80,7 +81,7 @@ assert.strictEqual(swatch, 'rgb(246, 211, 157)', "the note colour swatches show 
 
 // the arrow keys move between rows and choose as they go, and wrap round
 await row('themeLight', 'midsummer').focus();
-for (const next of ['cranberry-cream', 'cranberry-jam', 'clear']) {
+for (const next of ['cranberry-cream', 'cranberry-jam', 'pool', 'clear']) {
   await page.keyboard.press('ArrowDown');
   assert.deepStrictEqual((await state()).classes, [`theme-${next}`], `ArrowDown chooses the next row, ${next}`);
 }
@@ -88,7 +89,7 @@ await page.keyboard.press('ArrowDown');
 assert.deepStrictEqual((await state()).classes, [], 'and wraps to Default');
 await page.keyboard.press('ArrowUp');
 assert.deepStrictEqual((await state()).classes, ['theme-clear'], 'ArrowUp goes back the other way');
-for (const before of ['cranberry-jam', 'cranberry-cream', 'midsummer']) {
+for (const before of ['pool', 'cranberry-jam', 'cranberry-cream', 'midsummer']) {
   await page.keyboard.press('ArrowUp');
   assert.deepStrictEqual((await state()).classes, [`theme-${before}`], `and on to the one before, ${before}`);
 }
