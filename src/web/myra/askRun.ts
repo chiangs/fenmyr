@@ -1,5 +1,9 @@
 import type { ChatMsg } from '../../shared/chat.ts';
-import { markStopped } from './chatLog.ts';
+import { ask } from './chat.ts';
+import { markStopped, paintEdit, removeMsg } from './chatLog.ts';
+import { dropSent, editOf, keepSent, type Sent } from './editSent.ts';
+import type { Sees } from './sees.ts';
+import { slash } from './slash.ts';
 import type { Job } from './status.ts';
 import { addStoppable } from './stop.ts';
 
@@ -13,23 +17,45 @@ export class AskRun {
   #sent = false;
   #job: Job | null = null;
   readonly #off: () => void;
+  readonly #board: string;
 
   /** The person's line for this question in the chat, which the board it is sent goes without: the question goes as itself. */
   readonly mine: ChatMsg | undefined;
 
-  constructor(board: string, mine: ChatMsg | undefined) {
+  constructor(asked: { board: string; words: string; sees: Sees }, mine: ChatMsg | undefined) {
     this.mine = mine;
+    this.#board = asked.board;
     this.#off = addStoppable({
-      board,
+      board: asked.board,
       stop: () => {
-        this.#stopped = true;
         if (mine) markStopped(mine);
-        this.#job?.end();
-        // before the call is made there is nothing to kill, and `sent` is never called once this is stopped
-        // ignores on purpose: the person has stopped waiting, and the host logs a call that fails
-        if (this.#sent) Fenmyr.askStop(this.id).catch(() => {});
+        this.#halt();
       },
     });
+    // only the person's own words can be edited, not those of a starter
+    if (!mine || !asked.words) return;
+    const { t, text } = mine;
+    keepSent(asked.board, {
+      line: { t, text },
+      words: asked.words,
+      sees: asked.sees,
+      withdraw: () => this.#withdraw(),
+    });
+    paintEdit();
+  }
+
+  #halt() {
+    this.#stopped = true;
+    this.#job?.end();
+    // before the call is made there is nothing to kill, and `sent` is never called once this is stopped
+    // ignores on purpose: the person has stopped waiting, and the host logs a call that fails
+    if (this.#sent) Fenmyr.askStop(this.id).catch(() => {});
+  }
+
+  // sent again in other words, which stops this one as Stop does, but without a mark or a line
+  #withdraw() {
+    this.#off();
+    if (!this.#stopped) this.#halt();
   }
 
   /** True once the person has stopped it, and then nothing it was waiting for is to be used. */
@@ -47,8 +73,29 @@ export class AskRun {
     this.#sent = true;
   }
 
-  /** Not stoppable any more: her answer is about to land, or there is no answer to wait for. */
+  /** Her answer is about to land, so it is too late to stop the question or to edit it. */
+  landed() {
+    this.#off();
+    if (this.mine) dropSent(this.#board, this.mine);
+    paintEdit();
+  }
+
+  /** Not stoppable any more. A question that got no answer has been given back to the box, so it can't be edited too,
+   *  unless it was stopped or is being edited, when it was not. */
   end() {
     this.#off();
+    if (this.#stopped || editOf(this.#board, this.mine)) return;
+    this.landed();
   }
+}
+
+/** Sends a message again in other words, with all that went with it, in the place of the one it was, which she stops
+ *  working on. `late`: it is too late for that, so it goes as a new message. */
+export function resend(sent: Sent, words: string, late: boolean) {
+  if (!late) {
+    sent.withdraw();
+    removeMsg(sent.line);
+  }
+  if (words[0] === '/') slash(words);
+  else void ask(words, false, sent.sees, true);
 }

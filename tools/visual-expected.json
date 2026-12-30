@@ -1,1 +1,8 @@
-{}
+{
+  "stop-dark-editing": "the message is edited in its own place in the chat, with Cancel and Resend (#503)",
+  "stop-dark-stopped": "and after she is stopped (#503)",
+  "stop-dark-working": "the last message sent has Edit and resend under it while she works (#503)",
+  "stop-editing": "the message is edited in its own place in the chat, with Cancel and Resend (#503)",
+  "stop-stopped": "and after she is stopped (#503)",
+  "stop-working": "the last message sent has Edit and resend under it while she works (#503)"
+}

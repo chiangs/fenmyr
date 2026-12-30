@@ -1,17 +1,22 @@
 import { boardGone, clearedCount, giveBackWords, wordsAfter } from './chatDraft.ts';
+import { editOf, type Line } from './editSent.ts';
 import { reply } from './say.ts';
-import type { Added } from './sees.ts';
+import type { Sees } from './sees.ts';
 import { putBack } from './seesStrip.ts';
 
 /** A message that did not reach Myra: the board it was written on, what the person typed (empty when the words were not
  *  theirs, as with a starter), what went with it, and the Clear all chats count when it was sent. */
-export type Unsent = { board: string; words: string; added: readonly Added[]; cleared: number };
+type Unsent = { board: string; words: string; sees: Sees; cleared: number };
 
 /** Gives a message that never reached Myra back to the person: the words to the input when it is empty, and the files
  *  and pasted texts to the strip, all on the board it was written on. After Clear all chats, or once the board is gone,
- *  nothing comes back. */
-export function giveBack({ board, words, added, cleared }: Unsent) {
+ *  nothing comes back. A message being edited (`line`: which it is) waits for how the edit ends. */
+export function giveBack(unsent: Unsent, line: Line | undefined) {
+  const { board, words, cleared } = unsent,
+    { added } = unsent.sees,
+    edit = editOf(board, line);
   if (cleared !== clearedCount() || boardGone(board)) return;
+  if (edit) return void (edit.giveBack = () => giveBack(unsent, undefined));
   const left = putBack(board, added, wordsAfter(board, words));
   if (words) giveBackWords(board, words);
   if (left)

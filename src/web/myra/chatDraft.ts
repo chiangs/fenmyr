@@ -4,6 +4,7 @@ import { appState, session } from '../core/state.ts';
 import { elementById } from '../ui/dom.ts';
 import { setChatText } from './chatInput.ts';
 import { chatKeep } from './chatLog.ts';
+import { forgetSent } from './editSent.ts';
 import { clearPastes, forgetNexts, pastedChars, pastesOf, seedAdded, watchAdded } from './seesStrip.ts';
 
 // The words the person has typed to Myra and not sent, and the long pastes that became chips, one set per board. They
@@ -106,6 +107,7 @@ export function restoreDraft() {
     seen.delete(id);
   }
   forgetNexts(gone);
+  forgetSent(gone);
   const kept = chatKeep() === 'board' ? board.chatDraft : undefined,
     draft = drafts.get(board.id) ?? kept;
   owner = board.id;
@@ -161,6 +163,7 @@ export const draftBoards = () => [...drafts.keys()];
 export function clearDrafts() {
   cleared++;
   clearPastes();
+  forgetSent();
   drafts.clear();
   unsaved.clear();
   stopTimers();

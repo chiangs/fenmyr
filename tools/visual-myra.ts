@@ -357,11 +357,18 @@ const stopped: Step = async page => {
   await page.keyboard.press('Control+.');
   await page.mouse.move(1, 1);
 };
+// the stopped message being edited in its place; a checkout without Edit stays as it was
+const editing: Step = async page => {
+  const edit = page.locator('.mc-edit');
+  if (await edit.count()) await edit.click();
+  await page.mouse.move(1, 1);
+};
 const stopping = (settings: Record<string, unknown>): Group => ({
   settings,
   states: [
     ['working', working],
     ['stopped', stopped],
+    ['editing', editing],
   ],
 });
 

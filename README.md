@@ -64,7 +64,7 @@ Myra reads your board and answers in the chat beside it.
 - **Myra sees** shows what she will read, and **+ Add** hands her pictures, text files or vault notes.
 - Before she changes more than ten cards, or removes any, she draws her plan on the board in dashed lines and waits.
 - After a reply she lists what changed, with **Show on board** and one **Undo** for the whole reply. The notes and pages she read come back as links.
-- While she works, the send button turns into **Stop**, and **Ctrl+.** does the same. On a prototype board it also ends the build that's running and any waiting their turn.
+- While she works, the send button turns into **Stop**, and **Ctrl+.** does the same. On a prototype board it also ends the build that's running and any waiting their turn. Until she has answered, **Edit and resend** under your last message lets you change its words. She carries on until you send it again, with everything that went with it.
 - Type **/** for commands that need no AI at all: `/find`, `/tag`, `/tidy`, `/due`, `/timer`, `/template`, `/board` and more.
 
 ### <img src="assets/readme/local.svg" width="22" height="22" alt=""> Yours, on your computer
