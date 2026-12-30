@@ -4103,6 +4103,8 @@ body.cards-splash:not(.exporting) .card.section .sec-name::before { background: 
   .node-head, .ly, .row-menu button, .cover-menu button, .tag-pop button, .dp-row, .tp-row { border-radius: var(--row-r); }
   /* Quote's preview in the text style menu draws a quote's bar inside its row, straight, and not as the row's left edge, which
      bent round the row's round end: the row keeps every row's shape, hover and chosen fill */
+  /* a list that scrolls clips at its box, so it reaches past its rows for the chosen one's light and shade (tests/shadowRoom.ts) */
+  .dp-scroll { margin: 0 -6px; padding: 4px 8px 8px 6px; }
   .dp-row.st-quote { position: relative; padding-left: 23px; border-left: 0; }
   .dp-row.st-quote::before { content: ""; position: absolute; left: 10px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--pink-deep); }
   .node-head { gap: 6px; }   /* a folder nested in a well is narrow, so its name keeps room beside its buttons: Not synced and its + fit whole */
@@ -4239,6 +4241,8 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button { tra
   body:is(.proto, .phone) .side, body:is(.proto, .phone) .tools, body:is(.proto, .phone) .top, body:is(.proto, .phone) .keys,
   body:is(.proto, .phone) .myra, body:is(.proto, .phone) :is(.win-ctl, .win-drag) { --frame-in: 0px; }
   body:not(.proto, .phone) .side-r { right: calc(-6px + var(--frame-in)); }
+  /* Myra's box is as far inside the well as the columns and the toolbar are */
+  body:not(.proto, .phone) .dock { bottom: calc(14px + var(--frame-in)); }
   body:not(.proto, .phone) .tools { right: calc(14px + var(--frame-in)); }
   html.native:is(.linux, .windows).no-win-buttons body:not(.proto, .phone) :where(.side):is(.side, #sideR),
   html.native:is(.linux, .windows).no-win-buttons body:not(.proto, .phone) :where(.tools):is(.tools, #sideR),

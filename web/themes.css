@@ -3113,6 +3113,8 @@ body.theme-cranberry-jam.matte,
 body.theme-pool.matte {
   --lift-lo: oklch(from var(--board) calc(l - .25) calc(c * 1.02) h);
   --sink-lo: oklch(from var(--board) calc(l - .19) calc(c * 1.05) h);
+  --action-fill: var(--pink-deep);
+  --action-hover-fill: color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
   --grain: url("grain.png");
 }
 body.dark:not(.theme-fog):not(.theme-polar-night):not(.theme-cranberry-jam):not(.theme-moss):not(.theme-pool):not(.theme-lantern).matte,
@@ -3121,6 +3123,8 @@ body.dark.theme-polar-night.matte,
 body.dark.theme-cranberry-jam.matte,
 body.dark.theme-moss.matte,
 body.dark.theme-pool.matte {
+  --action-fill: var(--pink-deep);
+  --action-hover-fill: color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
   --grain: url("grain-dark.png");
 }
   body.matte:not(.dark) .card.section:not(.look-sketch, .c-white) .sec-glass,

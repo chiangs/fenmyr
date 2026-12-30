@@ -10,6 +10,12 @@ const SHADE: Formulas = {
 };
 const GRAIN = { light: '--grain: url("grain.png")', dark: '--grain: url("grain-dark.png")' };
 
+// a main action is the plain accent: the smooth one's runs from a lighter accent, a gleam on a face that has none
+const ACTION = [
+  '--action-fill: var(--pink-deep)',
+  '--action-hover-fill: color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))',
+];
+
 const rule = (selectors: string[], lines: string[]) =>
   `${selectors.join(',\n')} {\n${lines.map(l => `  ${l};`).join('\n')}\n}`;
 
@@ -18,8 +24,8 @@ export function matteBlock(light: string[], dark: string[]) {
   const matte = (selectors: string[]) => selectors.map(s => `${s}.matte`),
     shade = Object.entries(SHADE).map(([name, colour]) => `${name}: ${colour}`);
   return [
-    rule(matte(light), [...shade, GRAIN.light]),
-    rule(matte(dark), [GRAIN.dark]),
+    rule(matte(light), [...shade, ...ACTION, GRAIN.light]),
+    rule(matte(dark), [...ACTION, GRAIN.dark]),
     ownWells(SHADE, 'matte'),
     sectionCards(SHADE, 'matte'),
   ].join('\n');

@@ -78,10 +78,10 @@ const focusedIn = () =>
     return a.closest('#home, #side, #sideR, #cards, #stampWheel')?.id || a.id || a.className;
   });
 
-await check('Myra’s box is the whole bar, 18 px over the window’s bottom and centred', async () => {
+await check('Myra’s box is the whole bar, 14 px inside the window’s rim and centred', async () => {
   const b = await bar();
   assert.ok(b.pill && b.dock, 'the bar is up');
-  near(b.pill.b, b.h - 18, 'her box’s bottom');
+  near(b.pill.b, b.h - 22, 'her box’s bottom');
   near(b.dock.l, b.pill.l, 'the bar starts where her box does');
   near(b.dock.r, b.pill.r, 'and ends where it ends');
   near((b.dock.l + b.dock.r) / 2, b.w / 2, 'the middle of the bar, on the window’s');
