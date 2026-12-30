@@ -3,7 +3,7 @@ name: Mac install
 # reinstalls over the running copy, updates from the app's own Update now, then uninstalls. Only when the installers change.
 on:
   pull_request:
-    paths: [install.sh, uninstall.sh, packaging/install-mac.sh, src/host/update.ts, package.json, .github/workflows/mac-install.yml]
+    paths: [install.sh, uninstall.sh, packaging/install-mac.sh, src/host/update.ts, src/host/updateEnded.ts, package.json, .github/workflows/mac-install.yml]
   workflow_dispatch:
 
 jobs:
@@ -62,6 +62,27 @@ jobs:
             sleep 5
           done
           echo "The old copy is still running, or no new one opened."; cat ~/.local/share/fenmyr/update.log; exit 1
+      # /usr/local/bin comes before /bin for the installer, so this mv is the one it finds
+      - name: A new copy that can't be put in place leaves the old one, open
+        run: |
+          app=/Applications/Fenmyr.app
+          pgrep -f "Fenmyr.app/Contents/MacOS/Fenmyr" || { open "$app"; sleep 15; }
+          old=$(pgrep -f "Fenmyr.app/Contents/MacOS/Fenmyr")
+          printf '#!/bin/bash\ncase "$*" in *Fenmyr.app.new*) echo "mv: refused" >&2; exit 1;; esac\nexec /bin/mv "$@"\n' > "$RUNNER_TEMP/mv"
+          sudo mkdir -p /usr/local/bin
+          sudo install -m 755 "$RUNNER_TEMP/mv" /usr/local/bin/mv
+          said=$(./install.sh --yes) && code=0 || code=$?
+          sudo rm /usr/local/bin/mv
+          echo "$said"
+          [ "$code" != 0 ]
+          echo "$said" | grep -q "^  The new Fenmyr couldn't be put in place, so the one before it is back.$"
+          for _ in $(seq 30); do new=$(pgrep -f "Fenmyr.app/Contents/MacOS/Fenmyr" || true); [ -n "$new" ] && break; sleep 1; done
+          # one line each: bash goes on after a test that fails to the left of &&
+          [ -n "$new" ]
+          [ "$new" != "$old" ]
+          codesign --verify --deep --strict "$app"
+          [ ! -e "$app.new" ]
+          [ ! -e "$app.old" ]
       - name: Uninstall
         run: |
           ./uninstall.sh --yes

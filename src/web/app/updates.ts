@@ -18,6 +18,9 @@ let updInfo: UpdateInfo | { error: true } | null = null;
 let answered = false;
 // while Update now runs, a check must not cover its progress or re-enable its button
 let updating = false;
+// What the last update said when it stopped after closing Fenmyr. It keeps the bar until it is closed or Update now is
+// pressed, so a check for a new version doesn't write over it.
+let told = '';
 const button = (id: string) => elementById(id, HTMLButtonElement);
 // A Mac and Windows rebuild the whole app, which takes minutes; Linux reinstalls in about half a minute.
 const howLong = () => (OS === 'mac' || OS === 'windows' ? 'in a few minutes' : 'in about 30 seconds');
@@ -130,6 +133,9 @@ function showUpdate() {
       .replace(/^v/, '')
       .replace(/\.0$/, ''),
     key = `${u.latest || ''}:${u.since || ''}:${n}`;
+  $('upBar').dataset.key = key;
+  if (told) return;
+  $('upBar').classList.remove('told');
   let hid = '';
   try {
     hid = localStorage.getItem('fenmyr:upbarHidden') || '';
@@ -154,16 +160,32 @@ function showUpdate() {
     $('ubText').textContent = `Fenmyr ${ver} is ready. I’ll put it in when you quit, or`;
   if (onQuit && n > 0 && settings.autoUpdate && !asking) prepareUpdate();
   $('upBar').hidden = !(n > 0) || (!asking && hid === key && !u.preview);
-  $('upBar').dataset.key = key;
   fitUpBar();
 }
 
+function tellEnded(words: string) {
+  told = words;
+  $('ubText').textContent = words;
+  $('ubYes').hidden = $('ubNo').hidden = $('ubNotes').hidden = true;
+  $('ubGo').hidden = false;
+  $('upBar').classList.remove('ask');
+  $('upBar').classList.add('told');
+  $('upBar').hidden = false;
+  fitUpBar();
+}
+
+// the most the sentences of a stopped update take across, the least they are read well in beside the board's name, and
+// the least they have beside their own buttons, which go under them in a small window with a panel on each side
+const TOLD_WIDTH = 620,
+  TOLD_ROOM = 420,
+  TOLD_BESIDE = 340;
 // the bar sits at the top centre; if it would touch the board's name, it slides down just below it
 function fitUpBar() {
   const b = $('upBar');
   if (b.hidden) return;
   b.classList.remove('low');
-  b.style.left = '';
+  b.classList.remove('tall');
+  b.style.left = b.style.top = b.style.maxWidth = '';
   // centre it in the open space between the board's name and the tools and panels on the right; only if that's too tight does it step down
   const st = stage.getBoundingClientRect(),
     t = document.querySelector('.top')?.getBoundingClientRect(),
@@ -174,7 +196,18 @@ function fitUpBar() {
     .reduce((m, r) => Math.min(m, r.left), st.right);
   const from = (t ? t.right : st.left) + 20,
     to = right - 20;
-  if (to - from >= w) b.style.left = `${(from + to) / 2 - st.left}px`;
+  if (b.classList.contains('told') && !document.body.classList.contains('phone')) {
+    // sentences wrap, so it takes the room there is, and steps down below the name where that would make a column of them
+    const low = to - from < TOLD_ROOM,
+      start = low && t ? t.left : from,
+      room = to - start;
+    b.classList.toggle('low', low);
+    b.classList.toggle('tall', room < TOLD_BESIDE);
+    // a long name takes a second line in a small window
+    if (low && t) b.style.top = `${t.bottom - st.top + 12}px`;
+    b.style.maxWidth = `${Math.min(TOLD_WIDTH, room)}px`;
+    b.style.left = `${(start + to) / 2 - st.left}px`;
+  } else if (to - from >= w) b.style.left = `${(from + to) / 2 - st.left}px`;
   else if (t) {
     const r = b.getBoundingClientRect();
     if (r.left < t.right + 16 && r.right > t.left - 16) b.classList.add('low');
@@ -196,6 +229,10 @@ export function initUpdates() {
   $('suCheck').onclick = () => checkUpdate(true);
   initChannelRow(() => void checkUpdate(true));
 
+  void Fenmyr.updateEnded().then(words => {
+    if (words && !updating) tellEnded(words);
+  });
+
   setInterval(() => checkUpdate(), 60 * 60 * 1000);
   // still open: look again every hour
   addEventListener('focus', () => checkUpdate());
@@ -205,6 +242,9 @@ export function initUpdates() {
   });
 
   addEventListener('resize', () => fitUpBar());
+  // a board that opens with a longer name, or a panel that folds, moves the room it has
+  const beside = new ResizeObserver(() => fitUpBar());
+  for (const el of [document.querySelector('.top'), $('sideR'), $('tools')]) if (el) beside.observe(el);
 
   $('ubYes').onclick = () => {
     answered = true;
@@ -224,8 +264,11 @@ export function initUpdates() {
   };
 
   $('ubX').onclick = () => {
+    told = '';
+    const { key } = $('upBar').dataset;
     try {
-      localStorage.setItem('fenmyr:upbarHidden', $('upBar').dataset.key || '');
+      // none until the first check has answered, when the bar can only be telling how the last update ended
+      if (key) localStorage.setItem('fenmyr:upbarHidden', key);
       // ignores on purpose: storage can be blocked or full; the bar comes back on the next start
     } catch (_e) {}
     $('upBar').hidden = true;
@@ -240,26 +283,34 @@ export function initUpdates() {
   $('ubGo').onclick = async () => {
     if (!(await askToLeave({ type: 'update' }))) return;
     await saveNow();
+    told = '';
+    $('upBar').classList.remove('told');
     button('ubGo').disabled = true;
     $('ubGo').textContent = 'Updating…';
     $('upBar').classList.add('busy');
     const then = `Fenmyr will reopen ${howLong()}.`;
     $('ubText').textContent = `Getting the new version. ${then}`;
+    fitUpBar();
     try {
       await updateNow(words => {
         $('ubText').textContent = words;
+        fitUpBar();
       }, then);
     } catch (e) {
       $('ubText').textContent = messageOf(e);
+      $('upBar').classList.add('told');
       $('ubGo').textContent = 'Update now';
       button('ubGo').disabled = false;
       $('upBar').classList.remove('busy');
+      fitUpBar();
     }
   };
 
   $('suGo').onclick = async () => {
     if (!(await askToLeave({ type: 'update' }))) return;
     await saveNow();
+    if (told) $('upBar').hidden = true;
+    told = '';
     button('suGo').disabled = true;
     $('suGo').textContent = 'Updating…';
     const then = `Fenmyr will close and reopen ${howLong()}.`;

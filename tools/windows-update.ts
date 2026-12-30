@@ -3,7 +3,11 @@
 //   node tools/windows-update.ts <port> refused    the clone has changes of its own
 //   node tools/windows-update.ts <port> updates    the update works, so Fenmyr closes
 //   node tools/windows-update.ts <port> stops      the build fails, so the page says why
+//   node tools/windows-update.ts <port> told       the last update stopped after it closed Fenmyr, and the page says so
+// The note Update now leaves is kept as update-began.kept.json, since the copy that opens next takes it away.
 import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
 import { chromium } from 'playwright';
 
 const [, , port, how = ''] = process.argv;
@@ -21,13 +25,24 @@ const ENDS: Record<string, { step: boolean; end: RegExp }> = {
     end: /^The update stopped before it finished\. The build didn't work\. The details are in \S+\\build\\install-windows\.log\. Everything it did is in \S+\\Fenmyr\\update\.log\.$/,
   },
 };
+const TOLD =
+  /^The last update stopped before it finished\. Replacing the installed Fenmyr didn't work\. Close what uses \S+\\Fenmyr, then try again\. The details are in \S+\\install-windows\.log\. Everything it did is in \S+\\Fenmyr\\update\.log\.$/;
+const note = path.join(process.env.LOCALAPPDATA ?? '', 'Fenmyr', 'update-began.json');
 const wanted = ENDS[how];
-if (!port || !wanted) throw new Error(`Give the port and one of: ${Object.keys(ENDS).join(', ')}.`);
+if (!port || !(wanted || how === 'told'))
+  throw new Error(`Give the port and one of: ${Object.keys(ENDS).join(', ')}, told.`);
 
 const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
 const page = browser.contexts()[0]?.pages()[0];
 if (!page) throw new Error('Fenmyr has no page open');
 await page.waitForFunction(() => document.getElementById('suCheck')?.onclick);
+if (!wanted) {
+  await page.waitForFunction(() => document.getElementById('upBar')?.classList.contains('told'));
+  const words = (await page.textContent('#ubText')) ?? '';
+  console.log(words);
+  assert.match(words, TOLD, 'the bar says how the last update ended');
+  process.exit(0);
+}
 
 // a copy that doesn't know its clone names the command that would tell it
 const unlinked = await page.evaluate(async () => {
@@ -78,6 +93,7 @@ for (;;) {
   const lines = now ? now.said : [...said, CLOSED];
   for (const line of lines.slice(said.length)) console.log(`  ${line}`);
   said = lines;
+  if (now && fs.existsSync(note)) fs.copyFileSync(note, note.replace('.json', '.kept.json'));
   if (!now || now.ended) break;
   assert.ok(Date.now() < deadline, 'the update ended within three minutes');
   await new Promise(done => setTimeout(done, 200));

@@ -22,6 +22,7 @@ export const appOps = {
   updateCheck: (channel: UpdateChannel) => call('updateCheck', { channel }),
   updateNow: (channel: UpdateChannel) => call('updateNow', { channel }),
   updateProgress: () => call('updateProgress'),
+  updateEnded: () => call('updateEnded'),
   updatePrepare: () => call('updatePrepare'),
 };
 
@@ -34,6 +35,7 @@ export const appFallbacks: typeof appOps = {
   updatePrepare: desktopOnly,
   updateNow: desktopOnly,
   updateProgress: async () => null,
+  updateEnded: async () => null,
   // a browser has no host to ask
   assistiveTech: async () => false,
   version: desktopOnly,

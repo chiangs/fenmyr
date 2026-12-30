@@ -39,6 +39,9 @@ export const appBuildOf = (version: string, stamp: BuildStamp, where: Where): Ap
   short: stamp.commit?.slice(0, 7) ?? null,
 });
 
+/** One build told from another, the same commit built again included. */
+export const buildId = (b: AppBuild) => [b.commit ?? b.version, b.builtAt].filter(Boolean).join(' ');
+
 // "1.1.0-beta.2 · Beta · a1b2c3d + changes", leaving out whatever isn't known
 export function versionLine(b: AppBuild) {
   const commit = b.short && b.changes ? `${b.short} + changes` : b.short;

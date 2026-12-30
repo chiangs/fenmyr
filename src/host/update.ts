@@ -16,6 +16,7 @@ import { compareVersions } from '../shared/version.ts';
 import { runGit } from './git.ts';
 import { download as fetchTo, getBytes } from './net.ts';
 import P from './paths.ts';
+import { forgetBegan, lastSaid, noteBegan, runs, stoppedWords, whenEnded } from './updateEnded.ts';
 import { newestTag } from './updateTags.ts';
 import { windowsInstaller } from './updateWindows.ts';
 import { isRecord, readJSON, run, text, which } from './util.ts';
@@ -237,36 +238,30 @@ async function refuseUnsafe(dir: string, tags: boolean) {
 // this copy before it ends, so `stopped` is only ever set when it stopped early.
 let started: { stopped?: string } | null = null;
 
-// The installers say each step, and what went wrong, on a line of their own two spaces in. Details under a line are
-// indented further, and asides are in brackets; the picture in front of a line (🫧, ✓) is left off.
-function lastSaid() {
-  try {
-    return (
-      fs
-        .readFileSync(P.updateLog, 'utf8')
-        .split('\n')
-        .filter(l => /^ {2}[^\s(]/.test(l))
-        .at(-1)
-        ?.replace(/^[^\p{L}\p{N}"]+/u, '')
-        .trim()
-        .replace(/:$/, '') ?? ''
-    );
-  } catch {
-    return '';
-  }
-}
-
-function stoppedWords(code: number | null) {
-  const said = lastSaid();
+function stoppedNow(code: number | null) {
   if (code === 0) return "The update finished, but Fenmyr didn't reopen. Quit Fenmyr and open it again.";
-  const why = said ? ` ${said}${/[.!?]$/.test(said) ? '' : '.'}` : '';
-  return `The update stopped before it finished.${why} Everything it did is in ${P.updateLog}.`;
+  return stoppedWords('The update', P.updateLog);
 }
 
 /** How the update Update now started is going: the step its installer is on, so a wait of minutes on a Mac is seen to
  *  move, and once it has stopped early, what to tell the person. Null when none was started. */
-export const progress = () =>
-  started && { step: lastSaid(), ...(started.stopped === undefined ? {} : { stopped: started.stopped }) };
+export function progress() {
+  if (!started) return null;
+  const { stopped } = started,
+    step = lastSaid(P.updateLog);
+  if (stopped === undefined) return { step };
+  // told here, so the next copy has nothing left to tell
+  forgetBegan(P.updateBegan);
+  return { step, stopped };
+}
+
+// kept for as long as this copy is open, so a page that loads again still learns of it
+let ended: Promise<string | null> | undefined;
+/** What the last update said when it stopped after it had closed the copy that started it, or null. `build` is this copy. */
+export function lastEnded(build: string) {
+  ended ??= whenEnded({ note: P.updateBegan, log: P.updateLog, build, runs });
+  return ended;
+}
 
 const firstLine = (b: Buffer) =>
   b
@@ -309,7 +304,16 @@ async function shellInstaller(dir: string, to: string | null) {
   };
 }
 
-export async function now(channel: UpdateChannel): Promise<'updating'> {
+// an update goes on without its note: only a stop after Fenmyr has closed would then go untold
+function noteUpdate(build: string, pid: number | undefined) {
+  try {
+    if (pid !== undefined) noteBegan(P.updateBegan, build, pid);
+  } catch (e) {
+    console.error("The update's note wasn't written:", e);
+  }
+}
+
+export async function now(channel: UpdateChannel, build: string): Promise<'updating'> {
   if (preview()) throw new Error('This is a preview, so nothing changed.');
   const dir = repoDir();
   if (dir) {
@@ -330,11 +334,13 @@ export async function now(channel: UpdateChannel): Promise<'updating'> {
     child.unref();
     const run: { stopped?: string } = {};
     started = run;
+    ended = Promise.resolve(null);
+    noteUpdate(build, child.pid);
     child.on('error', () => {
-      run.stopped = stoppedWords(null);
+      run.stopped = stoppedNow(null);
     });
     child.on('exit', code => {
-      run.stopped = stoppedWords(code);
+      run.stopped = stoppedNow(code);
     });
     return 'updating';
   }

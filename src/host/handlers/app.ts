@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { app, shell } from 'electron';
+import { buildId } from '../../shared/buildStamp.ts';
 import { diagnosticsText, LOG_LINES } from '../../shared/diagnosticsText.ts';
 import { appBuild } from '../appBuild.ts';
 import { logPageError } from '../callLog.ts';
@@ -52,8 +53,9 @@ export const appHandlers = {
   fonts: () => fonts(),
   updateCheck: a => update.check(update.channelOf(a.channel)),
   updatePrepare: () => update.prepare(),
-  updateNow: a => update.now(update.channelOf(a.channel)),
+  updateNow: a => update.now(update.channelOf(a.channel), buildId(appBuild())),
   updateProgress: () => update.progress(),
+  updateEnded: () => update.lastEnded(buildId(appBuild())),
   reveal: a => {
     shell.showItemInFolder(a.path === undefined || a.path === null ? P.boardsDir : need.path(a.path, 'path'));
     return true;

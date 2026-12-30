@@ -228,6 +228,9 @@ if ($To -or $Update) {
   exit $LASTEXITCODE
 }
 
+# Update now's note of this update holds the PowerShell that Windows ends with Fenmyr, so the one that goes on names itself.
+# In brackets it is an aside, which Update now never shows as a step.
+if ($Piped) { Say "  (Installer $PID)" }
 Say ''
 Say "  Installing Fenmyr$Dots"
 
@@ -372,7 +375,11 @@ function Close-Fenmyr {
 }
 Close-Fenmyr
 try { Switch-ToNew $App }
-catch { Write-Log "$_"; Stop-WithLog "Replacing the installed Fenmyr didn't work. Close what uses $App, then try again." }
+catch {
+  Write-Log "$_"
+  try { Remove-Folder "$App.new" } catch { Write-Log "Left $App.new: $_" }
+  Stop-WithLog "Replacing the installed Fenmyr didn't work. Close what uses $App, then try again."
+}
 
 # --- 5. the Start Menu ---
 # Made with what Windows' own compiler for .NET builds, for two things WScript.Shell can't do: a path with letters outside the

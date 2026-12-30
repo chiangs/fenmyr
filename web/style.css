@@ -2204,8 +2204,17 @@ body.phone .ub-link { display: none; }
 .ub-yes { padding: 8px 14px; background: var(--action-paint); color: var(--action-ink); font-weight: 700; }
 .ub-yes:hover { background: var(--action-hover-paint); }
 .upbar.ask .ub-text { margin-right: 10px; }
+/* what an update said when it stopped is a few sentences, not a line */
+.upbar.told { width: max-content; line-height: 1.4; }
+.upbar.told .ub-text { padding-block: 4px; white-space: normal; overflow-wrap: anywhere; }
+.upbar.told .ub-go, .upbar.told .ub-x { flex: none; }
+.upbar.told.tall { flex-wrap: wrap; padding: 8px 12px; }
+.upbar.told.tall .ub-spark { display: none; }
+.upbar.told.tall .ub-text { flex: 1 0 100%; margin: 0; }
 .upbar.low { top: 84px; }
 html.native .upbar.low { top: 80px; }
+/* at the bottom of a phone, where a top as well would stretch it over the board */
+body.phone .upbar.low { top: auto; }
 
 /* what the other computer changed on this board too: a bar under the board's name, and the review that opens under it */
 .upbar.clashbar { top: 68px; animation: none; }

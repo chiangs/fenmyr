@@ -51,6 +51,9 @@ export type AppOps = {
   updatePrepare: { args: None; result: string };
   updateNow: { args: { channel: UpdateChannel }; result: 'updating' };
   updateProgress: { args: None; result: { step: string; stopped?: string } | null };
+  // what to tell the person of an update that stopped after it had closed the copy that started it; null when the last one
+  // finished, told of it itself or is still at work
+  updateEnded: { args: None; result: string | null };
   // a file or folder shown in the system's file manager: the boards folder when no path is given
   reveal: { args: { path?: string }; result: true };
   openURL: { args: { url: string }; result: true };

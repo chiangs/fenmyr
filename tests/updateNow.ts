@@ -212,6 +212,8 @@ try {
     'what the installer said, and where its log is',
   );
   assert.deepStrictEqual([failed.label, failed.disabled], ['Update now', false], 'and Update now can be pressed again');
+  const note = path.join(l.data, 'fenmyr', 'update-began.json');
+  assert.ok(!fs.existsSync(note), 'this copy told of it, so none is left for the next to tell');
   installer('exit 3');
   assert.strictEqual(
     (await pressInSettings()).sub,
