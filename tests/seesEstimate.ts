@@ -76,6 +76,7 @@ const before: ChatAction = {
       pictures: [],
       shortened: [],
       unseen: [],
+      sketched: [],
       tooBig: [],
     },
   },

@@ -97,7 +97,7 @@ export function buildUse(sel: ReadonlySet<string>, window: number): ContextUse {
     if (tokens) parts.push({ kind: repo, tokens });
     if (words) parts.push({ kind: board, tokens: tokensOf(words) });
   }
-  return { window, parts, left: [], pictures: [], shortened: [], unseen: [], tooBig: [] };
+  return { window, parts, left: [], pictures: [], shortened: [], unseen: [], sketched: [], tooBig: [] };
 }
 
 /** What the next message would take of the model's window and whether the board would be trimmed, for the cards `sel`,

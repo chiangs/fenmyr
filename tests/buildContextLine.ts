@@ -75,6 +75,7 @@ const use: ContextUse = {
   pictures: [],
   shortened: [],
   unseen: ['scr'],
+  sketched: ['scr'],
   tooBig: [],
 };
 const T = Date.UTC(2026, 10, 2, 9, 30);
@@ -145,6 +146,7 @@ try {
       'Read 12 cards, 2 pictures and design.md · about 2% of the context',
       '2 cards were left out to fit',
       '1 screen wasn’t in view, so its layout went without a picture',
+      'Its sketch went as a picture',
       'src/App.tsx +3 −1',
       'Preview runs · no errors',
     ],
@@ -152,7 +154,7 @@ try {
   );
   assert.deepStrictEqual(
     first.marks,
-    ['done', 'bad', 'bad', 'done', 'done'],
+    ['done', 'bad', 'bad', 'bad', 'done', 'done'],
     'the lines about what was left out are marked, the rest are as they were',
   );
   assert.strictEqual(

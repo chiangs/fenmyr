@@ -100,10 +100,11 @@ export function chatSketches(board: readonly Card[], selected: ReadonlySet<strin
   return newest ? [newest] : [];
 }
 
-/** What each picture of `sketches` draws, in their order: the name it goes by (its container's name, or its first stroke's
- *  id, the same ids the board lists), its strokes in the board's order, and their joined box. A sketch drawn in a container
- *  is drawn with the strokes of every part under it too (`wholeSketch`), so a layout is seen whole, and that is settled
- *  here and not in the choice of sketches, so the parts take no place from the sketches the person asked about. */
+/** What each picture of `sketches` draws, in their order: its sketch's id, the name it goes by (its container's name, or its
+ *  first stroke's id, the same ids the board lists), its strokes in the board's order, and their joined box. A sketch drawn
+ *  in a container is drawn with the strokes of every part under it too (`wholeSketch`), so a layout is seen whole, and that
+ *  is settled here and not in the choice of sketches, so the parts take no place from the sketches the person asked
+ *  about. */
 export function seenOf(sketches: readonly Sketch[], board: readonly Card[]) {
   const cards = new Map(board.map(c => [c.id, c]));
   return sketches.map(s => {
@@ -112,7 +113,7 @@ export function seenOf(sketches: readonly Sketch[], board: readonly Card[]) {
         const c = cards.get(id);
         return c?.type === 'drawing' ? [c] : [];
       });
-    return { name: s.in?.name || (s.strokes[0] ?? s.id), strokes, box: whole.box };
+    return { id: s.id, name: s.in?.name || (s.strokes[0] ?? s.id), strokes, box: whole.box };
   });
 }
 
@@ -121,13 +122,16 @@ export function seenOf(sketches: readonly Sketch[], board: readonly Card[]) {
 export const sketchTokens = (sketches: readonly Sketch[], board: readonly Card[]) =>
   seenOf(sketches, board).reduce((n, s) => n + pictureTokens(...sketchPictureSize(s.box.w, s.box.h)), 0);
 
-/** The pictures of `sketches` as files to send with a message, each named after its sketch. One that can't be drawn is
- *  left out. */
-export async function sketchPictures(sketches: readonly Sketch[], board: readonly Card[]): Promise<AskFile[]> {
-  const pictures: AskFile[] = [];
-  for (const { name, strokes } of seenOf(sketches, board)) {
+/** The pictures of `sketches` as files to send with a message, each named after its sketch, and the ids of the sketches
+ *  they are of. One that can't be drawn is left out. */
+export async function sketchPictures(sketches: readonly Sketch[], board: readonly Card[]) {
+  const files: AskFile[] = [],
+    ids: string[] = [];
+  for (const { id, name, strokes } of seenOf(sketches, board)) {
     const data = await strokesPicture(strokes).catch(() => null);
-    if (data) pictures.push({ name: `${name}.png`, data });
+    if (!data) continue;
+    files.push({ name: `${name}.png`, data });
+    ids.push(id);
   }
-  return pictures;
+  return { files, ids };
 }

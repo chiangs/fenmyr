@@ -129,7 +129,7 @@ export function parseNoPicture(x: unknown): NoPicture {
     strings(isRecord(x) ? x[key] : [])
       .slice(0, 100)
       .map(id => id.slice(0, 80));
-  return { unseen: ids('unseen'), tooBig: ids('tooBig'), over: ids('over') };
+  return { unseen: ids('unseen'), sketched: ids('sketched'), tooBig: ids('tooBig'), over: ids('over') };
 }
 
 /** Writes the files into a folder of their own under ASK_ROOT, named by number so a name can't reach outside it. */

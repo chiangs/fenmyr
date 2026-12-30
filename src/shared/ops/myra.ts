@@ -9,8 +9,9 @@ export type SpeechStatus = { program: string | null; model: 'ready' | 'downloadi
 
 /** What a card looks like, as a data: URL, named as a build names it: "image <label>", "screen <name>", "sketch <name>". */
 export type CardPicture = { id: string; name: string; data: string };
-/** Card ids whose picture didn't go: screens out of view, pictures too big to send, and cards past the most pictures. */
-export type NoPicture = { unseen: string[]; tooBig: string[]; over: string[] };
+/** Card ids whose picture didn't go: screens out of view, pictures too big to send, and cards past the most pictures.
+ *  sketched: the screens out of view whose sketch went, as one of the message's sketches. */
+export type NoPicture = { unseen: string[]; sketched: string[]; tooBig: string[]; over: string[] };
 
 export type UsageTotals = { asks: number; tokensIn: number; tokensOut: number; cost: number };
 export type UsageSummary = { today: UsageTotals; week: UsageTotals; all: UsageTotals; since: number };
