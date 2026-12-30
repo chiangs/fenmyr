@@ -268,7 +268,8 @@ const popupsDark: Group = {
 // The pill under her input, its open menu, and the Effort flyout beside it, with Sonnet at Medium chosen so the menu
 // shows its tick and the Effort row has a level. A checkout without the picker has no pill: the steps leave the open
 // chat as it is, and the states are listed as meant.
-const SONNET = { provider: 'claude-code', id: 'sonnet', effort: 'medium' };
+// The id is one saved before the menu listed families, which a checkout from then lists and one from now reads as Sonnet.
+const SONNET = { provider: 'claude-code', id: 'claude-sonnet-5-5', effort: 'medium' };
 const openChat: Step = async page => {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.click('#mPill');
