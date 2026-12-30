@@ -22,7 +22,7 @@ for (const [k, v] of Object.entries({ NAME: 'Test', EMAIL: 'test@example.com' })
 }
 const storage = await import('../src/host/storage.ts');
 const { incoming, readOwnPush } = await import('../src/host/repoRead.ts');
-const { heldAtHead } = await import('../src/host/repoAgain.ts');
+const { heldIn } = await import('../src/host/repoAgain.ts');
 const { isAgain, markRead, readAt } = await import('../src/host/repoReadAt.ts');
 const git = await import('../src/host/git.ts');
 const { default: P } = await import('../src/host/paths.ts');
@@ -190,7 +190,7 @@ await c.check('what a repo holds is read from its last commit, with the working 
   await w.push();
   w.link(null);
   assert.ok(!fs.existsSync(path.join(w.a, copyFile(w.id('plan')))), 'the unlink cleared the working tree');
-  const held = await heldAtHead(w.a);
+  const held = await heldIn(w.a);
   assert.deepStrictEqual(
     held.boards.sort((x, y) => x.id.localeCompare(y.id)),
     [
@@ -215,7 +215,7 @@ await c.check('a Not synced folder is not among what a repo holds', async () => 
       ],
     }),
   });
-  assert.deepStrictEqual((await heldAtHead(dir)).folders, ['f']);
+  assert.deepStrictEqual((await heldIn(dir)).folders, ['f']);
 });
 
 await c.check('a repo with no commit, and a folder that is no repo, hold nothing', async () => {
@@ -223,7 +223,7 @@ await c.check('a repo with no commit, and a folder that is no repo, hold nothing
     plain = path.join(work, 'plain');
   init(empty);
   fs.mkdirSync(plain);
-  for (const dir of [empty, plain]) assert.deepStrictEqual(await heldAtHead(dir), { boards: [], folders: [] });
+  for (const dir of [empty, plain]) assert.deepStrictEqual(await heldIn(dir), { boards: [], folders: [] });
 });
 
 await bothWays('a push counted, nothing new on GitHub: nothing to read in from *', 'quiet', async (w, again) => {

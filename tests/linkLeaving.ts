@@ -16,7 +16,20 @@ const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-leavi
 const bin = path.join(work, 'bin'),
   github = path.join(work, 'github');
 // one project and one repo for each case, so none depends on another; a public repo asks once more before the link
-const CASES = ['back', 'keep', 'take', 'old-keep', 'old-take', 'nofolder', 'none', 'public'] as const;
+const CASES = [
+  'back',
+  'keep',
+  'take',
+  'old-keep',
+  'old-take',
+  'nofolder',
+  'none',
+  'public',
+  'private',
+  'unseen',
+  'behind',
+  'elsewhere',
+] as const;
 type Case = (typeof CASES)[number];
 const board = (id: string, name: string, more: Record<string, unknown>) => ({
   id,
@@ -71,18 +84,40 @@ const getCopy = async (name: Case) => {
   await page.waitForSelector('.rl-repo');
   await r.choose(`ann/${name}`);
 };
-// the project's folder from before the unlink: the repo with its boards cleared from the working tree
-const pickOld = async (name: Case) => {
+// the project's folder from before the unlink: the repo with its boards cleared from the working tree. since: what the
+// other computer pushes after it was last used, which only a fetch brings
+const pickOld = async (name: Case, since?: Record<string, unknown>) => {
   const old = path.join(work, `old-${name}`);
   execFileSync('git', ['clone', '-q', path.join(github, 'ann', `${name}.git`), old]);
+  if (since) pushThere(name, since);
   // over SSH, which the stand-in doesn't point elsewhere, so the app sees whose repo on GitHub it is
-  execFileSync('git', ['-C', old, 'remote', 'set-url', 'origin', `git@github.com:ann/${name}.git`]);
+  else execFileSync('git', ['-C', old, 'remote', 'set-url', 'origin', `git@github.com:ann/${name}.git`]);
   fs.rmSync(path.join(old, 'fenmyr'), { recursive: true });
   await openRepo(name);
   await page.evaluate(dir => Reflect.set(window.Fenmyr, 'repoPick', async () => dir), old);
   await page.click('.rl-body [data-a="pick"]');
   return old;
 };
+const pushThere = (name: Case, files: Record<string, unknown>) => {
+  const dir = path.join(work, `there-${name}`),
+    git = (...args: string[]) =>
+      execFileSync('git', ['-C', dir, '-c', 'user.name=T', '-c', 'user.email=t@e.st', ...args], { stdio: 'ignore' });
+  execFileSync('git', ['clone', '-q', path.join(github, 'ann', `${name}.git`), dir]);
+  for (const [rel, value] of Object.entries(files)) fs.writeFileSync(path.join(dir, rel), JSON.stringify(value));
+  git('add', '-A');
+  git('commit', '-qm', 'there');
+  git('push', '-q');
+};
+const change = (id: string, more: Record<string, unknown>) =>
+  page.evaluate(
+    async ({ id, more }) => {
+      const b = await window.Fenmyr.load(id);
+      if (!b) throw new Error(`no board ${id}`);
+      await window.Fenmyr.save({ ...b, ...more });
+      await window.__fenmyr.refreshBoards();
+    },
+    { id, more },
+  );
 const ASKED = /Not synced here: Plan and 1 board inside it\. Linking takes them out of the repo/;
 
 try {
@@ -92,7 +127,14 @@ try {
         projects: cases.map(id => ({ id, name: id, open: true })),
         folders: cases.flatMap(p => [
           { id: `${p}-ns`, name: 'Not synced', project: p, kind: 'notSynced', open: true },
-          { id: `${p}-${p === 'nofolder' ? 'other' : 'ideas'}`, name: 'Ideas', project: p, open: true },
+          {
+            id: `${p}-${p === 'nofolder' ? 'other' : 'ideas'}`,
+            name: 'Ideas',
+            project: p,
+            open: true,
+            ...(p === 'behind' ? { parent: `${p}-ns` } : {}),
+          },
+          ...(p === 'behind' ? [{ id: `${p}-late`, name: 'Later', project: p, open: true }] : []),
         ]),
         order: {},
       });
@@ -193,6 +235,44 @@ try {
     assert.doesNotMatch(status(old), /^.?D/m);
     await r.press('done');
     await r.closed();
+  });
+  await c.check('kept out of a private board it was put inside, which stays private', async () => {
+    await change('private-plan', { folder: null, parent: 'private-diary' });
+    await getCopy('private');
+    await r.sees(ASKED);
+    assert.doesNotMatch(await r.screen(), /Diary/);
+    await kept('private', r.copyAt('private'), 'private-ideas');
+  });
+  await c.check(
+    'a board inside that is only on GitHub is counted, and one the repo never had is said to go in',
+    async () => {
+      await page.evaluate(id => window.Fenmyr.remove(id), 'unseen-inner');
+      await change('unseen-diary', { folder: null, parent: 'unseen-plan' });
+      await getCopy('unseen');
+      await r.sees(ASKED);
+      await r.sees(/If you keep them, 1 board inside it that the repo doesn’t have yet goes in too\./);
+      assert.doesNotMatch(await r.screen(), /Diary/);
+      await r.press('back');
+    },
+  );
+  await c.check('an old folder is asked about as GitHub is now, not as it was last fetched', async () => {
+    await change('behind-plan', { folder: 'behind-late' });
+    const old = await pickOld('behind', {
+      'fenmyr/boards/behind-new.json': board('behind-new', 'New there', { folder: 'behind-ideas' }),
+    });
+    await r.sees(/The repo has boards in the folder Ideas that aren’t on this computer/);
+    assert.strictEqual(r.project('behind')?.repo, undefined);
+    assert.strictEqual(execFileSync('git', ['-C', old, 'rev-list', '--count', 'HEAD..@{u}']).toString().trim(), '1');
+  });
+  await c.check('a folder whose boards are in another project, or in none, isn’t linked', async () => {
+    await change('elsewhere-plan', { folder: 'none-ideas' });
+    await change('elsewhere-inner', { folder: null, parent: null });
+    await pickOld('elsewhere');
+    await r.sees(/Some boards or folders this repo holds are now in none and outside any project\./);
+    await r.press('done');
+    await r.closed();
+    assert.strictEqual(r.project('elsewhere')?.repo, undefined);
+    assert.strictEqual(await folderOf('elsewhere-plan'), 'none-ideas');
   });
   assert.deepStrictEqual(l.errors, []);
 } finally {

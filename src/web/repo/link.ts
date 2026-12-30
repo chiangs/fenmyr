@@ -96,7 +96,8 @@ function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
       markWarned(p, gh);
       await go();
     };
-    show({ kind: 'public', where: `${gh.owner}/${gh.name}`, known: seen === 'public', boards: boardsGoing(p), yes });
+    const boards = boardsGoing(p) + keeping();
+    show({ kind: 'public', where: `${gh.owner}/${gh.name}`, known: seen === 'public', boards, yes });
     return false;
   }
 
@@ -121,7 +122,7 @@ function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
   };
 
   const linkTo = async (r: Repo) => {
-    let read: ReadIn | null = null;
+    let read: ReadIn | 'unread' | null = null;
     await keepThem();
     const p = live();
     if (p.repo?.path !== r.root) {
@@ -140,7 +141,7 @@ function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
       await refreshBoards();
       chirp(`Linked “${p.name}” to its repo ✦`, 3000);
       // what another computer put in the repo comes in first, its prototyping folder with it, so none is made twice
-      read = await readIn(wholeRepo(live())).catch(() => null);
+      read = await readIn(wholeRepo(live())).catch((): 'unread' => 'unread');
       // a new project has somewhere for its first board, when its repo brought no folder for one
       if (draft && !appState.folders.some(f => f.project === p.id && !f.kind)) await createFirstFolder(live());
       // a linked project is ready for prototypes, so it gets somewhere to keep them
@@ -165,7 +166,7 @@ function repoDialog(first: Project, then?: () => unknown, draft?: Draft) {
     if (await publicOk(gh, await activeAccount(), null, 'Link it', () => link(r))) return link(r);
   };
 
-  const { askLeaving, answerLeaving, keepThem } = leaveSteps({
+  const { askLeaving, answerLeaving, keepThem, keeping } = leaveSteps({
     show,
     project: live,
     link: linkAsking,

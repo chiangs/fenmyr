@@ -4,8 +4,10 @@
 import { inNotSynced, inRepoOf, projectOf } from '../../shared/boardHome.ts';
 import type { Folder, Project } from '../../shared/model.ts';
 import type { RepoHolds } from '../../shared/ops.ts';
+import { githubOf } from '../../shared/repos.ts';
 import { appState } from '../core/state.ts';
 import type { Repo, Step } from './linkScreens.ts';
+import { activeAccount } from './publicRepo.ts';
 
 // the library as it is once the project is linked
 const linkedTo = (p: Project, root: string) => ({
@@ -20,7 +22,8 @@ export const boardsGoing = (p: Project) => {
 };
 
 // The boards the link would take out of the repo: top, the ones no other of them holds; inside, how many more sit in
-// those. folders: those in Not synced with a board of the repo's that isn't here, which can't be named or moved.
+// those, on this computer or only on GitHub. brings: how many boards the repo never had sit in those, so keeping them puts
+// those in it too. folders: those in Not synced with a board of the repo's that isn't here, which can't be named or moved.
 function leaving(p: Project, root: string, holds: RepoHolds) {
   const lib = linkedTo(p, root),
     { boardList } = appState,
@@ -42,12 +45,36 @@ function leaving(p: Project, root: string, holds: RepoHolds) {
   // a board that isn't here goes with the board here that holds it, and otherwise its folder decides
   const strange = holds.boards.filter(b => !here.has(b.id) && !around(b.id).some(id => here.has(id))),
     stuck = new Set(strange.map(b => held.get(around(b.id).at(-1) ?? b.id)?.folder).filter(f => inNotSynced(lib, f))),
-    top = [...out].filter(id => !around(id).some(up => out.has(up)));
+    top = [...out].filter(id => !around(id).some(up => out.has(up))),
+    within = (id: string) => around(id).some(up => out.has(up));
   return {
     folders: appState.folders.filter(f => stuck.has(f.id)).map(f => f.name),
     top: top.flatMap(id => here.get(id) ?? []),
-    inside: out.size - top.length,
+    inside: out.size - top.length + holds.boards.filter(b => !here.has(b.id) && within(b.id)).length,
+    brings: boardList.filter(b => !held.has(b.id) && within(b.id)).length,
   };
+}
+
+// Where the repo's boards and folders are, when some are in another project or in none. The link would take those out of
+// the repo, since a board is in one project, so it isn't made.
+function elsewhere(p: Project, holds: RepoHolds) {
+  const boards = new Set(holds.boards.map(b => b.id)),
+    owners = new Set([
+      ...appState.folders.filter(f => holds.folders.includes(f.id)).map(f => f.project ?? null),
+      ...appState.boardList.filter(b => boards.has(b.id)).map(b => projectOf(appState, appState.boardList, b.id)),
+    ]);
+  owners.delete(p.id);
+  const projects = appState.projects.filter(x => owners.has(x.id)).map(x => x.name);
+  return owners.size ? { projects, loose: projects.length < owners.size } : null;
+}
+
+// What GitHub has now, so an old folder is asked about and read in as a new copy is. Out of reach, what was last fetched
+// is all there is to go by.
+async function fetchFirst(repo: Repo) {
+  const origin = repo.remotes.find(x => x.name === 'origin');
+  if (!origin) return;
+  const account = githubOf(origin.url) ? await activeAccount() : '';
+  await Fenmyr.gitFetch({ root: repo.root, account, quiet: true }).catch(() => null);
 }
 
 /** What these steps need of the dialog they run in, and of the library. */
@@ -78,11 +105,14 @@ export function leaveSteps({ show, project, link, moveBoard, firstFolder, refres
     keep = null;
     const p = project();
     if (p.repo?.path === repo.root) return link(repo);
+    await fetchFirst(repo);
     const holds = await Fenmyr.repoHolds({ root: repo.root }),
-      { folders, top, inside } = leaving(p, repo.root, holds);
+      away = elsewhere(p, holds);
+    if (away) return show({ kind: 'elsewhere', ...away });
+    const { folders, top, inside, brings } = leaving(p, repo.root, holds);
     if (folders.length) return show({ kind: 'heldBack', folders });
     if (!top.length) return link(repo);
-    return show({ kind: 'leaving', repo, holds, boards: top.map(b => b.name), inside });
+    return show({ kind: 'leaving', repo, holds, boards: top.map(b => b.name), inside, brings });
   };
 
   /** What the person answered. Nothing moves until the link, since the question about a public repo may come first. */
@@ -108,5 +138,12 @@ export function leaveSteps({ show, project, link, moveBoard, firstFolder, refres
     keep = null;
   };
 
-  return { askLeaving, answerLeaving, keepThem };
+  /** How many boards the answer sends to the repo besides the ones that go anyway, for the public-repo question. */
+  const keeping = () => {
+    if (!keep) return 0;
+    const { top, inside, brings } = leaving(project(), keep.root, keep.holds);
+    return top.length + inside + brings;
+  };
+
+  return { askLeaving, answerLeaving, keepThem, keeping };
 }

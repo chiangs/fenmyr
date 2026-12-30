@@ -9,19 +9,20 @@ import {
   inCommit,
   PROTOTYPES,
 } from '../../shared/repos.ts';
+import { codeOf } from '../core/base.ts';
 import { appState, session } from '../core/state.ts';
 import { openBoard } from '../library/openBoard.ts';
 import { HELD } from '../myra/replyView.ts';
 import { say } from '../myra/say.ts';
 import { hostBusy, stillBuildingIn } from '../proto/buildWait.ts';
 import { askGit } from './askGit.ts';
-import { openPlace, type RepoPlace, scopeOf } from './codeFolder.ts';
+import { openPlace, type RepoPlace, scopeOf, wholeRepo } from './codeFolder.ts';
 import { boardWords, joinsFirst } from './commitWords.ts';
 import { repoChanged } from './gitbar.ts';
 import { committedWords } from './nextStep.ts';
 import { publicNote } from './publicRepo.ts';
 import { plural } from './states.ts';
-import { fetchNow, pullNow } from './sync.ts';
+import { fetchNow, pullNow, readIn } from './sync.ts';
 
 // What Myra and the git bar may do with git. Nothing runs without the person's say-so: a commit takes one tap, a push a
 // button that names where it goes.
@@ -86,7 +87,12 @@ export async function askCommit(place: RepoPlace | null, message: string) {
         cls: 'next',
         // asked before a build began
         held: () => stillBuildingIn(root, 'commit'),
-        run: () => commit(place, said).catch(failed),
+        run: () =>
+          commit(place, said).catch(e => {
+            failed(e);
+            // GitHub's boards are still to be read in after a link, and a fetch does that
+            if (codeOf(e) === 'refused') void fetchNow(place, true);
+          }),
       },
       { label: 'Not now', quiet: true, run: () => {} },
     ],
@@ -138,6 +144,8 @@ export async function askPush(place: RepoPlace) {
 export async function pushFirst(project: Project) {
   const root = project.repo?.path;
   if (!root || stillBuildingIn(root, 'commit')) return false;
+  // after a link, GitHub's boards may still be to read in, and nothing goes before they are
+  await readIn(wholeRepo(project));
   const waiting = waitingOn(project);
   if (waiting.length) {
     askReviewFirst(waiting);

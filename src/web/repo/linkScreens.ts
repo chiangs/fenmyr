@@ -5,7 +5,7 @@ import type { GitHubRepo } from '../../shared/repos.ts';
 import { esc } from '../ui/dom.ts';
 import { BACK, btns, button, CLOSE, note } from './dialogParts.ts';
 import type { Here } from './getRepo.ts';
-import { cameNote, heldBackScreen, leavingScreen } from './linkAgainScreens.ts';
+import { cameNote, elsewhereScreen, heldBackScreen, leavingScreen } from './linkAgainScreens.ts';
 import { publicWords } from './publicRepo.ts';
 import { plural } from './states.ts';
 import type { ReadIn } from './sync.ts';
@@ -18,12 +18,15 @@ export type PickStep = Extract<Step, { kind: 'pickGitHub' }>;
 export type Step =
   // boards: how many of the project's go in the repo once it is linked
   | { kind: 'start'; suggested: RepoSuggestion; boards: number }
-  // came: what the link brought in from GitHub, or null when nothing did
-  | { kind: 'linked'; repo: Repo; github: GitHubLink | null; came: ReadIn | null }
-  // boards the repo holds that are in Not synced here, by name, and how many more sit inside them
-  | { kind: 'leaving'; repo: Repo; holds: RepoHolds; boards: string[]; inside: number }
+  // came: what the link brought in from GitHub, null when nothing did, or unread when it couldn't be read
+  | { kind: 'linked'; repo: Repo; github: GitHubLink | null; came: ReadIn | 'unread' | null }
+  // boards the repo holds that are in Not synced here, by name, how many more sit inside them, and how many the repo
+  // never had do
+  | { kind: 'leaving'; repo: Repo; holds: RepoHolds; boards: string[]; inside: number; brings: number }
   // folders in Not synced here that the repo has a board in which isn't here, by name
   | { kind: 'heldBack'; folders: string[] }
+  // the folder's repo holds boards or folders that are in other projects here, by name, or in none
+  | { kind: 'elsewhere'; projects: string[]; loose: boolean }
   | { kind: 'gone'; path: string }
   | { kind: 'noGit'; dir: string; install: string | null }
   | { kind: 'notRepo'; dir: string }
@@ -309,6 +312,8 @@ export function screen(s: Step, fresh = false): string {
       return leavingScreen(s);
     case 'heldBack':
       return heldBackScreen(s);
+    case 'elsewhere':
+      return elsewhereScreen(s);
     case 'github':
       return githubScreen(s);
     case 'fromGitHub':

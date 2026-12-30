@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { mergeBoards } from '../shared/boardMerge.ts';
 import { mediaUsed } from '../shared/fenmyrStrip.ts';
+import { HostError } from '../shared/hostError.ts';
 import type { Incoming } from '../shared/ops.ts';
 import { BOARD_HOME, tooBigFile } from '../shared/repos.ts';
 import { hold } from './aside.ts';
@@ -19,10 +20,10 @@ import { gitPath } from './inside.ts';
 import { log } from './log.ts';
 import { keepOriginal } from './oldPictures.ts';
 import P from './paths.ts';
-import { boardsAtHead, lastShared, withoutUnknown } from './repoAgain.ts';
+import { boardsAtHead, goneHere, heldIn, lastShared, withoutUnknown } from './repoAgain.ts';
 import { clearAgain, isAgain, markRead, readAt } from './repoReadAt.ts';
 import * as storage from './storage.ts';
-import { isRecord, readJSON, readJSONKeeping } from './util.ts';
+import { isRecord, readJSON } from './util.ts';
 
 // again: the project was linked to this repo again and hasn't read it since (repoAgain.ts). known: a commit whose boards
 // this computer had read; unknown: there is none, so `at` is only where the branch meets GitHub's
@@ -40,12 +41,6 @@ async function baseOf(root: string, theirs: string): Promise<Base> {
   const read = readAt(root);
   if (!read || !(await isAncestor(root, read, theirs))) return { first: true, at: met };
   return { first: false, at: met && (await isAncestor(root, read, met)) ? met : read };
-}
-
-// the boards this computer's own copy of the project file says were taken out here
-function goneHere(root: string): Set<string> {
-  const file = readJSONKeeping(path.join(root, BOARD_HOME.project));
-  return new Set(isRecord(file) && isRecord(file.gone) ? Object.keys(file.gone) : []);
 }
 
 // a media file's name as Fenmyr gives one: a hash and an extension, never a place
@@ -99,7 +94,11 @@ function sameHere(id: string, was: unknown) {
 /** What GitHub's branch, as last fetched, has of the kept boards that this computer hasn't read in. Nothing when there
  *  is nothing new; when only other files changed, the read is recorded and nothing is asked of the page. */
 export async function incoming(root: string): Promise<Incoming> {
-  if (isAgain(root)) storage.noteNotSynced(root, await boardsAtHead(root));
+  if (isAgain(root))
+    storage.noteNotSynced(
+      root,
+      (await heldIn(root)).boards.map(b => b.id),
+    );
   const theirs = (await text(root, ['rev-parse', '--verify', '-q', '@{u}']))?.trim();
   if (!theirs) {
     // nothing to merge with, so the boards here are the project's
@@ -211,6 +210,16 @@ async function boardsAside<T>(root: string, run: () => Promise<T>): Promise<T> {
     storage.putBackAside(root, stuck);
     storage.settle();
   }
+}
+
+/** Refuses to commit or push a project's boards while what GitHub has of them is still to be read in after a link: the
+ *  ones here may be older, and would take the place of GitHub's with nothing said. */
+export async function refuseUnread(root: string) {
+  if (!isAgain(root) || !(await text(root, ['rev-parse', '--verify', '-q', '@{u}']))) return;
+  throw new HostError(
+    'refused',
+    'The boards on GitHub haven’t been read in since this project was linked, so nothing was committed or pushed. Fenmyr is reading them now. Try again in a moment.',
+  );
 }
 
 /** This computer has read what it just pushed: GitHub takes a push only when it holds everything GitHub had. Not in a repo

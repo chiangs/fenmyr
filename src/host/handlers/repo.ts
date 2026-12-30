@@ -8,8 +8,8 @@ import { cloneWithGit } from '../gitClone.ts';
 import { keepMine, refuseMidRebase } from '../gitPull.ts';
 import { packageManager } from '../install.ts';
 import { trashProject } from '../projectTrash.ts';
-import { heldAtHead } from '../repoAgain.ts';
-import { incoming, pullAfterRead, readOwnPush, takeTheirsAfterRead } from '../repoRead.ts';
+import { heldIn } from '../repoAgain.ts';
+import { incoming, pullAfterRead, readOwnPush, refuseUnread, takeTheirsAfterRead } from '../repoRead.ts';
 import { markRead } from '../repoReadAt.ts';
 import { makeFolder, suggest } from '../repoSuggest.ts';
 import { trashWith } from '../trash.ts';
@@ -70,20 +70,22 @@ export const repoHandlers = {
   gitTakeTheirs: a => takeTheirsAfterRead(need.path(a.root, 'root')),
   repoIncoming: a => incoming(need.path(a.root, 'root')),
   repoReadIn: a => markRead(need.path(a.root, 'root'), need.text(a.commit, 'commit')),
-  gitCommit: a => {
+  gitCommit: async a => {
     const root = need.path(a.root, 'root'),
       scope = scopeOf(a.scope),
       message = need.text(a.message, 'message');
     refuseMidRebase(root);
+    if (scope.kind === 'project') await refuseUnread(root);
     return git.commit(root, scope, message);
   },
   gitPush: async a => {
-    const root = need.path(a.root, 'root'),
-      s = await git.push(root, await signedInAs(a.account));
+    const root = need.path(a.root, 'root');
+    await refuseUnread(root);
+    const s = await git.push(root, await signedInAs(a.account));
     await readOwnPush(root, s.kind === 'repo' ? s.head : null);
     return s;
   },
-  repoHolds: a => heldAtHead(need.path(a.root, 'root')),
+  repoHolds: a => heldIn(need.path(a.root, 'root')),
   ghRepoVisibility: a =>
     gh.visibility(need.id(a.owner, 'owner'), need.id(a.name, 'name'), need.id(a.account, 'account')),
   ghRepoList: a => gh.listRepos(need.text(a.account, 'account')),

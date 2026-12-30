@@ -9,9 +9,9 @@ import type { Group, Step } from './visual-myra.ts';
 // The Repo… dialog of a project with two boards: the folder it suggests, the account's repos to get from GitHub (gh
 // stood in for), the question before a public one, and the screen for a repo folder that is gone. Then a linked
 // project's GitHub screen, the account's repos to use one already on GitHub, the refusal of one whose README the folder
-// has too, and the question before a public one. Then New project's
-// From GitHub, a repo a project here has already, and the question before a link takes boards out of the repo. A
-// base without them shows the screens it has, and its steps leave the screen as it is.
+// has too, and the question before a public one. Then New project's From GitHub, a repo a project here has already, and
+// the question before a link takes boards out of the repo. A base without them shows the screens it has, and its steps
+// leave the screen as it is.
 const bin = path.join(os.tmpdir(), 'fenmyr-visual-gh'),
   github = path.join(bin, 'github'),
   linked = path.join(bin, 'acme-site'),

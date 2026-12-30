@@ -13,7 +13,7 @@ const bold = (name: string) => {
   return `<b>${words}</b>`;
 };
 
-export function leavingScreen({ boards, inside }: Extract<Step, { kind: 'leaving' }>) {
+export function leavingScreen({ repo, boards, inside, brings }: Extract<Step, { kind: 'leaving' }>) {
   const one = boards.length === 1 && !inside,
     more = inside ? [`${plural(inside, 'board')} inside ${boards.length === 1 ? 'it' : 'them'}`] : [],
     which = names.format([...boards.map(bold), ...more]),
@@ -21,10 +21,14 @@ export function leavingScreen({ boards, inside }: Extract<Step, { kind: 'leaving
     said = one
       ? `The repo has the board ${which}, which is in Not synced here.`
       : `The repo has these boards, which are in Not synced here: ${which}.`,
-    then = `Linking takes ${it} out of the repo, and out of GitHub when you next commit and push.`,
+    online = repo.remotes.length ? ', and out of GitHub when you next commit and push' : '',
+    then = `Linking takes ${it} out of the repo${online}, unless you keep ${it} there, which moves ${it} out of Not synced.`,
+    also = brings
+      ? `If you keep ${it}, ${plural(brings, 'board')} inside ${boards.length === 1 ? 'it' : 'them'} that the repo doesn’t have yet ${brings === 1 ? 'goes' : 'go'} in too.`
+      : '',
     take = button('leaveTake', `Take ${it} out`, 'danger'),
     keep = button('leaveKeep', `Keep ${it} in the repo`, 'hot');
-  return note(`${said} ${then}`) + btns(BACK + take + keep);
+  return note([said, then, also].filter(Boolean).join(' ')) + btns(BACK + take + keep);
 }
 
 export function heldBackScreen({ folders }: Extract<Step, { kind: 'heldBack' }>) {
@@ -35,9 +39,21 @@ export function heldBackScreen({ folders }: Extract<Step, { kind: 'heldBack' }>)
   return note(`${said} ${todo}`) + btns(CLOSE);
 }
 
+export function elsewhereScreen({ projects, loose }: Extract<Step, { kind: 'elsewhere' }>) {
+  const named = projects.length ? `in ${names.format(projects.map(bold))}` : '',
+    places = [named, loose ? 'outside any project' : ''].filter(Boolean).join(' and '),
+    said = `Some boards or folders this repo holds are now ${places}. Linking would take those out of the repo.`;
+  return note(`${said} Move them back into this project, then link again.`) + btns(CLOSE);
+}
+
 /** What the link merged in, which Myra says once and this keeps in view. */
-export function cameNote({ boards, clashes }: ReadIn) {
-  const removed = clashes.filter(c => c.clash.kind === 'removedThere').length,
+export function cameNote(came: ReadIn | 'unread') {
+  if (came === 'unread')
+    return note(
+      'What GitHub has of this project couldn’t be read in yet. Fenmyr tries again by itself, and its boards aren’t committed or pushed before that works.',
+    );
+  const { boards, clashes } = came,
+    removed = clashes.filter(c => c.clash.kind === 'removedThere').length,
     clashed = clashes.length - removed,
     lines = [
       boards ? `${plural(boards, 'board')} took in changes from GitHub.` : '',
