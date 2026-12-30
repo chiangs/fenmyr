@@ -11,6 +11,7 @@ import { unlessBuilding } from './build.ts';
 import { logCall } from './callLog.ts';
 import { stopCodeAgents } from './claudeCode.ts';
 import { holdCloseForSave } from './closeFlush.ts';
+import { disableFeatures } from './colourSwitch.ts';
 import { startCrashReporter, watchHost, watchWindow } from './diagnostics.ts';
 import { appHandlers } from './handlers/app.ts';
 import { boardHandlers } from './handlers/board.ts';
@@ -32,6 +33,8 @@ import { send, setWin, win } from './windowState.ts';
 
 app.setName('Fenmyr');
 if (process.platform === 'linux') app.setDesktopName('fenmyr.desktop');
+const featuresOff = disableFeatures(process.platform, process.env, name => app.commandLine.getSwitchValue(name));
+if (featuresOff !== null) app.commandLine.appendSwitch('disable-features', featuresOff);
 // the taskbar groups the window with the Start Menu shortcut that carries the same id (appId in package.json)
 if (process.platform === 'win32') app.setAppUserModelId('io.github.chiangs.fenmyr');
 // one Fenmyr at a time: opening it again brings the open one forward
