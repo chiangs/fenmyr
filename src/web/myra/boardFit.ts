@@ -32,6 +32,7 @@ export function fitBoard(
       pictures: [],
       shortened,
       unseen: [],
+      sketched: [],
       tooBig: [],
     };
   };

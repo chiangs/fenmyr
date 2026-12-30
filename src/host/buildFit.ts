@@ -120,6 +120,7 @@ export function fitBuild(s: Sent, window: number): Fitted {
   const within = s.pictures.slice(0, MAX_PICTURES).map(picture => ({ picture, tokens: pictureCost(picture.data) })),
     beyond = s.pictures.slice(MAX_PICTURES),
     shots = fitRanked(within, room - spent - cardTokens, priced => priced.tokens),
+    went = new Set(shots.kept.map(priced => priced.picture.id)),
     pictureTokens = shots.kept.reduce((sum, priced) => sum + priced.tokens, 0);
   const pictureParts: Part[] = s.pictures.length
     ? [{ kind: 'pictures', tokens: pictureTokens, count: shots.kept.length }]
@@ -132,6 +133,8 @@ export function fitBuild(s: Sent, window: number): Fitted {
     pictures: [...s.over, ...beyond.map(p => p.id), ...shots.left.map(priced => priced.picture.id)],
     shortened: [],
     unseen: s.unseen,
+    // a screen out of view has no picture of its own, so one with its id is the sketch drawn on it
+    sketched: s.unseen.filter(id => went.has(id)),
     tooBig: s.tooBig,
   };
   return {

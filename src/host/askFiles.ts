@@ -7,6 +7,7 @@ import {
   type FileKind,
   kindOf,
   MAX_CHAT_SKETCHES,
+  MAX_FILE_NAME,
   MAX_FILES,
   NOT_SENT,
   tooBig,
@@ -70,7 +71,7 @@ function bytesOf(data: string, max: number): Buffer | 'big' | null {
 const pictureExt = (bytes: Buffer) => PICTURES.find(p => p.is(bytes))?.ext;
 
 function parseOne(f: unknown): Added {
-  const name = path.basename(text(isRecord(f) ? f.name : '')).slice(0, 120) || 'file',
+  const name = path.basename(text(isRecord(f) ? f.name : '')).slice(0, MAX_FILE_NAME) || 'file',
     kind = kindOf(name);
   if (!kind) throw refuse(wrongKind(name));
   const bytes = bytesOf(text(isRecord(f) ? f.data : ''), FILE_KINDS[kind].maxBytes);
@@ -129,7 +130,7 @@ export function parseNoPicture(x: unknown): NoPicture {
     strings(isRecord(x) ? x[key] : [])
       .slice(0, 100)
       .map(id => id.slice(0, 80));
-  return { unseen: ids('unseen'), tooBig: ids('tooBig'), over: ids('over') };
+  return { unseen: ids('unseen'), sketched: ids('sketched'), tooBig: ids('tooBig'), over: ids('over') };
 }
 
 /** Writes the files into a folder of their own under ASK_ROOT, named by number so a name can't reach outside it. */

@@ -17,6 +17,8 @@ export const MAX_FILES = 4;
 
 /** The most sketches one question goes with as pictures, apart from the files a person adds. The host checks it too. */
 export const MAX_CHAT_SKETCHES = 3;
+/** The most characters of a file's name the host keeps, its ending included. */
+export const MAX_FILE_NAME = 120;
 
 /** Starts the host's message when it refuses a file, so the chat shows it as it is. */
 export const NOT_SENT = 'Not sent.';

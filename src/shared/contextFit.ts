@@ -126,7 +126,8 @@ export type PartKind = (typeof PART_KINDS)[number];
 export type Part = { kind: PartKind; tokens: number; count?: number; cut?: true };
 /** What one build or question was sent, against the window it had. Ids are card ids. left: cards left out to fit;
  *  pictures: cards whose picture was left out to fit; shortened: cards sent with their words cut short; unseen:
- *  wireframe screens that weren’t in view, so no picture could be taken; tooBig: pictures too big to send. */
+ *  wireframe screens that weren’t in view, so no picture could be taken; sketched: the unseen ones whose sketch went as a
+ *  picture of its own; tooBig: pictures too big to send. */
 export type ContextUse = {
   window: number;
   parts: Part[];
@@ -134,6 +135,7 @@ export type ContextUse = {
   pictures: string[];
   shortened: string[];
   unseen: string[];
+  sketched: string[];
   tooBig: string[];
 };
 
@@ -166,6 +168,7 @@ export function readContextUse(x: unknown): ContextUse | undefined {
     pictures: idsOf(x.pictures),
     shortened: idsOf(x.shortened),
     unseen: idsOf(x.unseen),
+    sketched: idsOf(x.sketched),
     tooBig: idsOf(x.tooBig),
   };
 }
@@ -220,6 +223,16 @@ const TEXT_NAMES: Record<PartKind, string> = {
   files: 'The added files',
 };
 
+// after the line that says screens went without a picture: how many of them had their sketch sent as one
+function sketchWords(unseen: number, sketched: number): string[] {
+  if (!sketched) return [];
+  if (unseen === 1) return ['Its sketch went as a picture'];
+  if (sketched === unseen) return ['Their sketches went as pictures'];
+  return sketched === 1
+    ? ['The sketch on 1 of them went as a picture']
+    : [`The sketches on ${num(sketched)} of them went as pictures`];
+}
+
 /** One line for each thing that was given up to fit, so a cut is never silent. */
 export function leftWords(u: ContextUse): string[] {
   const lines: string[] = [],
@@ -227,6 +240,7 @@ export function leftWords(u: ContextUse): string[] {
     noPicture = u.pictures.length,
     short = u.shortened.length,
     unseen = u.unseen.length,
+    sketched = u.unseen.filter(id => u.sketched.includes(id)).length,
     tooBig = u.tooBig.length;
   if (cut + noPicture) {
     const things = joined([
@@ -238,7 +252,7 @@ export function leftWords(u: ContextUse): string[] {
   if (short) lines.push(`${counted(short, 'card')} ${short === 1 ? 'was' : 'were'} shortened to fit`);
   if (unseen) {
     const tail = unseen === 1 ? 'wasn’t in view, so its layout went' : 'weren’t in view, so their layouts went';
-    lines.push(`${counted(unseen, 'screen')} ${tail} without a picture`);
+    lines.push(`${counted(unseen, 'screen')} ${tail} without a picture`, ...sketchWords(unseen, sketched));
   }
   if (tooBig) lines.push(`${counted(tooBig, 'picture')} ${tooBig === 1 ? 'was' : 'were'} too big to send`);
   const cutText = u.parts.filter(p => p.cut).map(p => TEXT_NAMES[p.kind]);

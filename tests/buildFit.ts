@@ -252,7 +252,7 @@ assert.deepStrictEqual(
 assert.equal(none.cards, '', 'no cards is an empty string, not []');
 assert.deepStrictEqual(
   none.use,
-  { window: SMALL, parts: none.use.parts, left: [], pictures: [], shortened: [], unseen: [], tooBig: [] },
+  { window: SMALL, parts: none.use.parts, left: [], pictures: [], shortened: [], unseen: [], sketched: [], tooBig: [] },
   'and nothing is left out',
 );
 

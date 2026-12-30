@@ -141,13 +141,14 @@ const full: ContextUse = {
   pictures: ['c3'],
   shortened: ['c4'],
   unseen: ['s1', 's2'],
+  sketched: ['s2'],
   tooBig: ['p1'],
 };
 assert.deepEqual(readContextUse(JSON.parse(JSON.stringify(full))), full, 'a full use reads back as it was written');
 assert.equal(usedTokens(full), 120 + 9_000 + 3 * PICTURE_TOKENS + 800 + 300, 'the tokens used are the parts added up');
 assert.deepEqual(
   readContextUse({ window: 10, parts: [] }),
-  { window: 10, parts: [], left: [], pictures: [], shortened: [], unseen: [], tooBig: [] },
+  { window: 10, parts: [], left: [], pictures: [], shortened: [], unseen: [], sketched: [], tooBig: [] },
   'a missing list reads as empty',
 );
 const parts = readContextUse({
@@ -259,7 +260,7 @@ assert.equal(
 assert.equal(readList(only()), '', 'no parts, no list');
 assert.equal(readList(only(part('cards', 1_200))), '1,200 cards', 'numbers are grouped');
 
-const empty: ContextUse = { ...full, left: [], pictures: [], shortened: [], unseen: [], tooBig: [] };
+const empty: ContextUse = { ...full, left: [], pictures: [], shortened: [], unseen: [], sketched: [], tooBig: [] };
 const ofIds = (n: number) => Array.from({ length: n }, (_, i) => `c${i}`);
 assert.deepEqual(leftWords(empty), [], 'nothing left out says nothing');
 assert.deepEqual(
@@ -292,6 +293,26 @@ assert.deepEqual(
   ['2 screens weren’t in view, so their layouts went without a picture'],
   'some screens unseen',
 );
+// screens out of view, how many of their sketches went as pictures, and the line that says so after theirs
+const ONE = '1 screen wasn’t in view, so its layout went without a picture',
+  FOUR = '4 screens weren’t in view, so their layouts went without a picture';
+for (const [screens, sketches, lines] of [
+  [1, 1, [ONE, 'Its sketch went as a picture']],
+  [4, 0, [FOUR]],
+  [4, 1, [FOUR, 'The sketch on 1 of them went as a picture']],
+  [4, 3, [FOUR, 'The sketches on 3 of them went as pictures']],
+  [4, 4, [FOUR, 'Their sketches went as pictures']],
+] as const)
+  assert.deepEqual(
+    leftWords({ ...empty, unseen: ofIds(screens), sketched: ofIds(sketches) }),
+    lines,
+    `${sketches} of ${screens} sketches went`,
+  );
+assert.deepEqual(
+  leftWords({ ...empty, unseen: ['a'], sketched: ['b'], tooBig: ['c'] }),
+  [ONE, '1 picture was too big to send'],
+  'a sketch on no screen that was out of view is not counted',
+);
 assert.deepEqual(leftWords({ ...empty, tooBig: ofIds(1) }), ['1 picture was too big to send'], 'one picture too big');
 assert.deepEqual(
   leftWords({ ...empty, tooBig: ofIds(2) }),
@@ -304,6 +325,7 @@ assert.deepEqual(
     '1 picture and 2 cards were left out to fit',
     '1 card was shortened to fit',
     '2 screens weren’t in view, so their layouts went without a picture',
+    'The sketch on 1 of them went as a picture',
     '1 picture was too big to send',
   ],
   'every case at once is one line each, in order',

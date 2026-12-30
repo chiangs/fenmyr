@@ -27,6 +27,7 @@ const use: ContextUse = {
   pictures: [],
   shortened: [],
   unseen: [],
+  sketched: [],
   tooBig: [],
 };
 type BuildAct = Extract<ChatAction, { kind: 'build' }>;

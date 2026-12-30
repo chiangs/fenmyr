@@ -50,6 +50,7 @@ const build: ChatAction = {
       pictures: [],
       shortened: [],
       unseen: [],
+      sketched: [],
       tooBig: [],
     },
   },

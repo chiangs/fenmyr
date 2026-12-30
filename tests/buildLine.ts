@@ -47,6 +47,7 @@ const use = (more: Partial<ContextUse>): ContextUse => ({
   pictures: [],
   shortened: [],
   unseen: [],
+  sketched: [],
   tooBig: [],
   ...more,
 });

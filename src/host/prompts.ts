@@ -138,8 +138,12 @@ const sketchesSection = (sketches: { path: string; name: string }[]) =>
 const plain = (s: string) => s.replace(/["\r\n]/g, '');
 const cardPicturesSection = ({ pictures, none }: Required<AskPrompt>['cards']) => {
   const why = (ids: string[], what: string) => ids.map(id => `"${plain(id)}" (${what})`),
+    unseen = (id: string) =>
+      none.sketched.includes(id)
+        ? 'a screen not in view, so its layout is missing, but the sketch drawn on it is among the sketches above'
+        : 'a screen not in view',
     missing = [
-      ...why(none.unseen, 'a screen not in view'),
+      ...none.unseen.flatMap(id => why([id], unseen(id))),
       ...why(none.tooBig, 'too big to send'),
       ...why(none.over, 'past the most pictures one message takes'),
     ];
@@ -254,7 +258,7 @@ export const ask = ({
   commands,
   files,
   sketches = [],
-  cards = { pictures: [], none: { unseen: [], tooBig: [], over: [] } },
+  cards = { pictures: [], none: { unseen: [], sketched: [], tooBig: [], over: [] } },
   plan,
   vibe,
 }: AskPrompt) => `${voice(style)}

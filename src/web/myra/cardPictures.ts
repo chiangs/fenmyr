@@ -20,14 +20,29 @@ export const pictureCardTokens = (cards: readonly Card[]) =>
 export type CardPictures = { pictures: CardPicture[]; tokens: number; noPicture: NoPicture | null };
 export const NO_CARD_PICTURES: CardPictures = { pictures: [], tokens: 0, noPicture: null };
 
-export async function cardPicturesOf(board: readonly Card[], selected: ReadonlySet<string>): Promise<CardPictures> {
+/** `sketches`: the ids of the sketches that go with the same message, each its container's id when it is drawn in one. */
+export async function cardPicturesOf(
+  board: readonly Card[],
+  selected: ReadonlySet<string>,
+  sketches: readonly string[],
+): Promise<CardPictures> {
   const cards = pictureCards(board, selected),
     { pictures, unseen, tooBig, over } = await picturesOf(cards),
+    sketched = unseen.filter(id => sketches.includes(id)),
     sent = new Set(pictures.map(p => p.id)),
     tokens = cards.reduce((n, c) => n + (sent.has(c.id) ? pictureEstimate(c) : 0), 0);
-  return { pictures, tokens, noPicture: unseen.length + tooBig.length + over.length ? { unseen, tooBig, over } : null };
+  const none = unseen.length + tooBig.length + over.length === 0;
+  return { pictures, tokens, noPicture: none ? null : { unseen, sketched, tooBig, over } };
 }
 
 /** The use of the context with the cards whose picture didn't go, so the block under her reply names them. */
 export const withNoPicture = (use: ContextUse, { noPicture }: CardPictures): ContextUse =>
-  noPicture ? { ...use, unseen: noPicture.unseen, tooBig: noPicture.tooBig, pictures: noPicture.over } : use;
+  noPicture
+    ? {
+        ...use,
+        unseen: noPicture.unseen,
+        sketched: noPicture.sketched,
+        tooBig: noPicture.tooBig,
+        pictures: noPicture.over,
+      }
+    : use;

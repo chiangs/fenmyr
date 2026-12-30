@@ -79,16 +79,16 @@ const look = async (x: number, z = 1) => {
 const WINDOW = 200_000;
 const estimated = () =>
   page.evaluate(w => window.__fenmyr.buildUse([], w).parts.find(p => p.kind === 'pictures'), WINDOW);
-const charged = () =>
+const used = () =>
   page.evaluate(() =>
     window.__fenmyr
       .curBoard()
       ?.chat?.flatMap(m =>
         (m.acts ?? []).flatMap(a => ('kind' in a && a.kind === 'build' && a.start?.use ? [a.start.use] : [])),
       )
-      .at(-1)
-      ?.parts.find(p => p.kind === 'pictures'),
+      .at(-1),
   );
+const charged = async () => (await used())?.parts.find(p => p.kind === 'pictures');
 const screenInView = () =>
   page.evaluate(() => {
     const r = document.querySelector('#cards .card[data-id="scr"]')?.getBoundingClientRect();
@@ -170,6 +170,8 @@ try {
     guess,
     'the build is charged for its pictures what the estimate said, to the token',
   );
+  const inView = await used();
+  assert.deepStrictEqual([inView?.unseen, inView?.sketched], [[], []], 'the screen in view has its own picture');
   const first = sent(standIn.builds()[0] ?? '');
   assert.deepStrictEqual(
     first.names,
@@ -216,6 +218,12 @@ try {
     second.names,
     ['sketch Login', 'sketch on Home', 'sketch sc0'],
     'the screen’s strokes are sent drawn alone, and the screen’s own picture is not',
+  );
+  const away = await used();
+  assert.deepStrictEqual(
+    [away?.unseen, away?.sketched],
+    [['scr'], ['scr']],
+    'and the build keeps that its sketch went',
   );
   assert.strictEqual(second.entries.find(c => c.type === 'screen')?.sketched, 3, 'and it still says how many');
 

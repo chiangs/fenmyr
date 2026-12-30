@@ -255,10 +255,10 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     const picked = new Set(sees.sel),
       drawn = chatSketches(session.board.cards, picked, session.board.wires),
       sketches = await sketchPictures(drawn, session.board.cards),
-      cards = sees.pictures ? await cardPicturesOf(session.board.cards, picked) : NO_CARD_PICTURES;
+      cards = sees.pictures ? await cardPicturesOf(session.board.cards, picked, sketches.ids) : NO_CARD_PICTURES;
     if (run.stopped) return;
     if (!turn.stillOpen()) return unsent();
-    const count = sketches.length + cards.pictures.length,
+    const count = sketches.files.length + cards.pictures.length,
       pictures = { count, tokens: sketchTokens(drawn, session.board.cards) + cards.tokens },
       { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), pictures, run.mine);
     ctx.use = withNoPicture(use, cards);
@@ -280,7 +280,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
         vaultNotes: ctx.used.map(n => ({ vault: n.vault, path: n.rel, title: n.title, tags: n.tags, text: n.text })),
         ...(ctx.tasks ? { vaultTasks: { items: ctx.tasks.items, summary: ctx.tasks.summary } } : {}),
         ...(files.length ? { files } : {}),
-        ...(sketches.length ? { sketches } : {}),
+        ...(sketches.files.length ? { sketches: sketches.files } : {}),
         ...(cards.pictures.length ? { cardPictures: cards.pictures } : {}),
         ...(cards.noPicture ? { noPicture: cards.noPicture } : {}),
         ...(plan ? { plan: plan.ask } : {}),

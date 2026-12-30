@@ -124,6 +124,7 @@ const record = (more: Partial<BuildRecord> = {}, lost: Partial<ContextUse> = {})
       pictures: [],
       shortened: [],
       unseen: [],
+      sketched: [],
       tooBig: [],
       ...lost,
     },
