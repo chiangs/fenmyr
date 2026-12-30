@@ -20,7 +20,7 @@ import { tip } from '../myra/say.ts';
 import { newNoteColor, snapTo } from '../settings/licenses.ts';
 import { openColor } from '../ui/colorPicker.ts';
 import { closePickers } from '../ui/pickers.ts';
-import { toggleSwap } from '../wireframe/piecePick.ts';
+import { closePicker, toggleSwap } from '../wireframe/piecePick.ts';
 import { PIECES } from '../wireframe/pieces.ts';
 import { placePiece } from '../wireframe/placePiece.ts';
 import { dropSection } from '../wireframe/sections.ts';
@@ -116,6 +116,8 @@ const PLACE: Record<string, [label: string, size: [number, number]]> = {
 export function startPlacing(type: string, extra: PlaceExtra = {}, quiet = false) {
   if (placing?.type === type && sameTool(placing.extra, extra)) return stopPlacing();
   stopPlacing();
+  // a new screen goes on the board, where the Pieces picker of the last one would be in its way
+  if (type === 'frame') closePicker();
   placing = { type, extra };
   hammerFor(type === 'frame');
   selectOnly([]);

@@ -93,13 +93,13 @@ try {
   await page.keyboard.press('Escape');
   await setView(300, 110, 0.3);
   await blur();
-  await page.keyboard.press('w');
+  await page.keyboard.press('r');
   await still(page);
   const alone = await page.locator('#modeCard').boundingBox();
   await page.keyboard.press('Escape');
   await openOn('signin');
   await blur();
-  await page.keyboard.press('w');
+  await page.keyboard.press('r');
   await still(page);
   const beside = await page.locator('#modeCard').boundingBox();
   assert.ok(
