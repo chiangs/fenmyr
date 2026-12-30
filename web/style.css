@@ -4604,7 +4604,8 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
 }
 
 /* The matte finish (src/web/settings/matteFinish.ts): a raised look as matte rubber, with the edges of the raised look and the shade
-   tools/themes-matte.ts writes; here is its face, a grain over a fill that is a little lighter at the top left. The class is on <body>
+   tools/themes-matte.ts writes; here is its face, a grain over a fill that is barely lighter at the top left and never
+   darker than the panel's own colour, as a flat face in an even light is. The class is on <body>
    only where the look is raised. The board's own grain is on #ground, which moves with it (canvas/view.ts), and the cards take none,
    so they lie on it as paper */
 .ground { display: none; position: absolute; inset: 0; pointer-events: none; }
@@ -4616,7 +4617,7 @@ body.matte :is(.row-menu, .cover-menu, .cpop, .set-panel, .ob-panel, .tdlg, .cla
 body.matte .tile { --face: var(--raised-fill); }
 body.matte:not(.phone) .vitre::after, body.matte:not(.phone) .selbar.sb-stacked > .sb-panel > .sb-tint,
 body.matte :is(.row-menu, .cover-menu, .cpop, .set-panel, .ob-panel, .tdlg, .clash-review, .capture, .dv-pop, .sb-pop, .tilt-pop, .tag-pop, .slash-menu, .upbar, .tile) {
-  background-image: var(--grain), linear-gradient(150deg, oklch(from var(--face) calc(l + .03) c h), var(--face) 45%, oklch(from var(--face) calc(l - .022) c h));
+  background-image: var(--grain), linear-gradient(150deg, oklch(from var(--face) calc(l + .01) c h), var(--face) 60%);
   background-size: var(--grain-size), auto;
 }
 /* the window's well ends in a narrow lip of light, as every well does: a wide one is a haze over a card or a section under it */
