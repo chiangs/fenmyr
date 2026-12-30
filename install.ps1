@@ -375,7 +375,11 @@ function Close-Fenmyr {
 }
 Close-Fenmyr
 try { Switch-ToNew $App }
-catch { Write-Log "$_"; Stop-WithLog "Replacing the installed Fenmyr didn't work. Close what uses $App, then try again." }
+catch {
+  Write-Log "$_"
+  try { Remove-Folder "$App.new" } catch { Write-Log "Left $App.new: $_" }
+  Stop-WithLog "Replacing the installed Fenmyr didn't work. Close what uses $App, then try again."
+}
 
 # --- 5. the Start Menu ---
 # Made with what Windows' own compiler for .NET builds, for two things WScript.Shell can't do: a path with letters outside the

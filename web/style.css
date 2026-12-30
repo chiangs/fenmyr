@@ -2208,6 +2208,9 @@ body.phone .ub-link { display: none; }
 .upbar.told { width: max-content; line-height: 1.4; }
 .upbar.told .ub-text { padding-block: 4px; white-space: normal; overflow-wrap: anywhere; }
 .upbar.told .ub-go, .upbar.told .ub-x { flex: none; }
+.upbar.told.tall { flex-wrap: wrap; padding: 8px 12px; }
+.upbar.told.tall .ub-spark { display: none; }
+.upbar.told.tall .ub-text { flex: 1 0 100%; margin: 0; }
 .upbar.low { top: 84px; }
 html.native .upbar.low { top: 80px; }
 /* at the bottom of a phone, where a top as well would stretch it over the board */

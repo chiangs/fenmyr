@@ -206,7 +206,7 @@ program(
   `if [ "$1" = --type=renderer ]; then
   trap 'echo stopped > "${pageStopped}"' TERM
   echo ready > "${ready}"
-  while [ ! -f "${quit}" ]; do sleep 0.1; done
+  while [ ! -f "${quit}" ] && [ -d "${r.tmp}" ]; do sleep 0.1; done
   exit 0
 fi
 trap 'echo quit > "${quit}"; exit 0' TERM
@@ -255,7 +255,11 @@ const whole = (what: string) => {
   assert.deepStrictEqual(beside(), ['app'], `${what}: with nothing left beside it`);
 };
 
+// what a run that was killed left there must not end up in the new one
+fs.mkdirSync(path.join(lib, 'app.new/web'), { recursive: true });
+fs.writeFileSync(path.join(lib, 'app.new/web/left.txt'), 'x');
 const good = over();
+assert.ok(!fs.existsSync(path.join(app, 'web/left.txt')), 'nothing of an app.new that was left is kept');
 assert.strictEqual(good.status, 0, 'a good install over an open Fenmyr');
 assert.deepStrictEqual([good.closed, good.opened], [true, true], 'closes it and opens the new one');
 assert.strictEqual(good.pageStopped, false, 'and tells only the app to quit, since a page that is stopped loads again');
@@ -281,6 +285,14 @@ assert.strictEqual(
 );
 assert.deepStrictEqual([noMove.closed, noMove.opened], [true, true], 'is opened again');
 whole('an app that can’t be moved');
+
+// stopped between the two moves, as a Ctrl+C or a computer that shuts down does
+program('mv', `case "$*" in *app.new*) kill -TERM "$PPID"; exit 1;; esac\nexec "${realMv}" "$@"`);
+const stopped = over();
+assert.notStrictEqual(stopped.status, 0, 'a run that is stopped');
+assert.strictEqual(stopped.last, '  The installer was stopped before it finished.', 'says so last');
+assert.deepStrictEqual([stopped.closed, stopped.opened], [true, true], 'and opens Fenmyr again');
+whole('a run that is stopped');
 fs.rmSync(path.join(bin, 'mv'));
 
 refuse('cp', realCp, '*app.new*');
@@ -290,11 +302,15 @@ assert.match(noCopy.last, /^ {2}Fenmyr couldn't be copied into .*, so nothing wa
 assert.deepStrictEqual([noCopy.closed, noCopy.opened], [false, false], 'and the open Fenmyr was never closed');
 whole('a copy that failed');
 
-// killed between the two moves, a run leaves the app only as app.old: the next one starts by putting it back
-fs.renameSync(path.join(lib, 'app'), path.join(lib, 'app.old'));
-assert.notStrictEqual(install().status, 0, 'a run whose copy fails after that');
-whole('an app left as app.old');
 fs.rmSync(path.join(bin, 'cp'));
+
+// killed outright between the two moves, a run leaves the app only as app.old: the next one puts it back before anything
+// that can fail, such as a build
+fs.renameSync(app, path.join(lib, 'app.old'));
+program('npm', '[ "$1" = --version ] || exit 1');
+assert.notStrictEqual(install().status, 0, 'a run whose build fails after that');
+whole('an app left as app.old');
+program('npm', 'exit 0');
 
 r.remove();
 console.log('UPDATE INSTALL OK');

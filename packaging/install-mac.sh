@@ -11,6 +11,9 @@ cd "$(dirname "$0")/.."
 REPO="$PWD"
 YES=0; OPEN=1
 for a in "$@"; do case "$a" in --yes|-y) YES=1;; --no-open) OPEN=0;; esac; done
+# A run that was killed while it swapped the app leaves the old one beside its place, and it is then the only Fenmyr there is
+put_back() { [ -d "$APP" ] || [ ! -d "$APP.old" ] || mv "$APP.old" "$APP"; }
+for APP in /Applications/Fenmyr.app "$HOME/Applications/Fenmyr.app"; do put_back; done
 ask() { if [ "$YES" = 1 ]; then REPLY="${2:-y}"; else read -r -p "$1" REPLY || true; REPLY="${REPLY:-${2:-y}}"; fi; }
 # Settings → Update now starts this from the app, whose PATH doesn't include Homebrew
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
@@ -52,14 +55,22 @@ for d in /Applications "$HOME/Applications"; do [ -d "$d/Fenmyr.app" ] && { DEST
 [ -n "$DEST" ] || { if [ -w /Applications ]; then DEST=/Applications; else DEST="$HOME/Applications"; fi; }
 mkdir -p "$DEST"
 # The new one is copied in whole beside the old one before Fenmyr is closed, so what can go wrong with a copy leaves the
-# open Fenmyr as it was. A run that was killed may have left either, and the old one is then the only Fenmyr there is.
+# open Fenmyr as it was.
 APP="$DEST/Fenmyr.app"
-[ -d "$APP" ] || [ ! -d "$APP.old" ] || mv "$APP.old" "$APP"
 rm -rf "$APP.new" "$APP.old"
-stop() { rm -rf "$APP.new"; echo "  $1"; exit 1; }
+stop() { rm -rf "$APP.new" || true; echo "  $1"; exit 1; }
 ditto "$BUILT" "$APP.new" || stop "Fenmyr couldn't be copied into $DEST, so nothing was changed."
-# from here on nobody is left with nothing open: a run that stops opens the Fenmyr that is in place
-trap 'code=$?; [ "$code" = 0 ] || [ "$OPEN" = 0 ] || open "$APP" || true; exit "$code"' EXIT
+# From here on nobody is left with nothing open: a run that stops, or is stopped, opens the Fenmyr that was there
+ended() {
+  code=$?
+  [ "$code" != 0 ] || exit 0
+  put_back || true
+  rm -rf "$APP.new" || true
+  [ "$OPEN" = 0 ] || [ ! -d "$APP" ] || open "$APP" || true
+  exit "$code"
+}
+trap ended EXIT
+trap 'stop "The installer was stopped before it finished."' INT HUP TERM
 # let a running copy finish quitting before replacing it. -a, because the Mac's pkill and pgrep skip their own parents
 # without it, and Update now starts this from the app: the app went on running, and open only brought it to the front.
 if pkill -a -f "Fenmyr.app/Contents/MacOS/Fenmyr" 2>/dev/null; then
@@ -67,7 +78,8 @@ if pkill -a -f "Fenmyr.app/Contents/MacOS/Fenmyr" 2>/dev/null; then
 fi
 if [ -d "$APP" ]; then mv "$APP" "$APP.old" || stop "The installed Fenmyr couldn't be replaced, so it is as it was."; fi
 if ! mv "$APP.new" "$APP"; then
-  [ ! -d "$APP.old" ] || mv "$APP.old" "$APP" || stop "The new Fenmyr couldn't be put in place, and the one before it is in $APP.old. Run ./install.sh again."
+  [ -d "$APP.old" ] || stop "Fenmyr couldn't be put in place in $DEST."
+  put_back || stop "The new Fenmyr couldn't be put in place, and the one before it is in $APP.old. Run ./install.sh again."
   stop "The new Fenmyr couldn't be put in place, so the one before it is back."
 fi
 rm -rf "$APP.old" || true

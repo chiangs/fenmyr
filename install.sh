@@ -14,6 +14,7 @@ esac
 cd "$(dirname "$0")"
 REPO="$PWD"
 LIB="$HOME/.local/lib/fenmyr"
+APP="$LIB/app"
 BIN="$HOME/.local/bin"
 APPS="$HOME/.local/share/applications"
 YES=0; OPEN=1; UPDATE=0; TO=""; PREV=""; NAMED=0
@@ -26,6 +27,9 @@ done
 if [ "$NAMED" = 1 ] && ! [[ "$TO" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
   echo "  \"$TO\" isn't a release, so nothing was changed. Releases look like v1.1.0 or v1.1.0-beta.2."; exit 1
 fi
+# A run that was killed while it swapped the app leaves the old one beside its place, and it is then the only Fenmyr there is
+put_back() { [ -d "$APP" ] || [ ! -d "$APP.old" ] || mv "$APP.old" "$APP"; }
+put_back
 ask() { if [ "$YES" = 1 ]; then REPLY="${2:-y}"; else read -r -p "$1" REPLY || true; REPLY="${REPLY:-${2:-y}}"; fi; }
 
 # before anything is fetched, so a Node.js that won't start leaves the clone as it was
@@ -106,11 +110,9 @@ npm run build --silent
 
 # --- 3. the app itself ---
 # The new one is made whole beside the old one before Fenmyr is closed, so what can go wrong with a copy leaves the open
-# Fenmyr as it was. A run that was killed may have left either folder, and the old one is then the only Fenmyr there is.
-APP="$LIB/app"
-[ -d "$APP" ] || [ ! -d "$APP.old" ] || mv "$APP.old" "$APP"
+# Fenmyr as it was.
 rm -rf "$APP.new" "$APP.old"
-stop() { rm -rf "$APP.new"; echo "  $1"; exit 1; }
+stop() { rm -rf "$APP.new" || true; echo "  $1"; exit 1; }
 mkdir -p "$APP.new/assets" \
   && cp -R dist web package.json LICENSE NOTICE THIRD-PARTY-NOTICES.md "$APP.new/" \
   && cp assets/icon.png "$APP.new/assets/icon.png" \
@@ -133,8 +135,17 @@ MAIN=""
 for pid in $(pgrep -f "$OPEN_APP" || true); do
   case "$(ps -ww -o args= -p "$pid")" in *" --type="*) ;; *) MAIN="$MAIN $pid";; esac
 done
-# from here on nobody is left with nothing open: a run that stops opens the Fenmyr that is in place
-trap 'code=$?; [ "$code" = 0 ] || open_fenmyr || true; exit "$code"' EXIT
+# From here on nobody is left with nothing open: a run that stops, or is stopped, opens the Fenmyr that was there
+ended() {
+  code=$?
+  [ "$code" != 0 ] || exit 0
+  put_back || true
+  rm -rf "$APP.new" || true
+  [ ! -d "$APP" ] || open_fenmyr || true
+  exit "$code"
+}
+trap ended EXIT
+trap 'stop "The installer was stopped before it finished."' INT HUP TERM
 if [ -n "$MAIN" ]; then
   kill $MAIN 2>/dev/null || true
   for _ in $(seq 50); do pgrep -f "$OPEN_APP" >/dev/null || break; sleep 0.2; done
@@ -142,7 +153,8 @@ if [ -n "$MAIN" ]; then
 fi
 if [ -d "$APP" ]; then mv "$APP" "$APP.old" || stop "The installed Fenmyr couldn't be replaced, so it is as it was."; fi
 if ! mv "$APP.new" "$APP"; then
-  [ ! -d "$APP.old" ] || mv "$APP.old" "$APP" || stop "The new Fenmyr couldn't be put in place, and the one before it is in $APP.old. Run ./install.sh again."
+  [ -d "$APP.old" ] || stop "Fenmyr couldn't be put in place in $LIB."
+  put_back || stop "The new Fenmyr couldn't be put in place, and the one before it is in $APP.old. Run ./install.sh again."
   stop "The new Fenmyr couldn't be put in place, so the one before it is back."
 fi
 rm -rf "$APP.old" || true

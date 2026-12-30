@@ -2,10 +2,13 @@
 // against the build that opens and whether the installer still works. One that stopped is told of once, with the
 // installer's last words; one that finished, or a note that can't be read, says nothing and leaves no note.
 import assert from 'node:assert';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { noteBegan, runs, whenEnded } from '../src/host/updateEnded.ts';
+import { appBuildOf, buildId, readStamp } from '../src/shared/buildStamp.ts';
 import { checks } from './support/checks.ts';
 
 const c = checks();
@@ -81,6 +84,37 @@ await c.check('an installer that said nothing, or left no log, still gets an ans
 await c.check('a process is known to run', () => {
   assert.strictEqual(runs(process.pid), true);
   assert.strictEqual(runs(2 ** 30), false, 'a number no process has');
+});
+if (process.platform === 'linux')
+  await c.check('one that has ended and was never collected, as in a container, does not run', async () => {
+    // the shell becomes `sleep`, which never asks after the child it was given
+    const parent = spawn('sh', ['-c', 'sh -c "exit 0" & echo $!; exec sleep 20'], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const [line] = await once(parent.stdout, 'data');
+    const pid = Number(String(line));
+    for (const end = Date.now() + 5000; runs(pid) && Date.now() < end; )
+      // sleeps on purpose: a program of the test's own is awaited, and there is no page
+      await new Promise(done => setTimeout(done, 20));
+    assert.ok(fs.existsSync(`/proc/${pid}`), 'its number is still taken');
+    assert.strictEqual(runs(pid), false);
+    parent.kill('SIGKILL');
+  });
+await c.check('one commit built twice is two builds, and a build with no commit goes by its version', () => {
+  const of = (stamp: unknown) =>
+    buildId(
+      appBuildOf('1.1.0', readStamp(stamp), {
+        install: 'clone',
+        platform: 'linux',
+        arch: null,
+        electron: null,
+        chrome: null,
+      }),
+    );
+  const built = (builtAt: string) => of({ commit: 'abcdef0', builtAt });
+  assert.strictEqual(built('2026-12-01T10:00:00Z'), built('2026-12-01T10:00:00Z'));
+  assert.notStrictEqual(built('2026-12-01T10:00:00Z'), built('2026-12-01T10:05:00Z'));
+  assert.strictEqual(of(null), '1.1.0');
 });
 fs.rmSync(dir, { recursive: true, force: true });
 c.done();

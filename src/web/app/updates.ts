@@ -174,14 +174,18 @@ function tellEnded(words: string) {
   fitUpBar();
 }
 
+// the most the sentences of a stopped update take across, the least they are read well in beside the board's name, and
+// the least they have beside their own buttons, which go under them in a small window with a panel on each side
 const TOLD_WIDTH = 620,
-  TOLD_ROOM = 420;
+  TOLD_ROOM = 420,
+  TOLD_BESIDE = 340;
 // the bar sits at the top centre; if it would touch the board's name, it slides down just below it
 function fitUpBar() {
   const b = $('upBar');
   if (b.hidden) return;
   b.classList.remove('low');
-  b.style.left = b.style.maxWidth = '';
+  b.classList.remove('tall');
+  b.style.left = b.style.top = b.style.maxWidth = '';
   // centre it in the open space between the board's name and the tools and panels on the right; only if that's too tight does it step down
   const st = stage.getBoundingClientRect(),
     t = document.querySelector('.top')?.getBoundingClientRect(),
@@ -195,9 +199,13 @@ function fitUpBar() {
   if (b.classList.contains('told') && !document.body.classList.contains('phone')) {
     // sentences wrap, so it takes the room there is, and steps down below the name where that would make a column of them
     const low = to - from < TOLD_ROOM,
-      start = low && t ? t.left : from;
+      start = low && t ? t.left : from,
+      room = to - start;
     b.classList.toggle('low', low);
-    b.style.maxWidth = `${Math.min(TOLD_WIDTH, to - start)}px`;
+    b.classList.toggle('tall', room < TOLD_BESIDE);
+    // a long name takes a second line in a small window
+    if (low && t) b.style.top = `${t.bottom - st.top + 12}px`;
+    b.style.maxWidth = `${Math.min(TOLD_WIDTH, room)}px`;
     b.style.left = `${(start + to) / 2 - st.left}px`;
   } else if (to - from >= w) b.style.left = `${(from + to) / 2 - st.left}px`;
   else if (t) {
@@ -282,9 +290,11 @@ export function initUpdates() {
     $('upBar').classList.add('busy');
     const then = `Fenmyr will reopen ${howLong()}.`;
     $('ubText').textContent = `Getting the new version. ${then}`;
+    fitUpBar();
     try {
       await updateNow(words => {
         $('ubText').textContent = words;
+        fitUpBar();
       }, then);
     } catch (e) {
       $('ubText').textContent = messageOf(e);

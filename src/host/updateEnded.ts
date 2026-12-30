@@ -50,6 +50,8 @@ const handedTo = (log: string) => {
 
 export function runs(pid: number) {
   try {
+    // one that has ended keeps its number until something collects it, which nothing does in some containers
+    if (process.platform === 'linux') return !/\) Z /.test(fs.readFileSync(`/proc/${pid}/stat`, 'utf8'));
     process.kill(pid, 0);
     return true;
   } catch (e) {

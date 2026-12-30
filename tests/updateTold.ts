@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Page } from 'playwright';
+import { runs } from '../src/host/updateEnded.ts';
 import { isRecord } from '../src/shared/model.ts';
 import { everyOfflineCard } from './fixtures/boards.ts';
 import { appCopy } from './support/appCopy.ts';
@@ -39,6 +40,13 @@ const bar = (page: Page) =>
       notes: shown('ubNotes'),
     };
   });
+// a check for a new version, asked for and answered
+const check = async (page: Page) => {
+  await page.evaluate(() => document.getElementById('suCheck')?.click());
+  await page.waitForFunction(() =>
+    /^Version 1\.1\.0 is ready/.test(document.getElementById('suSub')?.textContent ?? ''),
+  );
+};
 // waits on this process alone, with nothing on a page to wait for
 async function until(what: string, seen: () => boolean) {
   for (const end = Date.now() + 20_000; !seen(); ) {
@@ -47,14 +55,6 @@ async function until(what: string, seen: () => boolean) {
     await new Promise(done => setTimeout(done, 50));
   }
 }
-const runs = (pid: number) => {
-  try {
-    return process.kill(pid, 0);
-  } catch {
-    return false;
-  }
-};
-
 try {
   // an installer that closes Fenmyr and then fails, as far as Fenmyr can tell: it ends once the app has gone
   fs.writeFileSync(
@@ -92,14 +92,11 @@ try {
     assert.ok(!fs.existsSync(note), 'and the note is gone');
   });
   await c.check('a check for a new version leaves the words there', async () => {
-    await page.evaluate(() => document.getElementById('suCheck')?.click());
-    await page.waitForFunction(() =>
-      /^Version 1\.1\.0 is ready/.test(document.getElementById('suSub')?.textContent ?? ''),
-    );
+    await check(page);
     assert.strictEqual((await bar(page)).text, WORDS);
   });
   await c.check('the bar holds the words, clear of what is beside it and inside the window', async () => {
-    for (const width of [1440, 1100, 900, 390]) {
+    for (const width of [1440, 1100, 900, 830, 760, 720, 390]) {
       await page.setViewportSize({ width, height: 800 });
       await still(page);
       const at = await page.evaluate(() => {
@@ -115,18 +112,67 @@ try {
         });
         return {
           inside: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight,
-          held: text.top >= b.top && text.bottom <= b.bottom && text.right <= go.left && x.right <= b.right,
+          held:
+            text.top >= b.top &&
+            text.bottom <= b.bottom &&
+            text.right <= b.right &&
+            go.bottom <= b.bottom &&
+            x.right <= b.right,
           over,
-          fits: b.height - text.height < 30,
+          // a bar stretched over the board, or a column of single words, is taller
+          short: b.height < 300,
+          pressed: [x, go].every(o => {
+            const on = document.elementFromPoint(o.left + o.width / 2, o.top + o.height / 2);
+            return on?.id === 'ubX' || on?.id === 'ubGo';
+          }),
         };
       });
-      assert.deepStrictEqual(at, { inside: true, held: true, over: [], fits: true }, `at ${width} px`);
+      assert.deepStrictEqual(at, { inside: true, held: true, over: [], short: true, pressed: true }, `at ${width} px`);
     }
     await page.setViewportSize({ width: 1440, height: 900 });
     await still(page);
   });
-  await c.check('× puts it away', async () => {
+  await c.check('× puts it away, and a check for a new version leaves it so', async () => {
     await page.click('#ubX');
+    assert.strictEqual((await bar(page)).bar, false);
+    await check(page);
+    assert.strictEqual((await bar(page)).bar, false);
+  });
+  // a page that loads again asks again, and this copy still knows
+  const again = async () => {
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('upBar')?.classList.contains('told'));
+  };
+  await c.check(
+    'Update now in the bar takes the place of the words, inside the bar, and then says how it went',
+    async () => {
+      await again();
+      await page.setViewportSize({ width: 1200, height: 800 });
+      await page.evaluate(() => {
+        Reflect.set(Fenmyr, 'updateNow', () => new Promise((_, fail) => Reflect.set(window, '__fail', fail)));
+      });
+      await page.click('#ubGo');
+      await page.waitForFunction(() => document.getElementById('upBar')?.classList.contains('busy'));
+      await still(page);
+      const spill = await page.evaluate(() => {
+        const right = (id: string) => document.getElementById(id)?.getBoundingClientRect().right ?? 0;
+        return right('ubGo') - right('upBar');
+      });
+      assert.ok(spill <= 0, `its button is inside it (${spill} px)`);
+      await page.evaluate(() => Reflect.get(window, '__fail')(new Error('It could not start.')));
+      await page.waitForFunction(() => document.getElementById('ubText')?.textContent === 'It could not start.');
+      await check(page);
+      assert.doesNotMatch((await bar(page)).text, /stopped before it finished/, 'and a check may write over it again');
+    },
+  );
+  await c.check('Update now in Settings puts the words away', async () => {
+    await again();
+    await check(page);
+    await page.evaluate(() => {
+      Reflect.set(Fenmyr, 'updateNow', () => new Promise(() => {}));
+      document.getElementById('suGo')?.click();
+    });
+    await page.waitForFunction(() => document.getElementById('suGo')?.textContent === 'Updating…');
     assert.strictEqual((await bar(page)).bar, false);
   });
   await second.close();
