@@ -898,6 +898,7 @@
     "tests/styleUndo.ts": "After the card style changes and a kanban is laid out again, Undo and Redo still go through every step made before it, one a press.",
     "tests/splashWords.ts": "No letter of a note, a list or a doc is drawn over a Splash card's colour, in either corner, at any width or text size, with a title, a label, tags and a Due, and in a kanban, in light and dark.",
     "tests/cardStyleKey.ts": "Alt+S cycles the card style, says it, keeps it across a restart, and does nothing while typing or in Clear and Lantern; Settings shows the key twice.",
+    "tests/theirKeys.ts": "A shortcut a person wrote in a card, a wire, Unsorted, Layers or the chat is drawn, found and saved as they wrote it, while the app's own tips and the boards it makes spell keys for this computer.",
     "tests/themeKey.ts": "Alt+D cycles Light, Dark and Follow Caelestia where it is on offer, with Settings following and the choice saved; works in Clear and at Home, not while typing; Settings shows the key twice.",
     "tests/cardStyle.ts": "Card style: Flat, Raised and Splash draw notes, lists, sections and kanban notes as described in light and dark, Splash keeps words at 4.5:1, Clear has no row, a picture draws Flat, and it is kept.",
     "tests/cardDots.ts": "Every theme's card dot holds the non-text target against its board, for every colour but Snow, and reaches the page as --dot-<colour>; Snow's splash shows on every raised theme's panel.",

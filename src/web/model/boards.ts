@@ -4,7 +4,7 @@ import { VIBE_NUDGE } from '../../shared/vibe.ts';
 import { betaBoard } from '../content/betaBoard.ts';
 import { workshopPlanning } from '../content/workshop.ts';
 import { COLOR_NAMES, tilt, uid } from '../core/base.ts';
-import { OS } from '../platform/osWords.ts';
+import { keysSpelt, OS } from '../platform/osWords.ts';
 import { currentBuild, currentChannel } from '../settings/about.ts';
 import { swimLanes } from './laneStarter.ts';
 import { flowChart, orgChart } from './wireStarters.ts';
@@ -15,7 +15,7 @@ import { flowChart, orgChart } from './wireStarters.ts';
 type Starter = { cards: Card[]; wires?: Wire[]; tray: Card[] };
 export const TEMPLATES: Record<string, () => Starter> = {
   'Workshop planning': () => workshopPlanning(card),
-  'Beta testing': () => betaBoard(currentBuild(), currentChannel(), uid),
+  'Beta testing': () => keysSpelt(betaBoard(currentBuild(), currentChannel(), uid)),
   'Org chart': () => orgChart(card, uid),
   'Flow chart': () => flowChart(card, uid),
   'Swim lanes': () => swimLanes(card, uid),

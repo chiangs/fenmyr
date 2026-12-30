@@ -6,6 +6,9 @@
 //   node tools/demo-project.ts art            needs npm run build; draws each svg in tools/demo/art/ as a WebP in web/demo/media/
 //   node tools/demo-project.ts zip [out.zip]  writes the project as a zip that Home → Import a zip… opens
 //   node tools/demo-project.ts take <zip>     reads the project the app exported back into web/demo/, refusing what it must not hold
+//
+// Take back a project that `zip` made and the app imported, never one added in the app on Linux or Windows: its shortcuts are
+// already spelt Ctrl+K there, and would ship so to a Mac.
 
 import fs from 'node:fs';
 import os from 'node:os';

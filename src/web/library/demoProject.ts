@@ -7,6 +7,7 @@ import { uid } from '../core/base.ts';
 import { appState } from '../core/state.ts';
 import { dataOf } from '../media/keep.ts';
 import { say } from '../myra/say.ts';
+import { keysSpelt } from '../platform/osWords.ts';
 import { uniqueName } from './create.ts';
 import { offerDemo } from './demoPort.ts';
 import { loadLib } from './nesting.ts';
@@ -91,7 +92,7 @@ async function keep(pictures: readonly (readonly [string, string])[]) {
 function renewedBoard(b: StoredBoard): StoredBoard {
   const wires = b.wires ?? [],
     loose = b.trayWires ?? [],
-    all = renewAll({ cards: b.cards ?? [], wires: [...wires, ...loose], tray: b.tray ?? [] }, uid);
+    all = keysSpelt(renewAll({ cards: b.cards ?? [], wires: [...wires, ...loose], tray: b.tray ?? [] }, uid));
   return {
     ...b,
     ...(all.cards.length ? { view: viewFitting(all.cards) } : {}),

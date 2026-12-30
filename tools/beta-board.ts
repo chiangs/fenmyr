@@ -5,12 +5,13 @@
 //   node tools/beta-board.ts zip [out.zip]    writes the board as a zip that Home → Import a zip… opens, checked by readZip
 //   node tools/beta-board.ts take <board.zip> reads a board exported from the app back into betaBoard.json, formatted by biome
 //
-// The loop for each beta: zip, import it, finish the board by hand, export it with Export as zip…, take. `take` refuses
-// what must not ship in the repo: a picture, voice memo or recorded video held inside the board, and a zip with other
-// boards in it. It drops where the board sat on the computer that made it (`view`, its pan and zoom, and `folder` and
-// `parent`), and gives it the file's own id, since a board made from the file gets new ids and its place in a Beta
-// project anyway. A `zip` then `take` leaves the file as it was, which is how a file in the shape this tool writes is
-// told from one that is not.
+// The loop for each beta: zip, import it, finish the board by hand, export it with Export as zip…, take. `take`
+// refuses what must not ship in the repo: a picture, voice memo or recorded video held inside the board, and a zip
+// with other boards in it. It drops where the board sat on the computer that made it (`view`, its pan and zoom, and
+// `folder` and `parent`), and gives it the file's own id, since a board made from the file gets new ids and its place
+// in a Beta project anyway. Finish the board that was imported, never one made in the app on Linux or Windows, whose
+// shortcuts are already spelt Ctrl+K and would ship so to a Mac. A `zip` then `take` leaves the file as it was, which
+// is how a file in the shape this tool writes is told from one that is not.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
