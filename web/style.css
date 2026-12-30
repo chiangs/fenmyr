@@ -1509,11 +1509,11 @@ body.dark .ob-dots i { background: var(--ob-line); }
 .ob-skip:hover { color: var(--ink); background: var(--blush); }
 .ob-step .conns { margin-bottom: 6px; }
 #onboard .ob-panel { width: min(600px, calc(100vw - 40px)); }
-/* setup's theme picker: the light and dark groups side by side, each row on one line, so the step fits a short window */
+/* setup's theme picker: the light and dark groups side by side, four tiles in each */
 #obThemes { grid-template-columns: 1fr 1fr; gap: 12px; padding: 4px 0 6px; }
-#obThemes .tp-row { gap: 8px; padding: 8px 10px; }
-#obThemes .tp-chips { gap: 2px; }
-#obThemes .tp-chips i { width: 10px; height: 10px; }
+#obThemes .tp-grp > div { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+#obThemes .tp-row { padding-inline: 2px; }
+#obThemes .tp-name { font-size: 11px; }
 @media (max-width: 640px) { #obThemes { grid-template-columns: 1fr; } }
 /* a short window: setup tightens its spacing rather than scroll */
 @media (max-height: 640px) {
@@ -1525,14 +1525,6 @@ body.dark .ob-dots i { background: var(--ob-line); }
   #onboard .ob-foot { margin-top: 12px; }
   #onboard .ob-big { margin: 2px 0 8px; }
   #obThemes { padding: 0; }
-  #obThemes .tp-row { padding: 6px 10px; }
-}
-/* four rows to each group, with Follow Caelestia's row on top, would scroll the step in a window under 700 px: a tighter list, with
-   "Accessible" beside the name, keeps it whole */
-@media (max-height: 700px) {
-  #obThemes .tp-grp > div { gap: 3px; }
-  #obThemes .tp-row { padding: 4px 10px; }
-  #obThemes .tp-name small { display: inline; margin: 0 0 0 6px; }
 }
 .set-btns { display: flex; gap: 6px; flex: none; }
 .ob-field input { border-color: var(--m-ob-field-input-line); }
@@ -3823,17 +3815,29 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 /* the theme picker in Settings: a radio row per theme, with its name and its colours */
 .tp { display: grid; gap: 16px; padding: 6px 0 14px; }
 .tp-grp > b { display: block; margin: 0 0 8px; font: 700 10.5px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
-.tp-grp > div { display: grid; gap: 6px; }
-.tp-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 1.5px solid transparent; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--surface-2); color: var(--ink); font: 600 13px/1.2 var(--font); text-align: left; cursor: pointer; }
+.tp-grp > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; }
+.tp-row { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 5px 5px 7px; border: 1.5px solid transparent; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--surface-2); color: var(--ink); font: 600 11.5px/1.2 var(--font); text-align: center; cursor: pointer; }
 .tp-row:hover { border-color: rgb(from var(--ink) r g b / .2); }
 .tp-row[aria-checked="true"] { border-color: var(--accent-text); }
 .tp-row:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
-.tp-radio { flex: none; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
-.tp-row[aria-checked="true"] .tp-radio { box-shadow: inset 0 0 0 1.5px var(--accent-text), inset 0 0 0 4.5px var(--surface-2), inset 0 0 0 8px var(--accent-text); }
-.tp-name { flex: 1; min-width: 0; }
-.tp-name small { display: block; margin-top: 3px; font: 500 11px/1 var(--font); color: var(--ink-soft); }
-.tp-chips { display: flex; flex: none; gap: 3px; }
-.tp-chips i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(from var(--ink) r g b / .18); }
+.tp-name { margin-inline: -3px; letter-spacing: -.01em; }   /* wider than the picture, so a long word stays whole */
+.tp-name small { display: block; margin-top: 2px; font: 500 10.5px/1.1 var(--font); color: var(--ink-soft); }
+/* A small picture of a theme (settings/lookPreview.ts). Its colours are its own, set on it, and its shades are mixed from them, so it
+   looks the same whatever theme is in use. The attributes around it say how the cards, the panel and the grid are drawn */
+.lp { --_glass: color-mix(in oklab, var(--snow) 70%, transparent); --_hi: color-mix(in oklab, var(--snow) 80%, transparent); --_lo: color-mix(in oklab, var(--shade) 22%, transparent); --_line: color-mix(in oklab, var(--lp-ink) 14%, transparent); position: relative; display: block; height: 42px; overflow: hidden; border-radius: 8px; background: var(--lp-board); box-shadow: inset 0 0 0 1px var(--_line); }
+.lp.dark { --_glass: color-mix(in oklab, var(--shade) 40%, transparent); --_hi: color-mix(in oklab, var(--snow) 14%, transparent); --_lo: color-mix(in oklab, var(--shade) 45%, transparent); }
+[data-lp-grid="dots"] .lp { background: radial-gradient(circle, var(--lp-dot) 1px, transparent 1.4px) 0 0 / 9px 9px var(--lp-board); }
+.lp-panel { position: absolute; inset: 4px auto 4px 4px; width: 22%; border-radius: 6px; background: var(--lp-panel); box-shadow: -1px -1px 3px var(--_hi), 2px 2px 5px var(--_lo); }
+.lp-panel::after { content: ""; position: absolute; inset: 5px 4px auto; height: 4px; border-radius: 2px; background: var(--lp-accent); }
+.lp-card { position: absolute; left: 36%; top: 16%; width: 26%; height: 34%; border-radius: 4px; background: var(--lp-fill); }
+.lp-card:nth-of-type(3) { left: 67%; top: 30%; }
+.lp-card:nth-of-type(4) { left: 44%; top: 58%; }
+[data-lp-cards="raised"] .lp-card, [data-lp-cards="splash"] .lp-card { box-shadow: -1px -1px 2px var(--_hi), 1px 1px 3px var(--_lo); }
+[data-lp-cards="splash"] .lp-card { --_to: 45deg; background: linear-gradient(var(--_to), transparent 66%, var(--lp-splash) 70%) var(--lp-panel); box-shadow: 0 0 0 .5px var(--_line), -1px -1px 2px var(--_hi), 1px 1px 3px var(--_lo); }
+[data-lp-cards="splash"][data-lp-corner="bottom"] .lp-card { --_to: 135deg; }
+.lp.outlined .lp-card { background: var(--lp-fill); box-shadow: inset 0 0 0 1px var(--lp-ink); }
+.lp.outlined .lp-panel { box-shadow: inset 0 0 0 1.5px var(--lp-ink); }
+[data-lp-panels="glass"] .lp .lp-panel { background: var(--_glass); box-shadow: 0 0 0 .5px var(--_line); }
 .tp-note { margin: 0; font: 500 12px/1.4 var(--font); color: var(--ink-soft); }
 .tp-note .set-btn { margin-left: 6px; }
 
@@ -4564,17 +4568,14 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   :where(.conn button):is(.conn button, .set-btn:not(.hot, .solid, .sure, .danger)):not(:disabled):hover { background: var(--blush); color: var(--ink); }
   .set-btn:not(.hot, .solid, .sure):not(:disabled):active,
   :where(.conn button):is(.conn button, .set-btn:not(.hot, .solid, .sure)):not(:disabled):active { box-shadow: var(--inset-shadow); }
-  /* The theme lists are wells, each row flat in it, and the chosen theme rises out of it as a raised row with its name in the
-     accent's text colour, as the chosen board does in the board list: no ring round it. The row keeps its radio role, and the
-     drawn circle goes, since a row that rises out of a well among others already reads as one of several, as the segmented
-     control's options do */
-  #themePick .tp-grp > div { gap: 4px; padding: var(--well-pad); border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  /* The themes lie in wells, each tile flat in it, and the chosen theme rises out of it as a raised tile with its name in the
+     accent's text colour, as the chosen board does in the board list: no ring round it */
+  #themePick .tp-grp > div { gap: 2px; padding: var(--well-pad); border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   #themePick .tp-row { border: 0; border-radius: var(--row-r); background: none; }
   #themePick .tp-row:hover { background: var(--inset); }
   #themePick .tp-row[aria-checked="true"] { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
   #themePick .tp-row[aria-checked="true"]:hover { background: var(--lit-hover-bg); }
   #themePick .tp-row[aria-checked="true"] .tp-name { color: var(--accent-text); font-weight: 700; }
-  #themePick .tp-radio { display: none; }
   /* Grid shape is a picker too: the shapes lie flat in a well, and the chosen one is a raised cell of the panel's colour with its
      shape in the accent's text colour */
   #gridShapes { padding: 5px; gap: 2px; border-radius: 16px; corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); }
