@@ -1,5 +1,5 @@
-// The theme picker in Settings: a radio row for each theme with its name and ten colours, choosing one restyles the page
-// at once (the class on <body>, the board's colour, the card colours) and is kept, the arrow keys move between rows,
+// The theme picker in Settings: a radio tile for each theme with its name and a picture, choosing one restyles the page
+// at once (the class on <body>, the board's colour, the card colours) and is kept, the arrow keys move between tiles,
 // light and dark are chosen apart, a saved name that isn't a theme shows Default, and colours of your own say so. Setup's
 // picker lists fewer, and can still be used when the chosen theme is not one of them.
 import assert from 'node:assert';
@@ -32,33 +32,33 @@ const rows = await page.evaluate(() =>
     [...document.querySelectorAll(`#${g} .tp-row`)].map(r => [
       r.getAttribute('data-v'),
       r.getAttribute('aria-label'),
-      r.querySelectorAll('.tp-chips i').length,
+      r.querySelectorAll('.lp .lp-card').length,
     ]),
   ),
 );
 assert.deepStrictEqual(
   rows[0],
   [
-    ['default', 'Default', 10],
-    ['fog', 'Fog', 10],
-    ['midsummer', 'Midsummer', 10],
-    ['cranberry-cream', 'Cranberry Cream', 10],
-    ['cranberry-jam', 'Cranberry Jam', 10],
-    ['pool', 'Pool', 10],
-    ['clear', 'Clear, accessible', 10],
+    ['default', 'Default', 3],
+    ['fog', 'Fog', 3],
+    ['midsummer', 'Midsummer', 3],
+    ['cranberry-cream', 'Cranberry Cream', 3],
+    ['cranberry-jam', 'Cranberry Jam', 3],
+    ['pool', 'Pool', 3],
+    ['clear', 'Clear, accessible', 3],
   ],
   'the light group: the raised themes, the tinted ones, and the accessible one last',
 );
 assert.deepStrictEqual(
   rows[1],
   [
-    ['default', 'Default', 10],
-    ['fog', 'Fog', 10],
-    ['polar-night', 'Polar Night', 10],
-    ['cranberry-jam', 'Cranberry Jam', 10],
-    ['moss', 'Moss', 10],
-    ['pool', 'Pool', 10],
-    ['lantern', 'Lantern, accessible', 10],
+    ['default', 'Default', 3],
+    ['fog', 'Fog', 3],
+    ['polar-night', 'Polar Night', 3],
+    ['cranberry-jam', 'Cranberry Jam', 3],
+    ['moss', 'Moss', 3],
+    ['pool', 'Pool', 3],
+    ['lantern', 'Lantern, accessible', 3],
   ],
   'the dark group: the raised themes, the tinted ones, and the accessible one last',
 );

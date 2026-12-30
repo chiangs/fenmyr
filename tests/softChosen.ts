@@ -69,8 +69,8 @@ const drawn = (page: Page, well: string) =>
 
 // Settings' pickers: [the picker, its well, the chosen option, what draws it in its colour and which colour it is]
 const SETTINGS: [string, string, string, [string, 'color' | 'backgroundColor']][] = [
-  ['the light theme list', '#themeLight', '[aria-checked="true"]', ['.tp-name', 'color']],
-  ['the dark theme list', '#themeDark', '[aria-checked="true"]', ['.tp-name', 'color']],
+  ['the light themes', '#themeLight', '[aria-checked="true"]', ['.tp-name', 'color']],
+  ['the dark themes', '#themeDark', '[aria-checked="true"]', ['.tp-name', 'color']],
   ['Grid shape', '#gridShapes', '.on', ['i', 'backgroundColor']],
 ];
 const inSettings = (page: Page, well: string, chosen: string, [part, prop]: [string, 'color' | 'backgroundColor']) =>

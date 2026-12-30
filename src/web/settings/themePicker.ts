@@ -1,13 +1,12 @@
 // The theme picker in Settings and in setup: a row of tiles for light and one for dark, each a radio with a small picture of
 // the theme over its name. Settings shows every theme, setup the few that fit its step. The tiles are drawn once in each
-// place; after that only which one is selected changes, and the attributes that say how the pictures' cards and panel are
-// drawn. Choosing goes through the same data-seg handler as every other choice, so the setting is saved and the page
-// restyled with no reload.
+// place; after that only which one is selected changes. Choosing goes through the same data-seg handler as every other choice,
+// so the setting is saved and the page restyled with no reload.
 import { $ } from '../core/dom.ts';
 import { htmlIn, oneIn } from '../ui/dom.ts';
 import { caelestiaFor, themeFor } from './activeTheme.ts';
 import { lookPreview } from './lookPreview.ts';
-import { PANELS, settings } from './settings.ts';
+import { settings } from './settings.ts';
 import { type Mode, THEMES, type Theme, themeName, themeOf } from './themes.ts';
 
 // the themes setup offers: a tile for every theme would not fit its step in a small window
@@ -44,12 +43,8 @@ function moveWithArrows(group: HTMLElement) {
 }
 
 /** Draws the light and dark groups inside `picker` once, with only the themes in `names` when it is given, then marks the
- *  chosen theme in each and says how the pictures are drawn. The person's own colours are left out: they go on top of any
- *  theme, so every tile would look the same. */
+ *  chosen theme in each. */
 export function paintThemePicker(picker: HTMLElement, names?: readonly string[]) {
-  picker.dataset.lpCards = settings.cardStyle;
-  picker.dataset.lpCorner = settings.splashCorner;
-  picker.dataset.lpPanels = settings.glassPanels ? PANELS.glass : PANELS.own;
   for (const mode of ['light', 'dark'] as const) {
     const group = groupOf(picker, mode);
     if (!group) continue;
