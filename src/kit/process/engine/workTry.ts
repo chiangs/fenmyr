@@ -1,5 +1,6 @@
-import { clockOf, spansOf, takesFor, waitAfter, workUnits } from './clock.ts';
+import { spansOf, takesFor, waitAfter, workUnits } from './clock.ts';
 import { hoursText } from './cond.ts';
+import { clockAt } from './entry.ts';
 import type { Flow, Hours, Step } from './flow.ts';
 import { byTry } from './volume.ts';
 import { stepName } from './words.ts';
@@ -25,7 +26,7 @@ const tenth = (h: Hours): Hours => Math.round(h * 10) / 10;
  *  done on average, over the hours its person could begin. */
 export function partsOf(flow: Flow, step: Step): { work: Hours; wait: Hours } | undefined {
   const work = workIn(flow, step, step.takes);
-  return work && { work: work.hours, wait: waitAfter(spansOf(clockOf(flow, step.by), work.hours), step.takes) };
+  return work && { work: work.hours, wait: waitAfter(spansOf(clockAt(flow, step, 1), work.hours), step.takes) };
 }
 
 /** The flow in which the step's work or its waiting takes `hours`, or why it can't: no such step, a step that doesn't say how
@@ -47,7 +48,7 @@ export function workFlow(flow: Flow, t: WorkTry | WaitTry): Flow | string {
   // whose time its work fills has no wait to keep, so it keeps what it had besides its work
   const takes =
     t.kind === 'wait' || wait > 0
-      ? tenth(takesFor(spansOf(clockOf(flow, step.by), work), wait))
+      ? tenth(takesFor(spansOf(clockAt(flow, step, 1), work), wait))
       : tick(Math.max(work, step.takes - parts.work + work));
   // a range a card gave moves with the step's time, as a guess tried moves it, so the visits keep their spread
   const r = step.takesRange;

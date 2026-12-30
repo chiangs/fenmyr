@@ -20,8 +20,8 @@ const must = <T>(x: T | undefined | null): T => x ?? assert.fail('nothing worked
 const rowOf = (flow: Flow) => must(assumedOf(flow).rows.find(r => r.key === 'arrive'));
 
 await c.check('the office day is a row of its own, and tried, for people whose steps say nothing of work', () => {
-  // leave at 10 a week: Sam, Priya and Jo have no limit and none of their steps says it is some work, but each step of theirs
-  // is done in their hours, so the hours cases follow are listed apart from when they come in and move the typical case
+  // leave at 10 a week: Sam, Priya and Jo have no limit and none of their steps says it is some work, but each step of Priya's
+  // and Jo's is done in their hours, and Sam's one step is the asking, which begins as it comes in (tests/arriveEntry.ts), so the hours cases follow are listed apart from when they come in and move the typical case
   const raw: Raw = JSON.parse(fs.readFileSync('tests/fixtures/flow/leave.flow.json', 'utf8'));
   const { arrive: _gone, ...rest } = volume(10);
   const flow = readFlow({ ...raw, volume: rest });
@@ -31,11 +31,11 @@ await c.check('the office day is a row of its own, and tried, for people whose s
     [
       {
         key: 'hours:',
-        label: 'Sam, Priya and Jo',
+        label: 'Priya and Jo',
         value: 'work 09:00 to 17:00',
         where: 'No card says when they work, so an office day',
         guess: true,
-        edit: { kind: 'hours', person: '', name: 'Sam, Priya and Jo', from: 9, to: 17 },
+        edit: { kind: 'hours', person: '', name: 'Priya and Jo', from: 9, to: 17 },
       },
     ],
   );
@@ -78,12 +78,41 @@ await c.check('a flow whose only people are systems has the office day on the ro
   );
 });
 
-// a supplier who is not a system and whose steps are `steps`, before a desk of one person with a 4-hour step
+await c.check(
+  'the office day a first person keeps is said on the row of when they come in, or of those who work in it',
+  () => {
+    const why = 'No card says when they come in, so';
+    const office = (...more: string[]) => {
+      const who = ['clerk', ...more];
+      const flow = readFlow(
+        small(
+          who.map(p => person(p)),
+          who.map(p => step(`do-${p}`, p)),
+        ),
+      );
+      const row = rowOf(flow);
+      return [row.value, row.where, assumedOf(flow).rows.some(r => r.key === 'hours:')];
+    };
+    assert.deepStrictEqual(
+      office('boss'),
+      ['in the office day, Monday to Friday', `${why} in the office day`, true],
+      'a first person who keeps the office day gets the office day, whose hours are the row of those who work in it',
+    );
+    assert.deepStrictEqual(
+      office(),
+      ['in the office day, 09:00 to 17:00, Monday to Friday', `${why} in the office day`, false],
+      'and says its hours itself when nobody else works in it',
+    );
+  },
+);
+
+// an order a system takes, then a supplier who is not a system and whose steps are `steps`, before a desk of one person with a
+// 4-hour step
 const suppliedBy = (steps: Raw[]): Flow =>
   readFlow(
     small(
-      [person('supplier'), person('desk', { people: { count: 1, cards: ['p'] } })],
-      [...steps, step('do', 'desk', { takes: 4 })],
+      [person('shop', { system: true }), person('supplier'), person('desk', { people: { count: 1, cards: ['p'] } })],
+      [step('order', 'shop', { takes: 0 }), ...steps, step('do', 'desk', { takes: 4 })],
     ),
   );
 const officeFor = (flow: Flow): string[] | undefined =>

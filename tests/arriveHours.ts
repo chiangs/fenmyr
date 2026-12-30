@@ -250,12 +250,6 @@ await c.check('the row says whose hours cases come in, and that it is a guess', 
   assert.equal(days('sat'), 'in Shop’s hours, 10:00 to 16:00, Monday to Saturday');
   assert.equal(days('sun'), 'in Shop’s hours, 10:00 to 16:00, Monday to Friday and Sunday');
   assert.equal(days('mon', 'wed'), 'in Shop’s hours, 10:00 to 16:00, Monday to Friday');
-  const office = rowOf(readFlow(small([person('clerk')], [step('check', 'clerk')])));
-  assert.deepStrictEqual(
-    [office.value, office.where],
-    ['in the office day, Monday to Friday', `${why} in the office day`],
-    'a first person who keeps the office day gets the office day, whose hours are the row of their own',
-  );
   // set by a person, it says what it was
   const written = readFlow(portalThenClerk());
   const { volume: own } = written;
@@ -280,17 +274,17 @@ await c.check('the row says whose hours cases come in, and that it is a guess', 
 await c.check('the office day is listed only when something reads it', () => {
   const keys = (raw: Raw) => assumedOf(readFlow(raw)).rows.map(r => r.key);
   // Clerk works 07:00 to 19:00, which cases follow, so nothing reads the office day: no row, no guess in the count, no question.
-  // The hours Clerk works are a number, said by a card, and so no guess
+  // The hours Clerk works are no number of their own, since Clerk's one step begins as a case comes in
   const raw = small([person('clerk', { hours: HOURS })], [step('check', 'clerk')]);
   const clerk = readFlow(raw);
   assert.ok(!keys(raw).includes('hours:'));
   assert.match(
     must(guessLine(clerk)),
-    /^This rests on 3 guesses of 6 numbers, such as how much check varies \(0\.5 to 1\.8 hours\)\./,
+    /^This rests on 3 guesses of 5 numbers, such as how much check varies \(0\.5 to 1\.8 hours\)\./,
   );
   assert.match(
     must(guessLine(clerk, arriveMatters(clerk))),
-    /^This rests on 3 guesses of 6 numbers, such as when cases come in \(when Clerk works\)\./,
+    /^This rests on 3 guesses of 5 numbers, such as when cases come in \(when Clerk works\)\./,
   );
   const done = must(doneAll(clerk));
   const asked = must(guessFacts(clerk, must(guessAll(done)).effects));

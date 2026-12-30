@@ -1,4 +1,5 @@
 import { hoursText } from '../engine/cond.ts';
+import { clockAt } from '../engine/entry.ts';
 import type { Flow, Hours } from '../engine/flow.ts';
 import type { Span } from '../engine/time.ts';
 import { stepName } from '../engine/words.ts';
@@ -23,7 +24,7 @@ export function spanWork(flow: Flow, s: Span, takes?: Hours): Work | undefined {
 export function spanPieces(flow: Flow, s: Span, takes?: Hours): { pieces: [Hours, Hours][]; paused: Hours } {
   const step = flow.steps.find(x => x.id === s.step);
   const work = step && spanWork(flow, s, takes);
-  const pieces = step ? workSpans(flow, step, s.start, work) : [];
+  const pieces = step ? workSpans(clockAt(flow, step, s.visit), s.start, work) : [];
   const last = pieces.at(-1)?.[1] ?? s.start;
   return { pieces, paused: Math.max(0, Math.round((last - s.start - (work?.hours ?? 0)) * 1e6) / 1e6) };
 }

@@ -268,7 +268,11 @@ const triageOf = (days: string[], more?: Triage) => {
 
 await c.check('a wait for a step that may start only on Mondays is said as the days until Monday', () => {
   const { done, split, row } = triageOf(['mon']);
-  assert.equal(row.parts, '2.2 hours of work, paused 9.4 hours outside Panel’s hours, 3.5 days until Monday');
+  // the clerk logs each request as it comes in, so one that comes in near 17:00 reaches the panel after its day
+  assert.equal(
+    row.parts,
+    '2.2 hours of work, paused 9.4 hours outside Panel’s hours, 3.1 hours for Panel’s day to begin, 3.5 days until Monday',
+  );
   assert.ok(row.until > 0 && row.until <= row.day, `${row.until} of the ${row.day} hours are until Monday`);
   assert.equal(
     split.most,
@@ -322,7 +326,7 @@ await c.check(
     );
     assert.equal(
       three.row.parts,
-      '2.2 hours of work, paused 8 hours outside Panel’s hours, 8.1 hours until Monday, Wednesday or Friday',
+      '2.2 hours of work, paused 8 hours outside Panel’s hours, 3.1 hours for Panel’s day to begin, 8.1 hours until Monday, Wednesday or Friday',
     );
     assert.ok(Math.abs(mon.row.day - mon.row.until - 15.4) < 0.1, 'the bar has one part for the hours and the days');
   },

@@ -25,7 +25,9 @@ export function queueOf(role: Role, made: readonly Made[], weeks: number, warm: 
   const begunAt = role.all.flatMap(x => (x.began === undefined ? [] : [x.began])).toSorted((a, b) => a - b);
   const waitingAt = (at: Hours) => upTo(reachedAt, at) - upTo(begunAt, at);
   const last = Math.max(0, ...made.map(m => m.at));
-  const first = reachedAt[0];
+  // cases in progress as the run began reach a person once and no more of them come, so they say nothing of how many do in a week
+  const came = role.all.flatMap(x => (x.going ? [] : [x.since])).toSorted((a, b) => a - b);
+  const first = came[0];
   const { limit } = role;
   const busy = busyShare(role, warm * WEEK, weeks * WEEK);
   const people =
@@ -40,7 +42,7 @@ export function queueOf(role: Role, made: readonly Made[], weeks: number, warm: 
     // the end of week k is the Sunday midnight before hour 168k, the clock starting on a Monday
     waiting: Array.from({ length: weeks + 1 }, (_, k) => waitingAt(k * WEEK - 9)),
     // a week at least, so that a few reaching a person late don't read as a flood
-    reachedPerWeek: first === undefined ? 0 : upTo(reachedAt, last) / Math.max(1, (last - first) / WEEK),
+    reachedPerWeek: first === undefined ? 0 : upTo(came, last) / Math.max(1, (last - first) / WEEK),
     canTakePerWeek: canTake(role),
     waitingAtLast: waitingAt(last),
     reachedAt,

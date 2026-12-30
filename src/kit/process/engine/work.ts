@@ -1,4 +1,4 @@
-import { clockOf, workingIn, workPieces } from './clock.ts';
+import { type Clock, clockOf, workingIn, workPieces } from './clock.ts';
 import type { Case, Flow, Hours, Step } from './flow.ts';
 import type { Luck } from './luck.ts';
 import { visited } from './timeRange.ts';
@@ -66,11 +66,11 @@ export const startsInHours = (now: Step): boolean => now.takes > 0 && now.work !
 /** Whether a card, the request or a control said that all of the step is work, which is then the guess and no guess. */
 export const allWorkSaid = (step: Step): boolean => step.allWork === true && isSaid(step.workSaid ?? { cards: [] });
 
-/** When the work of a visit to `step` begun at `at` is done: in its person's working hours, whether the step says its work
+/** When the work of a visit worked by `clock` (entry.ts `clockAt`) and begun at `at` is done, whether its step says its work
  *  or has all of it written out by `withWork`; none for no work. */
-export function workSpans(flow: Flow, step: Step, at: Hours, work: Work | undefined): [Hours, Hours][] {
+export function workSpans(clock: Clock, at: Hours, work: Work | undefined): [Hours, Hours][] {
   if (!work || work.hours <= 0) return [];
-  return workPieces(clockOf(flow, step.by), at, work.hours);
+  return workPieces(clock, at, work.hours);
 }
 
 /** Whether a figure of work means anything for `flow`: some step is work, said or guessed, for more than no time. */

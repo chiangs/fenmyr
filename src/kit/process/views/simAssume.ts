@@ -2,6 +2,7 @@ import { arrivalClock } from '../engine/arriveHours.ts';
 import { type Assumption, assumptions, keyOf } from '../engine/assumptions.ts';
 import type { CardNames } from '../engine/cardNames.ts';
 import { DAY_NAMES, officeOf } from '../engine/clock.ts';
+import { bringsIn } from '../engine/entry.ts';
 import type { Flow } from '../engine/flow.ts';
 import { spanOfDay } from '../engine/hours.ts';
 import {
@@ -98,10 +99,14 @@ function arriveWords(flow: Flow, a: ArriveRow): string {
   return `in ${personName(flow, a.who)}’s hours, ${arriveHoursText(flow)}`;
 }
 
-// why when cases come in is a guess: whose hours they follow, or the office day, or any hour
+// why when cases come in is a guess: whose hours they follow, and that their step is how one comes in when it is, or the office
+// day, or any hour
 function arriveWhy(flow: Flow, a: ArriveRow): string {
   const unsaid = 'No card says when they come in, so';
-  if (a.who !== undefined) return `${unsaid} when ${personName(flow, a.who)} works`;
+  if (a.who !== undefined) {
+    const who = personName(flow, a.who);
+    return `${unsaid} when ${who} works${bringsIn(flow) === undefined ? '' : `, as ${who}’s first step brings each one in`}`;
+  }
   return `${unsaid} ${a.value === 'always' ? 'at any hour' : 'in the office day'}`;
 }
 

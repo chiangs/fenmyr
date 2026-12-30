@@ -200,18 +200,20 @@ await c.check('a step that says its work ends as it did, in their hours', () => 
   assert.equal(endsAt(flowOf(MON_16, { work: 8 })), 31, 'reached at 16:00, 8 hours of work end on Tuesday at 16:00');
 });
 
-// Ana's 4-hour check says no work, and Legal's review is 8 hours of work in 2 days, so the contracts have a split to draw
+// contracts come in by email, Ana's 4-hour check says no work, and Legal's review is 8 hours of work in 2 days, so the contracts have a split to draw
 const checked = (): Flow =>
   readFlow({
     v: 1,
     name: 'Contracts',
     volume: { perWeek: 6, weeks: 26, one: 'contract', many: 'contracts', cards: ['vol'] },
     people: [
+      { id: 'mail', name: 'Email', system: true },
       { id: 'ana', name: 'Ana' },
       { id: 'legal', name: 'Legal', people: { count: 2, cards: ['c'] } },
     ],
     fields: [],
     steps: [
+      { id: 'arrive', name: 'Arrive', by: 'mail', takes: 0, days: [] },
       { id: 'check', name: 'Check the draft', by: 'ana', takes: 4, takesSaid: { cards: ['chk'] }, days: [] },
       {
         id: 'review',
@@ -225,6 +227,7 @@ const checked = (): Flow =>
       },
     ],
     moves: [
+      { id: 'm-arrive', from: 'arrive', to: 'check' },
       { id: 'm0', from: 'check', to: 'review' },
       { id: 'm1', from: 'review', to: 'done' },
     ],
@@ -254,7 +257,7 @@ await c.check('Where the time goes says the hours a short step that says no work
   assert.ok(Math.abs(rows - hours / cases) < 0.1, `the rows add up to ${rows} of the ${hours / cases} hours of a case`);
 });
 
-// a request Ana does in 4 hours, which says no work, 6 a week, and she has no limit
+// a request that comes in by email and that Ana does in 4 hours, which says no work, 6 a week, with no limit
 const requests = (): Flow =>
   readFlow({
     v: 1,
@@ -267,10 +270,19 @@ const requests = (): Flow =>
       cards: ['v'],
       arrive: { at: 'office', cards: ['v'] },
     },
-    people: [{ id: 'ana', name: 'Ana' }],
+    people: [
+      { id: 'mail', name: 'Email', system: true },
+      { id: 'ana', name: 'Ana' },
+    ],
     fields: [],
-    steps: [{ id: 'do', name: 'Do it', by: 'ana', takes: 4, takesSaid: { cards: ['t'] }, days: [] }],
-    moves: [{ id: 'm', from: 'do', to: 'done' }],
+    steps: [
+      { id: 'arrive', name: 'Arrive', by: 'mail', takes: 0, days: [] },
+      { id: 'do', name: 'Do it', by: 'ana', takes: 4, takesSaid: { cards: ['t'] }, days: [] },
+    ],
+    moves: [
+      { id: 'm0', from: 'arrive', to: 'do' },
+      { id: 'm', from: 'do', to: 'done' },
+    ],
     ends: [{ id: 'done', name: 'Done' }],
     cases: [{ id: 'k', name: 'K' }],
   });

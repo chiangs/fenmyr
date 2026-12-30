@@ -153,7 +153,8 @@ await c.check(
     assert.strictEqual(counted.nolimit, 'No limit: Idea owner', 'who is off it is listed at the end, as before');
     assert.strictEqual(
       guessLine(requests()),
-      'This rests on 2 guesses of 9 numbers, such as what Ana can take on (no limit). A different number could change it.',
+      'This rests on 2 guesses of 8 numbers, such as what Ana can take on (no limit). A different number could change it.',
+      'the hours Ana works are none of them, since the check is how a request comes in and waits for no hours of Ana’s',
     );
     const given = requests({ people: [{ ...ANA, handles: { cases: 5, per: 'week', cards: ['h'] } }] });
     assert.strictEqual(
@@ -278,7 +279,17 @@ const addsOf = (flow: Flow, who: string) => {
 
 await c.check('the one person adds only the wait in their line', () => {
   // Ana works 09:00 to 17:00, so a night follows every request, and Legal a review of 2 days, which a weekend falls in
-  const ana = requests({ people: [{ ...ANA, hours: { from: 9, to: 17, cards: ['h'] } }] });
+  // requests come in by a system's step, so that Ana's check waits for Ana's hours with no limit too
+  const own = requests();
+  const ana: Flow = {
+    ...own,
+    people: [
+      ...own.people.map(p => ({ ...p, hours: { from: 9, to: 17, cards: ['h'] } })),
+      { ...must(own.people[0]), id: 'mail', name: 'Email', system: true, hours: undefined },
+    ],
+    steps: [{ ...must(own.steps[0]), id: 'arrive', name: 'Arrive', by: 'mail', takes: 0 }, ...own.steps],
+    moves: [{ id: 'm0', from: 'arrive', to: ['check'], cards: [] }, ...own.moves],
+  };
   assert.deepStrictEqual(addsOf(ana, 'ana'), ['20.9', '21.2'], 'not the nights between 17:00 and 09:00 as well');
   assert.deepStrictEqual(addsOf(contracts({}, 1), 'legal'), ['4.5', '4.4'], 'nor the weekends');
   assert.deepStrictEqual(
