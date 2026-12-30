@@ -49,9 +49,9 @@ export function versionName(id: string): string | undefined {
   return `${family.charAt(0).toUpperCase()}${family.slice(1)} ${minor ? `${major}.${minor}` : major}`;
 }
 
-/** Shape check for data from IPC or localStorage, which also moves a version that was once listed to its family. A part that is there but not a model or an effort spoils the
- *  whole choice, not just itself, so a damaged value never half-applies. The host also checks the id against the
- *  provider's list. */
+/** Shape check for data from IPC or localStorage, which also moves a version that was once listed to its family. A part
+ *  that is there but not a model or an effort spoils the whole choice, not just itself, so a damaged value never
+ *  half-applies. The host also checks the id against the provider's list. */
 export function readModelChoice(x: unknown): ModelChoice | undefined {
   if (!isRecord(x)) return undefined;
   const provider = PROVIDERS.find(p => p === x.provider),

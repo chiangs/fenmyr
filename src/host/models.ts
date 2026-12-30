@@ -86,8 +86,11 @@ export function noteRan(result: Record<string, unknown>, model: ModelChoice | un
   const { id } = model,
     ran = CLAUDE.some(m => m.id === id) ? ranAs(result, id) : undefined;
   if (!ran) return;
-  const all = readJSON(P.modelsRanFile);
-  keep(P.modelsRanFile, { ...(isRecord(all) ? all : {}), [id]: ran });
+  // an answer that says no window leaves the one the same version said before
+  const was = readRan(id),
+    kept = ran.context === undefined && was?.id === ran.id ? was : ran,
+    all = readJSON(P.modelsRanFile);
+  keep(P.modelsRanFile, { ...(isRecord(all) ? all : {}), [id]: kept });
 }
 const readDefaultWindow = () => {
   const window = readJSON(P.defaultWindowFile);

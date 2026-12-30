@@ -108,6 +108,18 @@ await c.check('an answer keeps the version its family ran as, and the window', a
   assert.deepStrictEqual((await listed(SONNET)).ran, versionOf(SONNET).id, 'and leaves the others');
 });
 
+await c.check('an answer that says no window leaves the one the same version said', async () => {
+  forget();
+  noteRan(result([newest, 200_000]), pick(OPUS));
+  for (const said of [undefined, 0]) {
+    noteRan(result([newest, said]), pick(OPUS));
+    assert.deepStrictEqual(await listed(OPUS), { ran: newest, context: 200_000 }, String(said));
+  }
+  const next = versionOf(OPUS, 6, 0).id;
+  noteRan(result([next]), pick(OPUS));
+  assert.deepStrictEqual(await listed(OPUS), { ran: next, context: 1_000_000 }, 'and a new version starts afresh');
+});
+
 await c.check('of two versions, or beside another model, it is the family’s with the smaller window', async () => {
   const [small, large] = [versionOf(OPUS, 5, 5).id, newest];
   const answers: [string, number?][][] = [

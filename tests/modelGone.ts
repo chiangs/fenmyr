@@ -189,7 +189,8 @@ async function check(name: string, run: () => Promise<void>) {
   await t.l.close();
 }
 
-for (const { id, now } of RETIRED.filter(r => r.now === SONNET)) {
+{
+  const { id, now } = RETIRED.find(r => r.now === SONNET) ?? assert.fail('Sonnet had a version');
   const t = await start({ provider: 'claude-code', id, effort: 'high' });
   await check(
     'a version saved before the menu listed families is its family now, and she says nothing of it',
@@ -199,7 +200,7 @@ for (const { id, now } of RETIRED.filter(r => r.now === SONNET)) {
       assert.strictEqual(await t.pill(), `${now.name} High`);
       assert.deepStrictEqual(await t.ask('hello'), { model: now.id, effort: 'high' });
       assert.deepStrictEqual(await t.said(), []);
-      assert.notStrictEqual(await t.saved(), null, 'the choice is kept');
+      assert.deepStrictEqual(await t.saved(), { provider: 'claude-code', id: now.id, effort: 'high' }, 'saved so');
     },
   );
   assert.deepStrictEqual(t.l.errors, [], 'no page errors');

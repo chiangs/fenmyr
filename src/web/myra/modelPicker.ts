@@ -190,8 +190,8 @@ async function openMenu() {
   m.id = 'mcModelMenu';
   m.className = 'row-menu mc-modelmenu';
   m.setAttribute('aria-label', 'Model and effort');
-  m.setAttribute('aria-describedby', 'mcModelNewest');
   m.innerHTML = menuHtml();
+  if (m.querySelector('#mcModelNewest')) m.setAttribute('aria-describedby', 'mcModelNewest');
   document.body.appendChild(m);
   openAbove(m, pill());
   menuKeys(m);
