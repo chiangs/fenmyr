@@ -1012,7 +1012,7 @@ body.away :is(.card.stamp .st img, .sp-grid img, .ws-ring img, .card.note .nmyra
 
 .row-menu .rm-sep { height: 1px; margin: 4px 6px; background: var(--m-rm-sep-bg); }
 /* while exporting: just the cards, no app around them */
-body.exporting .side, body.exporting .tools, body.exporting .dock, body.exporting .selbar, body.exporting .modebar, body.exporting .tray, body.exporting .top, body.exporting .keys, body.exporting .ghost, body.exporting .grid,
+body.exporting .side, body.exporting .tools, body.exporting .dock, body.exporting .selbar, body.exporting .modebar, body.exporting .tray, body.exporting .top, body.exporting .keys, body.exporting .ghost, body.exporting .grid, body.exporting .ground,
 body.exporting .marquee, body.exporting .shapepick, body.exporting .wheel-stamps, body.exporting .stamp-pick, body.exporting .screen-hints, body.exporting .sketch-nudge, body.exporting .piece-pick { visibility: hidden !important; }
 body.exporting .card .handle, body.exporting .card .knob, body.exporting .card .chip, body.exporting .card .wait-mark { display: none !important; }
 body.exporting .card.sel::after { display: none; }
@@ -3045,9 +3045,9 @@ svg.ico.ico.ico.ico .t2 { fill: var(--ico-tint2) !important; fill-opacity: var(-
 /* a tool's hover fill (the pack's h, drawn under the outline): the accent, shown by the tools panel's rules and nowhere else */
 svg.ico .ico-h { opacity: 0; }
 svg.ico.ico.ico.ico .ico-h :is(path, circle, rect, ellipse, polygon, polyline, line) { fill: var(--tool-fill, var(--pink-deep)) !important; }
-/* Polar Night's accent is mint, a Caelestia scheme's can be anything (#607), and the light Cranberry themes' is charcoal, which
-   as a fill says nothing (#1347); the fill stays amber there */
-body:is(.dark.theme-polar-night, .following-caelestia, .theme-cranberry-cream:not(.dark), .theme-cranberry-jam:not(.dark)) { --tool-fill: var(--tool-amber); }
+/* Polar Night's accent is mint, a Caelestia scheme's can be anything (#607), and the light Cranberry themes' is charcoal and
+   light Pool's a dark teal, which as a fill say nothing (#1347); the fill stays amber there */
+body:is(.dark.theme-polar-night, .following-caelestia, .theme-cranberry-cream:not(.dark), .theme-cranberry-jam:not(.dark), .theme-pool:not(.dark)) { --tool-fill: var(--tool-amber); }
 :root { --ico-tint2: #4f9a3d; --ico-tint-op: .55; }
 /* tuned so the outline keeps strong contrast against the tint (at least 4:1) and the tint stands out from the background */
 body.dark { --ico-tint2: #7fcf5f; --ico-tint-op: .55; }
@@ -4602,3 +4602,22 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   .col-chip:hover { transform: none; background: var(--blush); }
   .col-chip:active { box-shadow: var(--inset-shadow); }
 }
+
+/* The matte finish (src/web/settings/matteFinish.ts): a raised look as hard matte rubber. Its light, its shade and its edges are the
+   raised variables tools/themes-matte.ts writes; here is its face, a grain over a fill that is a little lighter at the top left. The class
+   is on <body> only where the look is raised. The board's own grain is on #ground, which moves with it (canvas/view.ts), and the
+   cards take none, so they lie on it as paper */
+.ground { display: none; position: absolute; inset: 0; pointer-events: none; }
+body.matte { --grain: url("grain.png"); --grain-size: 256px; }
+body.matte .ground { display: block; }
+body.matte .home { background-image: var(--grain); background-size: var(--grain-size); }
+body.matte:not(.phone) .vitre::after, body.matte:not(.phone) .selbar.sb-stacked > .sb-panel > .sb-tint { --face: var(--vitre-fill); }
+body.matte :is(.row-menu, .cover-menu, .cpop, .set-panel, .ob-panel, .tdlg, .clash-review, .capture, .dv-pop, .sb-pop, .tilt-pop, .tag-pop, .slash-menu, .upbar) { --face: var(--float-fill); }
+body.matte .tile { --face: var(--raised-fill); }
+body.matte:not(.phone) .vitre::after, body.matte:not(.phone) .selbar.sb-stacked > .sb-panel > .sb-tint,
+body.matte :is(.row-menu, .cover-menu, .cpop, .set-panel, .ob-panel, .tdlg, .clash-review, .capture, .dv-pop, .sb-pop, .tilt-pop, .tag-pop, .slash-menu, .upbar, .tile) {
+  background-image: var(--grain), linear-gradient(150deg, oklch(from var(--face) calc(l + .03) c h), var(--face) 45%, oklch(from var(--face) calc(l - .022) c h));
+  background-size: var(--grain-size), auto;
+}
+/* a panel's fill is a layer over its own box, which would hide the edge its shadow draws inside it */
+body.matte:not(.phone) .vitre:not(.fold-panel)::after { box-shadow: var(--matte-bevel); }

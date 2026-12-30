@@ -19,14 +19,17 @@ export const OWN_WELLS: [selector: string, fill: string][] = [
   ['#drawbar .db-colors button.on', 'var(--sw)'],
   ['.sb-pop .sb-dots button.on', 'var(--sw)'],
 ];
-// the same selector in a dark look: one that starts at <body> takes the class there, any other is put under it
-const darkOf = (selector: string) =>
-  selector.startsWith('body ') ? `body.dark ${selector.slice(5)}` : `body.dark ${selector}`;
+// the same selector where <body> has a class: one that starts at <body> takes it there, any other is put under it
+const under = (cls: string, selector: string) =>
+  `body${cls} ${selector.startsWith('body ') ? selector.slice(5) : selector}`;
+const darkOf = (selector: string) => under('.dark', selector);
 const SINKS = ['--sink-hi', '--sink-lo', '--sink-wash'];
+/** What a light or a shade is worked out by: one formula, or the light looks' and the dark looks'. */
+export type Formulas = Record<string, string | [light: string, dark: string]>;
 // each of `names` as derived.ts works it out in a mode (0 light, 1 dark), from `fill` in place of the board's colour
-const fromFill = (names: string[], mode: 0 | 1, fill: string) =>
+const fromFill = (names: string[], mode: 0 | 1, fill: string, table: Formulas = DERIVED) =>
   names.map(name => {
-    const e = DERIVED[name],
+    const e = table[name],
       v = Array.isArray(e) ? e[mode] : e;
     if (v === undefined) throw new Error(`no ${name} in derived.ts`);
     return `${name}: ${v.replaceAll('var(--board)', fill)}`;
@@ -67,3 +70,22 @@ export const groundBlock = () => {
     rule('body.dark .card[data-ground]', fromFill(LIFTS, 1, 'var(--ground)')),
   ].join('\n')}\n}`;
 };
+
+// A finish (tools/themes-matte.ts) works out the same light and shade by formulas of its own, under its class on <body>
+const MATTE_SINKS = [...SINKS, '--matte-deep'],
+  MATTE_LIFTS = [...LIFTS, '--matte-hi'];
+/** The wells of their own fill, in a finish. */
+export const ownWells = (table: Formulas, inset: string, finish: string) => {
+  const all = OWN_WELLS.map(([selector]) => selector),
+    on = (cls: string) => all.map(s => under(cls, s)).join(',\n  ');
+  return [
+    rule(on(`.${finish}`), [...fromFill(MATTE_SINKS, 0, 'var(--well-fill)', table), inset]),
+    rule(on(`.dark.${finish}`), fromFill(MATTE_SINKS, 1, 'var(--well-fill)', table)),
+  ].join('\n');
+};
+/** The cards resting on a section with a colour, in a finish. */
+export const sectionCards = (table: Formulas, finish: string) =>
+  [
+    rule(`body.${finish} .card[data-ground]`, fromFill(MATTE_LIFTS, 0, 'var(--ground)', table)),
+    rule(`body.dark.${finish} .card[data-ground]`, fromFill(MATTE_LIFTS, 1, 'var(--ground)', table)),
+  ].join('\n');

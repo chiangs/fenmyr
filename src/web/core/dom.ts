@@ -8,6 +8,8 @@ export let wires: HTMLElement;
 export let wireHandles: HTMLElement;
 export let wireLabels: HTMLElement;
 export let grid: HTMLElement;
+// the board's surface in the matte finish: its grain, and the edges of the grid's shapes pressed into it
+export let ground: HTMLElement;
 // the tools, the bottom bar and what opens over them sit outside the stage, at body level, and a drop, the wheel or a
 // right-click on them still belongs to the board under them
 export let boardLayers: HTMLElement[];
@@ -19,5 +21,6 @@ export function initDom() {
   wireHandles = $('wireHandles');
   wireLabels = $('wireLabels');
   grid = $('grid');
+  ground = $('ground');
   boardLayers = [stage, $('tools'), $('dock'), $('overBar')];
 }

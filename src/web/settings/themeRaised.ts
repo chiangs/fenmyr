@@ -169,7 +169,7 @@ export const FOG_DARK = raised('fog-dark', 'Fog', 'dark', {
 // tests/tintedThemes.ts holds how strong a ground may be and what has to stand out on it.
 
 // Default's fills with a quarter more chroma, except Snow, and with Lingonberry turned to a rose: Default's is the colour of
-// these two grounds, so its cards would vanish on them
+// the two Cranberry grounds, so its cards would vanish on them. Pool wears them too
 const TINTED_LIGHT_FILLS = {
   white: '#fffcf8',
   butter: '#ffe2b2',
@@ -208,6 +208,23 @@ export const CRANBERRY_JAM_LIGHT = raised('cranberry-jam-light', 'Cranberry Jam'
   onAccent: '#fff6ea',
   focus: '#0061c2',
   border: '#c2968a',
+  cardInk: '#3b342d',
+  fills: TINTED_LIGHT_FILLS,
+});
+
+// Pool's light twin, a deeper ground than the Cranberry ones: at their lightness a teal reads as a pale sky. Words hold a little less on it for
+// that (tests/tintedThemes.ts), and its accent is a dark teal, as theirs is a charcoal
+export const POOL_LIGHT = raised('pool-light', 'Pool', 'light', {
+  bg: '#6fc4d1',
+  dot: '#55acb8',
+  panel: '#6fc4d1',
+  surface2: '#64bac7',
+  ink: '#01161a',
+  inkSoft: '#153d43',
+  accent: '#17424d',
+  onAccent: '#effafc',
+  focus: '#0051b8',
+  border: '#5b97a0',
   cardInk: '#3b342d',
   fills: TINTED_LIGHT_FILLS,
 });

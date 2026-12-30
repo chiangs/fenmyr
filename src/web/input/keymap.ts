@@ -105,6 +105,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'clean', keys: '⌘\\', does: 'Just the board: tuck every panel away', group: 'app' },
   { id: 'cardStyle', keys: '⌥S', does: 'Switch the card style: flat, raised or splash', group: 'app' },
   { id: 'theme', keys: '⌥D', does: 'Switch the theme: light, dark or Follow Caelestia', group: 'app' },
+  { id: 'matte', keys: '⌥F', does: 'Switch the matte finish on or off', group: 'app' },
   { id: 'railLeft', keys: '⌥L', does: 'Fold the left side into a rail, or open it again', group: 'app' },
   { id: 'railRight', keys: '⌥R', does: 'Fold the right side into a rail, or open it again', group: 'app' },
   { id: 'railBoth', keys: '⌥B', does: 'Fold both sides into rails, or open them again', group: 'app' },

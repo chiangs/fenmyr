@@ -15,6 +15,7 @@ import {
   MOSS_DARK,
   POLAR_NIGHT_DARK,
   POOL_DARK,
+  POOL_LIGHT,
 } from './themeRaised.ts';
 
 export type Mode = 'light' | 'dark';
@@ -141,6 +142,7 @@ export const THEMES: Theme[] = [
   MIDSUMMER_LIGHT,
   CRANBERRY_CREAM_LIGHT,
   CRANBERRY_JAM_LIGHT,
+  POOL_LIGHT,
   {
     id: 'clear-light',
     name: 'Clear',

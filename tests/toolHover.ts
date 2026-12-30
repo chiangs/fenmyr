@@ -30,6 +30,7 @@ const LOOKS: Look[] = [
   { name: 'Polar Night', settings: { theme: 'dark', darkTheme: 'polar-night' }, fill: '--tool-amber' },
   { name: 'Cranberry Cream', settings: { theme: 'light', lightTheme: 'cranberry-cream' }, fill: '--tool-amber' },
   { name: 'Cranberry Jam', settings: { theme: 'light', lightTheme: 'cranberry-jam' }, fill: '--tool-amber' },
+  { name: 'Pool light', settings: { theme: 'light', lightTheme: 'pool' }, fill: '--tool-amber' },
   {
     name: 'Caelestia',
     settings: { theme: 'dark', darkTheme: 'default', caelestia: true },

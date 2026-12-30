@@ -136,6 +136,16 @@ export function panelChecks(page: Page, k: Kit): Record<string, Check> {
       assert.deepStrictEqual(seen, [!first, first], 'each press changes the theme, so two put it back');
       await page.evaluate(() => document.getElementById('mBubble')?.classList.remove('on'));
     },
+    matte: async () => {
+      await k.reset();
+      const seen: boolean[] = [];
+      for (let i = 0; i < 2; i++) {
+        await k.press(k.chord('matte'));
+        seen.push(await k.has('body', 'matte'));
+      }
+      assert.deepStrictEqual(seen, [true, false], 'the matte finish goes on, and a second press takes it off');
+      await page.evaluate(() => document.getElementById('mBubble')?.classList.remove('on'));
+    },
     // the classes say which sides are rails, left then right; two presses put each back as it was
     railLeft: async () => {
       await k.reset();

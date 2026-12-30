@@ -15,6 +15,7 @@ import { useFont } from '../wireframe/tilt.ts';
 import { applyTheme, themeFor } from './activeTheme.ts';
 import { applyCardStyle } from './cardStyleChoice.ts';
 import { applyColors, following } from './colors.ts';
+import { applyMatteFinish } from './matteFinish.ts';
 import { nameOwnPanels } from './panelsChoice.ts';
 import { choiceOf, flagOn, MYRA_COLORS, myraColors, settings } from './settings.ts';
 import { paintThemeNote, paintThemePicker, SETUP_THEMES } from './themePicker.ts';
@@ -254,6 +255,7 @@ export function applySettings() {
   // the first panels choice is the theme's own surface; a name that is no theme is Default, which is raised
   nameOwnPanels(offered?.surface ?? 'raised');
   applyCardStyle(offered?.surface ?? 'raised');
+  applyMatteFinish(offered?.surface ?? 'raised');
   document.body.classList.toggle('dark', dark);
   applyTheme(dark ? 'dark' : 'light');
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';

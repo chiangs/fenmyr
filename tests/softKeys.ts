@@ -23,6 +23,7 @@ const LOOKS = [
 const KEYS: [string | null, string][] = [
   ['appearance', '#themeKey'],
   ['appearance', '#cardStyleRow:not([hidden]) #cardStyleKey'],
+  ['appearance', '#matteRow:not([hidden]) #matteKey'],
   ['layout', '#setTbList .keycap'],
   ['board', '#setKeys .keycap'],
   [null, '#keys kbd'],

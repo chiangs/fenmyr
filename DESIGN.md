@@ -8,13 +8,15 @@ Fenmyr looks like a Nordic bog in summer: a putty-coloured board with a soft bir
 
 ## Colour
 
-Fenmyr has thirteen themes. The six for light are Default, Fog, Midsummer, Cranberry Cream, Cranberry Jam and Clear, and the seven for dark are Default, Fog, Polar Night, Cranberry Jam, Moss, Pool and Lantern. Settings lists them in that order, with the two made for accessibility last. Setup shows the eight that are not tinted, which is what its step has room for, and says where the rest are (`SETUP_THEMES` in `src/web/settings/themePicker.ts`). Each is one entry in `THEMES` in `src/web/settings/themes.ts`. The tables below show the Default theme.
+Fenmyr has fourteen themes. The seven for light are Default, Fog, Midsummer, Cranberry Cream, Cranberry Jam, Pool and Clear, and the seven for dark are Default, Fog, Polar Night, Cranberry Jam, Moss, Pool and Lantern. Settings lists them in that order, with the two made for accessibility last. Setup shows the eight that are not tinted, which is what its step has room for, and says where the rest are (`SETUP_THEMES` in `src/web/settings/themePicker.ts`). Each is one entry in `THEMES` in `src/web/settings/themes.ts`. The tables below show the Default theme.
 
 Cranberry Cream, Cranberry Jam, Moss and Pool are **tinted**: raised themes whose ground has a colour of its own. Three things hold in each, and `tests/tintedThemes.ts` checks them:
 
 - **The ground is one OKLCH lightness and chroma at a hue**, with a chroma of at most 0.085 in light and 0.128 in dark. The formulas that work out its light and shade are meant for grounds up to there: on a much stronger one the shade clips to a harsh colour (#1344).
-- **Words are near-black in the ground's hue in light, and near-white in dark.** They hold 11:1 on the board, and the soft ink holds 6.5:1, because a coloured ground takes more from words than putty or fog does.
+- **Words are near-black in the ground's hue in light, and near-white in dark.** They hold 11:1 on the board, and the soft ink holds 6.5:1, because a coloured ground takes more from words than putty or fog does. Light Pool's ground is deeper, since a paler teal reads as sky, so there they hold 9:1 and 5.8:1.
 - **No card is the ground's own colour.** A fill stays at least 0.02 away in OKLab, for every kind of colour blindness. Default's pink is Cranberry Cream's ground, so the light tinted themes turn Pink to a rose.
+
+**Matte finish** (Settings → Appearance → Look, Alt+F) draws any raised theme as hard matte rubber: a fine grain on the board and the panels, moulded edges, a deeper shade in the board's own colour and almost no glow around a piece, with the grid's shapes pressed into the board. Cards keep a plain face, as paper on it. `tools/themes-matte.ts` works out its light and shade from the board's colour, so it needs nothing from a theme. Clear, Lantern and Glass don't offer it.
 
 Card colours have names people see and keys the code and board files use. Always show the name in the UI, and never show the key.
 
@@ -54,7 +56,7 @@ The main variables:
 | `--accent-text` | `#a84f00` (dark mode `#eb8d28`) | The accent as text: links, counts. Reads at 4.5:1; a custom accent gets its own shade |
 | `--on-accent` | `#2a1a10` (dark mode `#1d1410`) | Text on the accent fill |
 | `--on-accent-soft` | `#3b342d` (varies by theme) | The ink on `--accent-soft`, the pale accent. Myra's send and stop button and the phone's Unsorted count wear the pair |
-| `--tool-amber` | `#e88a24` | The fill of a tool's hover on Polar Night, in light Cranberry Cream and Cranberry Jam and when following Caelestia, where the accent isn't amber |
+| `--tool-amber` | `#e88a24` | The fill of a tool's hover on Polar Night, in light Cranberry Cream, Cranberry Jam and Pool and when following Caelestia, where the accent isn't amber |
 | `--dot` | `#d9d0c5` | The grid dots |
 | `--select` | `#0087eb` | Selection handles and the focus ring, the one cold colour. It is each theme's `focus` colour, which Follow Caelestia takes from the desktop |
 | `--on-select` | `#14110e` (varies by theme) | The label on `--select`: whichever of the theme's ink, its panel, white and a dark ink reads best on it, so a chosen chip holds the theme's target (4.5:1, 7:1 in Clear and Lantern) |
@@ -236,7 +238,7 @@ Nothing repeats while nobody is looking. A repeating animation, a frame loop or 
 
 ## Tools
 
-Hovering or focusing a tool fills its icon in the accent at 55%. The tool in hand stays filled the same way, and pressing a tool fills it to 85%. Nothing moves or changes size, and the fill fades over 140 to 180 ms, or doesn't fade under Calm and reduced motion. On Polar Night, in light Cranberry Cream and Cranberry Jam and when following Caelestia the fill is amber (`--tool-amber`) and not the theme's accent, which there is mint, charcoal or whatever the desktop chose.
+Hovering or focusing a tool fills its icon in the accent at 55%. The tool in hand stays filled the same way, and pressing a tool fills it to 85%. Nothing moves or changes size, and the fill fades over 140 to 180 ms, or doesn't fade under Calm and reduced motion. On Polar Night, in light Cranberry Cream, Cranberry Jam and Pool and when following Caelestia the fill is amber (`--tool-amber`) and not the theme's accent, which there is mint, charcoal or whatever the desktop chose.
 
 A button on the toolbar or a rail with a popup open is drawn as a tool in hand is, for as long as the popup shows. One rule draws it, from `aria-expanded="true"`, in every look. `on` means a tool in hand and nothing else. ··· says it is open for its own menu and for a picker opened from a tool tucked in it. A dialog that dims the whole window, as Vault note's does, is no popup: its button is dimmed under it and stays as it was. Enforced by `tests/openButtons.ts` and `tests/openButtonRoutes.ts`.
 
@@ -337,7 +339,7 @@ Each setting has one place, chosen by what it changes:
 - **Appearance is how Fenmyr is drawn.** Every setting there could be judged from a still picture: theme, colours, panels, icons, fonts, how cards look, the grid, the cursor.
 - **Board is how the board behaves while you work.** These show only when you act or wait: what a click makes and what a new card starts as, how cards land, and what moves by itself.
 - **Layout is what is on screen and where:** the widgets, the rails, the shortcut hints and the tools.
-- **Most used first, where Settings is the only way.** On Appearance and Board, a row with a key of its own, such as Card style (Alt+S), sits below the rows that can only be changed here. There are two exceptions. Theme (Alt+D) is first on Appearance, because the theme pickers under it build on it. The grid's rows are last in Cards and grid, because the cursor preview under them shows them.
+- **Most used first, where Settings is the only way.** On Appearance and Board, a row with a key of its own, such as Card style (Alt+S) or Matte finish (Alt+F), sits below the rows that can only be changed here. There are two exceptions. Theme (Alt+D) is first on Appearance, because the theme pickers under it build on it. The grid's rows are last in Cards and grid, because the cursor preview under them shows them.
 
 `tests/settingsOrder.ts` holds each tab's headings and rows in this order, so a new row is added to its table, in the place these rules give it.
 

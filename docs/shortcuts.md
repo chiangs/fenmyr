@@ -110,6 +110,7 @@ On the selected cards, or the words selected in a note.
 | **Ctrl+\\** | **⌘\\** | Just the board: tuck every panel away |
 | **Alt+S** | **⌥S** | Switch the card style: flat, raised or splash |
 | **Alt+D** | **⌥D** | Switch the theme: light, dark or Follow Caelestia |
+| **Alt+F** | **⌥F** | Switch the matte finish on or off |
 | **Alt+L** | **⌥L** | Fold the left side into a rail, or open it again |
 | **Alt+R** | **⌥R** | Fold the right side into a rail, or open it again |
 | **Alt+B** | **⌥B** | Fold both sides into rails, or open them again |

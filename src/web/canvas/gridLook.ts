@@ -95,6 +95,52 @@ export const gridLook = (
   mask: shape === 'none' || shape === 'dot' ? null : maskOf(shape, tileCss, dpr, size),
 });
 
+// How far a pressed shape's edge reaches, in the units its tile is drawn in
+const EDGE = 1;
+// a pressed dot's edges, sized as the plain dots are, which stay one size at every zoom
+const dotEdges = (light: number) =>
+  [
+    'radial-gradient(circle at calc(50% - .5px) calc(50% - .5px), rgb(0 0 0 / .42) .8px, transparent 1.9px)',
+    `radial-gradient(circle at calc(50% + 1px) calc(50% + 1px), rgb(255 255 255 / ${light}) 1.1px, transparent 2.2px)`,
+  ].join(', ');
+// how strong the lit lip is: white shows far more on a dark board
+const LIP = { light: 0.42, dark: 0.13 };
+
+// the wall is the shape less itself moved down and right, in the shade, and the lip is what the moved one shows past it, in the light
+const edges = (size: number, shape: string, light: number, more: string[]) => {
+  const all = `<rect width="${size}" height="${size}" fill="#fff"/>`,
+    moved = `<g transform="translate(${EDGE} ${EDGE})">${shape}</g>`,
+    cut = (id: string, by: string) => `<mask id="${id}" maskUnits="userSpaceOnUse">${all}${by}</mask>`,
+    masks = `${cut('w', moved)}${cut('l', shape)}`;
+  const wall = `<g mask="url(#w)"><g fill-opacity=".42">${shape}</g></g>`,
+    lip = `<g mask="url(#l)"><g fill="#fff" fill-opacity="${light}">${moved}</g></g>`;
+  return svg(size, `${masks}${wall}${lip}`, more);
+};
+
+/** The edges that press the grid's shapes into the board in the matte finish, as a background for a tile `tileCss` across, in
+ *  black and white over the board's colour and the grid's own dots; null for a grid that draws nothing. */
+export const gridEdges = (
+  shape: GridShape,
+  tileCss: number,
+  dpr: number,
+  size: number,
+  mode: keyof typeof LIP,
+): string | null => {
+  const lip = LIP[mode];
+  if (shape === 'none') return null;
+  if (shape === 'dot') return dotEdges(lip);
+  if (dpr >= SHARP || !isPixelled(shape))
+    return once(`edges ${mode} ${shape} @${size}`, () => {
+      const at = shapeInset(size),
+        [, drawing] = DRAWN[shape];
+      return edges(size, `<g transform="translate(${at} ${at})">${drawing}</g>`, lip, []);
+    });
+  const { dev } = snapTile(tileCss, dpr);
+  return once(`edges ${mode} ${shape} ${dev} @${size}`, () =>
+    edges(dev, pixelDrawing(shape, dev, size), lip, ['shape-rendering="crispEdges"']),
+  );
+};
+
 // the picker draws every choice at this size, so plain dots and None get a glyph of their own where the board has no mask
 // (the 26-unit design at 60 px, grown to the default 28 spacing and made even so it centres on a whole pixel in its 32 px
 // button); the picker shows the shapes, so it draws them the same whatever the grid's size
