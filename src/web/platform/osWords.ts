@@ -8,6 +8,29 @@ function uaPlatform() {
   const data: unknown = Reflect.get(navigator, 'userAgentData');
   return isRecord(data) && typeof data.platform === 'string' ? data.platform : '';
 }
+const KEYS = /[⌃⌥⇧⌘]/;
+const MOD: Record<string, string> = { '⌃': 'Ctrl', '⌘': 'Ctrl', '⌥': 'Alt', '⇧': 'Shift' };
+const ORDER = ['Ctrl', 'Alt', 'Shift'];
+const winKeys = (t: string) =>
+  t
+    .replace(/([⌃⌥⇧⌘]+)(\s?)([^\s⌃⌥⇧⌘]?)/g, (_m, mods: string, sp: string, key: string) => {
+      const ms = ORDER.filter(o => [...mods].some(c => MOD[c] === o));
+      return (
+        ms.join('+') +
+        (key === '-' ? '-' : key ? (sp ? ` ${key}` : `+${key === '↩' ? 'Enter' : key.toUpperCase()}`) : '')
+      ); // "⇧ for 10" stays "Shift for 10"   // ⌘-click reads Ctrl-click
+    })
+    .replace(/Ctrl\+(\S)\s*\/\s*ctrl/i, 'Ctrl+$1'); // "⌘/ctrl" said twice
+
+/** Cards Fenmyr makes from its own files, with every shortcut in their words spelt for this computer. A card's words are
+ *  the person's once it is on a board, and the page never rewrites those, so they are spelt here, when it is made. */
+export function keysSpelt<T>(made: T): T {
+  if (OS === 'mac') return made;
+  return JSON.parse(JSON.stringify(made), (_key, v: unknown) =>
+    typeof v === 'string' && KEYS.test(v) ? winKeys(v) : v,
+  );
+}
+
 export function initOsWords() {
   // ---------- on Windows and Linux: ⌘K reads Ctrl+K, ⇧⌘G reads Ctrl+Shift+G (the keys themselves already take Ctrl), and the app's own words say PC, not Mac ----------
   // the browser version on a Windows or Linux computer counts too (an iPhone or iPad keeps ⌘)
@@ -21,18 +44,6 @@ export function initOsWords() {
           : 'mac';
 
   if (OS === 'windows' || OS === 'linux') {
-    const MOD: Record<string, string> = { '⌃': 'Ctrl', '⌘': 'Ctrl', '⌥': 'Alt', '⇧': 'Shift' },
-      ORDER = ['Ctrl', 'Alt', 'Shift'];
-    const winKeys = (t: string) =>
-      t
-        .replace(/([⌃⌥⇧⌘]+)(\s?)([^\s⌃⌥⇧⌘]?)/g, (_m, mods: string, sp: string, key: string) => {
-          const ms = ORDER.filter(o => [...mods].some(c => MOD[c] === o));
-          return (
-            ms.join('+') +
-            (key === '-' ? '-' : key ? (sp ? ` ${key}` : `+${key === '↩' ? 'Enter' : key.toUpperCase()}`) : '')
-          ); // "⇧ for 10" stays "Shift for 10"   // ⌘-click reads Ctrl-click
-        })
-        .replace(/Ctrl\+(\S)\s*\/\s*ctrl/i, 'Ctrl+$1'); // "⌘/ctrl" said twice
     const PC = OS === 'windows' ? 'PC' : 'computer';
     const WORDS: [RegExp, string][] = [
       [/\b(this|your|a|my) Mac’s\b/g, `$1 ${PC}’s`],
@@ -44,36 +55,34 @@ export function initOsWords() {
     const MACWORDS = /Mac|Finder|Terminal/;
     const theirs = (n: Node) =>
       n.parentElement?.closest(
-        '#cards, .docview, .mc-msg.me, .mc-msg code, .pasted-text, [contenteditable="true"], input, textarea',
-      ); // never touch what people wrote
+        '#cards, #wireLabels, #trayList, #layers .ly-n, #palette .pal span, .docview, .mc-msg.me, .mc-msg code, .pasted-text, [contenteditable="true"], input, textarea',
+      ); // never touch what people wrote, neither its keys nor its Macs: the next edit would save the rewritten words
     const winWords = (t: string) => WORDS.reduce((x, [re, to]) => x.replace(re, to), t);
-    const sayPC = (n: Text) => {
-      if (!MACWORDS.test(n.data) || theirs(n)) return;
-      const v = winWords(n.data);
+    const fixText = (n: Text) => {
+      const keys = KEYS.test(n.data);
+      if ((!keys && !MACWORDS.test(n.data)) || theirs(n)) return;
+      const v = winWords(keys ? winKeys(n.data) : n.data);
       if (v !== n.data) n.data = v;
     }; // only write when it changes, or the watcher below would loop
     const ATTRS = ['title', 'data-tip', 'aria-label', 'placeholder'];
     const fix = (n: Node) => {
       if (n instanceof Text) {
-        if (/[⌃⌥⇧⌘]/.test(n.data)) n.data = winKeys(n.data);
-        sayPC(n);
+        fixText(n);
         return;
       }
       if (!(n instanceof Element)) return;
       ATTRS.forEach(a => {
         const v = n.getAttribute(a);
-        if (v && /[⌃⌥⇧⌘]/.test(v)) n.setAttribute(a, winKeys(v));
+        if (v && KEYS.test(v)) n.setAttribute(a, winKeys(v));
       });
       const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
       for (let t = w.nextNode(); t; t = w.nextNode()) {
-        if (!(t instanceof Text)) continue;
-        if (/[⌃⌥⇧⌘]/.test(t.data)) t.data = winKeys(t.data);
-        sayPC(t);
+        if (t instanceof Text) fixText(t);
       }
       n.querySelectorAll(ATTRS.map(a => `[${a}]`).join(',')).forEach(e => {
         ATTRS.forEach(a => {
           const v = e.getAttribute(a);
-          if (v && /[⌃⌥⇧⌘]/.test(v)) e.setAttribute(a, winKeys(v));
+          if (v && KEYS.test(v)) e.setAttribute(a, winKeys(v));
         });
       });
     };
