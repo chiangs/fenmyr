@@ -40,18 +40,19 @@ const ways: [string, (page: Page) => Promise<void>][] = [
   ],
 ];
 
-// a board in view with one screen placed on it and the picker open beside it
+// an empty board with one screen placed on it and the picker open beside it
 const c = checks({
   before: async () => {
     await page.keyboard.press('Escape');
-    await page.evaluate(async b => {
-      await window.Fenmyr.save({ ...b, wires: [] });
+    await page.evaluate(async () => {
+      const id = 'again';
+      await window.Fenmyr.save({ id, name: id, cards: [], wires: [], tray: [] });
       await window.__fenmyr.refreshBoards();
-      await window.__fenmyr.openBoard(b.id);
-      Object.assign(window.__fenmyr.view, b.view);
+      await window.__fenmyr.openBoard(id);
+      Object.assign(window.__fenmyr.view, { x: 0, y: 0, z: 0.5 });
       window.__fenmyr.applyView();
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    }, board);
+    });
     await calm(page);
     await key('w');
     await click({ x: 420, y: 200 });
@@ -64,8 +65,11 @@ try {
     [1280, 800],
     [1720, 1000],
   ] as const) {
-    await l.app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0]?.setSize(w, h), [w, h]);
-    await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [w, h]);
+    await l.app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0]?.setSize(w, h), [
+      w,
+      h,
+    ] as const);
+    await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [w, h] as const);
     for (const [name, take] of ways)
       await c.check(`${name} closes the picker, and a click where it was places a screen, at ${w} × ${h}`, async () => {
         const was = await rect(page, '#piecePick'),

@@ -1,5 +1,5 @@
-// Holding one tool and choosing an icon swaps what is in hand. With the screen tool held and the Pieces picker still
-// open, a heart dragged out of the grid rides the pointer as the heart, not the screen, and lands as one.
+// Holding one tool and choosing an icon swaps what is in hand. With the Box tool held and the Pieces picker still
+// open, a heart dragged out of the grid rides the pointer as the heart, not the box, and lands as one.
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { launch } from './support/launch.ts';
@@ -21,17 +21,13 @@ try {
   await page.locator('#pkGrid [data-pk-icon="heart"]').waitFor();
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.mouse.move(900, 300);
-  await page.keyboard.press('w');
+  await page.keyboard.press('r');
   await still(page);
   const held = await page.evaluate(() => ({
     ghost: document.getElementById('ghost')?.className,
     picker: !document.getElementById('piecePick')?.hidden,
   }));
-  assert.deepStrictEqual(
-    held,
-    { ghost: 'ghost on frame', picker: true },
-    'the screen tool is in hand, the picker open',
-  );
+  assert.deepStrictEqual(held, { ghost: 'ghost on box', picker: true }, 'the Box tool is in hand, the picker open');
   const before = await kinds();
   const bare = await page.evaluate(() => {
     for (let y = 700; y > 100; y -= 30)
@@ -47,13 +43,13 @@ try {
   assert.strictEqual(
     await page.evaluate(() => document.getElementById('ghost')?.className),
     'ghost on icon',
-    'the heart rides the pointer in place of the screen',
+    'the heart rides the pointer in place of the box',
   );
   await page.mouse.up();
   await page.waitForFunction(n => (window.__fenmyr.curBoard()?.cards.length ?? 0) > n, before.length);
   await still(page);
   const now = await kinds();
-  assert.deepStrictEqual(now.slice(before.length), ['icon heart'], 'and lands as a heart, with no screen');
+  assert.deepStrictEqual(now.slice(before.length), ['icon heart'], 'and lands as a heart, with no box');
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('heldSwap: ok');
 } finally {

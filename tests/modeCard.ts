@@ -273,7 +273,7 @@ await check('the Pieces picker keeps clear of the Wireframe column', async () =>
   await view(g0.panel.l - 700, 90, 0.5);
   await select(['scr']);
   await still(page);
-  await key('w');
+  await key('r'); // the column is up for Box too, and W would close the picker
   await still(page);
   const { pick, wire } = await geo(page);
   assert.ok(pick && wire, 'the picker and the column are up');

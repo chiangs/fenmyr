@@ -1258,7 +1258,7 @@
     "tests/thisComputer.ts": "What stays on this computer is taken out of a board, a project and a folder, and nothing else is (plain Node test).",
     "tests/titleCoverSlow.ts": "The board heading follows every pan under a card and away on a page that draws four frames a second, since its check counts time, not frames.",
     "tests/helperRows.ts": "Tests Myra's helpers in Settings: ready or Connect beside the Mobbin and Higgsfield switches without flipping them, and the same rows in setup.",
-    "tests/heldSwap.ts": "With the screen tool held and the Pieces picker open, a heart dragged from the grid swaps the tool in hand and lands as a heart.",
+    "tests/heldSwap.ts": "With the Box tool held and the Pieces picker open, a heart dragged from the grid swaps the tool in hand and lands as a heart.",
     "tests/hiddenSizes.ts": "A card hidden with the eye in Layers keeps its height: a note or checklist in a collection when it is laid out, and a voice memo when it is fitted, and the cards below stay where they were.",
     "tests/highlighterBlend.ts": "Reads pixels from a screenshot to check a highlighter multiplies with a marker stroke under it in a light mode and is laid over it at .38 in a dark one, and looks as before over bare paper.",
     "tests/homeCards.ts": "Home’s cards: pointing at one moves no other, a linked project has the repo sign, the open board’s widgets hide, and a captured idea says where it went.",
