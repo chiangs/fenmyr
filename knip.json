@@ -1,4 +1,5 @@
 {
+  "ignoreBinaries": ["magick"],
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "src/host/main.ts",
