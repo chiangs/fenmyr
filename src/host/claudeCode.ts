@@ -4,7 +4,7 @@ import { FOLDER_ONLY, hookArgs, noteUsage } from './claude.ts';
 import { claudePath, onlyNpmClaude } from './claudePath.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { gitPath } from './inside.ts';
-import { modelArgs, noteDefaultWindow } from './models.ts';
+import { modelArgs, noteRan } from './models.ts';
 import { env, isRecord, spawnTracked, stopGroup, text } from './util.ts';
 
 // Claude Code works in the prototype's folder with file tools only: no shell, no web, no other agents. Claude Code keeps
@@ -122,7 +122,7 @@ export const claudeCode: CodeAgent = async ({ cwd, prompt, readable, access, mod
           edited(gitPath(cwd, path.resolve(cwd, text(c.input.file_path))));
       if (j.type !== 'result') return;
       noteUsage(j);
-      noteDefaultWindow(j, model);
+      noteRan(j, model);
       if (j.is_error === true) failed = text(j.result) || 'Claude Code stopped before it finished.';
       else said = text(j.result);
     };

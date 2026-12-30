@@ -1,6 +1,17 @@
 {
-  "link-dark-leaving": "a new state: the Repo… dialog asks before a link takes boards in Not synced out of the repo (#1371)",
-  "link-dark-leaving-kept": "a new state: the Linked screen says what the link brought in from GitHub (#1373)",
-  "link-leaving": "a new state: the Repo… dialog asks before a link takes boards in Not synced out of the repo (#1371)",
-  "link-leaving-kept": "a new state: the Linked screen says what the link brought in from GitHub (#1373)"
+  "model-picker-clear-effort": "the open menu beside the Effort flyout lists families, with a line under its rows (#1340)",
+  "model-picker-clear-menu": "the menu lists Fable, Opus, Sonnet and Haiku, each the newest version, with a line that says so (#1340)",
+  "model-picker-clear-pill": "the pill reads Sonnet Medium, since a version chosen before is read as its family (#1340)",
+  "model-picker-dark-effort": "the open menu beside the Effort flyout lists families, with a line under its rows (#1340)",
+  "model-picker-dark-menu": "the menu lists Fable, Opus, Sonnet and Haiku, each the newest version, with a line that says so (#1340)",
+  "model-picker-dark-pill": "the pill reads Sonnet Medium, since a version chosen before is read as its family (#1340)",
+  "model-picker-effort": "the open menu beside the Effort flyout lists families, with a line under its rows (#1340)",
+  "model-picker-lantern-effort": "the open menu beside the Effort flyout lists families, with a line under its rows (#1340)",
+  "model-picker-lantern-menu": "the menu lists Fable, Opus, Sonnet and Haiku, each the newest version, with a line that says so (#1340)",
+  "model-picker-lantern-pill": "the pill reads Sonnet Medium, since a version chosen before is read as its family (#1340)",
+  "model-picker-long": "the menu lists Fable, Opus, Sonnet and Haiku, each the newest version, with a line that says so (#1340)",
+  "model-picker-menu": "the menu lists Fable, Opus, Sonnet and Haiku, each the newest version, with a line that says so (#1340)",
+  "model-picker-narrow-long": "the menu lists Fable, Opus, Sonnet and Haiku, each the newest version, with a line that says so (#1340)",
+  "model-picker-narrow-pill": "the pill reads Sonnet Medium, since a version chosen before is read as its family (#1340)",
+  "model-picker-pill": "the pill reads Sonnet Medium, since a version chosen before is read as its family (#1340)"
 }

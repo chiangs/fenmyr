@@ -5,8 +5,9 @@ import assert from 'node:assert';
 import { replyBoard } from './fixtures/boards.ts';
 import { askStandIn } from './support/askStandIn.ts';
 import { launch } from './support/launch.ts';
+import { FABLE, OPUS } from './support/modelNames.ts';
 
-const chosen = { provider: 'claude-code', id: 'claude-fable-5-2', effort: 'high' };
+const chosen = { provider: 'claude-code', id: FABLE.id, effort: 'high' };
 const RUNS_CLAUDE = ['ask', 'rewrite', 'higgsQuote', 'higgsMake', 'drawFill', 'protoExplain', 'protoBuild'];
 const NO_FLAGS = { model: undefined, effort: undefined };
 
@@ -24,7 +25,7 @@ const flagsOf = (args: string[]) => ({ model: after(args, '--model'), effort: af
 
 assert.deepStrictEqual(
   flagsOf(await ask('a question from the saved choice')),
-  { model: 'claude-fable-5-2', effort: 'high' },
+  { model: FABLE.id, effort: 'high' },
   'an ask runs Claude Code on the saved model and effort',
 );
 await page.evaluate(
@@ -32,7 +33,7 @@ await page.evaluate(
 );
 assert.deepStrictEqual(
   flagsOf((await sentAbout('Hello there, rewrite me')).args),
-  { model: 'claude-fable-5-2', effort: 'high' },
+  { model: FABLE.id, effort: 'high' },
   'and so does a rewrite',
 );
 
@@ -107,7 +108,7 @@ assert.deepStrictEqual(
 // over the launch's own, which sets the settings at every load.
 const provider = 'claude-code';
 const saved: [string, unknown, ReturnType<typeof flagsOf>, boolean][] = [
-  ['a model alone', { provider, id: 'claude-opus-5-5' }, { model: 'claude-opus-5-5', effort: undefined }, true],
+  ['a model alone', { provider, id: OPUS.id }, { model: OPUS.id, effort: undefined }, true],
   ['an effort alone', { provider, effort: 'low' }, { model: undefined, effort: 'low' }, true],
   ['neither a model nor an effort', { provider }, NO_FLAGS, false],
   ['a value that is not a model', { provider, id: 5, effort: 'high' }, NO_FLAGS, false],

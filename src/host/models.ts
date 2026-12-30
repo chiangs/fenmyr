@@ -22,13 +22,14 @@ type Provider = {
   defaultContext?: () => number | undefined;
 };
 
-// Claude Code has no command that lists its models, so the table is Fenmyr's. Each one took every effort level in
-// Claude Code 2.1.330, and the context windows are those in Anthropic's models overview.
+// Claude Code has no command that lists its models, so the table is Fenmyr's. The ids are Claude Code's own names for each
+// family, which it runs as the newest version it has, so a new version needs no change here. Each took every effort level in
+// Claude Code 2.1.358, and each window is the one it reported there, until an answer on this computer says another.
 const CLAUDE: ModelEntry[] = [
-  { id: 'claude-opus-5-5', name: 'Opus 5.5', efforts: EFFORTS, context: 1_000_000 },
-  { id: 'claude-fable-5-2', name: 'Fable 5.2', efforts: EFFORTS, context: 1_000_000 },
-  { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5', efforts: EFFORTS, context: 1_000_000 },
-  { id: 'claude-haiku-5-5', name: 'Haiku 5.5', efforts: EFFORTS, context: 1_000_000 },
+  { id: 'fable', name: 'Fable', efforts: EFFORTS, context: 1_000_000 },
+  { id: 'opus', name: 'Opus', efforts: EFFORTS, context: 1_000_000 },
+  { id: 'sonnet', name: 'Sonnet', efforts: EFFORTS, context: 1_000_000 },
+  { id: 'haiku', name: 'Haiku', efforts: EFFORTS, context: 1_000_000 },
 ];
 
 const isWindow = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x > 0;
@@ -42,23 +43,68 @@ export function reportedWindow(result: Record<string, unknown>): number | undefi
   );
   return windows.length ? Math.min(...windows) : undefined;
 }
-/** Keeps the window a call on Default ran with, which `listModels` then reports. A call that named its model says nothing
- *  of Default. Each Default answer replaces it, so a change to Claude Code's settings shows from the next call. */
-export function noteDefaultWindow(result: Record<string, unknown>, model: ModelChoice | undefined) {
-  const window = reportedWindow(result);
-  if (model?.id !== undefined || window === undefined) return;
+
+// The version a family last answered as, and the window it ran with when it said one.
+type Ran = { id: string; context?: number };
+const versionOf = (family: string, id: string) => id.startsWith(`claude-${family}-`);
+
+// The version of `family` that a result ran, or undefined when it names none. The one with the smallest window when it ran
+// more than one, as in `reportedWindow`.
+function ranAs(result: Record<string, unknown>, family: string): Ran | undefined {
+  if (!isRecord(result.modelUsage)) return undefined;
+  const ran = Object.entries(result.modelUsage).flatMap(([id, m]): Ran[] => {
+    if (!versionOf(family, id)) return [];
+    return [isRecord(m) && isWindow(m.contextWindow) ? { id, context: m.contextWindow } : { id }];
+  });
+  return ran.sort((a, b) => (a.context ?? Infinity) - (b.context ?? Infinity))[0];
+}
+
+function readRan(family: string): Ran | undefined {
+  const all = readJSON(P.modelsRanFile),
+    ran = isRecord(all) ? all[family] : undefined;
+  if (!isRecord(ran) || typeof ran.id !== 'string' || !versionOf(family, ran.id)) return undefined;
+  return isWindow(ran.context) ? { id: ran.id, context: ran.context } : { id: ran.id };
+}
+
+function keep(file: string, value: unknown) {
   try {
-    fs.writeFileSync(P.defaultWindowFile, String(window));
-    // ignores on purpose: a write that fails only leaves the last window in place, or the guess, and a call goes on
+    fs.writeFileSync(file, JSON.stringify(value));
+    // ignores on purpose: a write that fails only leaves what the last answer said in place, and a call goes on
   } catch {}
+}
+
+/** Keeps what an answer says of the model it ran on, which `listModels` then reports: the window for a call on Default, and
+ *  the version and its window for a call that named a family. A call that named its model says nothing of Default, nor one on
+ *  Default of a family. Each answer replaces the last, so a new version, or a change to Claude Code's settings, shows from
+ *  the next call. */
+export function noteRan(result: Record<string, unknown>, model: ModelChoice | undefined) {
+  if (model?.id === undefined) {
+    const window = reportedWindow(result);
+    if (window !== undefined) keep(P.defaultWindowFile, window);
+    return;
+  }
+  const { id } = model,
+    ran = CLAUDE.some(m => m.id === id) ? ranAs(result, id) : undefined;
+  if (!ran) return;
+  // an answer that says no window leaves the one the same version said before
+  const was = readRan(id),
+    kept = ran.context === undefined && was?.id === ran.id ? was : ran,
+    all = readJSON(P.modelsRanFile);
+  keep(P.modelsRanFile, { ...(isRecord(all) ? all : {}), [id]: kept });
 }
 const readDefaultWindow = () => {
   const window = readJSON(P.defaultWindowFile);
   return isWindow(window) ? window : undefined;
 };
 
+const claudeModels = (): ModelEntry[] =>
+  CLAUDE.map(m => {
+    const ran = readRan(m.id);
+    return ran ? { ...m, context: ran.context ?? m.context, ran: ran.id } : m;
+  });
+
 const PROVIDERS: Provider[] = [
-  { id: 'claude-code', name: 'Claude Code', models: async () => CLAUDE, defaultContext: readDefaultWindow },
+  { id: 'claude-code', name: 'Claude Code', models: async () => claudeModels(), defaultContext: readDefaultWindow },
 ];
 
 const listOf = async (p: Provider): Promise<ProviderModels> => {

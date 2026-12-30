@@ -4,7 +4,6 @@ import { askStandIn, flagsOf } from './askStandIn.ts';
 import type { Launched } from './launch.ts';
 import { still } from './settled.ts';
 
-export const MODELS = ['Opus 5.5', 'Fable 5.2', 'Sonnet 5.5', 'Haiku 5.5'];
 export const LEVELS = ['Low', 'Medium', 'High', 'Extra', 'Max'];
 export const FOLLOWS = 'Default follows your Claude Code settings.';
 export const NO_FLAGS = { model: undefined, effort: undefined };

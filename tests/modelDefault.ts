@@ -5,6 +5,7 @@ import assert from 'node:assert';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch } from './support/launch.ts';
 import { check, FOLLOWS, modelKit, NO_FLAGS } from './support/modelKit.ts';
+import { FABLE, HAIKU, SONNET } from './support/modelNames.ts';
 import { still } from './support/settled.ts';
 
 const l = await launch({
@@ -36,10 +37,10 @@ await check('an effort alone sends --effort and no --model, and the pill says De
 });
 
 await check('a model then leaves the effort as it is, and both are sent', async () => {
-  await pickModel('Sonnet 5.5');
-  assert.strictEqual(await pillText(), 'Sonnet 5.5 High');
-  assert.strictEqual(await tip(), 'Sonnet 5.5 High', 'with neither part Default, the tip is the pill’s words');
-  assert.deepStrictEqual(await ask('two'), { model: 'claude-sonnet-5-5', effort: 'high' });
+  await pickModel(SONNET.name);
+  assert.strictEqual(await pillText(), `${SONNET.name} High`);
+  assert.strictEqual(await tip(), `${SONNET.name} High`, 'with neither part Default, the tip is the pill’s words');
+  assert.deepStrictEqual(await ask('two'), { model: SONNET.id, effort: 'high' });
 });
 
 await check('the Default model row sets the model back and keeps the effort', async () => {
@@ -50,21 +51,17 @@ await check('the Default model row sets the model back and keeps the effort', as
 });
 
 await check('the Default effort row sets the effort back and keeps the model', async () => {
-  await pickModel('Fable 5.2');
+  await pickModel(FABLE.name);
   await pickEffort('Default');
-  assert.strictEqual(await pillText(), 'Fable 5.2');
-  assert.strictEqual(await tip(), `Fable 5.2\n${FOLLOWS}`);
-  assert.deepStrictEqual(
-    await saved(),
-    { provider: 'claude-code', id: 'claude-fable-5-2' },
-    'saved with no effort in it',
-  );
-  assert.deepStrictEqual(await ask('four'), { model: 'claude-fable-5-2', effort: undefined });
+  assert.strictEqual(await pillText(), FABLE.name);
+  assert.strictEqual(await tip(), `${FABLE.name}\n${FOLLOWS}`);
+  assert.deepStrictEqual(await saved(), { provider: 'claude-code', id: FABLE.id }, 'saved with no effort in it');
+  assert.deepStrictEqual(await ask('four'), { model: FABLE.id, effort: undefined });
 });
 
 await check('key 0 picks the Default model, and Default for both leaves no setting and no flags', async () => {
   await openMenu();
-  assert.deepStrictEqual(await ticked(), ['Fable 5.2']);
+  assert.deepStrictEqual(await ticked(), [FABLE.name]);
   await press('0');
   assert.strictEqual(await count('#mcModelMenu'), 0, 'the key closes the menu');
   assert.strictEqual(await pillText(), 'Default');
@@ -79,8 +76,8 @@ await check('key 0 picks the Default model, and Default for both leaves no setti
 
 await check('both rows set to Default, one after the other, remove the setting', async () => {
   await pickEffort('Max');
-  await pickModel('Haiku 5.5');
-  assert.strictEqual(await pillText(), 'Haiku 5.5 Max');
+  await pickModel(HAIKU.name);
+  assert.strictEqual(await pillText(), `${HAIKU.name} Max`);
   await pickModel('Default');
   assert.strictEqual(await pillText(), 'Default Max');
   await pickEffort('Default');

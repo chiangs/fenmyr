@@ -6,6 +6,7 @@ import assert from 'node:assert';
 import { replyBoard } from './fixtures/boards.ts';
 import { askStandIn, flagsOf } from './support/askStandIn.ts';
 import { launch } from './support/launch.ts';
+import { RETIRED, SONNET } from './support/modelNames.ts';
 import { savesQuiet } from './support/saves.ts';
 import { still } from './support/settled.ts';
 
@@ -18,10 +19,10 @@ declare global {
 }
 
 const GONE = { provider: 'claude-code', id: 'claude-gone-1', effort: 'high' };
-const SONNET = { provider: 'claude-code', id: 'claude-sonnet-5-5', effort: 'high' };
+const BOTH = { provider: 'claude-code', id: SONNET.id, effort: 'high' };
 const NO_FLAGS = { model: undefined, effort: undefined };
 // a part left out is Default: it is neither looked for in the host's list nor sent
-const MODEL_ONLY = { provider: 'claude-code', id: 'claude-sonnet-5-5' };
+const MODEL_ONLY = { provider: 'claude-code', id: SONNET.id };
 const EFFORT_ONLY = { provider: 'claude-code', effort: 'high' };
 const lineFor = (id: string) =>
   `I couldn’t find ${id} any more, so I’m using Claude Code’s default until you pick another.`;
@@ -173,15 +174,15 @@ async function check(name: string, run: () => Promise<void>) {
 }
 
 {
-  const t = await start(SONNET);
+  const t = await start(BOTH);
   const { page } = t;
   await check('a model and effort the host still lists are left alone, and the next message carries them', async () => {
     await t.open();
     await t.answered();
-    assert.deepStrictEqual(await t.saved(), SONNET);
-    assert.strictEqual(await t.pill(), 'Sonnet 5.5 High');
+    assert.deepStrictEqual(await t.saved(), BOTH);
+    assert.strictEqual(await t.pill(), `${SONNET.name} High`);
     assert.deepStrictEqual(await t.said(), []);
-    assert.deepStrictEqual(await t.ask('hello'), { model: 'claude-sonnet-5-5', effort: 'high' });
+    assert.deepStrictEqual(await t.ask('hello'), { model: SONNET.id, effort: 'high' });
     assert.strictEqual(await page.locator('#mcList .mc-msg.myra', { hasText: 'couldn’t find' }).count(), 0);
   });
   assert.deepStrictEqual(t.l.errors, [], 'no page errors');
@@ -189,7 +190,25 @@ async function check(name: string, run: () => Promise<void>) {
 }
 
 {
-  const t = await start(SONNET);
+  const { id, now } = RETIRED.find(r => r.now === SONNET) ?? assert.fail('Sonnet had a version');
+  const t = await start({ provider: 'claude-code', id, effort: 'high' });
+  await check(
+    'a version saved before the menu listed families is its family now, and she says nothing of it',
+    async () => {
+      await t.open();
+      await t.answered();
+      assert.strictEqual(await t.pill(), `${now.name} High`);
+      assert.deepStrictEqual(await t.ask('hello'), { model: now.id, effort: 'high' });
+      assert.deepStrictEqual(await t.said(), []);
+      assert.deepStrictEqual(await t.saved(), { provider: 'claude-code', id: now.id, effort: 'high' }, 'saved so');
+    },
+  );
+  assert.deepStrictEqual(t.l.errors, [], 'no page errors');
+  await t.l.close();
+}
+
+{
+  const t = await start(BOTH);
   const { page } = t;
   await check(
     'before a call goes out with the chat closed, an effort the model no longer lists is cleared',
@@ -205,7 +224,7 @@ async function check(name: string, run: () => Promise<void>) {
         'the rewrite left without the model',
       );
       assert.strictEqual(await t.saved(), null);
-      assert.deepStrictEqual(await t.said(), [lineFor('claude-sonnet-5-5')], 'she said so, in the chat she keeps');
+      assert.deepStrictEqual(await t.said(), [lineFor(SONNET.id)], 'she said so, in the chat she keeps');
       assert.strictEqual(
         await page.evaluate(() => document.getElementById('myra')?.classList.contains('chat')),
         false,
@@ -244,7 +263,7 @@ async function check(name: string, run: () => Promise<void>) {
     );
     assert.deepStrictEqual(
       flagsOf((await t.sentAbout('Hello there, rewrite me')).args),
-      { model: 'claude-sonnet-5-5', effort: undefined },
+      { model: SONNET.id, effort: undefined },
       'the rewrite left on the model alone',
     );
     assert.deepStrictEqual(await t.saved(), MODEL_ONLY);

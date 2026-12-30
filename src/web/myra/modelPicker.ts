@@ -9,6 +9,7 @@ import {
   makeChoice,
   type ProviderId,
   type ProviderModels,
+  versionName,
 } from '../../shared/models.ts';
 import { $ } from '../core/dom.ts';
 import { session } from '../core/state.ts';
@@ -24,6 +25,7 @@ import { renderSees } from './seesStrip.ts';
 const LEVELS: Record<Effort, string> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra', max: 'Max' };
 const DEFAULT = 'Default';
 const FOLLOWS = 'Default follows your Claude Code settings.';
+const NEWEST = 'Each model is the newest version Claude Code has.';
 
 type Listed = { provider: ProviderId; entry: ModelEntry };
 
@@ -51,7 +53,10 @@ function showPill() {
     text = [name ?? DEFAULT, level].filter(Boolean).join(' ');
   $('mcModelText').textContent = text;
   pill().ariaLabel = text;
-  pill().dataset.tip = name === undefined || level === undefined ? `${text}\n${FOLLOWS}` : text;
+  const ran = chosen()?.entry.ran,
+    answered = ran === undefined ? [] : [`Last answered as ${versionName(ran) ?? ran}`],
+    follows = name === undefined || level === undefined ? [FOLLOWS] : [];
+  pill().dataset.tip = [text, ...answered, ...follows].join('\n');
 }
 
 // A row of either menu: a radio with its tick, its name and what ends it, which is a key or a note.
@@ -69,8 +74,9 @@ function menuHtml() {
       .join(''),
     off = radioRow('data-model="default"', !hasModel(), DEFAULT, keyHtml('0')),
     level = settings.myraModel?.effort ? LEVELS[settings.myraModel.effort] : DEFAULT,
+    newest = models ? `<p id="mcModelNewest">${NEWEST}</p>` : '',
     caret = Icon('caret-right', { size: 10 });
-  return `${off}${models}<span class="rm-sep" role="separator"></span><button type="button" role="menuitem" class="mm-effort" aria-haspopup="menu" aria-expanded="false"><span class="dm-ck"></span><span class="mm-name">Effort</span><span class="mm-val">${level}</span>${caret}</button>`;
+  return `${off}${models}<span class="rm-sep" role="separator"></span><button type="button" role="menuitem" class="mm-effort" aria-haspopup="menu" aria-expanded="false"><span class="dm-ck"></span><span class="mm-name">Effort</span><span class="mm-val">${level}</span>${caret}</button>${newest}`;
 }
 
 // Default, then the levels the model lists. With no model, or one the host doesn't list, every level.
@@ -185,6 +191,7 @@ async function openMenu() {
   m.className = 'row-menu mc-modelmenu';
   m.setAttribute('aria-label', 'Model and effort');
   m.innerHTML = menuHtml();
+  if (m.querySelector('#mcModelNewest')) m.setAttribute('aria-describedby', 'mcModelNewest');
   document.body.appendChild(m);
   openAbove(m, pill());
   menuKeys(m);

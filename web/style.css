@@ -1237,8 +1237,10 @@ body:is(.calm, .myra-calm) .mc-send > span { transition: none; }
 .mc-modelmenu .rm-sep { background: color-mix(in oklab, var(--ink) 10%, transparent); }
 .mm-effort svg { flex: none; color: var(--ink-soft); }
 .mc-modelmenu button:focus-visible { background: var(--blush); outline: 2px solid var(--select); outline-offset: -2px; }
+/* the line under the rows wraps to the width they give the menu, and never widens it */
+.mc-modelmenu > p { contain: inline-size; }
 .mc-modelfly { position: fixed; width: 236px; }
-.mc-modelfly p { margin: 4px 8px 6px; font: 400 12px/1.4 var(--font); color: var(--ink-soft); }
+.mc-modelmenu > p, .mc-modelfly p { margin: 4px 8px 6px; font: 400 12px/1.4 var(--font); color: var(--ink-soft); }
 .mc-expand .in-writing, .m-chat.writing .mc-expand .in-small { display: none; }
 .m-chat.writing .mc-expand .in-writing { display: block; }
 /* Expand: the messages step aside and the one textarea fills the frame, so its text, caret and undo carry over */

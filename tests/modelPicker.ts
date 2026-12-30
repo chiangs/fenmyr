@@ -5,7 +5,8 @@ import assert from 'node:assert';
 import { replyBoard } from './fixtures/boards.ts';
 import { flagsOf } from './support/askStandIn.ts';
 import { launch } from './support/launch.ts';
-import { check, FOLLOWS, LEVELS, MODELS, modelKit, NO_FLAGS } from './support/modelKit.ts';
+import { check, FOLLOWS, LEVELS, modelKit, NO_FLAGS } from './support/modelKit.ts';
+import { HAIKU, MODELS, OPUS, SONNET, versionOf } from './support/modelNames.ts';
 import { rect, still } from './support/settled.ts';
 
 const l = await launch({
@@ -15,7 +16,8 @@ const l = await launch({
   settings: { chatKeep: 'board' },
 });
 const { page } = l;
-const { pillText, attr, count, names, ask, openMenu, pickModel, press, sentAbout } = modelKit(l);
+const { pillText, attr, count, names, ask, openMenu, pickModel, pickEffort, press, sentAbout, reportWindow } =
+  modelKit(l);
 
 const chatOpen = () => page.evaluate(() => !!document.getElementById('myra')?.classList.contains('chat'));
 const focused = () =>
@@ -102,7 +104,7 @@ await check('the pill at Default fits a 320 px chat, with the hint dropped rathe
 await check('the menu opens above the pill, level with its right edge, and lists Default and the models', async () => {
   await openMenu();
   assert.strictEqual(await attr('#mcModel', 'aria-expanded'), 'true');
-  assert.deepStrictEqual((await names('#mcModelMenu')).slice(0, 5), ['Default', ...MODELS]);
+  assert.deepStrictEqual((await names('#mcModelMenu')).slice(0, 5), ['Default', ...MODELS.map(m => m.name)]);
   assert.deepStrictEqual(
     await page.locator('#mcModelMenu [data-model]').evaluateAll(rows => rows.map(r => r.getAttribute('role'))),
     Array(5).fill('menuitemradio'),
@@ -122,6 +124,16 @@ await check('the menu opens above the pill, level with its right edge, and lists
   assert(menu.y + menu.height <= pill.y, 'above the pill');
   assert(Math.abs(menu.x + menu.width - (pill.x + pill.width)) <= 1, 'with the right edges level');
   assert((await focused()).inMenu, 'focus is in the menu, so its keys work');
+  assert.strictEqual(
+    await page.locator('#mcModelNewest').textContent(),
+    'Each model is the newest version Claude Code has.',
+    'a line under the rows says which version each is',
+  );
+  assert.strictEqual(await attr('#mcModelMenu', 'aria-describedby'), 'mcModelNewest', 'and describes the menu');
+  assert(within(await rect(page, '#mcModelNewest'), menu), 'it is inside the menu');
+  await page.evaluate(() => document.getElementById('mcModelNewest')?.style.setProperty('display', 'none'));
+  assert.strictEqual((await rect(page, '#mcModelMenu')).width, menu.width, 'which it never makes wider');
+  await page.evaluate(() => document.getElementById('mcModelNewest')?.style.removeProperty('display'));
 });
 
 await check(
@@ -143,12 +155,12 @@ await check(
 await check(
   'picking a model alone sends --model and no --effort, and the pill says Default for the effort',
   async () => {
-    await pickModel('Sonnet 5.5');
+    await pickModel(SONNET.name);
     assert.strictEqual(await count('#mcModelMenu'), 0, 'picking closes the menu');
-    assert.strictEqual(await pillText(), 'Sonnet 5.5');
-    assert.strictEqual(await attr('#mcModel', 'data-tip'), `Sonnet 5.5\n${FOLLOWS}`);
+    assert.strictEqual(await pillText(), SONNET.name);
+    assert.strictEqual(await attr('#mcModel', 'data-tip'), `${SONNET.name}\n${FOLLOWS}`);
     assert.strictEqual((await focused()).id, 'mcModel', 'focus is back on the pill');
-    assert.deepStrictEqual(await ask('second'), { model: 'claude-sonnet-5-5', effort: undefined });
+    assert.deepStrictEqual(await ask('second'), { model: SONNET.id, effort: undefined });
   },
 );
 
@@ -157,16 +169,16 @@ await check('a rewrite after a pick carries the choice too', async () => {
     () => void window.Fenmyr.rewrite('Hello there, rewrite me', 'shorter', 'T', 'around').catch(() => undefined),
   );
   assert.deepStrictEqual(flagsOf((await sentAbout('Hello there, rewrite me')).args), {
-    model: 'claude-sonnet-5-5',
+    model: SONNET.id,
     effort: undefined,
   });
 });
 
 await check('the menu ticks the current model and the Effort row reads Default for an effort not chosen', async () => {
   await openMenu();
-  assert.strictEqual(await page.locator('#mcModelMenu [aria-checked="true"] .mm-name').textContent(), 'Sonnet 5.5');
+  assert.strictEqual(await page.locator('#mcModelMenu [aria-checked="true"] .mm-name').textContent(), SONNET.name);
   assert.strictEqual(await page.locator('#mcModelMenu .mm-val').textContent(), 'Default');
-  assert.strictEqual((await focused()).row, 'Sonnet 5.5', 'focus starts on the ticked model');
+  assert.strictEqual((await focused()).row, SONNET.name, 'focus starts on the ticked model');
   await press('Escape');
 });
 
@@ -211,25 +223,25 @@ await check('the keyboard alone picks an effort: arrows, Right arrow and Enter',
   assert.strictEqual((await focused()).row, 'High');
   await press('Enter');
   assert.strictEqual(await count('#mcModelMenu'), 0);
-  assert.strictEqual(await pillText(), 'Sonnet 5.5 High');
-  assert.deepStrictEqual(await ask('third'), { model: 'claude-sonnet-5-5', effort: 'high' });
+  assert.strictEqual(await pillText(), `${SONNET.name} High`);
+  assert.deepStrictEqual(await ask('third'), { model: SONNET.id, effort: 'high' });
 });
 
 await check('keys 1 to 4 pick a model while the menu is open, and it keeps the effort it lists', async () => {
   await openMenu();
   await press('4');
   assert.strictEqual(await count('#mcModelMenu'), 0);
-  assert.strictEqual(await pillText(), 'Haiku 5.5 High');
-  assert.deepStrictEqual(await ask('fourth'), { model: 'claude-haiku-5-5', effort: 'high' });
+  assert.strictEqual(await pillText(), `${HAIKU.name} High`);
+  assert.deepStrictEqual(await ask('fourth'), { model: HAIKU.id, effort: 'high' });
 });
 
 await check('Enter picks the focused model', async () => {
   await page.focus('#mcModel');
   await press('Enter');
   await page.waitForSelector('#mcModelMenu');
-  assert.strictEqual((await focused()).row, 'Haiku 5.5');
+  assert.strictEqual((await focused()).row, HAIKU.name);
   await press('ArrowUp', 'ArrowUp', 'Enter');
-  assert.strictEqual(await pillText(), 'Fable 5.2 High');
+  assert.strictEqual(await pillText(), `${OPUS.name} High`);
 });
 
 await check('Esc closes the menu, returns focus to the pill and leaves the chat open', async () => {
@@ -239,12 +251,13 @@ await check('Esc closes the menu, returns focus to the pill and leaves the chat 
   assert.strictEqual((await focused()).id, 'mcModel');
   assert.strictEqual(await attr('#mcModel', 'aria-expanded'), 'false');
   assert(await chatOpen(), 'the chat is still open');
-  assert.strictEqual(await pillText(), 'Fable 5.2 High', 'nothing changed');
+  assert.strictEqual(await pillText(), `${OPUS.name} High`, 'nothing changed');
 });
 
 await check('a press outside closes it, and the pill toggles it', async () => {
   await openMenu();
-  await page.click('#mcList');
+  // its top left corner, since the open menu lies over its middle
+  await page.click('#mcList', { position: { x: 12, y: 12 } });
   assert.strictEqual(await count('#mcModelMenu'), 0, 'a press outside closes it');
   assert(await chatOpen(), 'and not the chat');
   await openMenu();
@@ -279,8 +292,39 @@ await check('the choice is saved and read back after a reload', async () => {
   if (!(await chatOpen())) await page.click('#mPill');
   await page.waitForFunction(() => !!document.getElementById('myra')?.classList.contains('chat'));
   await still(page);
-  assert.strictEqual(await pillText(), 'Fable 5.2 High');
-  assert.deepStrictEqual(await ask('fifth'), { model: 'claude-fable-5-2', effort: 'high' });
+  assert.strictEqual(await pillText(), `${OPUS.name} High`);
+  assert.deepStrictEqual(await ask('fifth'), { model: OPUS.id, effort: 'high' });
+});
+
+await check('once a model has answered, the pill’s tip says which version it was', async () => {
+  const ran = `Last answered as ${versionOf(SONNET).name}`;
+  const tipIs = (tip: string) =>
+    page.waitForFunction(t => document.getElementById('mcModel')?.getAttribute('data-tip') === t, tip);
+  await pickModel(SONNET.name);
+  assert.strictEqual(await attr('#mcModel', 'data-tip'), `${SONNET.name} High`, 'nothing before an answer says it');
+  reportWindow(1_000_000);
+  await ask('sixth');
+  await tipIs(`${SONNET.name} High\n${ran}`);
+  assert.strictEqual(await pillText(), `${SONNET.name} High`, 'the pill itself reads as before');
+  assert.strictEqual(await attr('#mcModel', 'aria-label'), `${SONNET.name} High`);
+  await pickEffort('Default');
+  assert.strictEqual(
+    await attr('#mcModel', 'data-tip'),
+    `${SONNET.name}\n${ran}\n${FOLLOWS}`,
+    'before what Default follows',
+  );
+  await pickModel(OPUS.name);
+  assert.strictEqual(await attr('#mcModel', 'data-tip'), `${OPUS.name}\n${FOLLOWS}`, 'a model that has not answered');
+  await pickModel('Default');
+  await ask('seventh');
+  assert.strictEqual(await attr('#mcModel', 'data-tip'), `Default\n${FOLLOWS}`, 'and Default names no version');
+  await pickModel(OPUS.name);
+  assert.strictEqual(
+    await attr('#mcModel', 'data-tip'),
+    `${OPUS.name}\n${FOLLOWS}`,
+    'nor does its answer count as one from the model it ran',
+  );
+  await pickEffort('High');
 });
 
 await check('a model whose levels differ: the effort carries over only when it is listed, else Default', async () => {
@@ -341,10 +385,10 @@ await check('in the phone’s sheet the hint gives way before the pill’s words
       const t = document.getElementById('mcModelText');
       if (t) t.textContent = text;
     }, text);
-  await say('Sonnet 5.5 Medium');
+  await say(`${SONNET.name} Medium`);
   const roomy = await fits('the phone sheet at 380 px');
   assert(!roomy.cut && roomy.hint > 0, 'the hint shows whole beside a short name');
-  await say('Sonnet 5.5 Medium and then some');
+  await say(`${SONNET.name} Medium and then some`);
   const tight = await fits('a longer name in the phone sheet');
   assert(!tight.cut, 'the pill’s words are not cut');
   assert(tight.hint < roomy.hint, 'while the hint has given up room for them');
