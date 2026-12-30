@@ -6,7 +6,7 @@ import assert from 'node:assert';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { stored } from './support/library.ts';
-import { quiet, still } from './support/settled.ts';
+import { quiet, rect, still } from './support/settled.ts';
 import { worded } from './support/worded.ts';
 
 const BODY = 'Press ⌘K then ⇧⌘G';
@@ -67,6 +67,17 @@ try {
     await c.check(`${what} is drawn with the keys as they were written`, async () => {
       assert.strictEqual(await text(selector), words);
     });
+  await c.check('the copy that follows a drag out of Unsorted reads as the card in it does', async () => {
+    const from = await rect(page, '#trayList [data-id="t"]');
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2 + 6, from.y + from.height / 2 + 6);
+    await still(page);
+    assert.strictEqual(await text('body > .tray-item'), 'Try ⌘J');
+    // let go over Unsorted, so the card stays in it
+    await page.mouse.up();
+    await quiet(page);
+  });
   await c.check('typing in a note keeps its keys', async () => {
     await typeAtEnd('n', '.note-body', ' x');
     assert.ok((await kept('keys')).includes(`"${BODY} x"`), await kept('keys'));
@@ -117,7 +128,7 @@ try {
 
   await c.check('in the chat the person’s line keeps its keys, and Myra’s are spelt for this computer', async () => {
     await page.evaluate(async () => {
-      window.Fenmyr.ask = async () => JSON.stringify({ say: 'Use ⌘K for that' });
+      window.Fenmyr.ask = async () => JSON.stringify({ say: 'Use ⌘K for that, or `⌥T`' });
       await window.__fenmyr.ask('What does ⌘K do?');
     });
     await quiet(page);
@@ -128,7 +139,7 @@ try {
       said.some(m => m.me && m.text.includes('What does ⌘K do?')),
       JSON.stringify(said),
     );
-    const hers = `Use ${await worded(page, '⌘K')} for that`;
+    const hers = `Use ${await worded(page, '⌘K')} for that, or ${await worded(page, '⌥T')}`;
     assert.ok(
       said.some(m => !m.me && m.text.includes(hers)),
       JSON.stringify(said),

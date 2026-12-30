@@ -55,13 +55,16 @@ export function initOsWords() {
     const MACWORDS = /Mac|Finder|Terminal/;
     const theirs = (n: Node) =>
       n.parentElement?.closest(
-        '#cards, #wireLabels, #trayList, #layers .ly-n, #palette .pal span, .docview, .mc-msg.me, .mc-msg code, .pasted-text, [contenteditable="true"], input, textarea',
+        '#cards, #wireLabels, .tray-item, #layers .ly-n, #palette .pal span, #crWhat, #crSides, .docview, .mc-msg.me, .pasted-text, [contenteditable="true"], input, textarea',
       ); // never touch what people wrote, neither its keys nor its Macs: the next edit would save the rewritten words
+    // a file name or a command in Myra's reply keeps its Mac words, and a shortcut there is still spelt
+    const inCode = (n: Node) => n.parentElement?.closest('.mc-msg code');
     const winWords = (t: string) => WORDS.reduce((x, [re, to]) => x.replace(re, to), t);
     const fixText = (n: Text) => {
       const keys = KEYS.test(n.data);
       if ((!keys && !MACWORDS.test(n.data)) || theirs(n)) return;
-      const v = winWords(keys ? winKeys(n.data) : n.data);
+      const spelt = keys ? winKeys(n.data) : n.data,
+        v = inCode(n) ? spelt : winWords(spelt);
       if (v !== n.data) n.data = v;
     }; // only write when it changes, or the watcher below would loop
     const ATTRS = ['title', 'data-tip', 'aria-label', 'placeholder'];

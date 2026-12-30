@@ -9,7 +9,8 @@
 // what must not ship in the repo: a picture, voice memo or recorded video held inside the board, and a zip with other
 // boards in it. It drops where the board sat on the computer that made it (`view`, its pan and zoom, and `folder` and
 // `parent`), and gives it the file's own id, since a board made from the file gets new ids and its place in a Beta
-// project anyway. A `zip` then `take` leaves the file as it was, which is how a file in the shape this tool writes is
+// project anyway. Finish the board that was imported, never one made in the app on Linux or Windows, whose shortcuts are
+// already spelt Ctrl+K and would ship so to a Mac. A `zip` then `take` leaves the file as it was, which is how a file in the shape this tool writes is
 // told from one that is not.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

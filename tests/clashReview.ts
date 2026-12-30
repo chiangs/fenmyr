@@ -53,6 +53,22 @@ const board = {
   ],
 };
 
+// the two sides differ only in how a shortcut is written, as a board a Mac and a Linux computer both edited once could
+const keysBoard = {
+  ...board,
+  id: 'keys',
+  name: 'Keys',
+  cards: [note('k', 100, 'a1', '⌘K', 'Press ⌘K here')],
+  clashes: [
+    {
+      kind: 'field',
+      at: ['card', 'k', 'body'],
+      take: [{ path: ['card', 'k', 'body'], was: 'Press ⌘K here', now: 'Press Ctrl+K here' }],
+      when: at,
+    },
+  ],
+};
+
 const text = (id: string) => page.evaluate(id => document.getElementById(id)?.textContent ?? '', id);
 const shown = (id: string) => page.evaluate(id => document.getElementById(id)?.hidden === false, id);
 const cards = () =>
@@ -325,6 +341,24 @@ try {
       [['n5'], 'Draft, there'],
       'one Undo takes the copy away, and only the copy',
     );
+  });
+
+  await c.check('two sides that differ only in how a shortcut is written each read as they were written', async () => {
+    await page.evaluate(async b => {
+      await window.Fenmyr.save(JSON.parse(b));
+      await window.__fenmyr.refreshBoards();
+      await window.__fenmyr.openBoard('keys');
+    }, JSON.stringify(keysBoard));
+    await quiet(page, { motion: false });
+    await press('#cbReview');
+    const sides = ['Press ⌘K here', 'Press Ctrl+K here'];
+    assert.deepStrictEqual([await text('crOurs'), await text('crTheirs')], sides, 'in words');
+    assert.deepStrictEqual(
+      (await drawn()).map(d => d?.[1]),
+      sides,
+      'and as the cards look',
+    );
+    assert.strictEqual(await text('crWhat'), '“⌘K” · Body', 'and the card is called by the name it draws');
   });
 } finally {
   await l.close();
