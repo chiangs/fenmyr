@@ -30,7 +30,7 @@ export function leavingScreen({ boards, inside }: Extract<Step, { kind: 'leaving
 export function heldBackScreen({ folders }: Extract<Step, { kind: 'heldBack' }>) {
   const which = names.format(folders.map(bold)),
     one = folders.length === 1,
-    said = `The repo has boards in the ${one ? 'folder' : 'folders'} ${which} that aren’t on this computer yet, and here ${one ? 'it is' : 'they are'} in Not synced. Linking would take those boards out of the repo.`,
+    said = `The repo has boards in the ${one ? 'folder' : 'folders'} ${which} that aren’t on this computer, and here ${one ? 'it is' : 'they are'} in Not synced. Linking would take those boards out of the repo.`,
     todo = `Move ${one ? 'the folder' : 'the folders'} out of Not synced, then link again.`;
   return note(`${said} ${todo}`) + btns(CLOSE);
 }

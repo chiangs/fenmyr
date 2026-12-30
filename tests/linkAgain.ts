@@ -29,10 +29,12 @@ const ACME = { id: 'p1', name: 'Acme', repo: 'acme' },
   BAKERY = { id: 'p2', name: 'Bakery', repo: 'bakery' },
   CELLAR = { id: 'p3', name: 'Cellar', repo: 'cellar' },
   DAIRY = { id: 'p4', name: 'Dairy', repo: 'dairy' },
-  PROJECTS = [ACME, BAKERY, CELLAR, DAIRY];
+  // its repo has no commit until the app makes one, as one Fenmyr made for the project
+  ESTATE = { id: 'p5', name: 'Estate', repo: 'estate' },
+  PROJECTS = [ACME, BAKERY, CELLAR, DAIRY, ESTATE];
 type Project = typeof ACME;
 // each with a commit of its own, so no two repos share one
-for (const p of PROJECTS) githubRepo(github, 'ann', p.repo, { 'README.md': `${p.name}\n` });
+for (const p of PROJECTS) githubRepo(github, 'ann', p.repo, p === ESTATE ? {} : { 'README.md': `${p.name}\n` });
 
 const l = await launch({
   env: {
@@ -186,6 +188,7 @@ try {
         { id: 'bread', name: 'Bread', project: 'p2', open: true },
         { id: 'wine', name: 'Wine', project: 'p3', open: true },
         { id: 'milk', name: 'Milk', project: 'p4', open: true },
+        { id: 'fields', name: 'Fields', project: 'p5', open: true },
       ],
       order: { ideas: ['plan', 'gone'], later: ['todo'] },
     });
@@ -196,6 +199,7 @@ try {
   await save({ id: 'loaf', name: 'Loaf', folder: 'bread', cards: [note('b1', 100, 'flour')] });
   await save({ id: 'cask', name: 'Cask', folder: 'wine', cards: [note('c1', 100, 'oak'), note('c2', 400, 'cork')] });
   await save({ id: 'churn', name: 'Churn', folder: 'milk', cards: [note('d1', 100, 'cream')] });
+  await save({ id: 'barn', name: 'Barn', folder: 'fields', cards: [note('e1', 100, 'hay')] });
 
   let got: Awaited<ReturnType<typeof linkAgain>> | undefined;
   const after = () => {
@@ -298,6 +302,16 @@ try {
     assert.doesNotMatch(screen, /took in changes|clashed/);
     assert.doesNotMatch(myra, /brought in|clashed/);
     assert.deepStrictEqual(await load('churn'), { name: 'Churn', bodies: { d1: 'cheese' }, clashes: [] });
+  });
+
+  await c.check('nor is one in a repo that held nothing until this computer’s first push', async () => {
+    await link(ESTATE);
+    await commitAndPush(ESTATE);
+    await unlink(ESTATE);
+    await reword('barn', 'e1', 'straw');
+    const { screen } = await linkAgain(ESTATE);
+    assert.doesNotMatch(screen, /took in changes|clashed/);
+    assert.deepStrictEqual(await load('barn'), { name: 'Barn', bodies: { e1: 'straw' }, clashes: [] });
   });
 
   // last, since it leaves a board open

@@ -118,7 +118,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   repoHolds: after(3 * GIT), // repoAgain.ts heldAtHead: whether there is a commit, its files, then the boards in one
   repoReadIn: after(GIT),
   gitCommit: after(STATUS + 2 * GIT + STATUS),
-  gitPush: after(GH + STATUS + REMOTE + STATUS + GIT), // what was pushed is recorded as read
+  gitPush: after(GH + STATUS + REMOTE + STATUS + 4 * GIT), // what was pushed is recorded as read
   ghStatus: after(2 * GH), // the sign-ins, then gh's version when it lists none
   ghLogin: after(20), // the sign-in itself ends with an event; this answers once gh has shown its code, in 20 s
   ghLoginCancel: LOCAL,

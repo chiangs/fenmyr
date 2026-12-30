@@ -122,7 +122,7 @@ try {
       await r.sees(/“Third” already has boards or folders from ann\/inside/);
       await r.press('linkHolder');
       await r.sees(
-        /The repo has boards in the folder Inside that aren’t on this computer yet, and here it is in Not synced/,
+        /The repo has boards in the folder Inside that aren’t on this computer, and here it is in Not synced/,
       );
       await r.press('done');
       await r.closed();

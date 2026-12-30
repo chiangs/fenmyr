@@ -11,10 +11,12 @@ import { BOARD_HOME, tooBigFile } from '../shared/repos.ts';
 import { hold } from './aside.ts';
 import { noteFile } from './bigPictures.ts';
 import { boardFilesIn, findMedia, inRepo, isFile, readBoardFile, repoBoards, repoMedia } from './boardPlaces.ts';
+import { thrownFields } from './callLog.ts';
 import { fetchOrigin, runGit } from './git.ts';
 import { HalfDone, pull, refuseMidRebase, takeTheirs } from './gitPull.ts';
 import { blobs, idOf, isAncestor, isCopy, list, readAll, text } from './gitRead.ts';
 import { gitPath } from './inside.ts';
+import { log } from './log.ts';
 import { keepOriginal } from './oldPictures.ts';
 import P from './paths.ts';
 import { boardsAtHead, lastShared, withoutUnknown } from './repoAgain.ts';
@@ -211,10 +213,17 @@ async function boardsAside<T>(root: string, run: () => Promise<T>): Promise<T> {
   }
 }
 
-/** This computer has read what it just pushed: GitHub takes a push only when it holds everything GitHub had. A repo it
- *  has never read, or was linked to again and hasn't read since, is read in first. */
+/** This computer has read what it just pushed: GitHub takes a push only when it holds everything GitHub had. Not in a repo
+ *  it was linked to again and hasn't read since, nor in one it never read that holds another computer's boards: those are
+ *  read in first. The push went through, so a record that can't be made is only logged, and the next fetch makes it. */
 export async function readOwnPush(root: string, pushed: string | null) {
-  if (pushed && readAt(root) && !isAgain(root)) await markRead(root, pushed);
+  if (!pushed || isAgain(root)) return;
+  try {
+    const known = new Set([...storage.ownBoards(), ...goneHere(root)]);
+    if (readAt(root) || (await boardsAtHead(root)).every(id => known.has(id))) await markRead(root, pushed);
+  } catch (e) {
+    log('push-not-recorded', thrownFields(e));
+  }
 }
 
 /** Fetches, then pulls what was fetched with the boards aside, unless GitHub has boards this computer hasn't read in:
