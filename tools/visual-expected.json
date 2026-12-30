@@ -1,10 +1,4 @@
 {
-  "channel-about": "Settings → About says 1.1.0-beta.6 instead of 1.1.0-beta.5, in the version line and in the Updates row.",
-  "leave-dark-public": "Push is lit on the git bar beside Commit, since GitHub doesn't have the branch yet (#1177)",
-  "leave-public": "Push is lit on the git bar beside Commit, since GitHub doesn't have the branch yet (#1177)",
   "link-dark-leaving": "a new state: the Repo… dialog asks before a link takes boards in Not synced out of the repo (#1371)",
-  "link-leaving": "a new state: the Repo… dialog asks before a link takes boards in Not synced out of the repo (#1371)",
-  "project-git-dark-next-step": "a new state: Push is lit on the git bar while there is a commit to push (#1177)",
-  "project-git-next-step": "a new state: Push is lit on the git bar while there is a commit to push (#1177)",
-  "settings-about": "Settings → About says 1.1.0-beta.6 instead of 1.1.0-beta.5, in the version line and in the Updates row."
+  "link-leaving": "a new state: the Repo… dialog asks before a link takes boards in Not synced out of the repo (#1371)"
 }

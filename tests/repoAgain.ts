@@ -378,22 +378,22 @@ await c.check('a first link on a computer with none of the boards takes them in 
   assert.strictEqual(words(json(path.join(to, copyFile(w.id('plan'))))), 'there');
 });
 
-await c.check('a push records no read of a repo never read, or with a link still to be read', async () => {
-  const unread = world('unread');
-  unread.link(unread.a);
-  unread.save('plan', 'f', 'one');
-  // with no GitHub branch yet, this ends the link's note without a read
-  await incoming(unread.a);
-  await unread.push();
-  assert.strictEqual(readAt(unread.a), undefined, 'never read');
+await c.check('a push counts as read unless another computer’s board or a link is still to be read', async () => {
+  for (const stray of [false, true]) {
+    const w = world(stray ? 'unread' : 'first-push');
+    w.link(w.a);
+    w.save('plan', 'f', 'one');
+    if (stray) write(w.a, copyFile(w.id('stray')), JSON.stringify(made(w.id('stray'), w.id('f'), 'theirs')));
+    await incoming(w.a);
+    const pushed = await w.push();
+    assert.strictEqual(readAt(w.a), stray ? undefined : pushed, `another computer’s board: ${stray}`);
+  }
   const w = world('unread-link'),
     first = await w.start('plan');
-  w.link(null);
-  w.link(w.a);
+  for (const to of [null, w.a]) w.link(to);
   w.save('plan', 'f', 'two');
   await w.push();
   assert.strictEqual(readAt(w.a), first, 'a link still to be read');
 });
-
 c.done();
 fs.rmSync(work, { recursive: true, force: true });

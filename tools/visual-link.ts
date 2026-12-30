@@ -9,8 +9,8 @@ import type { Group, Step } from './visual-myra.ts';
 // The Repo… dialog of a project with two boards: the folder it suggests, the account's repos to get from GitHub (gh
 // stood in for), the question before a public one, and the screen for a repo folder that is gone. Then a linked
 // project's GitHub screen, the account's repos to use one already on GitHub, the refusal of one whose README the folder
-// has too, and the question before a public one, and the one before a link takes
-// boards out of the repo. Last, New project's From GitHub, and a repo a project here has already. A
+// has too, and the question before a public one. Then New project's
+// From GitHub, a repo a project here has already, and the question before a link takes boards out of the repo. A
 // base without them shows the screens it has, and its steps leave the screen as it is.
 const bin = path.join(os.tmpdir(), 'fenmyr-visual-gh'),
   github = path.join(bin, 'github'),
@@ -130,6 +130,21 @@ const states: [string, Step][] = [
       await tap('.rl-repo:has-text("ann-lee/website")', '.rl-body [data-a="publicYes"]')(page);
     },
   ],
+  ['new-github', newFromGitHub],
+  [
+    'new-linked-here',
+    async page => {
+      await page.evaluate(
+        async lib => {
+          await window.Fenmyr.saveFolders(lib);
+          await window.__fenmyr.refreshBoards();
+        },
+        { ...LIBRARY, projects: [...LIBRARY.projects, WEBSITE] },
+      );
+      await tap('.rl-repo:has-text("ann-lee/website")', '.rl-body [data-a="openHolder"]')(page);
+    },
+  ],
+  // last, since a base without the question links the project here
   [
     'leaving',
     async page => {
@@ -168,22 +183,7 @@ const states: [string, Step][] = [
         },
       );
       await openRepo(page, 'Moved');
-      // a base without the question links the folder
       await tap('.rl-body [data-a="pick"]', '.rl-body [data-a="leaveKeep"], .rl-body [data-a="unlink"]')(page);
-    },
-  ],
-  ['new-github', newFromGitHub],
-  [
-    'new-linked-here',
-    async page => {
-      await page.evaluate(
-        async lib => {
-          await window.Fenmyr.saveFolders(lib);
-          await window.__fenmyr.refreshBoards();
-        },
-        { ...LIBRARY, projects: [...LIBRARY.projects, WEBSITE] },
-      );
-      await tap('.rl-repo:has-text("ann-lee/website")', '.rl-body [data-a="openHolder"]')(page);
     },
   ],
 ];
