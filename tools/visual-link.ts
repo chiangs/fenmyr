@@ -9,11 +9,13 @@ import type { Group, Step } from './visual-myra.ts';
 // The Repo… dialog of a project with two boards: the folder it suggests, the account's repos to get from GitHub (gh
 // stood in for), the question before a public one, and the screen for a repo folder that is gone. Then a linked
 // project's GitHub screen, the account's repos to use one already on GitHub, the refusal of one whose README the folder
-// has too, and the question before a public one. Last, New project's From GitHub, and a repo a project here has already. A
-// base without them shows the screens it has, and its steps leave the screen as it is.
+// has too, and the question before a public one. Then New project's From GitHub, a repo a project here has already, and
+// the question before a link takes boards out of the repo. A base without them shows the screens it has, and its steps
+// leave the screen as it is.
 const bin = path.join(os.tmpdir(), 'fenmyr-visual-gh'),
   github = path.join(bin, 'github'),
-  linked = path.join(bin, 'acme-site');
+  linked = path.join(bin, 'acme-site'),
+  held = path.join(bin, 'moved');
 const env = standInEnv(bin, github);
 
 const openRepo = async (page: Page, name: string) => {
@@ -25,7 +27,7 @@ const openRepo = async (page: Page, name: string) => {
     head?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }));
     document.querySelector<HTMLElement>('#rowMenu [data-m="repo"]')?.click();
   }, name);
-  await page.waitForFunction(() => !!document.querySelector('.rl-body button:not([disabled])'));
+  await page.waitForFunction(() => !!document.querySelector('.rl-body:not(:has([aria-busy])) button:not([disabled])'));
 };
 const tap =
   (selector: string, then: string): Step =>
@@ -33,7 +35,9 @@ const tap =
     if (!(await page.locator(selector).count())) return;
     await page.click(selector);
     await page.waitForSelector(then);
-    await page.waitForFunction(() => !!document.querySelector('.rl-body button:not([disabled])'));
+    await page.waitForFunction(
+      () => !!document.querySelector('.rl-body:not(:has([aria-busy])) button:not([disabled])'),
+    );
   };
 
 const LIBRARY = {
@@ -142,6 +146,60 @@ const states: [string, Step][] = [
       await tap('.rl-repo:has-text("ann-lee/website")', '.rl-body [data-a="openHolder"]')(page);
     },
   ],
+  // last, since a base without the question links the project here
+  [
+    'leaving',
+    async page => {
+      fs.rmSync(held, { recursive: true, force: true });
+      const board = (id: string, name: string, more: object) => ({ id, name, cards: [], wires: [], tray: [], ...more }),
+        plan = board('vh1', 'Plan', { folder: 'vhf' }),
+        inner = board('vh2', 'Costs', { parent: 'vh1' });
+      for (const b of [plan, inner]) {
+        const file = path.join(held, 'fenmyr/boards', `${b.id}.json`);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, JSON.stringify(b));
+      }
+      const git = (...args: string[]) =>
+        execFileSync('git', ['-C', held, ...args], { env: { ...process.env, ...env } });
+      git('init', '-q', '-b', 'main');
+      git('add', '-A');
+      git('commit', '-qm', 'start');
+      // the other computer renamed a board since, which the link then brings in
+      const online = path.join(bin, 'moved.git');
+      fs.rmSync(online, { recursive: true, force: true });
+      git('clone', '-q', '--bare', held, online);
+      git('remote', 'add', 'origin', online);
+      git('push', '-q', '-u', 'origin', 'main');
+      fs.writeFileSync(path.join(held, 'fenmyr/boards/vh2.json'), JSON.stringify({ ...inner, name: 'Costs in May' }));
+      git('commit', '-qam', 'renamed');
+      git('push', '-q');
+      git('reset', '-q', '--hard', 'HEAD~1');
+      await page.evaluate(
+        async ({ lib, boards, dir }) => {
+          await window.Fenmyr.saveFolders(lib);
+          for (const b of boards) await window.Fenmyr.save(b);
+          await window.__fenmyr.refreshBoards();
+          Reflect.set(window.Fenmyr, 'repoPick', async () => dir);
+        },
+        {
+          lib: {
+            ...LIBRARY,
+            projects: [...LIBRARY.projects, { id: 'vh', name: 'Moved', open: true }],
+            folders: [
+              ...LIBRARY.folders,
+              { id: 'vhn', name: 'Not synced', project: 'vh', kind: 'notSynced', open: true },
+              { id: 'vhf', name: 'Work', project: 'vh', open: true },
+            ],
+          },
+          boards: [{ ...plan, folder: 'vhn' }, inner],
+          dir: held,
+        },
+      );
+      await openRepo(page, 'Moved');
+      await tap('.rl-body [data-a="pick"]', '.rl-body [data-a="leaveKeep"], .rl-body [data-a="unlink"]')(page);
+    },
+  ],
+  ['leaving-kept', tap('.rl-body [data-a="leaveKeep"]', '.rl-body [data-a="unlink"]')],
 ];
 
 export const LINK_GROUPS: Record<string, Group> = {

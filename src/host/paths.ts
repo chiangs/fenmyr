@@ -31,6 +31,8 @@ export default {
   foldersFile: path.join(support, 'folders.json'),
   // how far this computer has read each linked repo's boards (repoReadAt.ts): its own, never in a repo
   repoReadFile: path.join(support, 'repo-read.json'),
+  // the repos a project was linked to and hasn't read since (repoReadAt.ts)
+  repoAgainFile: path.join(support, 'repo-again.json'),
   windowFile: path.join(support, 'window.json'),
   pendingDir: path.join(support, 'pending-update'),
   whisperDir: path.join(support, 'whisper'),

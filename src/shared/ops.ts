@@ -37,6 +37,7 @@ export type {
   GitStatus,
   Incoming,
   PackageManager,
+  RepoHolds,
   RepoSuggestion,
 } from './ops/repo.ts';
 export type {

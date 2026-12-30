@@ -12,6 +12,13 @@ export type Incoming =
       project: { base: unknown; theirs: unknown } | null;
     };
 
+/** What a repo holds of a Fenmyr project, in its last commit and on GitHub as last fetched: its boards, with the folder
+ *  and the board each sits in, and its folders. */
+export type RepoHolds = {
+  boards: { id: string; folder: string | null; parent: string | null }[];
+  folders: string[];
+};
+
 // what a folder is to git, so the page can say what linking it would mean
 export type GitChange = {
   path: string;
@@ -99,6 +106,9 @@ export type RepoOps = {
   // with the version both last had (null: none in common), and the project file's two versions when it changed. none:
   // nothing new to read in, or no GitHub copy
   repoIncoming: { args: { root: string }; result: Incoming };
+  // the boards and folders the repo holds, here and on GitHub, for the question before a link that would take some out. None
+  // when the folder isn't a repo or has no commit yet
+  repoHolds: { args: { root: string }; result: RepoHolds };
   // the page has read the repo in up to `commit`, GitHub's commit that repoIncoming named
   repoReadIn: { args: { root: string; commit: string }; result: true };
   // scope: one prototype with what they all share, or every prototype in the project

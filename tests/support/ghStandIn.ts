@@ -70,6 +70,8 @@ export function standInEnv(bin: string, github: string) {
   return {
     PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}`,
     GIT_CONFIG_COUNT: '3',
+    // a remote over SSH isn't pointed at the stand-in, so it answers nothing rather than reach GitHub
+    GIT_SSH_COMMAND: 'false',
     GIT_CONFIG_KEY_0: `url.${github}/.insteadOf`,
     GIT_CONFIG_VALUE_0: 'https://github.com/',
     GIT_CONFIG_KEY_1: 'user.name',

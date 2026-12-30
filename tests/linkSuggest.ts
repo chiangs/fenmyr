@@ -48,7 +48,9 @@ const shown: string[] = [];
 const press = async (action: string) => {
   await page.click(`.rl-body [data-a="${action}"]`);
   await page.waitForFunction(
-    () => !document.querySelector('.rl-body') || !!document.querySelector('.rl-body button:not([disabled])'),
+    () =>
+      !document.querySelector('.rl-body') ||
+      !!document.querySelector('.rl-body:not(:has([aria-busy])) button:not([disabled])'),
   );
   shown.push(await screen());
 };
@@ -61,7 +63,7 @@ const open = async (name: string) => {
     head.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }));
     document.querySelector<HTMLElement>('#rowMenu [data-m="repo"]')?.click();
   }, name);
-  await page.waitForFunction(() => !!document.querySelector('.rl-body button:not([disabled])'));
+  await page.waitForFunction(() => !!document.querySelector('.rl-body:not(:has([aria-busy])) button:not([disabled])'));
   await quiet(page, { motion: false });
 };
 const close = async () => {

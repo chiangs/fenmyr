@@ -6,7 +6,7 @@
 import type { ProjectFile } from '../../shared/boardCopy.ts';
 import { codeFolders, goneFrom, projectFile } from '../../shared/boardCopy.ts';
 import { inRepoOf, notSyncedOf } from '../../shared/boardHome.ts';
-import { type Clash, mergeBoards, mergeProject } from '../../shared/boardMerge.ts';
+import { mergeBoards, mergeProject } from '../../shared/boardMerge.ts';
 import { same } from '../../shared/changes.ts';
 import { keepClashes, readClashes, withClashes } from '../../shared/clashes.ts';
 import { type Folder, isRecord, type Project, parseBoard, type StoredBoard } from '../../shared/model.ts';
@@ -20,10 +20,7 @@ import { isTyping } from '../ui/dom.ts';
 import { dragsDone } from '../ui/dragLoop.ts';
 import { renderPalette } from '../ui/palette.ts';
 import type { RepoPlace } from './codeFolder.ts';
-import { readsInWith } from './sync.ts';
-
-/** What one read did: boards changed, the other computer's edits that landed, and the clashes kept for review. */
-type ReadIn = { boards: number; taken: number; clashes: { board: string; clash: Clash }[] };
+import { type ReadIn, readsInWith } from './sync.ts';
 
 const asBoard = (x: unknown): StoredBoard | null => (x === null ? null : parseBoard(x));
 const asFile = (x: unknown): ProjectFile | null =>
