@@ -62,7 +62,8 @@ const shot = async (name: string) => {
   stage++;
   await page.screenshot({ path: path.join(out, `${String(stage).padStart(2, '0')}-${name}.png`) });
 };
-const until = untilOn(page, 30000);
+// the page is another one once Fenmyr is opened again
+const until = (check: () => Promise<boolean>, what: string) => untilOn(page, 30000)(check, what);
 const myra = () =>
   page.evaluate(() => [...document.querySelectorAll('#mcList .mc-msg.myra')].map(m => m.textContent ?? '').join(' | '));
 // the chat's words, without the buttons under them, which last only as long as the window

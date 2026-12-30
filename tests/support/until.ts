@@ -36,9 +36,9 @@ export const untilOn =
       try {
         await quiet(page, { motion: false, timeout: left });
       } catch (e) {
-        // a window that has closed won't come to show it
-        if (page.isClosed()) throw e;
         waiting = messageOf(e);
+        // a page that has closed or crashed won't come to show it, and answers at once, so the loop would never rest
+        if (page.isClosed() || /crashed/i.test(waiting)) assert.fail(`${what}: ${waiting}`);
       }
     }
     if (await there()) return;

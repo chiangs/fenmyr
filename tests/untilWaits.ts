@@ -34,7 +34,9 @@ try {
       message:
         /^git has answered: the page as it is: the page was not quiet after \d+ ms: the host's answer to gitStatus/,
     });
-    assert.ok(Date.now() - from >= 6000, 'and it used all of its time');
+    const took = Date.now() - from;
+    // quiet() left to its own 5 s twice would end at 10
+    assert.ok(took >= 6000 && took < 9000, `and it took the time it was given: ${took} ms`);
   });
   await c.check('one with time left goes on until the answer is in', async () => {
     const release = setTimeout(() => fs.rmSync(held), 6000);
@@ -50,6 +52,21 @@ try {
       throw new Error('nothing there');
     };
     await assert.rejects(until(never, 'something', 200), { message: /^something: the page as it is: nothing there/ });
+  });
+  // the last one: the page is gone after it
+  await c.check('a page that crashes ends the wait at once, with what was wanted', async () => {
+    let reads = 0;
+    const from = Date.now(),
+      waiting = until(() => {
+        reads++;
+        return page.evaluate(() => false);
+      }, 'what never comes');
+    const failed = assert.rejects(waiting, { message: /^what never comes: .*crashed/i });
+    await l.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0]?.webContents.forcefullyCrashRenderer(),
+    );
+    await failed;
+    assert.ok(Date.now() - from < 10000, `it did not go on: ${reads} reads`);
   });
 } finally {
   fs.rmSync(held, { force: true });
