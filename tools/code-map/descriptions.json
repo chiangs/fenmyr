@@ -129,6 +129,7 @@
     "src/host/boardWatch.ts": "Watches Fenmyr's boards folder and each linked repo's for boards that came, went or changed from outside Fenmyr.",
     "src/host/theme.ts": "Follows the Caelestia desktop theme by reading and watching its colour scheme file.",
     "src/host/trash.ts": "Moves a file or folder to the trash, trying again on Windows while another program holds it.",
+    "src/host/usage.ts": "Counts what Myra asks and the tokens each answer took, for Settings, Connections, usage.",
     "src/host/update.ts": "Checks for and installs updates, in the way that fits how Fenmyr was installed.",
     "src/host/updateEnded.ts": "Says how an update ended to the copy of Fenmyr that opens after it, from the note Update now leaves and the installer’s log.",
     "src/host/updateTags.ts": "Picks the newest release a channel may move to from a clone’s tag names, skipping names that aren’t versions.",
