@@ -79,6 +79,7 @@ const ORDER: [tab: string, sections: Section[]][] = [
     'myra',
     [
       ['What she can do', ["Myra's thinking (AI)", 'Skip plans', 'Let Myra search the web']],
+      ['Local models', ['Ollama server']],
       ['How she talks', ['How chatty she is', 'Emojis in her replies', 'Say hi when I open the app']],
       ['Her chats', ['Remember chats', 'How many messages to keep', 'Saved chats']],
       ['How she looks', ['Her name', 'Her colour', 'Show her character', 'How lively she is']],
@@ -159,14 +160,17 @@ for (const [tab, sections] of ORDER) {
     });
 }
 
-await c.check('the only row with no name is the one under Skip plans that says they are skipped', () => {
+await c.check('the only rows with no name are the line under Skip plans and the one under Ollama server', () => {
   const nameless = all(document, '#settings .set-row').filter(row => nameOf(row) === null);
   assert.deepStrictEqual(
     nameless.map(row => row.id),
-    ['skipNote'],
+    ['skipNote', 'localNow'],
   );
-  const before = nameless[0]?.previousElementSibling;
-  assert.strictEqual(before && nameOf(before), 'Skip plans', '#skipNote comes directly after Skip plans');
+  assert.deepStrictEqual(
+    nameless.map(row => row.previousElementSibling && nameOf(row.previousElementSibling)),
+    ['Skip plans', 'Ollama server'],
+    'each comes directly after its row',
+  );
 });
 
 c.done();

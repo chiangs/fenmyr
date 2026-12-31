@@ -117,6 +117,14 @@ const themeGroup = (name: string, mode: 'light' | 'dark'): Group => ({
     ],
   ],
 });
+const localServer: Step = async page => {
+  await page.click('#gearBtn');
+  await page.click('#setTabs [data-tab="myra"]');
+  const row = page.locator('#localAddress');
+  if (!(await row.count())) return;
+  await page.locator('#localSays', { hasText: 'Not answering' }).waitFor();
+  await row.evaluate(el => el.closest('section')?.scrollIntoView({ block: 'center' }));
+};
 // Follow Caelestia on: the dark scheme from the tests' fixtures, where the app looks for it
 const caelestiaState = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-visual-cae-'));
 fs.mkdirSync(path.join(caelestiaState, 'caelestia'));
@@ -214,6 +222,9 @@ export const GROUPS: Record<string, Group> = {
       ['none', searchFor('zzz')],
     ],
   },
+  // the Ollama server's row, with none there; a reference without the row shows the top of the tab
+  'settings-local': { states: [['row', localServer]] },
+  'settings-local-dark': { settings: { theme: 'dark' }, states: [['row', localServer]] },
   'settings-search-dark': { settings: { theme: 'dark' }, states: [['results', searchFor('colour')]] },
   'settings-search-clear': {
     settings: { theme: 'light', lightTheme: 'clear' },

@@ -362,6 +362,10 @@
         <div class="set-row set-skipped native-only" id="skipNote" hidden><small>Skipped until Fenmyr closes</small><button class="set-btn" id="skipBack">Bring plans back</button></div>
         <label class="set-row native-only" data-find="internet online browse"><div><b>Let Myra search the web</b><small>She can look things up and read public pages, including public GitHub repos. Her searches can include words from your board.</small></div><input type="checkbox" class="tgl" data-set="webAccess"></label>
       </section>
+      <section class="native-only" data-tab="myra"><h3>Local models</h3>
+        <label class="set-row" data-find="ollama local offline private server address"><div><b>Ollama server</b><small>Models that run on this computer, through Ollama. Nothing they are sent leaves it.</small></div><input class="set-input" id="localAddress" placeholder="http://127.0.0.1:11434" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <div class="set-row set-skipped" id="localNow"><small id="localSays" role="status">Checking…</small><button class="set-btn" id="localUsual" hidden>Use the usual address</button></div>
+      </section>
       <section data-tab="myra"><h3>How she talks</h3>
         <div class="set-row" data-find="talkative quiet tone tips"><div><b>How chatty she is</b><small>Quiet talks only when you ask. Chatty adds tips and cheers.</small></div><div class="seg" role="radiogroup" aria-label="How chatty she is" data-seg="chat"><button type="button" role="radio" aria-checked="false" data-v="quiet">Quiet</button><button type="button" role="radio" aria-checked="false" data-v="normal">Normal</button><button type="button" role="radio" aria-checked="false" data-v="chatty">Chatty</button></div></div>
         <label class="set-row" data-find="emoticons"><div><b>Emojis in her replies</b><small>A few ✨ 🌸 here and there</small></div><input type="checkbox" class="tgl" data-set="emoji"></label>
