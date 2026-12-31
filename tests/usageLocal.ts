@@ -55,6 +55,32 @@ await c.check('an old local answer leaves the week, as one of Claude’s does', 
   assert.deepStrictEqual(week.local, { calls: 1, read: 7, wrote: 8 });
 });
 
+await c.check('a full tally of one kind never costs the other a row', () => {
+  const many = (row: (number | string)[]) => Array.from({ length: 5_000 }, () => row);
+  fs.writeFileSync(P.usageFile, JSON.stringify(many([now, 100, 10, 0.25])));
+  const full = usageSummary().all;
+  local(1, 1);
+  local(1, 1);
+  assert.deepStrictEqual(usageSummary().all, { ...full, local: { calls: 2, read: 2, wrote: 2 } });
+  // the oldest of its own kind goes
+  noteUsage(claude);
+  const { asks, tokensIn, local: kept } = usageSummary().all;
+  assert.deepStrictEqual(
+    { asks, tokensIn, kept },
+    { asks: 5_000, tokensIn: 500_020, kept: { calls: 2, read: 2, wrote: 2 } },
+  );
+  fs.writeFileSync(P.usageFile, JSON.stringify([[now, 9, 9, 1], ...many([now, 1, 1, 0, 'ollama'])]));
+  local(3, 3);
+  const after = usageSummary().all;
+  assert.deepStrictEqual([after.asks, after.local.calls, after.local.read], [1, 5_000, 5_002]);
+});
+
+await c.check('a damaged provider leaves a row with Claude', () => {
+  fs.writeFileSync(P.usageFile, JSON.stringify([null, 0, '', {}].map(odd => [now, 1, 2, 3, odd])));
+  const { asks, local: counted } = usageSummary().all;
+  assert.deepStrictEqual([asks, counted], [4, none]);
+});
+
 await c.check('a reset clears both', () => {
   noteUsage(claude);
   resetUsage();

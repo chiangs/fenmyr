@@ -7,10 +7,10 @@ import { text, type Untrusted } from './util.ts';
 
 // What the log keeps about a call, an error in the page or a failure in the host, and what it never keeps. The rule is
 // here, in one place, because the file is sent to strangers with a bug report: a line may hold an op's name, how long it
-// took, an error's code and class, where it was thrown and a few frames of its stack, and for an answer from a local model
-// the model's name, its times and its token counts. It never holds an op's arguments
-// or result, a board, a note, a file, a prompt or a token. Words come in only through `scrub`, and only from errors that
-// are the app's own bug or whose code says the words are the app's (OUR_WORDS).
+// took, an error's code and class, where it was thrown and a few frames of its stack, and for an answer from a local
+// model the model's name, its times and its token counts. It never holds an op's arguments or result, a board, a note, a
+// file, a prompt or a token. Words come in only through `scrub`, and only from that name and from errors that are the
+// app's own bug or whose code says the words are the app's (OUR_WORDS).
 
 // Whether the words of an error with this code are the app's own, fixed text. The rest carry what came from outside: a
 // Node error names a file, Claude Code's own output may echo a prompt, a refused file is named by what the person called it,

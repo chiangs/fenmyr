@@ -11,11 +11,14 @@ const readUsage = (): unknown[] => {
   return Array.isArray(a) ? a : [];
 };
 const at = (row: unknown, i: number) => (Array.isArray(row) ? Number(row[i]) || 0 : 0);
-const isLocal = (row: unknown) => Array.isArray(row) && row[4] !== undefined;
+const isLocal = (row: unknown) => Array.isArray(row) && typeof row[4] === 'string' && row[4] !== '';
+const MOST = 5000;
+// each kind has a limit of its own, so many local answers never push Claude's out
 function add(row: (number | string)[]) {
-  const all = readUsage();
-  all.push(row);
-  if (all.length > 5000) all.splice(0, all.length - 5000);
+  const rows = [...readUsage(), row],
+    sameKind = (r: unknown) => isLocal(r) === isLocal(row);
+  let over = rows.filter(sameKind).length - MOST;
+  const all = rows.filter(r => !sameKind(r) || over-- <= 0);
   try {
     fs.writeFileSync(P.usageFile, JSON.stringify(all));
     // ignores on purpose: a figure missing from the usage list is not worth failing an answer that has been given

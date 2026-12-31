@@ -322,35 +322,43 @@ await c.check('a chat stopped before its turn is never sent', async () => {
   await assert.rejects(within(ask(s, { signal: AbortSignal.abort() }), 5_000), coded('failed'));
   assert.strictEqual(chats(s).length, 2, 'nor one stopped before it was made');
 });
-await c.check('an answer leaves one line in the log, with its counts and none of the words', async () => {
-  const s = await standIn(),
-    file = path.join(P.support, 'logs', 'fenmyr.log'),
-    before = (textIfThere(file) ?? '').length;
-  s.reply('THE ANSWER', { read: 321, wrote: 45 });
-  const { ms } = await chat(new URL(s.address), model, [{ role: 'user', content: 'THE QUESTION' }], {
-    job: 'rewrite',
-    cap: 100,
-  });
-  const written = (textIfThere(file) ?? '').slice(before),
-    line: unknown = JSON.parse(written);
-  assert.ok(isRecord(line));
-  const { t, ...rest } = line;
-  assert.strictEqual(typeof t, 'string');
-  assert.deepStrictEqual(rest, {
-    kind: 'local-call',
-    provider: 'ollama',
-    model: tag,
-    load: ms.load,
-    first: ms.first,
-    ms: ms.total,
-    read: 321,
-    wrote: 45,
-  });
-  assert.doesNotMatch(written, /THE (ANSWER|QUESTION)/);
-  await s.mode('no-memory');
-  await assert.rejects(ask(s), coded('failed'));
-  assert.strictEqual((textIfThere(file) ?? '').slice(before), written, 'one that failed is not counted as an answer');
-});
+await c.check(
+  'an answer leaves one line in the log and one row in the tally, with its counts and none of the words',
+  async () => {
+    const s = await standIn(),
+      file = path.join(P.support, 'logs', 'fenmyr.log'),
+      before = (textIfThere(file) ?? '').length;
+    s.reply('THE ANSWER', { read: 321, wrote: 45 });
+    const { ms } = await chat(new URL(s.address), model, [{ role: 'user', content: 'THE QUESTION' }], {
+      job: 'rewrite',
+      cap: 100,
+    });
+    const written = (textIfThere(file) ?? '').slice(before),
+      line: unknown = JSON.parse(written);
+    assert.ok(isRecord(line));
+    const { t, ...rest } = line;
+    assert.strictEqual(typeof t, 'string');
+    assert.deepStrictEqual(rest, {
+      kind: 'local-call',
+      provider: 'ollama',
+      model: tag,
+      load: ms.load,
+      first: ms.first,
+      ms: ms.total,
+      read: 321,
+      wrote: 45,
+    });
+    assert.doesNotMatch(written, /THE (ANSWER|QUESTION)/);
+    const rows: unknown = JSON.parse(fs.readFileSync(P.usageFile, 'utf8'));
+    assert.ok(Array.isArray(rows));
+    const row: unknown = rows.at(-1);
+    assert.ok(Array.isArray(row));
+    assert.deepStrictEqual(row.slice(1), [321, 45, 0, 'ollama']);
+    await s.mode('no-memory');
+    await assert.rejects(ask(s), coded('failed'));
+    assert.strictEqual((textIfThere(file) ?? '').slice(before), written, 'one that failed is not counted as an answer');
+  },
+);
 await c.check('a redirect is never followed', async () => {
   const s = await standIn(),
     at = new URL(s.address);
