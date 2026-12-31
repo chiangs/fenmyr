@@ -1,7 +1,7 @@
 // Card style set to Raised or Splash gives every other card with a paper (a colour, a voice memo, a video, a link, a canvas, a screen,
 // an image, a Spotify card, a font and a vault note) the shade the notes, lists and docs have, with no light at the top left, and
 // changes nothing else about them. Flat and a picture of the board leave them as they were, a card on a section with a colour is
-// shaded from that section, and Clear and Lantern have no shade at all. A video's strip is its paper, so its words read in dark.
+// shaded from that section, and Clear and Lantern have no shade at all. A video's strip is its paper's colour, so its words read in dark.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { typesWith } from '../src/shared/cardTypes.ts';
@@ -142,12 +142,14 @@ for (const [mode, settings] of LOOKS) {
     await still(l.page);
     await c.check(`${mode}: the words on the strip of a video saved with no colour read at 4.5:1`, async () => {
       const words = await parts(l.page, 'video', { file: '.vd-file' });
-      const strip = await l.page.evaluate(() => {
-        const bar = document.querySelector('#cards [data-id="video"] .vd-bar');
-        if (!bar) throw new Error('no strip');
-        return window.__paint(getComputedStyle(bar).backgroundColor);
-      });
-      assert.strictEqual(strip[3], 0, `the strip has no fill of its own over the paper (${strip})`);
+      const [strip, under] = await l.page.evaluate(() =>
+        ['.vd-bar', ':scope > .card-paper'].map(sel => {
+          const el = document.querySelector('#cards [data-id="video"]')?.querySelector(sel);
+          if (!el) throw new Error(`no ${sel}`);
+          return window.__paint(getComputedStyle(el).backgroundColor);
+        }),
+      );
+      assert.deepStrictEqual(strip, under, "the strip is the paper's colour");
       for (const { fg, bg } of words) {
         const got = contrast(hex(fg), hex(bg));
         assert.ok(got >= 4.5, `${hex(fg)} on ${hex(bg)} is ${got.toFixed(2)}:1`);
