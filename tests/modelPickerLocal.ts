@@ -11,9 +11,12 @@ import { ollamaStandIn } from './support/ollamaStandIn.ts';
 import { quiet, still } from './support/settled.ts';
 
 const LONG = 'qwen3-coder-30b-a3b-instruct-q4_K_M';
+// a name comes from outside, so it is shown as words
+const MARKUP = '<i class="mm-bad">"a"</i>:1b';
 const HELD = [
   { tag: LONG, bytes: 18_600_000_000, quant: 'Q4_K_M', params: '30.5B', window: 32_000 },
   { tag: 'small:4b', bytes: 3_300_000_000, quant: 'Q4_0', params: '4.3B', window: 32_000 },
+  { tag: MARKUP, bytes: 1_000_000_000, quant: 'Q4_0', params: '1.1B', window: 32_000 },
   { tag: 'tiny:270m', bytes: 292_000_000, quant: 'Q8_0', params: '268M', window: 2_048 },
 ];
 const server = await ollamaStandIn();
@@ -41,7 +44,31 @@ const lastLocal = () =>
     return typeof raw === 'object' && raw !== null ? (Reflect.get(raw, 'lastLocal') ?? null) : null;
   });
 const focusedRow = () => page.evaluate(() => document.activeElement?.querySelector('.mm-name')?.textContent ?? '');
-const c = checks();
+// a check that stands in for the host's list puts the real one back, passed or not
+await page.evaluate(() => void Reflect.set(window, '__models', window.Fenmyr.models));
+const realLists = () =>
+  page.evaluate(() => {
+    window.Fenmyr.models = Reflect.get(window, '__models');
+  });
+const c = checks({ after: realLists });
+// the local server's next answer waits until the check gives it, with these models or none
+const holdLocal = () =>
+  page.evaluate(() => {
+    const real = window.Fenmyr.models;
+    window.Fenmyr.models = only =>
+      only === 'ollama' ? new Promise(done => Reflect.set(window, '__answer', done)) : real(only);
+  });
+const answerLocal = (ids: string[]) =>
+  page.evaluate(ids => {
+    const models = ids.map(id => ({ id, name: id, efforts: [], context: 32_000 }));
+    Reflect.get(window, '__answer')([{ provider: 'ollama', name: 'Ollama', models }]);
+  }, ids);
+// the menu asks as it opens, and an answer later than its wait is in the next one
+const freshList = async () => {
+  await openMenu();
+  await press('Escape');
+  await quiet(page);
+};
 
 try {
   await page.click('#mPill');
@@ -67,7 +94,7 @@ try {
     'each local model says what it is held to, and its tip has its whole name, its kind and size',
     async () => {
       await openMore();
-      assert.deepStrictEqual((await names('.mc-modelfly')).sort(), [LONG, 'small:4b', 'tiny:270m']);
+      assert.deepStrictEqual((await names('.mc-modelfly')).sort(), [MARKUP, LONG, 'small:4b', 'tiny:270m']);
       const note = (name: string) => row(name).locator('.mm-note').textContent();
       assert.deepStrictEqual(
         [await note(LONG), await note('small:4b'), await note('tiny:270m')],
@@ -75,6 +102,8 @@ try {
       );
       assert.strictEqual(await row(LONG).getAttribute('data-tip'), `${LONG}\nQ4_K_M · 19 GB`);
       assert.strictEqual(await row('small:4b').getAttribute('data-tip'), 'small:4b\nQ4_0 · 3.3 GB');
+      assert.strictEqual(await row(MARKUP).getAttribute('data-tip'), `${MARKUP}\nQ4_0 · 1 GB`);
+      assert.strictEqual(await count('.mm-bad'), 0, 'a name is never markup');
       assert.strictEqual(
         await page.locator('#mcModelHelp').textContent(),
         'These run on this computer, through Ollama. Nothing they are sent leaves it.',
@@ -129,6 +158,7 @@ try {
     assert.strictEqual(await attr('#mcModelMenu .mm-effort', 'aria-disabled'), 'true');
     assert.strictEqual(await attr('#mcModelMenu .mm-effort', 'data-tip'), 'Local models have no effort levels.');
     await page.locator('#mcModelMenu .mm-effort').dispatchEvent('click');
+    assert.strictEqual(await count('.mc-modelfly'), 0, 'a press opens nothing');
     await page.locator('#mcModelMenu .mm-effort').focus();
     await press('ArrowRight');
     assert.strictEqual(await count('.mc-modelfly'), 0);
@@ -146,7 +176,6 @@ try {
   });
 
   await c.check('a list longer than the window scrolls inside it', async () => {
-    const real = await page.evaluateHandle(() => window.Fenmyr.models);
     await page.evaluate(() => {
       const models = Array.from({ length: 60 }, (_, i) => ({
         id: `m${i}`,
@@ -165,32 +194,56 @@ try {
     });
     assert.ok(box.top >= 0 && box.below >= 0 && box.more, JSON.stringify(box));
     await press('Escape', 'Escape');
-    await page.evaluate(was => {
-      window.Fenmyr.models = was;
-    }, real);
   });
 
-  await c.check('a server that doesn’t answer holds up neither the menu nor the models it last had', async () => {
-    await page.evaluate(() => {
-      const was = window.Fenmyr.models;
-      window.Fenmyr.models = only => (only === 'ollama' ? new Promise(() => {}) : was(only));
-      Reflect.set(window, '__models', was);
-    });
+  await c.check('a slow server holds up neither the menu nor the models it last had', async () => {
+    await freshList();
+    await holdLocal();
     await page.click('#mcModel');
     await page.waitForSelector('#mcModelMenu', { timeout: 3000 });
     assert.strictEqual(await more.count(), 1, 'the last list stands');
+    await answerLocal([]);
+    await more.click();
+    assert.strictEqual(await count('.mc-modelfly [data-local]'), HELD.length, 'an answer of none empties no open menu');
+    await press('Escape', 'Escape');
+  });
+
+  await c.check('a list that changes under the open menu changes no row’s model', async () => {
+    await freshList();
+    await holdLocal();
+    await openMore();
+    await answerLocal(['new:4b', ...HELD.map(m => m.tag)]);
+    await row('small:4b').click();
+    assert.deepStrictEqual(await saved(), { provider: 'ollama', id: 'small:4b' });
+  });
+
+  await c.check('one chosen before its server went stays in the menu, and the keyboard starts on it', async () => {
+    assert.deepStrictEqual(await saved(), { provider: 'ollama', id: 'small:4b' }, 'the check above chose it');
+    await holdLocal();
+    await openMenu();
+    await answerLocal([]);
     await press('Escape');
-    await page.evaluate(() => {
-      window.Fenmyr.models = Reflect.get(window, '__models');
-    });
+    await realLists();
+    await holdLocal();
+    await openMenu();
+    assert.strictEqual(await focusedRow(), 'More models', 'a second Enter doesn’t move her to Claude');
+    assert.strictEqual(await more.locator('.dm-ck').textContent(), '✓');
+    await press('ArrowRight');
+    await page.waitForSelector('.mc-modelfly');
+    assert.deepStrictEqual(await names('.mc-modelfly'), ['small:4b']);
+    assert.strictEqual(await row('small:4b').getAttribute('aria-checked'), 'true');
+    assert.strictEqual(await row('small:4b').getAttribute('aria-disabled'), 'true');
+    assert.strictEqual(await row('small:4b').locator('.mm-note').textContent(), 'Not available now');
+    await press('Escape', 'Escape');
+    assert.deepStrictEqual(await saved(), { provider: 'ollama', id: 'small:4b' }, 'the choice stays');
   });
 
   await c.check('with the server off there is no More models row', async () => {
+    await pickModel('Default');
     await server.mode('off');
     // the host keeps an answer for 10 s, and setting the address asks again
     await page.evaluate(a => window.Fenmyr.localServerSet(a), server.address);
-    await page.evaluate(() => window.Fenmyr.models('ollama'));
-    await quiet(page);
+    await freshList();
     await openMenu();
     assert.strictEqual(await more.count(), 0);
     assert.deepStrictEqual(await names('#mcModelMenu'), ['Default', ...MODELS.map(m => m.name), 'Effort']);

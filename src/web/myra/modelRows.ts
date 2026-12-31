@@ -32,9 +32,12 @@ const sizeOf = (bytes: number) => {
   return `${gb < 10 ? Math.round(gb * 10) / 10 : Math.round(gb)} GB`;
 };
 
+type LocalRow = { entry: ModelEntry; away?: true };
+const AWAY = { words: 'Not available now', usable: false };
+
 // A name can be longer than its row, so the tip has all of it
-function localRow(entry: ModelEntry, i: number, on: boolean, figures: LocalFigures) {
-  const note = noteFor(entry, figures),
+function localRow({ entry, away }: LocalRow, i: number, on: boolean, figures: LocalFigures) {
+  const note = away ? AWAY : noteFor(entry, figures),
     facts = [entry.quant, entry.bytes === undefined ? undefined : sizeOf(entry.bytes)].filter(Boolean).join(' · '),
     tip = esc([entry.name, facts].filter(Boolean).join('\n')),
     off = note?.usable === false ? 'aria-disabled="true"' : '',
@@ -42,8 +45,9 @@ function localRow(entry: ModelEntry, i: number, on: boolean, figures: LocalFigur
   return radioRow(`data-local="${i}" data-tip="${tip}" ${off}`, on, esc(entry.name), end);
 }
 
-/** The flyout of the models on this computer. `chosen` is the id of the one Myra runs on, if it is one of them. */
-export function localHtml(models: readonly ModelEntry[], chosen: string | undefined, figures: LocalFigures) {
-  const rows = models.map((m, i) => localRow(m, i, m.id === chosen, figures)).join('');
+/** The flyout of the models on this computer. `chosen` is the id of the one Myra runs on, if it is one of them. One that is
+ *  `away` is chosen and not listed. */
+export function localHtml(models: readonly LocalRow[], chosen: string | undefined, figures: LocalFigures) {
+  const rows = models.map((m, i) => localRow(m, i, m.entry.id === chosen, figures)).join('');
   return `<p id="mcModelHelp">${HERE}</p>${rows}`;
 }

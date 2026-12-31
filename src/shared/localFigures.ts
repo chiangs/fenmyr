@@ -24,7 +24,7 @@ export type LocalFigures = {
   charsPerToken: number;
   /** The share of a window left free, for an estimate that comes out too low. */
   margin: number;
-  /** The longest to wait for the server's list of models. The menu opens after it. */
+  /** The longest to wait for the server's list of models. */
   listSeconds: number;
 };
 

@@ -37,7 +37,7 @@ const NO_LEVELS = 'Local models have no effort levels.';
 // the menu opens without the local server's answer when that takes longer, on the models it last had
 const LOCAL_WAIT = 300;
 
-type Listed = { provider: ProviderId; entry: ModelEntry };
+type Listed = { provider: ProviderId; entry: ModelEntry; away?: true };
 
 // the host's last answer, asked for again each time the menu opens
 let lists: ProviderModels[] = [];
@@ -45,18 +45,32 @@ let lists: ProviderModels[] = [];
 export const modelLists = () => lists;
 const listed = (): Listed[] => lists.flatMap(p => p.models.map(entry => ({ provider: p.provider, entry })));
 const isClaudes = (l: Listed) => l.provider === DEFAULT_PROVIDER;
-const claudes = () => listed().filter(isClaudes);
-const locals = () => listed().filter(l => !isClaudes(l));
 const isChosen = ({ provider, entry }: Listed) =>
   settings.myraModel?.provider === provider && settings.myraModel.id === entry.id;
 const hasModel = () => settings.myraModel?.id !== undefined;
 const chosen = () => listed().find(isChosen);
 
+// What the open menu was drawn from. An answer that comes while it is open changes the lists and not this, so a row picks
+// the model it names. A local model that is chosen but not listed, as when its server is off, has its row here too.
+let shown: Listed[] = [];
+const claudes = () => shown.filter(isClaudes);
+const locals = () => shown.filter(l => !isClaudes(l));
+function takeShown() {
+  const all = listed(),
+    local = localFor(),
+    lost = local?.id && !all.some(isChosen);
+  shown = lost
+    ? [...all, { provider: local.provider, entry: { id: local.id, name: local.id, efforts: [] }, away: true }]
+    : all;
+}
+
 const pill = () => $('mcModel');
 const menuEl = () => document.getElementById('mcModelMenu');
 const flyEl = () => menuEl()?.querySelector<HTMLElement>('.mc-modelfly') ?? null;
+// With a local model chosen the keyboard never starts on one of Claude's, where a second Enter would move Myra there
 const checkedIn = (el: HTMLElement) =>
   el.querySelector<HTMLElement>('[aria-checked="true"], [data-picked]') ??
+  (localFor() ? el.querySelector<HTMLElement>('[data-fly]') : null) ??
   el.querySelector<HTMLElement>('[role^="menuitem"]');
 
 function showPill() {
@@ -69,7 +83,7 @@ function showPill() {
   pill().ariaLabel = text;
   const ran = chosen()?.entry.ran,
     answered = ran === undefined ? [] : [`Last answered as ${versionName(ran) ?? ran}`],
-    where = localFor() ? [HERE] : name === undefined || level === undefined ? [FOLLOWS] : [];
+    where = localFor()?.id ? [HERE] : name === undefined || level === undefined ? [FOLLOWS] : [];
   pill().dataset.tip = [text, ...answered, ...where].join('\n');
 }
 
@@ -126,7 +140,7 @@ function pickModel(model?: Listed) {
 
 // one that can do nothing for Myra has its row and its reason, and isn't picked
 function pickLocal(model: Listed) {
-  if (noteFor(model.entry, LOCAL_FIGURES)?.usable !== false) pickModel(model);
+  if (!model.away && noteFor(model.entry, LOCAL_FIGURES)?.usable !== false) pickModel(model);
 }
 
 // the model stays whatever the host lists, so one it can't list yet is not lost by a change of effort
@@ -136,15 +150,10 @@ function pickEffort(effort: Effort | undefined) {
 }
 
 const FLYOUTS: Record<Fly, { label: string; html: () => string }> = {
-  effort: { label: 'Effort', html: () => effortHtml(chosen()?.entry.efforts ?? EFFORTS) },
+  effort: { label: 'Effort', html: () => effortHtml(shown.find(isChosen)?.entry.efforts ?? EFFORTS) },
   local: {
     label: 'More models',
-    html: () =>
-      localHtml(
-        locals().map(l => l.entry),
-        locals().find(isChosen)?.entry.id,
-        LOCAL_FIGURES,
-      ),
+    html: () => localHtml(locals(), locals().find(isChosen)?.entry.id, LOCAL_FIGURES),
   },
 };
 const openRow = () => menuEl()?.querySelector<HTMLElement>('[data-fly][aria-expanded="true"]');
@@ -245,6 +254,7 @@ async function openMenu() {
   await Promise.race([local, late]);
   if (menuEl()) return;
   showPill();
+  takeShown();
   const m = document.createElement('div');
   m.id = 'mcModelMenu';
   m.className = 'row-menu mc-modelmenu';

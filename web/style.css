@@ -1265,7 +1265,6 @@ body:is(.calm, .myra-calm) .mc-send > span { transition: none; }
 /* the line under the rows wraps to the width they give the menu, and never widens it */
 .mc-modelmenu > p { contain: inline-size; }
 .mc-modelfly { position: fixed; width: 236px; max-height: calc(100vh - 16px); overflow-y: auto; }
-.mc-modelfly > * { flex: none; }
 .mc-modelmenu > p, .mc-modelfly p { margin: 4px 8px 6px; font: 400 12px/1.4 var(--font); color: var(--ink-soft); }
 .mc-expand .in-writing, .m-chat.writing .mc-expand .in-small { display: none; }
 .m-chat.writing .mc-expand .in-writing { display: block; }
