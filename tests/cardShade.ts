@@ -74,6 +74,7 @@ const read = async (settings: Record<string, unknown>, then?: (page: Page) => Pr
   try {
     await still(l.page);
     await then?.(l.page);
+    await still(l.page);
     return await papers(l.page);
   } finally {
     await l.close();
