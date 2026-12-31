@@ -7,14 +7,18 @@ import { elementById } from '../ui/dom.ts';
 // Settings → Myra → Local models: where the Ollama server is, and whether it answers.
 
 const field = () => elementById('localAddress', HTMLInputElement);
+// said again only when it changes, or a screen reader reads the same words out at each return to the window
 const say = (words: string) => {
-  $('localSays').textContent = words;
+  if ($('localSays').textContent !== words) $('localSays').textContent = words;
 };
 
 // what the field goes back to when an address is refused or the typing is given up
 let address = '';
+// the person has typed in the field since it was last filled or saved, so no answer writes over it
+let typed = false;
 // a later question's answer is the one that shows, however late an earlier one comes
 let asked = 0;
+let saving = 0;
 
 function stands({ answers, models }: LocalServer) {
   if (!answers) return 'Not answering';
@@ -22,30 +26,34 @@ function stands({ answers, models }: LocalServer) {
   return `Answering · ${models} model${models === 1 ? '' : 's'}`;
 }
 
-async function show(answer: Promise<LocalServer>, typing: boolean) {
-  const mine = ++asked,
-    fill = () => {
-      if (!typing || document.activeElement !== field()) field().value = address;
-    };
+const fill = () => {
+  if (!typed) field().value = address;
+};
+
+async function show(answer: Promise<LocalServer>) {
+  const mine = ++asked;
   try {
     const now = await answer;
     if (mine !== asked) return;
     address = now.address;
-    fill();
     $('localUsual').hidden = address === field().placeholder;
     say(stands(now));
   } catch (e) {
     if (mine !== asked) return;
-    fill();
     say(messageOf(e));
   }
+  fill();
 }
 
-const look = () => show(Fenmyr.localServer(), true);
+// a save under way asks the server too, and its answer may be a refusal that has to be read
+const look = () => (saving ? undefined : show(Fenmyr.localServer()));
 
 async function set(to: string) {
+  typed = false;
   say('Checking…');
-  await show(Fenmyr.localServerSet(to), false);
+  saving++;
+  await show(Fenmyr.localServerSet(to));
+  saving--;
   // her status line says whether the server of a chosen local model is there
   void lookForLocal();
 }
@@ -53,12 +61,20 @@ async function set(to: string) {
 export function initLocalServer() {
   if (!Fenmyr.native) return;
   const at = field();
-  at.onchange = () => void set(at.value);
-  // typing an address triggers no shortcut; Enter leaves the field, which saves it, and Esc closes Settings without
+  at.oninput = () => {
+    typed = true;
+  };
+  // Leaving the field saves what was typed. A window that loses focus blurs it too, but keeps it the active element, and
+  // the person may be off to look up the port. The change event can't be used, since it is spent on that first blur.
+  at.onblur = () => {
+    if (typed && document.activeElement !== at) void set(at.value);
+  };
+  // Enter leaves the field, and Esc closes Settings without saving
   at.onkeydown = e => {
-    if (e.key === 'Escape') at.value = address;
-    else e.stopPropagation();
     if (e.key === 'Enter') at.blur();
+    if (e.key !== 'Escape') return;
+    typed = false;
+    fill();
   };
   $('localUsual').onclick = () => {
     at.focus();
