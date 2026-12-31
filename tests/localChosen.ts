@@ -42,6 +42,12 @@ async function start(myraModel: unknown) {
     started,
     said: (words: string) => lines.filter({ hasText: words }).waitFor(),
     pill: () => page.locator('#mcModelText').textContent(),
+    // the row the keyboard is on as her model menu opens
+    async startsOn() {
+      await page.click('#mcModel');
+      await page.waitForSelector('#mcModelMenu');
+      return page.evaluate(() => document.activeElement?.querySelector('.mm-name')?.textContent);
+    },
     saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('fenmyr:settings') ?? '{}').myraModel),
     // asks, and waits for the line that answers, whatever it says
     async ask(q: string) {
@@ -76,6 +82,7 @@ await c.check('a damaged local choice names no model, stays local, and she says 
       assert.strictEqual(await t.pill(), 'Pick a model');
       await t.ask('sort these');
       assert.strictEqual(await t.pill(), 'Pick a model');
+      assert.strictEqual(await t.startsOn(), 'More models', 'the menu’s keyboard doesn’t start on one of Claude’s');
     });
 });
 await c.check('a local model that is there is left as it is', async () => {
