@@ -1,7 +1,7 @@
 // Which of Myra's jobs a local model may take, by what the job needs, the model's window and what the trial cleared.
 import assert from 'node:assert';
 import { LOCAL_FIGURES, type LocalFigures, TRIALLED } from '../src/shared/localFigures.ts';
-import { LOCAL_JOBS, localVerdict, type MyraJob } from '../src/shared/localJobs.ts';
+import { LOCAL_JOBS, localVerdict, type MyraJob, noteFor } from '../src/shared/localJobs.ts';
 import { checks } from './support/checks.ts';
 
 // figures of the test's own, so a trial that changes the app's changes nothing here
@@ -39,6 +39,20 @@ await c.check('each class of computer is run with a window its jobs can use', ()
 });
 await c.check('no local model is given a board to edit before the trial has run', () => {
   assert.ok(TRIALLED || !LOCAL_FIGURES.jobs.ask.cleared);
+});
+await c.check('the menu says what a model is held to, and nothing of one that does it all', () => {
+  const least = ask.size.recommended,
+    note = (context: number, params?: number, cleared = true) => {
+      const all = figures(true),
+        jobs = { ...all.jobs, ask: { ...all.jobs.ask, cleared } };
+      return noteFor({ context, params }, { ...all, jobs });
+    };
+  assert.strictEqual(note(8_000, least), undefined);
+  assert.strictEqual(note(8_000), undefined, 'one that doesn’t say its size is judged by its window alone');
+  assert.deepStrictEqual(note(8_000, least - 1), { words: 'Below the recommended size', usable: true });
+  assert.deepStrictEqual(note(4_000, least), { words: 'Rewrites only', usable: true }, 'too small a window to ask');
+  assert.deepStrictEqual(note(8_000, least, false), { words: 'Rewrites only', usable: true }, 'asking not cleared');
+  assert.deepStrictEqual(note(3_999, least), { words: 'Too small for Myra', usable: false });
 });
 c.done();
 console.log('LOCAL JOBS OK');

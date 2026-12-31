@@ -298,6 +298,33 @@ const longName: Step = async page => {
   await page.waitForSelector('#mcModelMenu', { timeout: 2000 }).catch(() => undefined);
   await page.mouse.move(1, 1);
 };
+// three local models in More models: one that only rewrites, whose name is cut, one chosen, and one too small to pick
+const localModels: Step = async page => {
+  await page.evaluate(() => {
+    const real = window.Fenmyr.models;
+    window.Fenmyr.models = async only => [
+      ...(await real(only)).filter(p => p.provider === 'claude-code'),
+      {
+        provider: 'ollama',
+        name: 'Ollama',
+        models: [
+          { id: 'a', name: 'qwen3-coder-30b-a3b-instruct-q4_K_M', efforts: [], context: 16_000, params: 30.5 },
+          { id: 'b', name: 'small:4b', efforts: [], context: 8_000, params: 4.3 },
+          { id: 'c', name: 'tiny:270m', efforts: [], context: 2_000, params: 0.3 },
+        ],
+      },
+    ];
+  });
+  await openChat(page);
+  await page.click('#mcModel');
+  const more = page.locator('#mcModelMenu .mm-local');
+  if (await more.count()) await more.click();
+  await page.mouse.move(1, 1);
+};
+const localPicker = (settings: Record<string, unknown>): Group => ({
+  settings: { ...settings, myraModel: { provider: 'ollama', id: 'b' } },
+  states: [['more', localModels]],
+});
 const modelPicker = (settings: Record<string, unknown>, more: [string, Step][] = []): Group => ({
   settings: { ...settings, myraModel: SONNET },
   states: [
@@ -391,4 +418,6 @@ export const MYRA_GROUPS = {
   'model-picker-clear': modelPicker({ theme: 'light', lightTheme: 'clear' }),
   'model-picker-lantern': modelPicker({ theme: 'dark', darkTheme: 'lantern' }),
   'model-picker-narrow': narrow,
+  'model-picker-local': localPicker({}),
+  'model-picker-local-dark': localPicker({ theme: 'dark' }),
 };
