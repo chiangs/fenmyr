@@ -5,20 +5,14 @@ export const CHAT_SCENES: Scene[] = [
   {
     name: 'chat stopped',
     run: async page => {
+      // asked and stopped in one go: where there is no Claude Code, as on CI, a question left to itself fails first and
+      // takes the button with it
       await page.evaluate(() => {
-        const { ask, askStop } = window.Fenmyr;
-        let end = () => {};
-        window.Fenmyr.ask = () => new Promise((_, no) => (end = () => no(new Error('stopped'))));
-        window.Fenmyr.askStop = async () => {
-          Object.assign(window.Fenmyr, { ask, askStop });
-          // the next question waits until this one has ended
-          end();
-          return true;
-        };
         void window.__fenmyr.ask('Group these by theme', false, undefined, true);
+        const box = document.getElementById('mcInput');
+        box?.focus();
+        box?.dispatchEvent(new KeyboardEvent('keydown', { key: '.', ctrlKey: true, bubbles: true, cancelable: true }));
       });
-      await page.focus('#mcInput');
-      await page.keyboard.press('Control+.');
       await page.waitForSelector('#mcList .mc-edit', { timeout: 8000 });
     },
   },
