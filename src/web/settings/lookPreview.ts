@@ -3,7 +3,7 @@
 // colour to compare.
 import type { Theme } from './themes.ts';
 
-// taken by name, so every theme shows the same three cards. They are the three furthest apart in most themes
+// taken by name, so every theme shows the same three cards
 const CARDS = ['butter', 'mint', 'lilac'];
 
 /** The markup of one theme's picture. It says nothing to a screen reader, so what holds it has a name of its own. */
