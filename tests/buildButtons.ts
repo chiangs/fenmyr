@@ -42,7 +42,7 @@ esac
 const l = await launch({
   boards: [replyBoard('one', 'One')],
   open: 'one',
-  env: { PATH: `${bin}:${process.env.PATH ?? ''}` },
+  claude: path.join(bin, 'claude'),
 });
 const { page } = l;
 const rowsOf = (text: string) =>

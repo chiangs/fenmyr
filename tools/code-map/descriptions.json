@@ -1658,6 +1658,8 @@
     "tests/support/hostLogFile.ts": "The lines of a launched app's host log, and a wait until the host has written the one a test looks for.",
     "tests/support/flight.ts": "Samples where Myra’s slot is every frame while she hops into a chat’s header, for the hop tests, on real time or on a frozen clock.",
     "tests/support/logLines.ts": "Reads the lines a test stand-in has finished appending to its log, leaving a half-written one.",
+    "tests/support/noRealClaude.ts": "The shell every app a test starts is given, which finds no Claude Code on the computer the tests run on.",
+    "tests/noRealClaude.ts": "Checks that an app a test starts never finds the Claude Code of the computer it runs on, and that every file that starts one says so.",
     "tests/support/launch.ts": "Starts the app headless with a throwaway data folder for tests.",
     "tests/support/chartCases.ts": "The hand-made and seeded random charts the chart layout tests share, with the helpers that read a layout back against its wires.",
     "tests/support/checks.ts": "The harness for a test with many checks: each runs on its own, and a failure names the check in an annotation, a FAILED line and the assertion done() throws.",

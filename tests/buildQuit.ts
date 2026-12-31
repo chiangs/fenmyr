@@ -51,7 +51,7 @@ const alive = (pid: number) => {
   }
 };
 
-const l = await launch({ env: { PATH: `${bin}:${process.env.PATH ?? ''}`, TMPDIR: tmp } });
+const l = await launch({ claude: path.join(bin, 'claude'), env: { TMPDIR: tmp } });
 let pid = 0;
 try {
   const dir = await l.page.evaluate(async repo => {

@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { _electron } from 'playwright';
 import { ownFolders, ROOT, TEST_RUN } from '../tests/support/launch.ts';
+import { NO_REAL_CLAUDE } from '../tests/support/noRealClaude.ts';
 
 const what = process.argv[2];
 if (!what) throw new Error('Name what to open: clone, or the path of a packaged app.');
@@ -21,7 +22,7 @@ const definedEnv = Object.fromEntries(
 );
 const app = await _electron.launch({
   ...(what === 'clone' ? { args: [ROOT, TEST_RUN] } : { executablePath: path.resolve(what), args: [TEST_RUN] }),
-  env: { ...definedEnv, ...ownFolders(data, tmp) },
+  env: { ...definedEnv, ...ownFolders(data, tmp), ...NO_REAL_CLAUDE },
 });
 const page = await app.firstWindow();
 const errors: string[] = [];
