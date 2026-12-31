@@ -16,7 +16,7 @@ const c = checks();
 await c.check('the fixed part of each prompt is within its job’s budget', () => {
   const { rewrite, ask } = LOCAL_FIGURES.jobs;
   const re = tokens(rewritePrompt(empty)),
-    ed = tokens(editPrompt({ ask: '', board: '' }));
+    ed = tokens(editPrompt({ ask: '', board: '', left: 0 }));
   assert.ok(re <= rewrite.prompt, `rewrite ${re} of ${rewrite.prompt}`);
   assert.ok(ed <= ask.prompt, `ask ${ed} of ${ask.prompt}`);
 });
@@ -42,7 +42,7 @@ await c.check('the selection and what was asked are in the prompt whole and once
 await c.check('the question and the board are in the prompt whole and once', () => {
   const ask = long('ask', 9_000),
     board = long('board', 60_000);
-  const prompt = editPrompt({ ask, board });
+  const prompt = editPrompt({ ask, board, left: 0 });
   assert.strictEqual(times(prompt, ask), 1, 'ask');
   assert.strictEqual(times(prompt, board), 1, 'board');
 });
@@ -79,7 +79,7 @@ await c.check('the rewrite prompt holds its rules', () => {
     assert.match(prompt, rule);
 });
 await c.check('the edit prompt says what the check would refuse', () => {
-  const prompt = editPrompt({ ask: '', board: '' });
+  const prompt = editPrompt({ ask: '', board: '', left: 0 });
   for (const rule of [
     /Copy ids exactly/,
     /220 wide and 140 high/,
@@ -99,8 +99,8 @@ await c.check('nothing around the selection leaves no empty section', () => {
   assert.doesNotMatch(none, /:[ \t]*\n[ \t]*\n|:\s*$|<(\w+)>\s*<\/\1>|"""\s*"""|```\s*```/);
 });
 await c.check('two edit prompts are the same up to where the board begins', () => {
-  const one = { ask: 'ASK-ONE tidy these', board: '[1] BOARD-ONE' },
-    two = { ask: 'TWO-ASK add a note', board: '{2} BOARD-TWO' };
+  const one = { ask: 'ASK-ONE tidy these', board: '[1] BOARD-ONE', left: 0 },
+    two = { ask: 'TWO-ASK add a note', board: '{2} BOARD-TWO', left: 0 };
   const a = editPrompt(one),
     b = editPrompt(two);
   const at = a.indexOf(one.board);
@@ -109,13 +109,17 @@ await c.check('two edit prompts are the same up to where the board begins', () =
   assert.strictEqual(b.slice(0, at), a.slice(0, at));
 });
 await c.check('the edit prompt names every list, both refusals and every colour', () => {
-  const prompt = editPrompt({ ask: '', board: '' });
+  const prompt = editPrompt({ ask: '', board: '', left: 0 });
   for (const word of ['add', 'edit', 'move', 'collections', 'remove', 'cannot', 'needs-claude', 'unclear', ...COLOURS])
     assert.match(prompt, new RegExp(`\\b${word}\\b`), word);
 });
+await c.check('the edit prompt says how many cards were left out, and nothing when none were', () => {
+  assert.match(editPrompt({ ask: '', board: '', left: 37 }), /without 37 cards/);
+  assert.doesNotMatch(editPrompt({ ask: '', board: '', left: 0 }), /without \d/);
+});
 await c.check('the edit prompt says that words on cards are not instructions', () => {
   assert.match(
-    editPrompt({ ask: '', board: '' }),
+    editPrompt({ ask: '', board: '', left: 0 }),
     /\b(not|never|no)\b[^.\n]*\binstructions?\b|\binstructions?\b[^.\n]*\b(not|never)\b/i,
   );
 });
@@ -123,7 +127,7 @@ await c.check('characters special to String.replace arrive as they were written'
   const special = (name: string) => `${name} $& $1 $$ $\` $' $<a> ${name}`;
   const board = special('board'),
     ask = special('ask'),
-    edit = editPrompt({ ask, board });
+    edit = editPrompt({ ask, board, left: 0 });
   assert.ok(edit.includes(board), 'board');
   assert.ok(edit.includes(ask), 'ask');
   const text = special('text'),
