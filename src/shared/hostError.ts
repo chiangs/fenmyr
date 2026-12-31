@@ -11,6 +11,10 @@ export const ERROR_CODES = [
   'not-sent', // the question was refused before any of it left, and the words say why
   'no-claude', // Claude Code isn't on this computer
   'signin', // Claude Code is here but not signed in
+  'no-server', // the local model's server isn't answering
+  'no-model', // that server no longer has the model
+  'not-local', // a local model is chosen and this job needs Claude
+  'bad-reply', // the local model's answer was still unusable after one more try
   'refused', // the host won't do it as things stand, and its own words say why
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

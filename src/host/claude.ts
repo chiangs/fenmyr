@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { HostError } from '../shared/hostError.ts';
-import type { ModelChoice } from '../shared/models.ts';
+import type { ClaudeChoice } from '../shared/models.ts';
 import type {
   Chattiness,
   MyraStyle,
@@ -37,7 +37,7 @@ const readUsage = (): unknown[] => {
   return Array.isArray(a) ? a : [];
 };
 const at = (row: unknown, i: number) => (Array.isArray(row) ? Number(row[i]) || 0 : 0);
-function claudeResult(data: Buffer, model: ModelChoice | undefined) {
+function claudeResult(data: Buffer, model: ClaudeChoice | undefined) {
   const raw = data.toString('utf8');
   let j: unknown;
   try {
@@ -113,12 +113,18 @@ const failure = (words: string) => {
 // `signal`: aborting it kills Claude Code, and the call fails as it does for any run that gave no answer
 // `ephemeral`: Claude Code keeps no transcript of the call. It saves each session's whole prompt under ~/.claude/projects
 // otherwise, which a prompt that holds a song's lyrics must not be: they are for one reading and kept nowhere
-type RunOptions = { need?: string; cwd?: string; model?: ModelChoice; signal?: AbortSignal; ephemeral?: boolean };
+type RunOptions = {
+  need?: string;
+  cwd?: string;
+  model: ClaudeChoice | undefined;
+  signal?: AbortSignal;
+  ephemeral?: boolean;
+};
 async function runClaude(
   prompt: string,
   offer: Offer,
   timeout: number,
-  { need = 'I need Claude Code to do that.', cwd, model, signal, ephemeral }: RunOptions = {},
+  { need = 'I need Claude Code to do that.', cwd, model, signal, ephemeral }: RunOptions,
 ) {
   const claude = await claudePath();
   if (!claude) throw onlyNpmClaude() ?? new HostError('no-claude', need);
@@ -275,7 +281,7 @@ export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
     stop = new AbortController();
   if (id) asking.set(id, stop);
   try {
-    const model = await parseChoice(a.myraModel);
+    const model = await parseChoice(a.myraModel, 'ask');
     return await runClaude(prompt, offer, 300, {
       need: NEED,
       cwd: ASK_ROOT,
@@ -290,7 +296,7 @@ export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
 }
 export async function rewrite(a: Untrusted<Ops['rewrite']['args']>): Promise<string> {
   const words = { text: text(a.text), how: text(a.how), title: text(a.title), around: text(a.around) };
-  const model = await parseChoice(a.myraModel);
+  const model = await parseChoice(a.myraModel, 'rewrite');
   return (await runClaude(prompts.rewrite(words), NONE, 180, { need: NEED, model })).trim();
 }
 // Higgsfield in two steps: the quote only looks up the price and balance, and generating is only called after the person taps yes
@@ -299,19 +305,19 @@ export const higgsQuote = async (a: Untrusted<Ops['higgsQuote']['args']>) =>
     prompts.higgsQuote({ model: text(a.model) }),
     { builtin: [], grants: [{ connector: 'higgsfield', use: 'quote' }] },
     180,
-    { model: await parseChoice(a.myraModel) },
+    { model: await parseChoice(a.myraModel, 'higgsQuote') },
   );
 export const higgsMake = async (a: Untrusted<Ops['higgsMake']['args']>) =>
   runClaude(
     prompts.higgsMake({ model: text(a.model), style: text(a.style) }, jsonSafe(a.images || [])),
     { builtin: [], grants: [{ connector: 'higgsfield', use: 'make' }] },
     1200,
-    { model: await parseChoice(a.myraModel) },
+    { model: await parseChoice(a.myraModel, 'higgsMake') },
   );
 // without Higgsfield, Claude can still draw simple flat illustrations as SVG, with no credits spent
 export const drawFill = async (a: Untrusted<Ops['drawFill']['args']>) =>
   runClaude(prompts.drawFill({ style: text(a.style) }, jsonSafe(a.images || [])), NONE, 600, {
-    model: await parseChoice(a.myraModel),
+    model: await parseChoice(a.myraModel, 'drawFill'),
   });
 
 export async function connections(): Promise<Ops['connections']['result']> {

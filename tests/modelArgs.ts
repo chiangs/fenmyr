@@ -13,11 +13,12 @@ import {
   listing,
   type ModelChoice,
   type ModelEntry,
+  makeChoice,
   type ProviderModels,
   readModelChoice,
 } from '../src/shared/models.ts';
 import { claudeStandIn } from './support/claudeStandIn.ts';
-import { HAIKU, OPUS, SONNET } from './support/modelNames.ts';
+import { HAIKU, OPUS, RETIRED, SONNET } from './support/modelNames.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-model-args-')));
 const log = path.join(work, 'argv.jsonl');
@@ -70,8 +71,6 @@ const unlisted = {
   'neither a model nor an effort': { provider: 'claude-code' },
   'a model the provider does not list': { ...sonnet, id: 'claude-sonnet-4' },
   'a model alone that the provider does not list': { ...modelOnly, id: 'claude-sonnet-4' },
-  'another provider': { ...sonnet, provider: 'ollama' },
-  'an effort alone for another provider': { ...effortOnly, provider: 'ollama' },
   'an effort that is not a level': { ...sonnet, effort: 'ultra' },
   'an effort alone that is not a level': { ...effortOnly, effort: 'ultra' },
   'a model that is not a string, with an effort': { ...sonnet, id: 5 },
@@ -93,6 +92,11 @@ const claudeList = (models: ModelEntry[]): ProviderModels[] => [
 ];
 const lowOnly = claudeList([{ id: pick.id, name: 'S', efforts: ['low'] }]);
 const idOnly: ModelChoice = { provider: 'claude-code', id: pick.id };
+const local = { provider: 'ollama', id: 'm' } as const;
+const localList = (models: ModelEntry[]): ProviderModels[] => [
+  ...hostList,
+  { provider: 'ollama', name: 'Ollama', models },
+];
 const levelOnly: ModelChoice = { provider: 'claude-code', effort: 'max' };
 const standing: [string, ProviderModels[], ModelChoice, ReturnType<typeof listing>][] = [
   ['a model and effort it lists', hostList, pick, 'listed'],
@@ -106,17 +110,22 @@ const standing: [string, ProviderModels[], ModelChoice, ReturnType<typeof listin
   ['an effort alone', hostList, levelOnly, 'listed'],
   ['an effort alone, whatever models are listed', lowOnly, levelOnly, 'listed'],
   ['an effort alone, with no providers to ask', [], levelOnly, 'unknown'],
+  ['a local model whose server lists none', localList([]), local, 'unknown'],
+  ['a local model its server lists', localList([{ id: local.id, name: 'M', efforts: [] }]), local, 'listed'],
+  ['a local model its server has no more', localList([{ id: 'other', name: 'O', efforts: [] }]), local, 'gone'],
+  ['a local model when no list is Ollama’s', hostList, local, 'gone'],
 ];
 for (const [what, lists, choice, expected] of standing)
   assert.strictEqual(listing(lists, choice), expected, `${what} is ${expected}`);
 for (const choice of [pick, { ...pick, id: 'claude-gone-1' }, idOnly, { ...idOnly, id: 'claude-gone-1' }, levelOnly])
   assert.strictEqual(
-    (await parseChoice(choice)) !== undefined,
+    (await parseChoice(choice, 'rewrite')) !== undefined,
     listing(hostList, choice) === 'listed',
     `the host sends ${JSON.stringify(choice)} exactly when the page's rule lists it`,
   );
 
 // a value read from storage or the bridge: a part left out is Default, and neither is no choice at all
+const retired = RETIRED[0]?.id ?? '';
 const read: [string, unknown, ModelChoice | undefined][] = [
   [
     'a model and effort',
@@ -126,11 +135,16 @@ const read: [string, unknown, ModelChoice | undefined][] = [
   ['a model alone', { provider: 'claude-code', id: 'm' }, { provider: 'claude-code', id: 'm' }],
   ['an effort alone', { provider: 'claude-code', effort: 'high' }, { provider: 'claude-code', effort: 'high' }],
   ['neither', { provider: 'claude-code' }, undefined],
-  ['an unknown provider', { provider: 'ollama', id: 'm' }, undefined],
+  ['an unknown provider', { provider: 'gpt', id: 'm' }, undefined],
+  ['a local model', { provider: 'ollama', id: 'm' }, { provider: 'ollama', id: 'm' }],
+  ['a local model with an effort, which none has', { provider: 'ollama', id: 'm', effort: 'high' }, undefined],
+  ['a local provider alone', { provider: 'ollama' }, undefined],
+  ['a local model named as an old version of Claude’s', { ...local, id: retired }, { ...local, id: retired }],
   ['an id that is not a string', { provider: 'claude-code', id: 5 }, undefined],
   ['an effort that is not a level', { provider: 'claude-code', id: 'm', effort: 'ultra' }, undefined],
   ['an effort that is null', { provider: 'claude-code', id: 'm', effort: null }, undefined],
 ];
+assert.deepStrictEqual(makeChoice('ollama', 'm', 'high'), local, 'an effort never costs someone a local choice');
 for (const [what, value, expected] of read) assert.deepStrictEqual(readModelChoice(value), expected, what);
 
 const haiku = { model: HAIKU.id, effort: 'max' },
@@ -147,7 +161,7 @@ const folder = path.join(work, 'folder');
 fs.mkdirSync(folder);
 const opus = { provider: 'claude-code', id: OPUS.id, effort: 'xhigh' } as const;
 for (const access of ['edit', 'process', 'read'] as const) {
-  const job = { cwd: folder, prompt: 'Build it', readable: [], access };
+  const job = { cwd: folder, prompt: 'Build it', readable: [], model: undefined, access };
   assert.deepStrictEqual(
     await flags(() => claudeCode({ ...job, model: opus }, () => {})),
     { model: OPUS.id, effort: 'xhigh' },

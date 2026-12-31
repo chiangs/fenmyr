@@ -77,7 +77,7 @@ if (process.platform === 'win32') {
     { claudeCode } = await import('../src/host/claudeCode.ts');
   const said = { code: 'no-claude', message: /^I found Claude Code installed with npm/ };
   await assert.rejects(rewrite({ text: 'Hi' }), said, 'Myra says what to install');
-  const job = { cwd: work, prompt: 'Build it', readable: [], access: 'read' as const };
+  const job = { cwd: work, prompt: 'Build it', readable: [], model: undefined, access: 'read' as const };
   await assert.rejects(
     claudeCode(job, () => {}),
     said,

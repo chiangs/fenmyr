@@ -1,5 +1,5 @@
-// The pill under Myra's input and the menu it opens: the model and effort her calls to Claude Code run on. The choice is
-// settings.myraModel, which src/web/hostCall.ts adds to every call that runs Claude Code.
+// The pill under Myra's input and the menu it opens: the model and effort her calls run on. The choice is
+// settings.myraModel, which src/web/hostCall.ts adds to every call listed in src/shared/localJobs.ts.
 import {
   DEFAULT_PROVIDER,
   EFFORTS,

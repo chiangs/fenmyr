@@ -23,6 +23,11 @@ const OUR_WORDS: Record<ErrorCode, boolean> = {
   'not-sent': false,
   'no-claude': true,
   signin: false,
+  // these can name the server's address, the model or what it answered
+  'no-server': false,
+  'no-model': false,
+  'bad-reply': false,
+  'not-local': true,
   refused: true,
 };
 

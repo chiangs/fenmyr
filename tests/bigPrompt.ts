@@ -50,7 +50,7 @@ assert(fs.readFileSync(whole, 'utf8').includes('c399'), 'and holds the last card
 const folder = path.join(work, 'folder');
 fs.mkdirSync(folder);
 const said = await claudeCode(
-  { cwd: folder, prompt: `${'x'.repeat(200_000)}END`, readable: [], access: 'read' },
+  { cwd: folder, prompt: `${'x'.repeat(200_000)}END`, readable: [], model: undefined, access: 'read' },
   () => {},
 );
 assert.strictEqual(said, '{"say":"ok"}', 'a code run is answered');

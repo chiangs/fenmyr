@@ -103,7 +103,7 @@ await c.check('the words of an error are logged only for a code whose words are 
   );
   assert.deepStrictEqual(
     withWords,
-    ['missing', 'bad-args', 'timeout', 'no-claude', 'refused'],
+    ['missing', 'bad-args', 'timeout', 'no-claude', 'not-local', 'refused'],
     'which codes keep their words',
   );
 });

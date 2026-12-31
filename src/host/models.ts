@@ -1,12 +1,15 @@
 import fs from 'node:fs';
+import { HostError } from '../shared/hostError.ts';
+import { isLocalJob, type MyraJob } from '../shared/localJobs.ts';
 import {
+  type ClaudeChoice,
   EFFORTS,
   listing,
-  type ModelChoice,
   type ModelEntry,
+  namesOther,
   type ProviderId,
   type ProviderModels,
-  readModelChoice,
+  readClaudeChoice,
 } from '../shared/models.ts';
 import P from './paths.ts';
 import { isRecord, readJSON } from './util.ts';
@@ -77,7 +80,7 @@ function keep(file: string, value: unknown) {
  *  the version and its window for a call that named a family. A call that named its model says nothing of Default, nor one on
  *  Default of a family. Each answer replaces the last, so a new version, or a change to Claude Code's settings, shows from
  *  the next call. */
-export function noteRan(result: Record<string, unknown>, model: ModelChoice | undefined) {
+export function noteRan(result: Record<string, unknown>, model: ClaudeChoice | undefined) {
   if (model?.id === undefined) {
     const window = reportedWindow(result);
     if (window !== undefined) keep(P.defaultWindowFile, window);
@@ -103,9 +106,13 @@ const claudeModels = (): ModelEntry[] =>
     return ran ? { ...m, context: ran.context ?? m.context, ran: ran.id } : m;
   });
 
-const PROVIDERS: Provider[] = [
-  { id: 'claude-code', name: 'Claude Code', models: async () => claudeModels(), defaultContext: readDefaultWindow },
-];
+const CLAUDE_CODE: Provider = {
+  id: 'claude-code',
+  name: 'Claude Code',
+  models: async () => claudeModels(),
+  defaultContext: readDefaultWindow,
+};
+const PROVIDERS = [CLAUDE_CODE];
 
 const listOf = async (p: Provider): Promise<ProviderModels> => {
   const defaultContext = p.defaultContext?.();
@@ -114,29 +121,30 @@ const listOf = async (p: Provider): Promise<ProviderModels> => {
 
 export const listModels = (): Promise<ProviderModels[]> => Promise.all(PROVIDERS.map(listOf));
 
-/** The choice sent with a call, if its provider still lists its model with that effort (`listing`, the same check the
- *  page makes). Anything else is undefined, which passes no flags, so a model saved before it left the list never stops
- *  Myra answering. Only the choice's own provider is asked, since a local one needs its server. */
-export async function parseChoice(x: unknown): Promise<ModelChoice | undefined> {
-  const choice = readModelChoice(x),
-    provider = PROVIDERS.find(p => p.id === choice?.provider);
-  if (!choice || !provider) return undefined;
-  return listing([await listOf(provider)], choice) === 'listed' ? choice : undefined;
+// Words for a person. A local model can't be chosen until its server's list is in the menu (#1228).
+const NOT_LOCAL = "This needs Claude. A local model can't do it.";
+const NO_SERVER = "The local model's server isn't answering.";
+
+/** Throws for a choice that names any provider but Claude Code, damaged or not: the board it goes with was meant for this computer, and
+ *  counting it as no choice would send it to Claude. `parseChoice` asks first, so every call does. One that changes
+ *  something before it reads its model asks here before that. */
+export function refuseLocal(x: unknown, job: MyraJob) {
+  if (!namesOther(x)) return;
+  throw isLocalJob(job) ? new HostError('no-server', NO_SERVER) : new HostError('not-local', NOT_LOCAL);
+}
+
+/** Claude Code's choice for a call, if its list still has that model with that effort (`listing`, the same check the page
+ *  makes). Anything else is undefined, which passes no flags, so a model saved before it left the list never stops Myra
+ *  answering, but a local choice throws. This is the only way for a call to get Claude Code's flags. */
+export async function parseChoice(x: unknown, job: MyraJob): Promise<ClaudeChoice | undefined> {
+  refuseLocal(x, job);
+  const choice = readClaudeChoice(x);
+  return choice && listing([await listOf(CLAUDE_CODE)], choice) === 'listed' ? choice : undefined;
 }
 
 /** Claude Code's arguments for a choice. A part the choice leaves out sends no flag, so Claude Code keeps its own setting
  *  for it, and no choice leaves it on its own for both. */
-export function modelArgs(choice: ModelChoice | undefined): string[] {
-  if (!choice) return [];
-  switch (choice.provider) {
-    case 'claude-code':
-      return [
-        ...(choice.id === undefined ? [] : ['--model', choice.id]),
-        ...(choice.effort ? ['--effort', choice.effort] : []),
-      ];
-    default: {
-      const unhandled: never = choice.provider;
-      return unhandled;
-    }
-  }
-}
+export const modelArgs = (choice: ClaudeChoice | undefined): string[] => [
+  ...(choice?.id === undefined ? [] : ['--model', choice.id]),
+  ...(choice?.effort ? ['--effort', choice.effort] : []),
+];
