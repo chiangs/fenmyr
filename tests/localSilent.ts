@@ -65,6 +65,36 @@ for (const [who, myraModel] of [
     }
   });
 }
+// the menu asks for every provider's models, which waits for the silent server, and a call's refresh for Claude's alone
+await c.check('a list that was asked for earlier and comes later does not replace a newer one', async () => {
+  const t = await start({ provider: 'claude-code', id: SONNET.id });
+  try {
+    await t.page.click('#mPill');
+    await t.page.waitForFunction(() => document.getElementById('myra')?.classList.contains('chat'));
+    await still(t.page);
+    await quiet(t.page);
+    await t.page.evaluate(id => {
+      const listed = (name: string) => [
+        { provider: 'claude-code' as const, name: 'Claude Code', models: [{ id, name, efforts: [] }] },
+      ];
+      window.Fenmyr.models = only =>
+        only
+          ? Promise.resolve(listed('Newer'))
+          : new Promise(res => {
+              document.addEventListener('late-list', () => res(listed('Older')), { once: true });
+            });
+    }, SONNET.id);
+    await t.page.click('#mcModel');
+    await t.page.evaluate(() => window.Fenmyr.rewrite('Hi', 'shorter', '', ''));
+    const pill = () => t.page.locator('#mcModelText').textContent();
+    assert.strictEqual(await pill(), 'Newer');
+    await t.page.evaluate(() => document.dispatchEvent(new Event('late-list')));
+    await t.page.waitForSelector('#mcModelMenu');
+    assert.strictEqual(await pill(), 'Newer', 'and the menu it opened reads the newer one');
+  } finally {
+    await t.close();
+  }
+});
 await server.close();
 c.done();
 console.log('LOCAL SILENT OK');
