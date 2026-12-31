@@ -4,6 +4,7 @@ import { protoSlug } from '../../shared/repos.ts';
 import { appState, session } from '../core/state.ts';
 import { homeAt } from '../library/home.ts';
 import { whenLibraryRead } from '../library/nesting.ts';
+import type { RunOn } from '../myra/runOn.ts';
 import { say } from '../myra/say.ts';
 import { startBuild } from '../proto/build.ts';
 import { hostBusy, stillBuildingIn } from '../proto/buildWait.ts';
@@ -146,7 +147,7 @@ export function initSync() {
 }
 
 // the request a pull put off, to make again once the person has taken GitHub's version
-type Redo = { request: string; vibe?: { reading: string } };
+type Redo = { request: string; vibe?: { reading: string }; on?: RunOn };
 
 function clash(place: RepoPlace, files: string[], redo: Redo | null) {
   const { root, project, proto } = place,
@@ -181,7 +182,7 @@ function clash(place: RepoPlace, files: string[], redo: Redo | null) {
                   ? readIn(wholeRepo(place.project)).then(() => say(READ_FIRST, 6000))
                   : catchUp(place).then(() =>
                       redo
-                        ? startBuild(redo.request, null, { synced: true, vibe: redo.vibe })
+                        ? startBuild(redo.request, null, { synced: true, vibe: redo.vibe, on: redo.on })
                         : say('This is GitHub’s version now ✦', 5000),
                     ),
             )

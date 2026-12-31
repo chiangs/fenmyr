@@ -59,6 +59,8 @@ import { initGreeting } from './myra/greet.ts';
 import { initConnections, startHelperRows } from './myra/helpers.ts';
 import { initMyraIdle } from './myra/idle.ts';
 import { initModelPicker } from './myra/modelPicker.ts';
+import { initPasted } from './myra/pasted.ts';
+import { initSeesAdd } from './myra/seesAdd.ts';
 import { initVibeNudge } from './myra/vibeNudge.ts';
 import { initLayers } from './panels/layers.ts';
 import { initTray } from './panels/tray.ts';
@@ -187,6 +189,8 @@ const STEPS: Step[] = [
   // after the chat window, which shortens the column it is over
   ['Unsorted fitted as a side folds', initFitAtFold],
   ['chat', initChat],
+  ['pasted', initPasted],
+  ['seesAdd', initSeesAdd],
   ['git bar', initGitBar],
   ['project repos', initSync],
   ['reading in from other computers', initReadIn],

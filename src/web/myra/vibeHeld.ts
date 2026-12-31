@@ -28,7 +28,7 @@ import { namesOf } from './vibe.ts';
 import { lookUp, storeFound, storeThemes } from './vibeSongs.ts';
 
 // skipped: the person said Not now to looking the songs up, so no correction of this reading offers it again
-type Vibe = {
+export type Vibe = {
   id: string;
   board: string;
   what: string;
@@ -74,6 +74,20 @@ export function startVibe(board: string, what: string, cards: string[], palettes
  *  next message isn't taken for a correction of it. */
 export function endAsk(id: string) {
   if (vibe?.id === id && vibe.text === '') vibe = null;
+}
+
+/** The reading being asked for on this board, which is waiting for her answer. */
+export const readingAsked = (board: string) => (here(board)?.text === '' ? here(board) : null);
+
+/** A reading that was refused is asked for again, on another model: it waits for her answer once more, as `startVibe`
+ *  leaves it. */
+export async function readAgain(v: Vibe, asking: () => Promise<unknown> | unknown) {
+  vibe = v;
+  try {
+    await asking();
+  } finally {
+    endAsk(v.id);
+  }
 }
 
 /** What goes with a message on this board for the reading in hand; none when there isn't one. `lyrics`: those of the songs

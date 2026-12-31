@@ -284,7 +284,11 @@ const longName: Step = async page => {
   await page.evaluate(id => {
     const real = window.Fenmyr.models;
     window.Fenmyr.models = async () =>
-      (await real()).map(p => ({ ...p, models: [...p.models, { id, name: id, efforts: ['low', 'medium', 'high'] }] }));
+      (await real()).map(p =>
+        p.provider === 'claude-code'
+          ? { ...p, models: [...p.models, { id, name: id, efforts: ['low', 'medium', 'high'] }] }
+          : p,
+      );
   }, LOCAL);
   const pill = page.locator('#mcModel');
   if (!(await pill.count())) return;

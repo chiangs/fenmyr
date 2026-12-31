@@ -14,6 +14,7 @@ import { hopMyra } from '../myra/goos.ts';
 import { bringPlansBack, dropPlan } from '../myra/heldPlan.ts';
 import { showConnections } from '../myra/helpers.ts';
 import { chirp, say } from '../myra/say.ts';
+import { localModelEvent } from '../myra/status.ts';
 import { dropVibe } from '../myra/vibeHeld.ts';
 import { buildEvent } from '../proto/build.ts';
 import { dropWaiting } from '../proto/buildSlot.ts';
@@ -250,6 +251,7 @@ export function initLicences() {
     else if (name === 'flushBeforeClose') void closeOnceFlushed();
     else if (name === 'ghLogin') ghLoginEnded(data);
     else if (name === 'protoBuild') buildEvent(data);
+    else if (name === 'localModel') localModelEvent(data);
   };
   // a new wallpaper or scheme: restyle right away
   Fenmyr.caelestia()

@@ -16,7 +16,7 @@ export type ClaudeChoice = { provider: 'claude-code' } & (
   | { id?: undefined; effort: Effort }
 );
 /** A local model is always named, since Default is Claude Code's, and it has no levels of effort. */
-type LocalChoice = { provider: LocalProviderId; id: string; effort?: undefined };
+export type LocalChoice = { provider: LocalProviderId; id: string; effort?: undefined };
 export type ModelChoice = ClaudeChoice | LocalChoice;
 /** `context` is the model's context window in tokens. A model that doesn't say is treated as unknown. `ran` is the id of the
  *  version that last answered on this computer, for one that names a family. The rest is what a local model says of

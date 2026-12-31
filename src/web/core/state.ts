@@ -38,6 +38,8 @@ type AppState = {
   histOpen: boolean;
   // null until the app has checked
   haveClaude: boolean | null;
+  // whether the local model's server answered when it was last asked, and null before then
+  haveLocal: boolean | null;
   aiAnimAt: number;
   dueHold: boolean;
   flightLive: boolean;
@@ -67,6 +69,7 @@ export const appState: AppState = {
   dizzyAuto: true,
   histOpen: false,
   haveClaude: null,
+  haveLocal: null,
   aiAnimAt: 0,
   dueHold: false,
   flightLive: false,

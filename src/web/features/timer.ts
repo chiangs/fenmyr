@@ -120,13 +120,17 @@ function paintTimer() {
   setPose(wantedPose());
 }
 
-export function startTimer(t: TimerAsk, replace = false, quiet = false): void {
+const setWords = (t: TimerAsk) =>
+  `Timer set: ${durText(t.secs)}${t.purpose ? ` (${t.purpose})` : ''}. I'll tell you when it's time ✦`;
+
+/** False when one is running already, and she has asked whether to replace it. */
+export function startTimer(t: TimerAsk, replace = false, quiet = false): boolean {
   if (timer && !replace) {
     reply(`You already have ${clock(timer.end - Date.now())} left on ${timerWhat(timer)}. Start this one instead?`, 0, [
       { label: 'Replace it', cls: 'next', run: () => startTimer(t, true) },
       { label: 'Keep it', quiet: true, run: () => {} },
     ]);
-    return;
+    return false;
   }
   clearGlow();
   started++;
@@ -134,8 +138,8 @@ export function startTimer(t: TimerAsk, replace = false, quiet = false): void {
   saveTimer();
   paintTimer();
   hopMyra();
-  if (!quiet)
-    reply(`Timer set: ${durText(t.secs)}${t.purpose ? ` (${t.purpose})` : ''}. I'll tell you when it's time ✦`);
+  if (!quiet) reply(setWords(t));
+  return true;
 }
 
 export function stopTimer(say = true) {
@@ -150,18 +154,24 @@ export function stopTimer(say = true) {
   if (say) reply(`Stopped the timer for ${timerWhat(t)} ✦`);
 }
 
-// a plain sentence asked for a timer (or to stop it, or how long is left)
-export function runTimerRequest(tr: TimerRequest, say?: boolean) {
+/** What the app did for a sentence by itself. `did`: in words for her, which go with the question. `line`: what is left to
+ *  say of it to the person when no answer of hers will, and empty when they have seen or heard it already. */
+export type Acted = { did: string; line: string };
+
+/** A plain sentence asked for a timer, or to stop it, or how long is left. `say`: she says what was done at once. */
+export function runTimerRequest(tr: TimerRequest, say = false): Acted {
   if ('stop' in tr) {
-    stopTimer(!!say);
-    return 'stopped the timer';
+    const line = timer ? `Stopped the timer for ${timerWhat(timer)} ✦` : 'No timer is running ✦';
+    stopTimer(say);
+    return { did: 'stopped the timer', line };
   }
   if ('status' in tr) {
     slashTimer('');
-    return 'told them how much time is left';
+    return { did: 'told them how much time is left', line: '' };
   }
-  startTimer({ secs: tr.secs, purpose: tr.purpose }, false, !say);
-  return `set a timer for ${durText(tr.secs)}${tr.purpose ? ` (${tr.purpose})` : ''}`;
+  const t = { secs: tr.secs, purpose: tr.purpose };
+  if (!startTimer(t, false, !say)) return { did: 'asked whether to replace the timer that is running', line: '' };
+  return { did: `set a timer for ${durText(tr.secs)}${tr.purpose ? ` (${tr.purpose})` : ''}`, line: setWords(t) };
 }
 
 export function slashTimer(arg?: string) {

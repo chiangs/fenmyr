@@ -8,7 +8,7 @@ import { cardsEl } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { cardEl } from '../ui/dom.ts';
-import { GUIDE } from './chat.ts';
+import { GUIDE } from './links.ts';
 import { react } from './react.ts';
 import { say } from './say.ts';
 import { paintStatus } from './status.ts';
@@ -48,6 +48,9 @@ export function startHelperRows() {
 }
 
 let lastConn = 0;
+let why: string | undefined;
+/** Why the Claude Code that is on this computer can't be used, when the last look found one like that. */
+export const claudeWhy = () => why;
 const CHECKING = '<em style="color:var(--ink-faint)">checking…</em>';
 
 // a helper with a switch shows its state in that switch's row, so the list in the same section leaves it out
@@ -76,6 +79,7 @@ export async function showConnections(force = false) {
     inBrowser = !Fenmyr.native;
   if (!inBrowser) {
     appState.haveClaude = !!c?.claude;
+    why = c?.claudeWhy;
     paintStatus();
   }
   // what a helper says about itself: ready, or the one button that gets it there

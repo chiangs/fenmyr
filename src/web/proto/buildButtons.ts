@@ -7,7 +7,9 @@ import { changeBoard } from '../library/boardWrites.ts';
 import type { Button } from '../myra/acts.ts';
 import { ask } from '../myra/chat.ts';
 import { addMsg, chatLog, focusMsg, pushMsg, redrawMsgs, showAdded } from '../myra/chatLog.ts';
+import { needsClaude } from '../myra/localOffer.ts';
 import { noEmoji } from '../myra/replyText.ts';
+import type { RunOn } from '../myra/runOn.ts';
 import { type SayAction, say } from '../myra/say.ts';
 import { noteHeard, noteStatus, startJob } from '../myra/status.ts';
 import { placeOf, rootOf } from '../repo/codeFolder.ts';
@@ -223,13 +225,13 @@ function spendExplain(x: Board, build: string) {
 // whose button it spends, are drawn. The status line says she is reading until it has landed. A failure, often a
 // passing one such as a timeout, carries the button again, so it can be tried once more while it is still the newest
 // build's.
-async function explain(b: Prototype, root: string, a: Explain) {
+async function explain(b: Prototype, root: string, a: Explain, on?: RunOn) {
   explaining.add(a.build);
   const asked = addMsg('me', 'Explain the code');
   // the pressed button goes from under focus, so focus moves to the line the press added
   if (asked) focusMsg(asked);
   const job = startJob({ kind: 'explaining', board: b.id, name: b.name });
-  const said = await Fenmyr.protoExplain({ root, dir: b.proto.dir, files: a.files }).then(
+  const said = await Fenmyr.protoExplain({ root, dir: b.proto.dir, files: a.files }, on).then(
     t => ({ failed: false, text: noEmoji(t) }),
     (e: unknown) => ({
       failed: true,
@@ -262,9 +264,14 @@ async function explain(b: Prototype, root: string, a: Explain) {
 
 /** Explain the code under her line, for the newest build while it isn't undone. It goes while she reads, so one press
  *  is one run. It only reads, so it runs during a build or while one waits. */
-export function explainButton(a: Explain): Omit<Button, 'after'> | null {
+export function explainButton(a: Explain, on?: RunOn): Omit<Button, 'after'> | null {
   const b = openProto(a.board),
     root = b && rootOf(b);
   if (!b || !root || explaining.has(a.build) || newestBuild(b) !== a.build || recordOf(a.build)?.undone) return null;
-  return { label: 'Explain the code', quiet: true, run: () => explain(b, root, a) };
+  return {
+    label: 'Explain the code',
+    quiet: true,
+    held: () => needsClaude('protoExplain', model => explainButton(a, model)?.run(), on),
+    run: () => explain(b, root, a, on),
+  };
 }

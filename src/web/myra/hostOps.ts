@@ -2,6 +2,7 @@ import { isRecord } from '../../shared/model.ts';
 import type { ProviderId } from '../../shared/models.ts';
 import type { Ops } from '../../shared/ops.ts';
 import { call, desktopOnly } from '../hostCall.ts';
+import type { RunOn } from './runOn.ts';
 
 type PretendCard = { type: string; id: string; x: number; y: number };
 const isPretendCard = (c: unknown): c is PretendCard =>
@@ -14,22 +15,24 @@ const isPretendCard = (c: unknown): c is PretendCard =>
 export const myraOps = {
   usage: () => call('usage'),
   resetUsage: () => call('resetUsage'),
-  rewrite: (text: string, how: string, title: string, around: string) => call('rewrite', { text, how, title, around }),
+  rewrite: (text: string, how: string, title: string, around: string, on?: RunOn) =>
+    call('rewrite', { text, how, title, around }, on),
   ask: (
     prompt: string,
     board: Ops['ask']['args']['board'],
     confirmed = false,
     opts: Partial<Ops['ask']['args']> = {},
-  ) => call('ask', { prompt, board, confirmed, ...opts }),
+    on?: RunOn,
+  ) => call('ask', { prompt, board, confirmed, ...opts }, on),
   askStop: (id: string) => call('askStop', { id }),
   models: (provider?: ProviderId) => call('models', provider ? { provider } : {}),
   localServer: () => call('localServer'),
   localServerSet: (address: string) => call('localServerSet', { address }),
   transcribe: (audio: string) => call('transcribe', { audio }),
   speechStatus: () => call('speechStatus'),
-  higgsQuote: (o?: Ops['higgsQuote']['args']) => call('higgsQuote', o ?? {}),
-  higgsMake: (o: Ops['higgsMake']['args']) => call('higgsMake', o),
-  drawFill: (o: Ops['drawFill']['args']) => call('drawFill', o),
+  higgsQuote: (o?: Ops['higgsQuote']['args'], on?: RunOn) => call('higgsQuote', o ?? {}, on),
+  higgsMake: (o: Ops['higgsMake']['args'], on?: RunOn) => call('higgsMake', o, on),
+  drawFill: (o: Ops['drawFill']['args'], on?: RunOn) => call('drawFill', o, on),
 };
 
 export const myraFallbacks: typeof myraOps = {

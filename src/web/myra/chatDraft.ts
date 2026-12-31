@@ -140,20 +140,21 @@ export function wordsAfter(board: string, words: string) {
 
 /** Puts the words of a message that never reached Myra back in the board's draft, unless it holds words already. The
  *  open board's input shows them with the caret at the end; a closed board keeps them in memory and writes them to its
- *  file when it opens next. */
-export function giveBackWords(board: string, words: string) {
+ *  file when it opens next. True when they went in. */
+export function giveBackWords(board: string, words: string): boolean {
   if (board === owner) {
-    if (box().value) return;
+    if (box().value) return false;
     setText(words);
     dirty = true;
     arm();
-    return;
+    return true;
   }
   const had = drafts.get(board)?.text,
     pasted = pastesOf(board).map(({ id, text }) => ({ id, text })),
     text = had || words;
   drafts.set(board, pasted.length ? { text, pasted } : { text });
   unsaved.add(board);
+  return !had;
 }
 
 /** The boards whose unsent words are held in memory. */

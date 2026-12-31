@@ -4,10 +4,12 @@ import { guidesOf } from '../../shared/guides.ts';
 import type { Board } from '../../shared/model.ts';
 import type { TriedChange } from '../../shared/triedChanges.ts';
 import { vibeRequest } from '../../shared/vibe.ts';
-import { uid } from '../core/base.ts';
+import { codeOf, messageOf, uid } from '../core/base.ts';
 import { appState, session } from '../core/state.ts';
 import { changeBoard } from '../library/boardWrites.ts';
+import { needsClaude } from '../myra/localOffer.ts';
 import { react } from '../myra/react.ts';
+import type { RunOn } from '../myra/runOn.ts';
 import { askToName } from '../myra/sketchAsk.ts';
 import { noteHeard, noteStatus, startJob } from '../myra/status.ts';
 import { addStoppable } from '../myra/stop.ts';
@@ -49,7 +51,7 @@ type End = Extract<BuildEvent, { type: 'done' | 'error' }>;
 // GitHub just now (beforeBuild), so this is the go-ahead. `vibe`: a vibe build, which keeps the board's rules and sets
 // its design aside and is sent Myra's reading with the request, which stays the short one everywhere else. The request
 // waits its turn, so what its build needs from the board is read now. `tries`: the changes tried on a process that this
-// build puts on the board, which its flow is checked against.
+// build puts on the board, which its flow is checked against. `on`: the model an offer named, for this build alone.
 export async function startBuild(
   request: string,
   cards: readonly string[] | { brought: readonly string[] } | null,
@@ -58,17 +60,20 @@ export async function startBuild(
     vibe?: { reading: string };
     tries?: readonly TriedChange[];
     guessed?: readonly SketchGuess[];
+    on?: RunOn;
   } = {},
 ): Promise<void> {
   const b = session.board;
   const root = b ? rootOf(b) : null;
   if (b?.kind !== 'prototype' || !root) return;
-  const { vibe, tries, guessed } = opts;
+  const { vibe, tries, guessed, on } = opts;
+  // from the cards selected now, whatever is selected when it is pressed
+  const from = cards ?? [...session.sel],
+    again = (model: RunOn) => startBuild(request, from, { ...opts, on: model });
+  if (needsClaude('protoBuild', again, on)) return;
   // pulling under a build that runs or waits would change its files
   if (!opts.synced && !building()) {
-    return beforeBuild(placeOf(b), { request, vibe }, () =>
-      startBuild(request, cards, { synced: true, vibe, tries, guessed }),
-    );
+    return beforeBuild(placeOf(b), { request, vibe, on }, () => startBuild(request, cards, { ...opts, synced: true }));
   }
   // the board's own rules and design go as guides, so the builder isn't given them again among the cards
   const sel = new Set(cards === null ? session.sel : 'brought' in cards ? cards.brought : cards),
@@ -101,6 +106,8 @@ export async function startBuild(
       board: b.id,
     },
     pictures: picturesOf(items),
+    on,
+    again,
     waited: waitsTurn(),
     // Stop ends it from now, whether it waits or runs, until it has ended whichever way
     off: addStoppable({ board: b.id, stop: () => stopBuild(build) }),
@@ -186,11 +193,14 @@ async function pump() {
     redrawNewest(r);
     // The preview belongs to the open board. A board that is closed has only the errors its newest build's check kept.
     const errors = session.board?.id === w.board ? previewErrors() : await keptErrors(w.board);
-    const started = await Fenmyr.protoBuild({
-      ...w.args,
-      errors,
-      ...(await w.pictures),
-    });
+    const started = await Fenmyr.protoBuild(
+      {
+        ...w.args,
+        errors,
+        ...(await w.pictures),
+      },
+      w.on,
+    );
     if (started.kind === 'started') {
       r.id = started.id;
       if (r.stopped) stopOnHost(r.id);
@@ -208,18 +218,22 @@ async function pump() {
     redrawNewest(r);
     if (r.stopped) void pump();
   } catch (e) {
-    turnedAway(r, e instanceof Error ? e.message : String(e));
+    if (codeOf(e) !== 'not-local') return turnedAway(r, messageOf(e));
+    // a local model was picked while this waited: it isn't sent to Claude unasked, so she offers to
+    turnedAway(r, 'You picked another model while that build waited, so I haven’t started it.', () => {
+      if (session.board?.id === w.board) needsClaude('protoBuild', w.again, w.on);
+    });
   }
 }
 
 // A request the host failed on before it answered: its block reads "Couldn't start", and her line is `said` as it
 // stands.
-const turnedAway = (r: Running, said: string) =>
-  land(r, { id: '', build: r.build, board: r.board, type: 'error', text: said, snapshot: null, files: [] }, said);
+const turnedAway = (r: Running, said: string, then?: () => void) =>
+  land(r, { id: '', build: r.build, board: r.board, type: 'error', text: said, snapshot: null, files: [] }, said, then);
 
 // How it ended lands in the build's own prototype whichever board is open, and the status line says it's building
 // until then.
-function land(r: Running, e: End, said?: string) {
+function land(r: Running, e: End, said?: string, then?: () => void) {
   // nothing is left to stop, and Stop mustn't claim to
   r.off();
   // wrote: its end reached its board, so she can react to how it went, unless the person stopped it
@@ -231,6 +245,7 @@ function land(r: Running, e: End, said?: string) {
     if (wrote && !wasStopped(e)) react(e.type === 'done' ? 'buildDone' : 'buildFailed');
     // Two offers in one breath crowd each other, so the look waits for the next vibe build when the guides were offered now.
     if (wrote && e.type === 'done' && session.board?.id === r.board && !offerGuides()) offerLook(false);
+    if (wrote) then?.();
   };
   landOn(r.board, r.name, e, done, b => {
     // the block is drawn from its record from here on

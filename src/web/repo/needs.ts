@@ -1,7 +1,7 @@
 import { appState } from '../core/state.ts';
 import { whatMyraLacks } from '../myra/canThink.ts';
-import { GUIDE } from '../myra/chat.ts';
 import { showConnections } from '../myra/helpers.ts';
+import { GUIDE } from '../myra/links.ts';
 import { setFlag } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { child, closestTo } from '../ui/dom.ts';

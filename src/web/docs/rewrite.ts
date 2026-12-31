@@ -1,8 +1,11 @@
 import { codeOf, messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { session, stillOn } from '../core/state.ts';
-import { GUIDE } from '../myra/chat.ts';
-import { say } from '../myra/say.ts';
+import { claudeWhy } from '../myra/helpers.ts';
+import { GUIDE } from '../myra/links.ts';
+import { afterLocal, orLocal } from '../myra/localOffer.ts';
+import { localFor, type RunOn } from '../myra/runOn.ts';
+import { type SayAction, say } from '../myra/say.ts';
 import { startJob } from '../myra/status.ts';
 import { esc } from '../ui/dom.ts';
 import { mdToHTML } from './docText.ts';
@@ -10,7 +13,8 @@ import { docCard, ed } from './editor.ts';
 import { hidePop } from './menus.ts';
 
 // ---------- Myra rewrites the words you selected ----------
-export async function rewrite(how: string) {
+// `on`: the model an offer named, for this rewrite alone
+export async function rewrite(how: string, on?: RunOn) {
   hidePop();
   const e = ed,
     doc = docCard,
@@ -21,11 +25,27 @@ export async function rewrite(how: string) {
   const text = e.state.doc.textBetween(from, to, '\n'),
     size = e.state.doc.content.size;
   const around = e.state.doc.textBetween(Math.max(0, from - 700), Math.min(size, to + 700), '\n');
+  // read once, since the person can pick another model while this runs
+  const local = localFor(on);
+  // what an offer's button does: the same words again, if they are still there
+  const again = (model: RunOn) => {
+    if (ed !== e || docCard !== doc)
+      return say('That doc is closed now. Open it, select the words and ask me again.', 8000);
+    if (e.state.doc.content.size < to || e.state.doc.textBetween(from, to, '\n') !== text)
+      return say('Those words have changed since. Select them and ask me again.', 8000);
+    e.commands.setTextSelection({ from, to });
+    return rewrite(how, model);
+  };
+  const connect = (label: string): SayAction => ({ label, run: () => Fenmyr.openURL(GUIDE) });
+  const noClaude = async (why: string, button: SayAction) => {
+    const or = await orLocal('rewrite', again);
+    say(or ? `${why} ${or.words}` : why, 0, [...(or?.acts ?? []), { ...button, quiet: !!or?.other }]);
+  };
   $('docview').classList.add('myra-busy');
   const job = startJob({ kind: 'rewriting' });
   $('dvSaved').textContent = 'Myra is rewriting…';
   try {
-    const out = ((await Fenmyr.rewrite(text, how, doc.title || '', around)) || '').trim();
+    const out = ((await Fenmyr.rewrite(text, how, doc.title || '', around, local ?? on)) || '').trim();
     if (!out) throw new Error('Myra came back empty-handed');
     // the editor is shared by every doc, so once this one is closed its words would land in another, or nowhere
     if (docCard !== doc || !stillOn(boardId)) {
@@ -44,14 +64,18 @@ export async function rewrite(how: string) {
     ]);
   } catch (err) {
     const code = codeOf(err);
-    if (code === 'no-claude')
-      say("I need Claude Code to rewrite things. It's a one-time setup with your Claude account.", 0, [
-        { label: 'Show me how to connect', run: () => Fenmyr.openURL(GUIDE) },
-      ]);
+    const offer = afterLocal(err, again, local);
+    if (offer) say(offer.words, 0, offer.acts);
+    else if (code === 'no-claude')
+      await noClaude(
+        claudeWhy() ?? "I need Claude Code to rewrite things. It's a one-time setup with your Claude account.",
+        connect('Show me how to connect'),
+      );
     else if (code === 'signin')
-      say("Claude Code is here, but it isn't signed in yet. Open a terminal, type claude, and sign in.", 0, [
-        { label: 'Show me how', run: () => Fenmyr.openURL(GUIDE) },
-      ]);
+      await noClaude(
+        "Claude Code is here, but it isn't signed in yet. Open a terminal, type claude, and sign in.",
+        connect('Show me how'),
+      );
     else
       say(
         Fenmyr.native

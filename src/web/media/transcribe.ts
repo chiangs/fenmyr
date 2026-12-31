@@ -2,10 +2,10 @@ import type { Card, CardOf } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { messageOf } from '../core/base.ts';
 import { save } from '../core/history.ts';
-import { appState, byId, session, stillOn } from '../core/state.ts';
+import { byId, session, stillOn } from '../core/state.ts';
 import { changeBoard } from '../library/boardWrites.ts';
+import { worthAsking } from '../myra/canThink.ts';
 import { chirp, inChat, type SayAction, say } from '../myra/say.ts';
-import { settings } from '../settings/settings.ts';
 import { voiceMemoAct } from './devices.ts';
 import { dataOf } from './keep.ts';
 import { videoAct } from './video.ts';
@@ -99,7 +99,7 @@ export async function transcribe(c: Recording) {
   if (shown) renderCard(shown);
   save();
   if (!result.transcript) return;
-  if (!settings.ai || appState.haveClaude === false) say(`Your ${called(done)} is written out ✦`, 4000);
+  if (!worthAsking()) say(`Your ${called(done)} is written out ✦`, 4000);
   else
     say(`Your ${called(done)} is written out ✦ Want me to turn it into notes?`, 6000, [
       {
