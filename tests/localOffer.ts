@@ -9,8 +9,8 @@ import { checks } from './support/checks.ts';
 
 const c = checks();
 const model = (id: string, context = 32_000): ModelEntry => ({ id, name: id.toUpperCase(), efforts: [], context });
-const local = (...models: ModelEntry[]): ProviderModels => ({ provider: 'ollama', models });
-const claude: ProviderModels = { provider: 'claude-code', models: [model('opus')] };
+const local = (...models: ModelEntry[]): ProviderModels => ({ provider: 'ollama', name: 'Ollama', models });
+const claude: ProviderModels = { provider: 'claude-code', name: 'Claude Code', models: [model('opus')] };
 const last = (id: string): LocalChoice => ({ provider: 'ollama', id });
 const figures = {
   ...LOCAL_FIGURES,
