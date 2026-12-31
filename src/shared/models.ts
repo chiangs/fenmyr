@@ -84,6 +84,12 @@ export function readModelChoice(x: unknown): ModelChoice | undefined {
   return typeof x.id === 'string' && x.effort === undefined ? { provider: x.provider, id: x.id } : undefined;
 }
 
+/** The same for the choice kept in the settings. One that names another provider and can't be read stays local, with no model
+ *  named: it can't run, and Myra says so, where no choice at all would run on Claude. */
+export function readSavedChoice(x: unknown): ModelChoice | undefined {
+  return readModelChoice(x) ?? (namesOther(x) ? { provider: 'ollama', id: '' } : undefined);
+}
+
 /** The same for a choice of Claude Code's, and undefined for any other provider's. */
 export function readClaudeChoice(x: unknown): ClaudeChoice | undefined {
   if (!isRecord(x) || x.provider !== DEFAULT_PROVIDER) return undefined;

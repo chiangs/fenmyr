@@ -22,6 +22,17 @@ export const LOCAL_JOBS = {
 export type LocalJob = { [J in MyraJob]: (typeof LOCAL_JOBS)[J] extends 'local' ? J : never }[MyraJob];
 export const isLocalJob = (job: MyraJob): job is LocalJob => LOCAL_JOBS[job] === 'local';
 
+/** The window a local model is run with from the start, since a change of it loads the model again: what its size leaves
+ *  room for, and never more than the model holds. One whose size isn't known is taken for a small computer's. */
+export function windowFor(
+  { bytes, limit }: { bytes: number | undefined; limit: number | undefined },
+  { classes }: LocalFigures,
+): number {
+  const big = bytes !== undefined && bytes > classes['12gb'].most * 1e9,
+    { window } = classes[big ? '24gb' : '12gb'];
+  return Math.min(window, limit ?? window);
+}
+
 type Verdict = 'runs' | 'needs-claude' | 'window' | 'not-cleared';
 
 /** Whether a local model may take a job: `window` when its window is too small for it, and `not-cleared` while the trial

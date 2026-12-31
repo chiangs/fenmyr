@@ -28,6 +28,8 @@ export default {
   usageFile: path.join(support, 'usage.json'),
   // the window Claude Code last reported for its default model: per computer, never part of a board or the settings
   defaultWindowFile: path.join(support, 'default-window.json'),
+  // where the Ollama server is, when it isn't at its usual address: per computer
+  localServerFile: path.join(support, 'local-server.json'),
   // the version each of Claude's families last answered as, and its window: per computer too
   modelsRanFile: path.join(support, 'models-ran.json'),
   foldersFile: path.join(support, 'folders.json'),

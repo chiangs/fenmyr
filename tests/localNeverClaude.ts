@@ -1,6 +1,7 @@
 // A local choice never runs on Claude. Every call that carries Myra's model is made with a local one, whole and damaged,
 // next to a stand-in Claude Code that writes down each time it is started: it never is, and the call fails with the code
-// that says why. No window: the rule is the host's, whatever the page sends.
+// that says why, with a stand-in Ollama there, off, silent and without the model. Nothing goes to its chat either. No
+// window: the rule is the host's, whatever the page sends.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -11,6 +12,7 @@ import { isLocalJob, LOCAL_JOBS, type MyraJob } from '../src/shared/localJobs.ts
 import { checks } from './support/checks.ts';
 import { claudeStandIn } from './support/claudeStandIn.ts';
 import { SONNET } from './support/modelNames.ts';
+import { type Mode, ollamaStandIn } from './support/ollamaStandIn.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-local-never-')));
 const started = path.join(work, 'started');
@@ -20,6 +22,12 @@ claudeStandIn(
 console.log(JSON.stringify({ type: 'result', is_error: false, result: 'ok' }));
 `,
 );
+const server = await ollamaStandIn();
+server.models([{ tag: 'm', window: 8_000 }]);
+fs.mkdirSync(path.join(work, 'fenmyr'), { recursive: true });
+fs.writeFileSync(path.join(work, 'fenmyr', 'local-server.json'), JSON.stringify({ address: server.address }));
+const { serverAddress } = await import('../src/host/localModels.ts');
+assert.strictEqual(serverAddress().host, new URL(server.address).host, 'the stand-in, never a real server');
 const claude = await import('../src/host/claude.ts');
 const { startBuild } = await import('../src/host/build.ts');
 const { explainCode } = await import('../src/host/explain.ts');
@@ -66,6 +74,8 @@ const local: Record<string, unknown> = {
 };
 
 const c = checks();
+// off while Claude's own calls run: a build lists every provider, and an answered list would be kept into the modes below
+await server.mode('off');
 await c.check(
   'the stand-in is started by each call on a choice of Claude’s, so its silence means something',
   async () => {
@@ -78,20 +88,45 @@ await c.check(
 );
 git('add', '-A');
 git('commit', '-qm', 'Built', '--allow-empty');
-for (const job of jobs)
-  await c.check(`${job} never starts Claude Code for a local choice, and says why`, async () => {
-    fs.rmSync(started, { force: true });
-    for (const [what, myraModel] of Object.entries(local)) {
-      const e = await calls[job](myraModel).then(
-        () => assert.fail(`${what} was answered`),
-        (e: unknown) => e,
+// the choices above that are whole enough to be looked for on the server: the rest are damaged, whatever it answers
+const whole = new Map([
+  ['a local model', 'm'],
+  ['one with a field no version knows', 'm'],
+  ['one that names a model of Claude’s', SONNET.id],
+]);
+// what a local job says of a whole choice, by what the server does. Nothing runs on a local model yet, so a model that
+// is there ends in not-local too
+const code = (mode: Mode, id: string) => {
+  if (mode === 'off' || mode === 'hang') return 'no-server';
+  return id === 'm' ? 'not-local' : 'no-model';
+};
+// the modes that don't answer come first, since a list that was answered is kept for a while
+for (const mode of ['off', 'hang', 'ok', 'lost-model'] as const)
+  for (const job of jobs)
+    await c.check(`${job} never starts Claude Code for a local choice, and says why (server ${mode})`, async () => {
+      await server.mode(mode);
+      fs.rmSync(started, { force: true });
+      const from = server.sent().length;
+      for (const [what, myraModel] of Object.entries(local)) {
+        const e = await calls[job](myraModel).then(
+          () => assert.fail(`${what} was answered`),
+          (e: unknown) => e,
+        );
+        assert.ok(e instanceof HostError, `${what}: ${String(e)}`);
+        const id = whole.get(what);
+        const expected = !isLocalJob(job) ? 'not-local' : id === undefined ? 'no-model' : code(mode, id);
+        assert.strictEqual(e.code, expected, what);
+      }
+      assert.ok(!fs.existsSync(started), 'nothing went to Claude');
+      assert.strictEqual(git('status', '--porcelain'), '', 'and nothing was written in the repo');
+      if (!isLocalJob(job)) assert.strictEqual(server.sent().length, from, 'nor was the server asked');
+      assert.deepStrictEqual(
+        server.sent().filter(one => one.path === '/api/chat'),
+        [],
+        'nor was anything sent to a local model',
       );
-      assert.ok(e instanceof HostError, `${what}: ${String(e)}`);
-      assert.strictEqual(e.code, isLocalJob(job) ? 'no-server' : 'not-local', what);
-    }
-    assert.ok(!fs.existsSync(started), 'nothing went to Claude');
-    assert.strictEqual(git('status', '--porcelain'), '', 'and nothing was written in the repo');
-  });
+    });
+await server.close();
 fs.rmSync(work, { recursive: true, force: true });
 c.done();
 console.log('LOCAL NEVER CLAUDE OK');

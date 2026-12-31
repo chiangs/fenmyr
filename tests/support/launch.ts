@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { _electron, type BrowserContext, type ElectronApplication, type Page } from 'playwright';
 import { installClock } from './clock.ts';
+import { noOllama } from './noOllama.ts';
 import { assertNoStrayPageErrors, type PageErrors } from './pageErrors.ts';
 import { quiet } from './settled.ts';
 import { standIn } from './standIn.ts';
@@ -88,6 +89,8 @@ type Options = {
   // a stand-in Claude Code where the real one usually lives, so asking Myra takes the same path on a machine without
   // it; a test that asks replaces the bridge's ask itself
   claude?: boolean;
+  // the address of a stand-in for an Ollama server (ollamaStandIn.ts); without one the app finds none
+  ollama?: string;
   // page time driven by the test: see clock.ts
   clock?: boolean;
   // Myra's offer of a rules and design card after a build (src/web/proto/guideOffer.ts), which every other test with a
@@ -123,6 +126,7 @@ export async function launch({
   env = {},
   data: kept,
   claude = false,
+  ollama,
   clock = false,
   guidesOffer = false,
   tourOffer = false,
@@ -137,6 +141,7 @@ export async function launch({
   const data = kept ?? fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-h-'));
   const boardsDir = path.join(data, 'fenmyr', 'boards');
   fs.mkdirSync(boardsDir, { recursive: true });
+  noOllama(data, ollama);
   // the host writes to fixed names under the system's temporary folder (a preview, the files of a question), so two apps
   // at once would share them; each gets its own
   const tmp = path.join(data, 'tmp');

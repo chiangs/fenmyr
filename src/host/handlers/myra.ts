@@ -1,4 +1,5 @@
 import * as claude from '../claude.ts';
+import { serverState, setServer } from '../localModels.ts';
 import { listModels } from '../models.ts';
 import * as speech from '../speech.ts';
 import { need } from '../util.ts';
@@ -11,7 +12,9 @@ export const myraHandlers = {
   askStop: a => claude.askStop(need.id(a.id, 'ask id')),
   rewrite: a => claude.rewrite(a),
   connections: () => claude.connections(),
-  models: () => listModels(),
+  models: a => listModels(a.provider),
+  localServer: () => serverState(),
+  localServerSet: a => setServer(need.text(a.address, 'address')),
   higgsQuote: a => claude.higgsQuote(a),
   higgsMake: a => claude.higgsMake(a),
   drawFill: a => claude.drawFill(a),

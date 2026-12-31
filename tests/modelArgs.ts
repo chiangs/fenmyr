@@ -7,7 +7,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { CodeAgent } from '../src/host/codeAgent.ts';
-import { listModels, parseChoice } from '../src/host/models.ts';
 import type { BuildEvent } from '../src/shared/build.ts';
 import {
   listing,
@@ -29,6 +28,7 @@ claudeStandIn(
 console.log(JSON.stringify({ type: 'result', is_error: false, result: 'ok' }));
 `,
 );
+const { listModels, parseChoice } = await import('../src/host/models.ts');
 const claude = await import('../src/host/claude.ts');
 const { claudeCode } = await import('../src/host/claudeCode.ts');
 const { startBuild } = await import('../src/host/build.ts');
@@ -93,8 +93,9 @@ const claudeList = (models: ModelEntry[]): ProviderModels[] => [
 const lowOnly = claudeList([{ id: pick.id, name: 'S', efforts: ['low'] }]);
 const idOnly: ModelChoice = { provider: 'claude-code', id: pick.id };
 const local = { provider: 'ollama', id: 'm' } as const;
+const claudeAlone = hostList.filter(p => p.provider !== 'ollama');
 const localList = (models: ModelEntry[]): ProviderModels[] => [
-  ...hostList,
+  ...claudeAlone,
   { provider: 'ollama', name: 'Ollama', models },
 ];
 const levelOnly: ModelChoice = { provider: 'claude-code', effort: 'max' };
@@ -113,7 +114,7 @@ const standing: [string, ProviderModels[], ModelChoice, ReturnType<typeof listin
   ['a local model whose server lists none', localList([]), local, 'unknown'],
   ['a local model its server lists', localList([{ id: local.id, name: 'M', efforts: [] }]), local, 'listed'],
   ['a local model its server has no more', localList([{ id: 'other', name: 'O', efforts: [] }]), local, 'gone'],
-  ['a local model when no list is Ollama’s', hostList, local, 'gone'],
+  ['a local model when no list is Ollama’s', claudeAlone, local, 'gone'],
 ];
 for (const [what, lists, choice, expected] of standing)
   assert.strictEqual(listing(lists, choice), expected, `${what} is ${expected}`);

@@ -24,6 +24,7 @@ import { renderSees } from './seesStrip.ts';
 
 const LEVELS: Record<Effort, string> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra', max: 'Max' };
 const DEFAULT = 'Default';
+const NONE_NAMED = 'Pick a model';
 const FOLLOWS = 'Default follows your Claude Code settings.';
 const NEWEST = 'Each model is the newest version Claude Code has.';
 
@@ -48,7 +49,7 @@ const checkedIn = (el: HTMLElement) =>
 function showPill() {
   const choice = settings.myraModel,
     // a model the host no longer lists keeps its id as its name until the list says otherwise
-    name = choice?.id === undefined ? undefined : (chosen()?.entry.name ?? choice.id),
+    name = choice?.id === undefined ? undefined : (chosen()?.entry.name ?? (choice.id || NONE_NAMED)),
     level = choice?.effort ? LEVELS[choice.effort] : undefined,
     text = [name ?? DEFAULT, level].filter(Boolean).join(' ');
   $('mcModelText').textContent = text;
@@ -179,9 +180,25 @@ function onClick(e: MouseEvent, m: HTMLElement) {
   else if (row) openFly(m, row);
 }
 
+// Asks the host for every provider's models, or one's, and keeps them. A slow local server holds up the answer that has
+// everyone's, so a provider's list is replaced only by one that was asked for later. Claude Code's stays first, as the host
+// has it, and a provider the answer doesn't name keeps the list it had.
+let asks = 0;
+const askedAt = new Map<ProviderId, number>();
+async function askModels(only?: ProviderId): Promise<ProviderModels[]> {
+  const mine = ++asks,
+    answer = await Fenmyr.models(only),
+    newer = answer.filter(a => mine > (askedAt.get(a.provider) ?? 0));
+  for (const { provider } of newer) askedAt.set(provider, mine);
+  lists = [...lists.filter(l => !newer.some(a => a.provider === l.provider)), ...newer].sort(
+    (a, b) => Number(b.provider === DEFAULT_PROVIDER) - Number(a.provider === DEFAULT_PROVIDER),
+  );
+  return answer;
+}
+
 async function openMenu() {
   try {
-    lists = await Fenmyr.models();
+    await askModels();
     // ignores on purpose: the last answer stands, and a model the host can't list yet is still chosen by its id
   } catch {}
   if (menuEl()) return;
@@ -208,17 +225,28 @@ let asking: Promise<void> | undefined;
 async function verify() {
   const choice = settings.myraModel;
   if (!choice) return;
+  // a local choice that couldn't be read names no model
+  if (choice.id === '') {
+    verified = true;
+    reply('I can’t tell which local model you picked. Pick one from my model menu, and I’ll run on it.', 8000);
+    return;
+  }
   let answer: ProviderModels[] = [];
   try {
-    answer = await Fenmyr.models();
+    answer = await askModels(choice.provider);
     // ignores on purpose: nothing came back, so nothing is known about the model
   } catch {}
   const standing = listing(answer, choice);
   if (standing === 'unknown') return;
   verified = true;
-  lists = answer;
   // a model picked from the menu while the host was answering is a fresh choice from a fresh list
   if (standing === 'listed' || settings.myraModel !== choice) return showPill();
+  // a local choice stays, since without one the next call would send the board to Claude
+  if (choice.provider !== DEFAULT_PROVIDER) {
+    showPill();
+    reply(`Ollama no longer has ${choice.id}. Pick another from my model menu.`, 8000);
+    return;
+  }
   delete settings.myraModel;
   applySettings();
   showPill();
@@ -227,8 +255,9 @@ async function verify() {
 }
 
 /** Checks the saved model against the host's list the first time a chat opens or a call to Claude Code is about to go
- *  out. One that is gone is cleared and Myra says so once. Returns the check while it runs, so a call can wait for it,
- *  and nothing once the session has been checked or there is no choice, board or line to say it on. */
+ *  out. One of Claude's that is gone is cleared, a local one stays, and Myra says so once. Returns the check while it runs,
+ *  so a call can wait for it, and nothing once the session has been checked or there is no choice, board or line to say it
+ *  on. */
 export function checkSavedModel(): Promise<void> | undefined {
   if (verified || !settings.myraModel || !session.board) return undefined;
   return (asking ??= verify().finally(() => {
@@ -238,15 +267,15 @@ export function checkSavedModel(): Promise<void> | undefined {
 
 // A call to Claude Code on Default can teach the host the window Default runs with. The fit of what Myra is sent and the
 // board chip both read it from these lists, so they are asked for again after each call and the strip is drawn from them.
-// An answer of no providers says nothing, as `listing` reads it, and neither does a failure: the lists stay.
+// Only Claude's are, since her answer waits for this and a local server may be slow. After an answer of no providers, or a
+// failure, the lists stay.
 async function refreshLists() {
-  let answer: ProviderModels[] = [];
+  const before = JSON.stringify(lists);
   try {
-    answer = await Fenmyr.models();
+    await askModels(DEFAULT_PROVIDER);
     // ignores on purpose: the lists held stand
   } catch {}
-  if (!answer.length || JSON.stringify(answer) === JSON.stringify(lists)) return;
-  lists = answer;
+  if (JSON.stringify(lists) === before) return;
   showPill();
   renderSees();
 }
@@ -258,11 +287,8 @@ export function initModelPicker() {
   pill().onclick = () => (menuEl() ? closeMenu() : void openMenu());
   closeOnOutsidePress('#mcModel, #mcModelMenu', () => !!menuEl(), closeMenu);
   // the names come from the host, so the pill reads a saved model by its id until they arrive
-  void Fenmyr.models().then(
-    l => {
-      lists = l;
-      showPill();
-    },
+  void askModels().then(
+    showPill,
     // ignores on purpose: the pill reads a saved model by its id until the names arrive, and the host logs a call
     // that fails
     () => {},

@@ -1,4 +1,5 @@
 import { isRecord } from '../../shared/model.ts';
+import type { ProviderId } from '../../shared/models.ts';
 import type { Ops } from '../../shared/ops.ts';
 import { call, desktopOnly } from '../hostCall.ts';
 
@@ -21,7 +22,9 @@ export const myraOps = {
     opts: Partial<Ops['ask']['args']> = {},
   ) => call('ask', { prompt, board, confirmed, ...opts }),
   askStop: (id: string) => call('askStop', { id }),
-  models: () => call('models'),
+  models: (provider?: ProviderId) => call('models', provider ? { provider } : {}),
+  localServer: () => call('localServer'),
+  localServerSet: (address: string) => call('localServerSet', { address }),
   transcribe: (audio: string) => call('transcribe', { audio }),
   speechStatus: () => call('speechStatus'),
   higgsQuote: (o?: Ops['higgsQuote']['args']) => call('higgsQuote', o ?? {}),
@@ -33,6 +36,8 @@ export const myraFallbacks: typeof myraOps = {
   async models() {
     return [];
   },
+  localServer: desktopOnly,
+  localServerSet: desktopOnly,
   usage: desktopOnly,
   async resetUsage() {
     return true;

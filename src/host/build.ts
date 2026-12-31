@@ -6,6 +6,7 @@ import { type BuildEvent, STOPPED_BY_YOU } from '../shared/build.ts';
 import { windowOf } from '../shared/contextFit.ts';
 import { readBoardGuides } from '../shared/guides.ts';
 import { HostError } from '../shared/hostError.ts';
+import { DEFAULT_PROVIDER } from '../shared/models.ts';
 import type { Ops } from '../shared/ops.ts';
 import { BOARD_HOME, PROTO_DIR, PROTOTYPES, splitBuildReply } from '../shared/repos.ts';
 import { fitBuild } from './buildFit.ts';
@@ -195,7 +196,7 @@ export function startBuild(
         tooBig: strings(a.tooBig),
         over: strings(a.over),
       },
-      windowOf(await listModels(), model),
+      windowOf(await listModels(DEFAULT_PROVIDER), model),
     );
     send({ id, type: 'start', snapshot: snap, use: fit.use });
     // a stop that came during the save or the fitting ends the build here, before its pictures are written

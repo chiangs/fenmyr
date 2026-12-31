@@ -3,6 +3,7 @@ import { HostError } from '../shared/hostError.ts';
 import { isLocalJob, type MyraJob } from '../shared/localJobs.ts';
 import {
   type ClaudeChoice,
+  DEFAULT_PROVIDER,
   EFFORTS,
   listing,
   type ModelEntry,
@@ -11,13 +12,13 @@ import {
   type ProviderModels,
   readClaudeChoice,
 } from '../shared/models.ts';
+import { listLocal, localRun } from './localModels.ts';
 import P from './paths.ts';
 import { isRecord, readJSON } from './util.ts';
 
-// models is async because a local provider, such as Ollama, will ask its server which models it has. It must never
-// reject: a provider catches its own server errors and answers [], which `listing` reads as unknown, so a server that is
-// off neither stops a call nor costs anyone their saved choice. Claude's table can't fail, so nothing checks this until a
-// provider with a server arrives, and its tests should.
+// models is async because a local provider asks its server which it has. It must never reject: a provider catches its own
+// server's errors and answers [], which `listing` reads as unknown, so a server that is off neither stops a call nor costs
+// anyone their saved choice.
 type Provider = {
   id: ProviderId;
   name: string;
@@ -112,34 +113,40 @@ const CLAUDE_CODE: Provider = {
   models: async () => claudeModels(),
   defaultContext: readDefaultWindow,
 };
-const PROVIDERS = [CLAUDE_CODE];
+const OLLAMA: Provider = { id: 'ollama', name: 'Ollama', models: listLocal };
+const PROVIDERS = [CLAUDE_CODE, OLLAMA];
 
 const listOf = async (p: Provider): Promise<ProviderModels> => {
   const defaultContext = p.defaultContext?.();
   return { provider: p.id, name: p.name, models: await p.models(), ...(defaultContext ? { defaultContext } : {}) };
 };
 
-export const listModels = (): Promise<ProviderModels[]> => Promise.all(PROVIDERS.map(listOf));
+/** Every provider's models, or only one's. What concerns only Claude asks only for Claude's, so a local server that is slow
+ *  or broken never holds it up. */
+export const listModels = (only?: unknown): Promise<ProviderModels[]> =>
+  Promise.all(PROVIDERS.filter(p => only === undefined || p.id === only).map(listOf));
 
-// Words for a person. A local model can't be chosen until its server's list is in the menu (#1228).
 const NOT_LOCAL = "This needs Claude. A local model can't do it.";
-const NO_SERVER = "The local model's server isn't answering.";
 
-/** Throws for a choice that names any provider but Claude Code, damaged or not: the board it goes with was meant for this computer, and
- *  counting it as no choice would send it to Claude. `parseChoice` asks first, so every call does. One that changes
- *  something before it reads its model asks here before that. */
+/** Throws for a choice that names any provider but Claude Code, damaged or not, when the job can only run there: the board it
+ *  goes with was meant for this computer, and counting it as no choice would send it to Claude. `parseChoice` asks first, so
+ *  every call does. One that changes something before it reads its model asks here before that. */
 export function refuseLocal(x: unknown, job: MyraJob) {
-  if (!namesOther(x)) return;
-  throw isLocalJob(job) ? new HostError('no-server', NO_SERVER) : new HostError('not-local', NOT_LOCAL);
+  if (namesOther(x) && !isLocalJob(job)) throw new HostError('not-local', NOT_LOCAL);
 }
 
 /** Claude Code's choice for a call, if its list still has that model with that effort (`listing`, the same check the page
  *  makes). Anything else is undefined, which passes no flags, so a model saved before it left the list never stops Myra
- *  answering, but a local choice throws. This is the only way for a call to get Claude Code's flags. */
+ *  answering, but a choice of another provider always throws. This is the only way for a call to get Claude Code's flags. */
 export async function parseChoice(x: unknown, job: MyraJob): Promise<ClaudeChoice | undefined> {
   refuseLocal(x, job);
+  if (namesOther(x)) {
+    await localRun(x, job);
+    // the local jobs are run on it by #1230 and #1231, before they ask for Claude's
+    throw new HostError('not-local', NOT_LOCAL);
+  }
   const choice = readClaudeChoice(x);
-  return choice && listing([await listOf(CLAUDE_CODE)], choice) === 'listed' ? choice : undefined;
+  return choice && listing(await listModels(DEFAULT_PROVIDER), choice) === 'listed' ? choice : undefined;
 }
 
 /** Claude Code's arguments for a choice. A part the choice leaves out sends no flag, so Claude Code keeps its own setting

@@ -12,6 +12,7 @@ export type {
   CardPicture,
   Chattiness,
   Connections,
+  LocalServer,
   MyraStyle,
   NoPicture,
   PlanAsk,
@@ -66,4 +67,6 @@ export type HostEvents = {
   flushBeforeClose: null;
   ghLogin: { ok: boolean; message: string };
   protoBuild: BuildEvent;
+  // a local model has to be loaded before it can answer, which can take a minute, and then it has been
+  localModel: { state: 'loading' | 'ready'; model: string };
 };

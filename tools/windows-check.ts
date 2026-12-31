@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { _electron } from 'playwright';
 import { ownFolders, ROOT, TEST_RUN } from '../tests/support/launch.ts';
+import { noOllama } from '../tests/support/noOllama.ts';
 
 const what = process.argv[2];
 if (!what) throw new Error('Name what to open: clone, or the path of a packaged app.');
@@ -19,6 +20,7 @@ fs.mkdirSync(tmp);
 const definedEnv = Object.fromEntries(
   Object.entries(process.env).flatMap(([k, v]) => (v === undefined ? [] : [[k, v]])),
 );
+noOllama(data);
 const app = await _electron.launch({
   ...(what === 'clone' ? { args: [ROOT, TEST_RUN] } : { executablePath: path.resolve(what), args: [TEST_RUN] }),
   env: { ...definedEnv, ...ownFolders(data, tmp) },
