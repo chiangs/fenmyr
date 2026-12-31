@@ -7,9 +7,10 @@ import { text, type Untrusted } from './util.ts';
 
 // What the log keeps about a call, an error in the page or a failure in the host, and what it never keeps. The rule is
 // here, in one place, because the file is sent to strangers with a bug report: a line may hold an op's name, how long it
-// took, an error's code and class, where it was thrown and a few frames of its stack. It never holds an op's arguments
-// or result, a board, a note, a file, a prompt or a token. Words come in only through `scrub`, and only from errors that
-// are the app's own bug or whose code says the words are the app's (OUR_WORDS).
+// took, an error's code and class, where it was thrown and a few frames of its stack, and for an answer from a local
+// model the model's name, its times and its token counts. It never holds an op's arguments or result, a board, a note, a
+// file, a prompt or a token. Words come in only through `scrub`, and only from that name and from errors that are the
+// app's own bug or whose code says the words are the app's (OUR_WORDS).
 
 // Whether the words of an error with this code are the app's own, fixed text. The rest carry what came from outside: a
 // Node error names a file, Claude Code's own output may echo a prompt, a refused file is named by what the person called it,
@@ -137,6 +138,25 @@ export function logCall(op: string, startedAt: number, failure?: { err: unknown 
     // ignores on purpose: a record that can't be made must not break the call it records
   } catch {}
 }
+
+export type LocalCall = {
+  provider: 'ollama';
+  model: string;
+  read: number;
+  wrote: number;
+  ms: { load: number; first: number; total: number };
+};
+/** What an answer from a local model leaves: how long it took to load, to its first word and in all, and the tokens it
+ *  read and wrote. Only what is named here, so nothing it was asked or said can come along. */
+export const localFields = ({ provider, model, read, wrote, ms }: LocalCall): Fields => ({
+  provider,
+  model: scrub(model, 80),
+  load: ms.load,
+  first: ms.first,
+  ms: ms.total,
+  read,
+  wrote,
+});
 
 /** What an error that nothing caught in the host leaves: its class, words, Node code and a few frames. A thrown value
  *  that isn't an Error is only named by its type, as it could be any text. */

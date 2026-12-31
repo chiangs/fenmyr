@@ -94,6 +94,7 @@ import { initSettings } from './settings/settings.ts';
 import { initSettingsField } from './settings/settingsField.ts';
 import { initSettingsResults } from './settings/settingsResults.ts';
 import { initThemeKey } from './settings/themeKey.ts';
+import { initUsage } from './settings/usage.ts';
 import { initWidgets } from './settings/widgets.ts';
 import { initPen } from './tools/draw.ts';
 import { initPenEdit } from './tools/penEdit.ts';
@@ -177,6 +178,7 @@ const STEPS: Step[] = [
   ['grid shape', initGridShape],
   ['cursor', initCursor],
   ['colours', initColours],
+  ['usage', initUsage],
   ['panels choice', initPanelsChoice],
   ['card style choice', initCardStyleChoice],
   ['card style key', initCardStyleKey],

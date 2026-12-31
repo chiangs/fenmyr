@@ -6,6 +6,7 @@ import { LOCAL_FIGURES } from '../shared/localFigures.ts';
 import type { LocalJob } from '../shared/localJobs.ts';
 import type { ModelEntry } from '../shared/models.ts';
 import type { HostEvents } from '../shared/ops.ts';
+import { noteLocal } from './usage.ts';
 import { isRecord, text } from './util.ts';
 
 // The only file that talks to an Ollama server. What a local model is sent must not leave this computer, so the address
@@ -254,13 +255,13 @@ async function chatNow(at: URL, model: ModelEntry, messages: readonly Message[],
       if (first === undefined) begun();
       if (isRecord(line.message)) said += text(line.message.content);
       if (line.done !== true) continue;
-      return {
-        text: said,
-        cut: line.done_reason === 'length',
+      const counts = {
         read: number(line.prompt_eval_count),
         wrote: number(line.eval_count),
         ms: { load: Math.round(number(line.load_duration) / 1e6), first: first ?? since(), total: since() },
       };
+      noteLocal({ provider: 'ollama', model: model.id, ...counts });
+      return { text: said, cut: line.done_reason === 'length', ...counts };
     }
     throw failed('The local model stopped before it had finished.');
   } catch (e) {

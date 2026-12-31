@@ -1,4 +1,3 @@
-import type { UsageTotals } from '../../shared/ops.ts';
 import { checkUpdate } from '../app/updates.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { $ } from '../core/dom.ts';
@@ -27,6 +26,7 @@ import { emptySettingsField } from './settingsField.ts';
 import { renderShortcutList } from './shortcutList.ts';
 import { CARD_VAR_NAMES, cardVars, type Mode } from './themes.ts';
 import { CSS_VARS } from './themeVars.ts';
+import { showUsage } from './usage.ts';
 import { renderWhisper } from './whisper.ts';
 import { applySettings } from './widgets.ts';
 
@@ -242,30 +242,6 @@ export const PANELS: Record<string, () => HTMLElement | null> = {
   layers: () => $('layers'),
   tray: () => $('trayList'),
 };
-// Claude usage (desktop app): Myra's own tally, plus a door to the plan limits page
-const kTok = (n: number) =>
-  n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(Math.round(n));
-
-const usLine = (u: UsageTotals | undefined) =>
-  !u?.asks ? 'No asks yet' : `${u.asks} ask${u.asks === 1 ? '' : 's'} · ${kTok(u.tokensIn + u.tokensOut)} tokens`;
-
-async function showUsage() {
-  if (!Fenmyr.native) return;
-  let u = null;
-  try {
-    u = await Fenmyr.usage();
-    // ignores on purpose: the usage lines stay as they were, and the host logs a call that fails
-  } catch (_e) {}
-  if (!u) return;
-  $('usToday').textContent = usLine(u.today);
-  $('usWeek').textContent = usLine(u.week);
-  $('usAll').textContent = usLine(u.all);
-  $('usNote').textContent = `${
-    u.week.cost >= 0.01
-      ? `About $${u.week.cost.toFixed(2)} this week if you paid per request (on a Pro or Max plan you don't). `
-      : ''
-  }Just Myra's share, counted on this computer. Your plan's limits cover everything you do with Claude.`;
-}
 export function initColours() {
   // Settings → Appearance → Follow Caelestia: the desktop's Material You scheme (from the host, live) stands in for your own colors
   appState.cae = null;
@@ -386,14 +362,8 @@ export function initColours() {
 
   setTab('general');
 
-  $('usLimits').onclick = () => Fenmyr.openURL('https://claude.ai/settings/usage');
-
   $('sendFeedback').onclick = () => Fenmyr.openURL('https://github.com/chiangs/fenmyr/issues/new');
   // ideas and bugs go to this version's GitHub issues
-  $('usReset').onclick = async () => {
-    await Fenmyr.resetUsage();
-    void showUsage();
-  };
 
   $('setClose').onclick = closeSettings;
 }

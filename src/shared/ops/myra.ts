@@ -13,7 +13,14 @@ export type CardPicture = { id: string; name: string; data: string };
  *  sketched: the screens out of view whose sketch went, as one of the message's sketches. */
 export type NoPicture = { unseen: string[]; sketched: string[]; tooBig: string[]; over: string[] };
 
-export type UsageTotals = { asks: number; tokensIn: number; tokensOut: number; cost: number };
+/** Claude's figures, and beside them those of the models on this computer, which cost nothing. */
+export type UsageTotals = {
+  asks: number;
+  tokensIn: number;
+  tokensOut: number;
+  cost: number;
+  local: { calls: number; read: number; wrote: number };
+};
 export type UsageSummary = { today: UsageTotals; week: UsageTotals; all: UsageTotals; since: number };
 
 export type Connections = { claude: boolean; mobbin: boolean; higgsfield: boolean };

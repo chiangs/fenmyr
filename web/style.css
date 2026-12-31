@@ -1688,6 +1688,8 @@ body:has(.stage.doc-open) .tplpick { --vitre-shown: 0; box-shadow: none; pointer
 .usage .us-row b { font-weight: 700; }
 .usage .us-row span { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .usage small { display: block; margin: 6px 0 10px; font: 500 12px/1.4 var(--font); color: var(--ink-soft); }
+.usage small[hidden] { display: none; }
+.usage #usLocal { margin-top: -4px; }
 
 /* what's new card */
 .news .ob-panel { text-align: center; padding-top: 28px; }

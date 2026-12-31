@@ -1,10 +1,11 @@
 import type { ChildProcess } from 'node:child_process';
 import path from 'node:path';
-import { FOLDER_ONLY, hookArgs, noteUsage } from './claude.ts';
+import { FOLDER_ONLY, hookArgs } from './claude.ts';
 import { claudePath, onlyNpmClaude } from './claudePath.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { gitPath } from './inside.ts';
 import { modelArgs, noteRan } from './models.ts';
+import { noteUsage } from './usage.ts';
 import { env, isRecord, spawnTracked, stopGroup, text } from './util.ts';
 
 // Claude Code works in the prototype's folder with file tools only: no shell, no web, no other agents. Claude Code keeps
