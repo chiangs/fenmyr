@@ -2,7 +2,8 @@
 // panel's, and throws no light over the panel or the card under it. Each of the zoom menu, a card's menu, Settings, the colour
 // popover, the selection bar's popovers and Myra's chat window is opened in Default light, Polar Night and Fog dark, and its shadow must have no light
 // (nothing offset up and to the left, nothing inset), a shade, and a fill lighter than the panel's. The toolbar, which rests on the
-// board, keeps its light, and so does a small control inside Settings. Clear, Lantern and Glass draw their popups as before.
+// board, keeps its light, and so does a small control inside Settings. Clear, Lantern and Glass draw their
+// popups with the shadow they were written with, and only Glass in a light look has the lighter fill (tests/glassPopups.ts).
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -195,13 +196,16 @@ for (const [look, settings] of FLAT) {
   const { page } = l;
   try {
     await installPaint(page);
-    await c.check(`${look}: draws a popup as it did, with no floating shade or fill set`, async () => {
+    await c.check(`${look}: draws a popup with its own shadow, and no floating shade set`, async () => {
       await still(page);
       const set = await page.evaluate(() => {
         const style = getComputedStyle(document.body);
-        return [style.getPropertyValue('--float-shadow').trim(), style.getPropertyValue('--float-fill').trim()];
+        return {
+          shade: style.getPropertyValue('--float-shadow').trim() !== '',
+          fill: style.getPropertyValue('--float-fill').trim() !== '',
+        };
       });
-      assert.deepStrictEqual(set, ['', ''], 'neither token is set');
+      assert.deepStrictEqual(set, { shade: false, fill: look === 'Default with Glass panels' }, 'the tokens set');
       await page.click('#zoom');
       await page.waitForSelector('#rowMenu');
       await still(page);

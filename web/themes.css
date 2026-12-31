@@ -121,6 +121,7 @@ body {
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
   --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-vitre: var(--float-fill);
   --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
   --float-inset: oklch(from var(--inset) calc(l + .025) c h);
   --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
@@ -205,6 +206,7 @@ body.dark {
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
   --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-vitre: var(--float-fill);
   --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
   --float-inset: oklch(from var(--inset) calc(l + .025) c h);
   --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
@@ -337,6 +339,7 @@ body.theme-fog {
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
   --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-vitre: var(--float-fill);
   --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
   --float-inset: oklch(from var(--inset) calc(l + .025) c h);
   --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
@@ -469,6 +472,7 @@ body.dark.theme-fog {
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
   --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-vitre: var(--float-fill);
   --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
   --float-inset: oklch(from var(--inset) calc(l + .025) c h);
   --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
@@ -601,6 +605,7 @@ body.theme-midsummer {
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
   --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-vitre: var(--float-fill);
   --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
   --float-inset: oklch(from var(--inset) calc(l + .025) c h);
   --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
@@ -733,6 +738,7 @@ body.theme-cranberry-cream {
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
   --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-vitre: var(--float-fill);
   --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
   --float-inset: oklch(from var(--inset) calc(l + .025) c h);
   --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
@@ -865,6 +871,7 @@ body.theme-cranberry-jam {
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
   --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-vitre: var(--float-fill);
   --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
   --float-inset: oklch(from var(--inset) calc(l + .025) c h);
   --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
@@ -997,6 +1004,7 @@ body.theme-pool {
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
   --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-vitre: var(--float-fill);
   --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
   --float-inset: oklch(from var(--inset) calc(l + .025) c h);
   --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
@@ -1129,6 +1137,7 @@ body.theme-clear {
   --knob-shadow: initial;
   --float-shadow: initial;
   --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
@@ -1262,6 +1271,7 @@ body.dark.theme-polar-night {
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
   --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-vitre: var(--float-fill);
   --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
   --float-inset: oklch(from var(--inset) calc(l + .025) c h);
   --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
@@ -1394,6 +1404,7 @@ body.dark.theme-cranberry-jam {
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
   --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-vitre: var(--float-fill);
   --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
   --float-inset: oklch(from var(--inset) calc(l + .025) c h);
   --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
@@ -1526,6 +1537,7 @@ body.dark.theme-moss {
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
   --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-vitre: var(--float-fill);
   --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
   --float-inset: oklch(from var(--inset) calc(l + .025) c h);
   --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
@@ -1658,6 +1670,7 @@ body.dark.theme-pool {
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
   --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-vitre: var(--float-fill);
   --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
   --float-inset: oklch(from var(--inset) calc(l + .025) c h);
   --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
@@ -1790,6 +1803,7 @@ body.dark.theme-lantern {
   --knob-shadow: initial;
   --float-shadow: initial;
   --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
@@ -2476,7 +2490,7 @@ body:not(.dark):not(.theme-fog):not(.theme-midsummer):not(.theme-cranberry-cream
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
-  --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
@@ -2494,6 +2508,8 @@ body:not(.dark):not(.theme-fog):not(.theme-midsummer):not(.theme-cranberry-cream
   --vitre-sheen-3: 5%;
   --vitre-see-1: initial;
   --vitre-see-2: initial;
+  --float-fill: oklch(from var(--panel, var(--surface)) calc(l + .025) c h);
+  --float-scroll: color-mix(in oklab, var(--ink) 55%, transparent) transparent;
 }
 body.dark:not(.theme-fog):not(.theme-polar-night):not(.theme-cranberry-jam):not(.theme-moss):not(.theme-pool):not(.theme-lantern).glass-panels {
   --surface-kind: glass;
@@ -2521,6 +2537,7 @@ body.dark:not(.theme-fog):not(.theme-polar-night):not(.theme-cranberry-jam):not(
   --knob-shadow: initial;
   --float-shadow: initial;
   --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
@@ -2564,7 +2581,7 @@ body.theme-fog.glass-panels {
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
-  --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
@@ -2582,6 +2599,8 @@ body.theme-fog.glass-panels {
   --vitre-sheen-3: 5%;
   --vitre-see-1: initial;
   --vitre-see-2: initial;
+  --float-fill: oklch(from var(--panel, var(--surface)) calc(l + .025) c h);
+  --float-scroll: color-mix(in oklab, var(--ink) 55%, transparent) transparent;
 }
 body.dark.theme-fog.glass-panels {
   --surface-kind: glass;
@@ -2609,6 +2628,7 @@ body.dark.theme-fog.glass-panels {
   --knob-shadow: initial;
   --float-shadow: initial;
   --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
@@ -2652,7 +2672,7 @@ body.theme-midsummer.glass-panels {
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
-  --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
@@ -2670,6 +2690,8 @@ body.theme-midsummer.glass-panels {
   --vitre-sheen-3: 5%;
   --vitre-see-1: initial;
   --vitre-see-2: initial;
+  --float-fill: oklch(from var(--panel, var(--surface)) calc(l + .025) c h);
+  --float-scroll: color-mix(in oklab, var(--ink) 55%, transparent) transparent;
 }
 body.theme-cranberry-cream.glass-panels {
   --surface-kind: glass;
@@ -2696,7 +2718,7 @@ body.theme-cranberry-cream.glass-panels {
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
-  --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
@@ -2714,6 +2736,8 @@ body.theme-cranberry-cream.glass-panels {
   --vitre-sheen-3: 5%;
   --vitre-see-1: initial;
   --vitre-see-2: initial;
+  --float-fill: oklch(from var(--panel, var(--surface)) calc(l + .025) c h);
+  --float-scroll: color-mix(in oklab, var(--ink) 55%, transparent) transparent;
 }
 body.theme-cranberry-jam.glass-panels {
   --surface-kind: glass;
@@ -2740,7 +2764,7 @@ body.theme-cranberry-jam.glass-panels {
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
-  --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
@@ -2758,6 +2782,8 @@ body.theme-cranberry-jam.glass-panels {
   --vitre-sheen-3: 5%;
   --vitre-see-1: initial;
   --vitre-see-2: initial;
+  --float-fill: oklch(from var(--panel, var(--surface)) calc(l + .025) c h);
+  --float-scroll: color-mix(in oklab, var(--ink) 55%, transparent) transparent;
 }
 body.theme-pool.glass-panels {
   --surface-kind: glass;
@@ -2784,7 +2810,7 @@ body.theme-pool.glass-panels {
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
-  --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
@@ -2802,6 +2828,8 @@ body.theme-pool.glass-panels {
   --vitre-sheen-3: 5%;
   --vitre-see-1: initial;
   --vitre-see-2: initial;
+  --float-fill: oklch(from var(--panel, var(--surface)) calc(l + .025) c h);
+  --float-scroll: color-mix(in oklab, var(--ink) 55%, transparent) transparent;
 }
 body.theme-clear.glass-panels {
   --surface-kind: glass;
@@ -2832,6 +2860,7 @@ body.dark.theme-polar-night.glass-panels {
   --knob-shadow: initial;
   --float-shadow: initial;
   --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
@@ -2876,6 +2905,7 @@ body.dark.theme-cranberry-jam.glass-panels {
   --knob-shadow: initial;
   --float-shadow: initial;
   --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
@@ -2920,6 +2950,7 @@ body.dark.theme-moss.glass-panels {
   --knob-shadow: initial;
   --float-shadow: initial;
   --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
@@ -2964,6 +2995,7 @@ body.dark.theme-pool.glass-panels {
   --knob-shadow: initial;
   --float-shadow: initial;
   --float-fill: initial;
+  --float-vitre: initial;
   --float-surface-2: initial;
   --float-inset: initial;
   --float-lit-hover: initial;
