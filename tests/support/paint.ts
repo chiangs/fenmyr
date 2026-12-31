@@ -14,6 +14,8 @@ export const installPaint = (page: Page) =>
   page.evaluate(() => {
     const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     window.__paint = css => {
+      // a token nothing defines reads as '', which would paint black and match nothing a test compares it with
+      if (!css.trim()) throw new Error('no colour to paint: is the token defined?');
       if (!ctx) return [0, 0, 0, 1];
       ctx.clearRect(0, 0, 1, 1);
       // a value the canvas can't read leaves the last fill, so start from one that shows

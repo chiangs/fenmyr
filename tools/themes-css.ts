@@ -79,6 +79,7 @@ const lighter = (token: string) => `oklch(from var(--${token}) calc(l + .025) c 
 const FLOAT = [
   `--float-shadow: ${FLOAT_SHADOW.join(', ')}`,
   `--float-fill: ${lighter('raised-fill')}`,
+  '--float-vitre: var(--float-fill)',
   `--float-surface-2: ${lighter('surface-2')}`,
   `--float-inset: ${lighter('inset')}`,
   '--float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away))',
@@ -250,10 +251,20 @@ const solidBlock = () => {
 // A raised theme with Glass chosen draws what the themes that are not raised do: every raised variable off together, whichever
 // RAISED lists, and the theme's own glass in place of the solid one. A theme that shows its glass solid shows it again with
 // Glass chosen, so all of them say what kind of surface they draw. More specific than the theme's block, so it wins.
+// Settings, the menus and the dialogs are solid in glass too. In a light look they would fall back to white, whatever the theme's
+// colour, so they keep the raised look's popup fill: the panel colour a step lighter. The surfaces off the board that are glass
+// (--float-vitre) stay as they are, since the board behind them gives them its colour.
+const GLASS_POPUP = [
+  '--float-fill: oklch(from var(--panel, var(--surface)) calc(l + .025) c h)',
+  '--float-scroll: color-mix(in oklab, var(--ink) 55%, transparent) transparent',
+];
 const glassBlock = () =>
   THEMES.filter(t => t.surface !== 'glass')
     .map(t => {
-      const lines = ['--surface-kind: glass', ...(t.surface === 'raised' ? [...NOT_RAISED, ...glassOf(t)] : [])];
+      const raised = t.surface === 'raised' ? [...NOT_RAISED, ...glassOf(t)] : [],
+        popup = raised.length && t.mode === 'light' ? GLASS_POPUP : [],
+        off = popup.length ? raised.filter(l => !l.startsWith('--float-fill:')) : raised,
+        lines = ['--surface-kind: glass', ...off, ...popup];
       return `${bodyOf(t)}.${GLASS_ON} {\n${lines.map(l => `  ${l};`).join('\n')}\n}`;
     })
     .join('\n');

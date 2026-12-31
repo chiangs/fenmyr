@@ -268,6 +268,8 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
     '0 10px 28px rgb(from var(--shade) r g b / .45), 0 0 0 1px rgb(from var(--hilite) r g b / .07)',
   ],
   '--m-usage-bg': ['var(--usage-bg)', 'rgb(from var(--hilite) r g b / .05)'],
+  // a video card with no colour of its own: its paper, its strip and its transcript
+  '--m-vd-paper': ['var(--snow)', 'var(--card-white)'],
   '--m-vd-bar-vd-txb-hover-bg': ['rgb(from var(--vd-bg) r g b / .9)', 'rgb(from var(--hilite) r g b / .08)'],
   '--m-vd-txt-acts-button-bg': ['var(--vd-bg)', 'rgb(from var(--hilite) r g b / .08)'],
   '--m-vd-txt-body-bg': ['var(--au-bg-2)', 'rgb(from var(--hilite) r g b / .05)'],

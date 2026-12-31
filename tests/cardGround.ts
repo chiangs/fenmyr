@@ -1,4 +1,4 @@
-// In a raised look a card resting on a section with a colour is lit and shaded from that section's fill, by the raised look's own
+// In a raised look a card resting on a section with a colour is shaded from that section's fill, by the raised look's own
 // formulas in either finish, instead of from the board's colour, in a light look and a dark one: the innermost section with a colour wins, a white
 // or a sketch section is no ground, a card dragged in takes its new ground once it is let go, and one on a section that is given
 // another colour follows it. Clear draws every card from the board's colour as before.
@@ -11,7 +11,8 @@ import { installPaint } from './support/paint.ts';
 import { type Rect, rect, still } from './support/settled.ts';
 
 type Pixel = [number, number, number, number];
-type Shade = { hi: Pixel; lo: Pixel };
+// the shade close in, and the wide soft layer of it
+type Shade = { lo: Pixel; soft: Pixel };
 
 const note = (id: string, x: number, y: number) => ({
   id,
@@ -63,7 +64,7 @@ const open = async (settings: Record<string, unknown>) => {
   return l;
 };
 
-// the light and the shade a card's paper is lifted with, as the pixels they paint
+// the shade a card's paper is lifted with, as the pixels it paints
 const shadeOf = (page: Page, id: string) =>
   page.evaluate(id => {
     const paper = document.querySelector(`.card[data-id="${id}"] > .card-paper`);
@@ -86,18 +87,21 @@ const shadeOf = (page: Page, id: string) =>
       if (!part) throw new Error(`card ${id} has no shadow of ${size}: ${list}`);
       return window.__paint(part.slice(0, -size.length).trim());
     };
-    return { hi: colour('-7px -7px 11px 0px'), lo: colour('1px 1px 4px 0px') };
+    return { lo: colour('1px 1px 6px 0px'), soft: colour('8px 8px 21px 0px') };
   }, id);
 
-// the light and shade worked out from `of`: the board's colour, or a section's fill as its well paints it
+// the shade worked out from `of`: the board's colour, or a section's fill as its well paints it
 const shadeFrom = (
   page: Page,
   of: { section: string } | 'board',
   mode: 0 | 1,
   finish: Finish = 'matte',
 ): Promise<Shade> => {
+  // the soft shade is made from the close one, so both are worked out from the same fill
+  const lo = shadeFormula('--lift-lo', mode, finish),
+    soft = shadeFormula('--lift-lo-soft', mode, finish).replaceAll('var(--lift-lo)', lo);
   return page.evaluate(
-    ({ of, hi, lo }) => {
+    ({ of, lo, soft }) => {
       const glass = of === 'board' ? null : document.querySelector(`.card[data-id="${of.section}"] .sec-glass`);
       if (of !== 'board' && !glass) throw new Error('no section');
       const fill = glass
@@ -111,16 +115,16 @@ const shadeFrom = (
         probe.remove();
         return painted;
       };
-      return { hi: paint(hi), lo: paint(lo) };
+      return { lo: paint(lo), soft: paint(soft) };
     },
-    { of, hi: shadeFormula('--lift-hi', mode, finish), lo: shadeFormula('--lift-lo', mode, finish) },
+    { of, lo, soft },
   );
 };
 
 const near = (a: Pixel, b: Pixel) => a.slice(0, 3).every((v, i) => Math.abs(v - (b[i] ?? 0)) <= 2);
 const assertShade = (got: Shade, want: Shade, why: string) => {
   assert.ok(near(got.lo, want.lo), `${why}: the shade is ${got.lo}, ${want.lo} wanted`);
-  assert.ok(near(got.hi, want.hi), `${why}: the light is ${got.hi}, ${want.hi} wanted`);
+  assert.ok(near(got.soft, want.soft), `${why}: the soft shade is ${got.soft}, ${want.soft} wanted`);
 };
 const assertNotShade = (got: Shade, other: Shade, why: string) =>
   assert.ok(!near(got.lo, other.lo), `${why}: the shade is ${got.lo}, which it must not be`);
@@ -136,7 +140,7 @@ for (const [look, settings, mode] of [
     l = await open({ ...settings, matte: finish === 'matte' });
     const { page } = l;
     await c.check(
-      `${look}, ${finish}: a card on a butter section is lit and shaded from its fill, one off it from the board`,
+      `${look}, ${finish}: a card on a butter section is shaded from its fill, one off it from the board`,
       async () => {
         const fromBoard = await shadeFrom(page, 'board', mode, finish),
           fromButter = await shadeFrom(page, { section: 'butter' }, mode, finish);
@@ -209,7 +213,7 @@ await c.check('in sections inside sections, the innermost with a colour is the g
 await l.close();
 
 l = await open({ theme: 'light', lightTheme: 'clear' });
-await c.check('Clear lights a card on a section with a colour as it lights one off it', async () => {
+await c.check('Clear draws a card on a section with a colour as it draws one off it', async () => {
   const drawn = (id: string) =>
     l?.page.evaluate(id => {
       const el = document.querySelector(`.card[data-id="${id}"]`),

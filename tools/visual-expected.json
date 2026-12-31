@@ -1,8 +1,19 @@
 {
-  "stop-dark-editing": "the message is edited in its own place in the chat, with Cancel and Resend (#503)",
-  "stop-dark-stopped": "and after she is stopped (#503)",
-  "stop-dark-working": "the last message sent has Edit and resend under it while she works (#503)",
-  "stop-editing": "the message is edited in its own place in the chat, with Cancel and Resend (#503)",
-  "stop-stopped": "and after she is stopped (#503)",
-  "stop-working": "the last message sent has Edit and resend under it while she works (#503)"
+  "cards-raised-board": "Raised and Splash cards are lifted by the tool panels' shade alone, with no light at the top left, and a picture takes the same shade",
+  "cards-raised-dark-board": "Raised and Splash cards are lifted by the tool panels' shade alone, with no light at the top left, and a picture takes the same shade",
+  "cards-raised-dark-select": "Raised and Splash cards are lifted by the tool panels' shade alone, with no light at the top left, and a picture takes the same shade",
+  "cards-raised-select": "Raised and Splash cards are lifted by the tool panels' shade alone, with no light at the top left, and a picture takes the same shade",
+  "cards-splash-board": "Raised and Splash cards are lifted by the tool panels' shade alone, with no light at the top left, and a picture takes the same shade",
+  "cards-splash-bottom-board": "Raised and Splash cards are lifted by the tool panels' shade alone, with no light at the top left, and a picture takes the same shade",
+  "cards-splash-bottom-select": "Raised and Splash cards are lifted by the tool panels' shade alone, with no light at the top left, and a picture takes the same shade",
+  "cards-splash-dark-board": "Raised and Splash cards are lifted by the tool panels' shade alone, with no light at the top left, and a picture takes the same shade",
+  "cards-splash-dark-select": "Raised and Splash cards are lifted by the tool panels' shade alone, with no light at the top left, and a picture takes the same shade",
+  "cards-splash-select": "Raised and Splash cards are lifted by the tool panels' shade alone, with no light at the top left, and a picture takes the same shade",
+  "channel-about": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
+  "channel-beta-about": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
+  "channel-beta-ready": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
+  "channel-beta-stable": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
+  "settings-about": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
+  "whisper-found-settings": "with the Mochiboard box gone, an empty 16 px under the last section of every tab is gone too, so the tab scrolls 16 px less",
+  "whisper-missing-settings": "with the Mochiboard box gone, an empty 16 px under the last section of every tab is gone too, so the tab scrolls 16 px less"
 }
