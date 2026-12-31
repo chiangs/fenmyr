@@ -38,6 +38,8 @@ import { renderWires } from './wires.ts';
 const NO_TILT = typesWith('noTilt');
 // the cards Settings' Card style draws (Flat, Raised or Splash), which web/style.css reads as `.styled`
 const STYLED = typesWith('styled');
+// and the ones it gives only its shade, `.shaded`
+const SHADED = typesWith('shaded');
 export const TILTS = (c: Card) => !NO_TILT.includes(c.type);
 // strokes: boxes and screens get a border (solid or dashed); titles, wireframe text and icons get an outline around the letters
 const STROKABLE = typesWith('strokable');
@@ -127,6 +129,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
   el.className =
     `card ${c.type}` +
     (STYLED.includes(c.type) ? ' styled' : '') +
+    (SHADED.includes(c.type) ? ' shaded' : '') +
     (session.sel.has(c.id) ? ' sel' : '') +
     (isDim(c) ? ' dim' : '') +
     (find.cur === c.id ? ' find-cur' : '') +

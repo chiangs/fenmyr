@@ -4010,16 +4010,18 @@ body:is(.calm, .myra-calm) .m-pill.vitre::before { transition: none; }
    The cards the table marks `styled` (a note, a list, a section) are drawn by what <body> says: cards-raised lifts the card off the
    board in its own colour, cards-splash lifts it in the panel's colour with its own colour a curved splash in a corner, and Flat, which
    has no class, is how cards have always been drawn. Clear and Lantern never get the class. A picture of the board (body.exporting)
-   is always drawn Flat, so none of these reach it. A card being dragged keeps its lift. */
-body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled:not(.dragging) > .card-paper {
-  box-shadow: var(--card-edge, 0 0 0 0 transparent), -7px -7px 11px var(--lift-hi), -1px -1px 2px var(--lift-hi), 1px 1px 4px var(--lift-lo),
-    5px 6px 15px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
+   is always drawn Flat, so none of these reach it. A card being dragged keeps its lift.
+   Both lift a card with the tool panels' shade alone (--rest-shadow's layers). A light at the top left washed over the card under it
+   in a stack. The cards the table marks `shaded` take the same shade and keep their own fill. The layers are written out here, on the
+   card, because a card on a section with a colour has a --lift-lo of its own, which a variable set on <body> would not read. */
+body:is(.cards-raised, .cards-splash):not(.exporting) .card:is(.styled, .shaded) {
+  --card-shade: 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
 }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card:is(.styled, .shaded):not(.dragging) > .card-paper { box-shadow: var(--card-edge, 0 0 0 0 transparent), var(--card-shade); }
+/* a screen's paper is inside it, and keeps the hairline that tells a white screen from a light board */
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.screen.shaded:not(.no-fill) .screen-paper { box-shadow: 0 0 0 1px rgb(from var(--shade) r g b / .08), var(--card-shade); }
 /* a doc a card is being dragged over keeps its ring, now round the lifted paper */
-body:is(.cards-raised, .cards-splash):not(.exporting) .card.doc.drop-in > .card-paper {
-  box-shadow: 0 0 0 3px var(--select), -7px -7px 11px var(--lift-hi), -1px -1px 2px var(--lift-hi), 1px 1px 4px var(--lift-lo),
-    5px 6px 15px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
-}
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.doc.drop-in > .card-paper { box-shadow: 0 0 0 3px var(--select), var(--card-shade); }
 /* A raised or splash card shows its Due in a row of its own under its tags, at the bottom right (src/web/features/due.ts): tags that
    wrap push it down, and it never hangs into the gap where the next card's light and paper would wash or cover it. The label above
    still hangs. A flat card, a picture of the board, Clear and Lantern show the chip that hangs below the card */

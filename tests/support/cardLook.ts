@@ -157,26 +157,30 @@ export const same = (a: Rgba, b: Rgba, why: string) =>
     a.slice(0, 3).every((v, i) => Math.abs(v - (b[i] ?? 0)) <= 1),
     `${why}: ${a.slice(0, 3).join(',')} is not ${b.slice(0, 3).join(',')}`,
   );
-export const has = (l: Look, offsets: [number, number, number]) =>
+const has = (l: Look, offsets: [number, number, number]) =>
   l.shadows.some(s => s.offsets.every((v, i) => v === offsets[i]));
 const lum = ([r, g, b]: Rgba) => {
   const lin = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 };
-export const LIGHT: [number, number, number] = [-7, -7, 11];
-const SHADE: [number, number, number] = [1, 1, 4];
+// the tool panels' shade: close in, and a wide soft layer of it
+const SHADE: [number, number, number][] = [
+  [1, 1, 6],
+  [8, 8, 21],
+];
 
-// the lit side is lighter than the shade, and each is drawn at the card's own offsets, in a raised look
+// lifted by the shade alone, and nothing falls to the top left, where it would wash over a card under it
 export const lifted = (l: Look, why: string) => {
-  assert.ok(has(l, LIGHT), `${why}: the light falls from the top left (${JSON.stringify(l.shadows)})`);
-  assert.ok(has(l, SHADE), `${why}: the shade falls to the bottom right`);
-  const hi = l.shadows.find(s => s.offsets.every((v, i) => v === LIGHT[i])),
-    lo = l.shadows.find(s => s.offsets.every((v, i) => v === SHADE[i]));
-  assert.ok(hi && lo && lum(hi.colour) > lum(lo.colour), `${why}: the light is lighter than the shade`);
+  for (const s of SHADE)
+    assert.ok(has(l, s), `${why}: the shade falls to the bottom right (${JSON.stringify(l.shadows)})`);
+  assert.ok(!lit(l), `${why}: no light falls to the top left (${JSON.stringify(l.shadows)})`);
 };
+/** A shadow that falls up or to the left, as a raised surface's light does. */
+const lit = (l: Look) => l.shadows.some(({ offsets: [x, y] }) => x < 0 || y < 0);
+export const shaded = (l: Look) => SHADE.some(s => has(l, s));
 export const flatDrawn = (l: Look, why: string) => {
   assert.deepStrictEqual(l.classes, [], `${why}: nothing on <body> asks for a card style`);
-  assert.ok(!has(l, LIGHT) && !has(l, SHADE), `${why}: no light and shade (${JSON.stringify(l.shadows)})`);
+  assert.ok(!lit(l) && !shaded(l), `${why}: no light and shade (${JSON.stringify(l.shadows)})`);
   assert.strictEqual(l.splash, null, `${why}: no splash`);
 };
 // the splash sits in the paper's top right corner in its own colour, darker towards the corner: `w` by `h` px, at most 60% of the

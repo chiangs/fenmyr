@@ -8,9 +8,7 @@ import { contrast } from '../src/web/ui/color.ts';
 import {
   docInSplash,
   flatDrawn,
-  has,
   hex,
-  LIGHT,
   type Look,
   lifted,
   look,
@@ -19,6 +17,7 @@ import {
   open,
   parts,
   same,
+  shaded,
   splashed,
 } from './support/cardLook.ts';
 import { checks } from './support/checks.ts';
@@ -109,7 +108,7 @@ await c.check('Raised lifts the card off the board in its own colour, in light a
         held.shadows.some(s => s.offsets.join() === '0,24,50'),
         `${mode}: a dragged card keeps its lift`,
       );
-      assert.ok(!has(held, LIGHT), `${mode}: and has none of the raised light`);
+      assert.ok(!shaded(held), `${mode}: and has none of the resting shade`);
       // a doc that a card is dragged over keeps its ring, round the lifted paper
       await page.evaluate(() => document.querySelector('#cards [data-id="d1"]')?.classList.add('drop-in'));
       const over = await look(page, 'd1', DOC_FILL[mode]);
@@ -124,7 +123,7 @@ await c.check('Raised lifts the card off the board in its own colour, in light a
         const paper = document.querySelector('#cards [data-id="im"] > .card-paper');
         return paper ? getComputedStyle(paper).boxShadow : '';
       });
-      assert.ok(!picture.includes('-7px -7px 11px'), `${mode}: a picture is left as it was`);
+      assert.ok(!picture.includes('8px 8px 21px'), `${mode}: a picture is left as it was`);
       assert.deepStrictEqual(l.errors, [], 'no page errors');
     } finally {
       await l.close();
@@ -313,10 +312,7 @@ await c.check('a picture of the board draws Flat whatever is chosen, and the sty
       await page.waitForFunction(() => document.body.dataset.exportLook !== undefined);
       const during = await page.evaluate(() => JSON.parse(document.body.dataset.exportLook ?? 'null'));
       assert.strictEqual(during.exporting, true, `${style}: the picture is taken while exporting`);
-      assert.ok(
-        !during.shadow.includes('-7px -7px 11px'),
-        `${style}: no raised light in the picture (${during.shadow})`,
-      );
+      assert.ok(!during.shadow.includes('8px 8px 21px'), `${style}: no raised shade in the picture (${during.shadow})`);
       same(during.fill, wanted.cardColour, `${style}: the card is in its own colour in the picture`);
       assert.ok(
         during.splash === 'none' || during.splash === 'normal',
@@ -325,8 +321,8 @@ await c.check('a picture of the board draws Flat whatever is chosen, and the sty
       assert.strictEqual(during.padding, '18px', `${style}: the words have the room Flat gives them`);
       assert.ok(during.doc, `${style}: the doc is on the board in the picture`);
       assert.ok(
-        !during.doc.shadow.includes('-6px -6px 14px'),
-        `${style}: a doc has no raised light in the picture (${during.doc.shadow})`,
+        !during.doc.shadow.includes('8px 8px 21px'),
+        `${style}: a doc has no raised shade in the picture (${during.doc.shadow})`,
       );
       assert.ok(
         during.doc.splash === 'none' || during.doc.splash === 'normal',
