@@ -222,8 +222,7 @@ export const GROUPS: Record<string, Group> = {
       ['none', searchFor('zzz')],
     ],
   },
-  // the Ollama server's row, with none there; a reference without the row shows the top of the tab
-  'settings-local': { states: [['row', localServer]] },
+  // the Ollama server's row, which settings-myra shows in light; a reference without it shows the top of the tab
   'settings-local-dark': { settings: { theme: 'dark' }, states: [['row', localServer]] },
   'settings-search-dark': { settings: { theme: 'dark' }, states: [['results', searchFor('colour')]] },
   'settings-search-clear': {

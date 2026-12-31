@@ -15,7 +15,7 @@
   "channel-beta-stable": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
   "settings-about": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
   "settings-local-dark-row": "new: the Ollama server's row in Settings → Myra, which the base does not have",
-  "settings-local-row": "new: the Ollama server's row in Settings → Myra, which the base does not have",
+  "settings-myra": "the new Local models section, with the Ollama server's row, sits above How she talks and moves it down",
   "whisper-found-settings": "with the Mochiboard box gone, an empty 16 px under the last section of every tab is gone too, so the tab scrolls 16 px less",
   "whisper-missing-settings": "with the Mochiboard box gone, an empty 16 px under the last section of every tab is gone too, so the tab scrolls 16 px less"
 }
