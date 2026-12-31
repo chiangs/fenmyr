@@ -8,8 +8,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
 import { HEADLESS, launch, ROOT } from './support/launch.ts';
+import { noOllama } from './support/noOllama.ts';
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-hooks-'));
+noOllama(data);
 const plain = await electron.launch({
   args: [ROOT, '--no-sandbox', ...HEADLESS],
   env: { ...process.env, XDG_DATA_HOME: data, HOME: data },

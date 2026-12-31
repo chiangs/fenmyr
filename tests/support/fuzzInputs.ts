@@ -62,6 +62,7 @@ const NAMED: Record<string, Refuses> = {
   packages: 'any',
   rel: 'wrong',
   account: 'wrong',
+  address: 'wrong',
 };
 // an argument that is an id in the ops it is in, though another op's `name` is only a name
 const IDS: Record<string, string[]> = { mediaChunk: ['name'], mediaEnd: ['name'], pictureGone: ['name'] };

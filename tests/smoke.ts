@@ -19,6 +19,7 @@ import { writeStandIns } from './smoke/standIns.ts';
 import { system } from './smoke/system.ts';
 import { zipOps } from './smoke/zipOps.ts';
 import { HEADLESS, MOUSE, TEST_RUN } from './support/launch.ts';
+import { noOllama } from './support/noOllama.ts';
 
 (async () => {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-smoke-')),
@@ -38,6 +39,7 @@ import { HEADLESS, MOUSE, TEST_RUN } from './support/launch.ts';
       installed && typeof installed === 'object' && 'electron' in installed && typeof installed.electron === 'string'
         ? installed.electron
         : undefined;
+  noOllama(data);
   const app = await electron.launch({
     ...(electronPath ? { executablePath: electronPath } : {}),
     args: [dir, '--no-sandbox', TEST_RUN, ...HEADLESS, MOUSE],

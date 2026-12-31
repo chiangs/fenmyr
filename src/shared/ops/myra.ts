@@ -1,5 +1,5 @@
 import type { AskFile } from '../askFiles.ts';
-import type { ModelChoice, ProviderModels } from '../models.ts';
+import type { ModelChoice, ProviderId, ProviderModels } from '../models.ts';
 import type { Swatch } from '../palette.ts';
 import type { None } from './common.ts';
 import type { VaultTaskForMyra } from './vault.ts';
@@ -39,6 +39,9 @@ export type VibeAsk = { what: string; waiting: string; palettes?: VibePalette[];
 export type VaultNoteForMyra = { vault: string; path: string; title: string; tags: string[]; text: string };
 
 type ImageJob = { id: string; label: string };
+
+/** `models`: how many of its models Myra can use, which is 0 too when it doesn't answer. */
+export type LocalServer = { address: string; answers: boolean; models: number };
 
 export type MyraOps = {
   usage: { args: None; result: UsageSummary };
@@ -82,7 +85,12 @@ export type MyraOps = {
   };
   // claudeWhy: why the Claude Code that is here can't be used, in words for the person
   connections: { args: None; result: Connections & { claudeWhy?: string } };
-  models: { args: None; result: ProviderModels[] };
+  /** Every provider's models, or only the one's named. */
+  models: { args: { provider?: ProviderId }; result: ProviderModels[] };
+  /** The Ollama server on this computer, asked now. */
+  localServer: { args: None; result: LocalServer };
+  /** Sets where it is. An empty address is the usual one, and one that isn't on this computer is `bad-args`. */
+  localServerSet: { args: { address: string }; result: LocalServer };
   // model: the Higgsfield image model; myraModel: Myra's own, which only Claude Code can be here
   higgsQuote: { args: { model?: string; myraModel?: ModelChoice }; result: string };
   higgsMake: {

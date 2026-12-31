@@ -125,4 +125,19 @@ export async function system(t: Smoke) {
     app.evaluate(({ app }) => app.isAccessibilitySupportEnabled()),
   ]);
   t.checkAll('assistiveTech', { sameAsElectron: said === electronSays, plainBoolean: typeof said === 'boolean' });
+
+  // where the Ollama server is: an address on this computer is kept, one that isn't is refused, and no server answers here
+  const local = await page.evaluate(async () => [
+      await Fenmyr.localServer(),
+      await Fenmyr.localServerSet('http://localhost:2'),
+      await Fenmyr.localServerSet('http://192.168.1.5:11434').catch((e: { code?: string }) => e.code),
+      await Fenmyr.localServer(),
+    ]),
+    off = { answers: false, models: 0 },
+    set = { address: 'http://localhost:2', ...off };
+  t.check(
+    'localServer',
+    JSON.stringify(local) === JSON.stringify([{ address: 'http://127.0.0.1:1', ...off }, set, 'bad-args', set]),
+    local,
+  );
 }

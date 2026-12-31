@@ -15,7 +15,7 @@ export const MYRA_COLORS: Record<string, GooColors> = {
 };
 
 import { isRecord } from '../../shared/model.ts';
-import { type ModelChoice, readModelChoice } from '../../shared/models.ts';
+import { type ModelChoice, readSavedChoice } from '../../shared/models.ts';
 import type { Chattiness } from '../../shared/ops.ts';
 import { isUpdateChannel, type UpdateChannel } from '../../shared/updateChannel.ts';
 import { type GridShape, isGridShape } from '../canvas/gridLook.ts';
@@ -183,7 +183,7 @@ export function readSettings(raw: unknown, platform: string): Settings {
   for (const k of ['name', 'micId', 'camId', 'birthday'] as const) if (typeof saved[k] === 'string') out[k] = saved[k];
   if (typeof saved.camFlip === 'boolean') out.camFlip = saved.camFlip;
   if (isUpdateChannel(saved.updateChannel)) out.updateChannel = saved.updateChannel;
-  const myraModel = readModelChoice(saved.myraModel);
+  const myraModel = readSavedChoice(saved.myraModel);
   if (myraModel) out.myraModel = myraModel;
   if (isRecord(saved.wireStyle)) {
     const { w, color, bend, angled, kind } = saved.wireStyle;

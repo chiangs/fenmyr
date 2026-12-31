@@ -99,7 +99,9 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   // Myra's own settings and what she keeps
   usage: LOCAL,
   resetUsage: LOCAL,
-  models: LOCAL, // a provider that asks a server will need a limit of its own here
+  models: LOCAL, // a local server's list is waited for 1.5 s (localFigures.ts)
+  localServer: LOCAL,
+  localServerSet: LOCAL,
   speechStatus: LOCAL,
   transcribe: after(300),
 

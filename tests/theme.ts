@@ -9,6 +9,7 @@ import { _electron as electron, type Page } from 'playwright';
 import { caelestiaTokens } from '../src/web/settings/caelestia.ts';
 import { THEMES } from '../src/web/settings/themes.ts';
 import { collectPolicyViolations, HEADLESS } from './support/launch.ts';
+import { noOllama } from './support/noOllama.ts';
 import { still } from './support/settled.ts';
 
 const scheme = (mode: string, surface: string, primary: string) => ({
@@ -48,6 +49,7 @@ const put = (dir: string, s: object) => {
 
 async function open(env: Record<string, string>) {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-theme-'));
+  noOllama(data);
   const app = await electron.launch({
     args: [path.join(import.meta.dirname, '..'), '--no-sandbox', ...HEADLESS],
     env: { ...process.env, XDG_DATA_HOME: data, HOME: data, ...env },

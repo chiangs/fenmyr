@@ -170,10 +170,13 @@ export async function bridge(t: Smoke) {
     kanban: r.first.kanban,
   });
   t.check('connections', r.conn.mobbin === true && r.conn.higgsfield === false, r.conn);
-  // Claude Code alone, with its four models in the order the picker lists them, each at every effort level
+  // Claude Code with its four models in the order the picker lists them, each at every effort level, and no local ones
   const [claudeCode, ...otherProviders] = r.models;
   t.checkAll('models', {
-    provider: claudeCode?.provider === 'claude-code' && claudeCode.name === 'Claude Code' && !otherProviders.length,
+    provider:
+      claudeCode?.provider === 'claude-code' &&
+      claudeCode.name === 'Claude Code' &&
+      !otherProviders.some(p => p.models.length),
     ids: claudeCode?.models.map(m => m.id).join() === MODELS.map(m => m.id).join(),
     efforts: !!claudeCode?.models.every(m => m.efforts.join() === 'low,medium,high,xhigh,max'),
   });

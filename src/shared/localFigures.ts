@@ -24,6 +24,8 @@ export type LocalFigures = {
   charsPerToken: number;
   /** The share of a window left free, for an estimate that comes out too low. */
   margin: number;
+  /** The longest to wait for the server's list of models. The menu opens after it. */
+  listSeconds: number;
 };
 
 /** Whether the figures below were measured. Until the trial of local models has run (#1227) they are stand-ins. */
@@ -36,7 +38,7 @@ export const LOCAL_FIGURES: LocalFigures = {
       window: 4_000,
       prompt: 300,
       answer: 1_500,
-      seconds: { load: 60, first: 5, done: 10 },
+      seconds: { load: 120, first: 5, done: 10 },
       temperature: 0.5,
       size: { smallest: 4, recommended: 8 },
       cleared: true,
@@ -45,7 +47,7 @@ export const LOCAL_FIGURES: LocalFigures = {
       window: 8_000,
       prompt: 1_200,
       answer: 2_000,
-      seconds: { load: 60, first: 5, done: 30 },
+      seconds: { load: 120, first: 5, done: 30 },
       temperature: 0.2,
       size: { smallest: 8, recommended: 14 },
       cleared: false,
@@ -54,4 +56,5 @@ export const LOCAL_FIGURES: LocalFigures = {
   classes: { '12gb': { most: 10, window: 8_000 }, '24gb': { most: 21, window: 16_000 } },
   charsPerToken: 3,
   margin: 0.1,
+  listSeconds: 1.5,
 };

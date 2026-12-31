@@ -8,6 +8,7 @@ import path from 'node:path';
 import { _electron as electron } from 'playwright';
 import { contrast, hexOf } from '../src/web/ui/color.ts';
 import { HEADLESS, TEST_RUN } from './support/launch.ts';
+import { noOllama } from './support/noOllama.ts';
 import { installPaint } from './support/paint.ts';
 
 type Node = { type: string; text?: string; marks?: Node[]; attrs?: Record<string, unknown>; content?: Node[] };
@@ -88,6 +89,7 @@ const DOC: Node = {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-docs-')),
     out = path.join(data, 'out');
   fs.mkdirSync(out);
+  noOllama(data);
   const app = await electron.launch({
     args: [path.join(import.meta.dirname, '..'), '--no-sandbox', TEST_RUN, ...HEADLESS],
     env: { ...process.env, XDG_DATA_HOME: data, HOME: data, XDG_STATE_HOME: path.join(data, 'state') },
