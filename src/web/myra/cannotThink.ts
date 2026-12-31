@@ -23,17 +23,19 @@ export const hintSignIn = () => {
 export function withoutClaude(why: string, or?: Offer): Offer {
   const connect = (appState.haveClaude === false || signinHint) && settings.ai,
     acts: SayAction[] = connect
-      ? [{ label: 'Show me how to connect', quiet: !!or?.acts.length, run: () => Fenmyr.openURL(GUIDE) }]
+      ? [{ label: 'Show me how to connect', quiet: !!or?.other, run: () => Fenmyr.openURL(GUIDE) }]
       : [];
   signinHint = false;
   return {
     words: `${why} ${or?.words ?? 'Everything else on the board works without me thinking ✦'}`,
     acts: [...(or?.acts ?? []), ...acts],
+    other: !!or?.other,
   };
 }
 
 /** Does what the app can do for a sentence without her thinking, and otherwise says `offer`. True when it was something it
- *  could do, and false when all she did was say she can't. */
+ *  could do, and false when all she did was say she can't. Rows aren't what someone who asked for notes to be sorted wanted,
+ *  so she lines them up only when no other model could be asked. */
 export function offlineMyra(q: string, why: string, offer = withoutClaude(why)): boolean {
   // she just learned she can't think, so the header stops saying Ready
   paintStatus();
@@ -47,7 +49,7 @@ export function offlineMyra(q: string, why: string, offer = withoutClaude(why)):
     playAnim(an === '*' ? pickAnim() : an);
     return true;
   }
-  if (/group|sort|organi[sz]e|tidy|line up/i.test(q)) {
+  if (!offer.other && /group|sort|organi[sz]e|tidy|line up/i.test(q)) {
     const n = tidyNotes();
     if (n) {
       reply(`I lined your ${n} notes up in tidy rows ✦ ${why}`, 9000);

@@ -40,7 +40,7 @@ export async function rewrite(how: string, on?: RunOn) {
   const connect = (label: string): SayAction => ({ label, run: () => Fenmyr.openURL(GUIDE) });
   const noClaude = async (why: string, button: SayAction) => {
     const or = await orLocal('rewrite', again);
-    say(or ? `${why} ${or.words}` : why, 0, [...(or?.acts ?? []), { ...button, quiet: !!or?.acts.length }]);
+    say(or ? `${why} ${or.words}` : why, 0, [...(or?.acts ?? []), { ...button, quiet: !!or?.other }]);
   };
   $('docview').classList.add('myra-busy');
   const job = startJob({ kind: 'rewriting' });

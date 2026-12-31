@@ -14,7 +14,8 @@ import { reply, type SayAction } from './say.ts';
 
 /** Does the thing again, on the model it is given. */
 type Again = (on: RunOn) => unknown;
-export type Offer = { words: string; acts: SayAction[] };
+/** `other`: one of its buttons runs the thing on another model. */
+export type Offer = { words: string; acts: SayAction[]; other: boolean };
 
 function button(label: string, on: RunOn, again: Again): SayAction {
   const board = session.board.id;
@@ -46,7 +47,9 @@ export function needsClaude(job: MyraJob, again: Again, on?: RunOn): boolean {
 /** What she says of a call to a local model that failed, or undefined when the call was one to Claude. */
 export function afterLocal(err: unknown, again: Again, on?: RunOn): Offer | undefined {
   const model = localFor(on);
-  return model && { words: stoppedWords(codeOf(err), nameOf(model)) ?? messageOf(err), acts: onClaude(again) };
+  if (!model) return undefined;
+  const acts = onClaude(again);
+  return { words: stoppedWords(codeOf(err), nameOf(model)) ?? messageOf(err), acts, other: acts.length > 0 };
 }
 
 /** What she adds when Claude can't be reached and a local model could do the job. */
@@ -58,5 +61,5 @@ export async function orLocal(job: LocalJob, again: Again): Promise<Offer | unde
   const found = localInstead(job, settings.lastLocal, modelLists(), LOCAL_FIGURES);
   if (!found) return undefined;
   const { words, run } = found;
-  return { words, acts: run ? [button(`Run on ${nameOf(run)}`, run, again)] : [] };
+  return { words, acts: run ? [button(`Run on ${nameOf(run)}`, run, again)] : [], other: run !== undefined };
 }

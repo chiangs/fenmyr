@@ -260,10 +260,12 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     if (local) {
       const offer = afterLocal(err, again, on);
       if (reached || !offer) return reply(`Hmm, I couldn't use that answer: ${why}`);
-      if (!turn.stillOpen()) offer.acts = [];
+      // the button would ask it of the board now open, which it isn't about
+      const here = turn.stillOpen();
       // she can't think at all, so what the app can do for the sentence by itself is done, as when Claude is missing
-      if (code === 'no-server' || code === 'no-model' || code === 'not-local') return cannot(offer.words, offer);
-      reply(offer.words, 0, offer.acts);
+      if (here && (code === 'no-server' || code === 'no-model' || code === 'not-local'))
+        return cannot(offer.words, offer);
+      reply(offer.words, 0, here ? offer.acts : []);
       return unsent();
     }
     if (code === 'not-sent') {
