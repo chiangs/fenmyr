@@ -10,6 +10,7 @@ import { buildStandIn } from './support/buildStandIn.ts';
 import { checks } from './support/checks.ts';
 import { eventually } from './support/eventually.ts';
 import { launch, settle } from './support/launch.ts';
+import { pickInMenu } from './support/modelKit.ts';
 import { ollamaStandIn } from './support/ollamaStandIn.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 import { quiet, still } from './support/settled.ts';
@@ -163,12 +164,7 @@ try {
   });
 
   await c.check('a build that waits while a local model is picked isn’t started, and one tap starts it', async () => {
-    const pick = async (name: string) => {
-      await page.click('#mcModel');
-      await page.waitForSelector('#mcModelMenu');
-      await still(page);
-      await page.locator('#mcModelMenu [role="menuitemradio"]', { hasText: name }).click();
-    };
+    const pick = (name: string) => pickInMenu(page, name);
     const build = (request: string) =>
       page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it.', build: { request: r } }, r), request);
     await page.evaluate(id => window.__fenmyr.openBoard(id), proto);

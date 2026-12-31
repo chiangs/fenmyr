@@ -2008,6 +2008,7 @@
     "tools/visual-recording.ts": "The question asked when another board is opened while a voice memo records, as visual states in light, dark and at phone width.",
     "tools/visual-newproject.ts": "The New project dialog as a visual state: over the board in light, with a search, in dark and in a phone-width window.",
     "tools/visual-onboarding.ts": "Visual states for first-run setup's first and last steps and the tour's first and capture steps, in light and dark.",
+    "tools/visual-model.ts": "Myra’s model menu for the visual diff: the pill, the menu, and its flyouts for effort and for the models on this computer.",
     "tools/visual-myra.ts": "Myra’s states for the visual diff: a reply in the open chat, what she sees, the chat and doc panels, and a plan with its board preview, before and after Do it.",
     "tools/visual-sketch.ts": "The sketch states for the visual diff: a hand-drawn button in its dashed section at rest and selected, the bar that offers Name sketch, the offer to name a new sketch, and the section in dark.",
     "tools/visual-wireframe.ts": "The wireframe board's states for the visual diff: the screen tool, a selected screen, the Pieces picker and its Icons view, an empty screen's hint, and the picker in dark and on a phone.",

@@ -19,7 +19,8 @@ import {
   WORDS,
   withApp,
 } from './support/localRoutingKit.ts';
-import { quiet, still } from './support/settled.ts';
+import { pickInMenu } from './support/modelKit.ts';
+import { quiet } from './support/settled.ts';
 
 const missing = (lastLocal: boolean): Opts => ({
   claude: false,
@@ -117,10 +118,7 @@ await withApp('picking a local model remembers it, and picking Default leaves th
   await t.openChat();
   assert.strictEqual(await t.saved('lastLocal'), null);
   const pick = async (name: string) => {
-    await t.page.click('#mcModel');
-    await t.page.waitForSelector('#mcModelMenu');
-    await still(t.page);
-    await t.page.locator('#mcModelMenu [role="menuitemradio"]', { hasText: name }).click();
+    await pickInMenu(t.page, name);
     await quiet(t.page);
   };
   await pick('small:4b');

@@ -1,5 +1,6 @@
 // What the tests of Myra's model picker share: the pill and menu read and driven in the real app, and a message sent
 // through a stand-in Claude Code that says which --model and --effort it was run with.
+import type { Page } from 'playwright';
 import { askStandIn, flagsOf } from './askStandIn.ts';
 import type { Launched } from './launch.ts';
 import { still } from './settled.ts';
@@ -15,6 +16,16 @@ export async function check(name: string, run: () => Promise<void>) {
     console.error(`FAIL ${name}`);
     throw e;
   }
+}
+
+/** Picks a model from her menu by its name, through More models when it is one on this computer. */
+export async function pickInMenu(page: Page, name: string) {
+  await page.click('#mcModel');
+  await page.waitForSelector('#mcModelMenu');
+  await still(page);
+  const row = page.locator('#mcModelMenu [role="menuitemradio"]', { hasText: name });
+  if (!(await row.count())) await page.click('#mcModelMenu .mm-local');
+  await row.click();
 }
 
 export function modelKit(l: Launched) {
@@ -49,8 +60,7 @@ export function modelKit(l: Launched) {
     await still(page);
   }
   const pickModel = async (name: string) => {
-    await openMenu();
-    await page.locator('#mcModelMenu [role="menuitemradio"]', { hasText: name }).click();
+    await pickInMenu(page, name);
     await still(page);
   };
   // an effort from the flyout, by its name: Default or a level
