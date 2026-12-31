@@ -30,6 +30,13 @@ const dirOf = () =>
     return b.kind === 'prototype' ? b.proto.dir : '';
   });
 
+// Opens a prototype and waits until its page shows. The opening draw builds for a while with no call to the host pending,
+// which quiet() can't see, and its reads would count with the ones the test watches.
+async function openDrawn(options: NonNullable<Parameters<typeof openPrototype>[2]>) {
+  await openPrototype(page, repo, options);
+  await page.frameLocator('#pr-preview iframe').locator('h1').first().waitFor({ timeout: 30000 });
+}
+
 // Presses Refresh twice with every read held from the moment the first draw asks for `at`, and says what was asked for.
 async function twice(at: string) {
   await quiet(page);
@@ -64,7 +71,7 @@ const count = (asked: string[], file: string) => asked.filter(f => f === file).l
 
 try {
   await c.check('the prototype’s own files', async () => {
-    await openPrototype(page, repo, { id: 'ph', name: 'Plain', stack: 'html' });
+    await openDrawn({ id: 'ph', name: 'Plain', stack: 'html' });
     write(
       `${await dirOf()}/index.html`,
       '<!doctype html><title>Plain</title><link rel="stylesheet" href="style.css"><h1>Pay now</h1><script src="script.js"></script>',
@@ -78,7 +85,7 @@ try {
     write('prototypes/node_modules/tiny/package.json', '{ "name": "tiny", "main": "index.js" }');
     write('prototypes/node_modules/tiny/index.js', "export { words } from './words.js';");
     write('prototypes/node_modules/tiny/words.js', "export const words = 'Pay now';");
-    await openPrototype(page, repo, { id: 'pr', name: 'Shop' });
+    await openDrawn({ id: 'pr', name: 'Shop' });
     write(
       `${await dirOf()}/src/App.tsx`,
       "import { words } from 'tiny';\nexport function App() {\n  return <h1>{words}</h1>;\n}\n",
