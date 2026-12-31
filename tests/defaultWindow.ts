@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { UNKNOWN_WINDOW, windowOf } from '../src/shared/contextFit.ts';
-import type { ModelChoice, ProviderModels } from '../src/shared/models.ts';
+import type { ClaudeChoice, ProviderModels } from '../src/shared/models.ts';
 import { claudeStandIn } from './support/claudeStandIn.ts';
 import { OPUS } from './support/modelNames.ts';
 
@@ -60,8 +60,8 @@ const lists = (defaultContext?: number): ProviderModels[] => [
     ...(defaultContext ? { defaultContext } : {}),
   },
 ];
-const effortOnly: ModelChoice = { provider: 'claude-code', effort: 'high' },
-  named: ModelChoice = { provider: 'claude-code', id: OPUS.id, effort: 'high' };
+const effortOnly: ClaudeChoice = { provider: 'claude-code', effort: 'high' },
+  named: ClaudeChoice = { provider: 'claude-code', id: OPUS.id, effort: 'high' };
 for (const [what, choice] of [
   ['an effort alone', effortOnly],
   ['no choice at all', undefined],
@@ -102,7 +102,7 @@ const folder = path.join(work, 'folder');
 fs.mkdirSync(folder);
 const job = { cwd: folder, prompt: 'Build it', readable: [], access: 'read' as const };
 const myra = (myraModel?: unknown) => claude.rewrite({ text: 'Hi', myraModel });
-const calls: [string, (m?: ModelChoice) => Promise<unknown>][] = [
+const calls: [string, (m?: ClaudeChoice) => Promise<unknown>][] = [
   ['Myra', m => myra(m)],
   ['a code run', m => claudeCode({ ...job, model: m }, () => {})],
 ];

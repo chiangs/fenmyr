@@ -1,4 +1,5 @@
 import { HostError, readHostError } from '../shared/hostError.ts';
+import { LOCAL_JOBS, type MyraJob } from '../shared/localJobs.ts';
 import type { Ops } from '../shared/ops.ts';
 import { showAll } from './canvas/offView.ts';
 import { TIMEOUTS } from './hostTimeouts.ts';
@@ -39,21 +40,8 @@ export function listenForReplies() {
     else w.rej(readHostError(value));
   };
 }
-// Every op that runs Claude Code takes Myra's chosen model. The record names each one, and the compiler fails when an
-// op gains a `myraModel` argument that isn't listed, so no call site passes the choice and none can forget it.
-// (an op with no arguments is typed with an index signature, which would match any name)
-type Names<K extends keyof Ops> = string extends keyof Ops[K]['args'] ? never : keyof Ops[K]['args'];
-type RunsClaude = { [K in keyof Ops]: 'myraModel' extends Names<K> ? K : never }[keyof Ops];
-const RUNS_CLAUDE: Record<RunsClaude, true> = {
-  ask: true,
-  rewrite: true,
-  drawFill: true,
-  higgsQuote: true,
-  higgsMake: true,
-  protoBuild: true,
-  protoExplain: true,
-};
-const runsClaude = (op: keyof Ops): op is RunsClaude => Object.hasOwn(RUNS_CLAUDE, op);
+// Every op that runs on Myra's chosen model is sent it here, so no call site passes the choice and none can forget it.
+const runsClaude = (op: keyof Ops): op is MyraJob => Object.hasOwn(LOCAL_JOBS, op);
 
 // Asked before each of those ops goes out. While it hands back a promise the op waits for it, so the choice it sends is
 // the one that check left, not a model the host has stopped listing. Set by modelPicker.ts, which this file can't import.

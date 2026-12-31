@@ -6,7 +6,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { type ModelChoice, readModelChoice, versionName } from '../src/shared/models.ts';
+import { type ClaudeChoice, readModelChoice, versionName } from '../src/shared/models.ts';
 import { checks } from './support/checks.ts';
 import { claudeStandIn } from './support/claudeStandIn.ts';
 import { FABLE, HAIKU, MODELS, OPUS, RETIRED, SONNET, versionOf } from './support/modelNames.ts';
@@ -31,7 +31,7 @@ const provider = 'claude-code';
 const usage = (...ran: [string, number?][]) =>
   Object.fromEntries(ran.map(([id, contextWindow]) => [id, { inputTokens: 2, contextWindow }]));
 const result = (...ran: [string, number?][]) => ({ type: 'result', result: 'ok', modelUsage: usage(...ran) });
-const pick = (m: { id: string }): ModelChoice => ({ provider, id: m.id });
+const pick = (m: { id: string }): ClaudeChoice => ({ provider, id: m.id });
 const listed = async (m: { id: string }) => {
   const entry = (await listModels())[0]?.models.find(e => e.id === m.id) ?? assert.fail(`${m.id} is not listed`);
   return { ran: entry.ran, context: entry.context };
@@ -61,11 +61,11 @@ await c.check('any other id is left as it is, so a model that has gone is still 
 
 await c.check('the host sends a saved version as its family', async () => {
   for (const { id, now } of RETIRED) {
-    const choice = await parseChoice({ provider, id, effort: 'high' });
+    const choice = await parseChoice({ provider, id, effort: 'high' }, 'ask');
     assert.deepStrictEqual(modelArgs(choice), ['--model', now.id, '--effort', 'high']);
   }
   assert.strictEqual(
-    await parseChoice({ provider, id: newest }),
+    await parseChoice({ provider, id: newest }, 'ask'),
     undefined,
     'and a version it never listed not at all',
   );

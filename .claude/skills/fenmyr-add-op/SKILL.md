@@ -42,8 +42,10 @@ A push from the host to the page (a build's progress, the boards folder changing
 
 `tsc` keeps each of these honest once the op is in it. Check whether the new op belongs:
 
-- `RUNS_CLAUDE` in `src/web/hostCall.ts`: an op with a `myraModel` argument. `tsc` fails until it is listed, and `call()`
-  then fills in Myra's chosen model, so no call site passes it.
+- `LOCAL_JOBS` in `src/shared/localJobs.ts`: an op with a `myraModel` argument, and whether a local model can take it.
+  `tsc` fails until it is listed, and `call()` then fills in Myra's chosen model, so no call site passes it. The handler
+  gets its choice from `parseChoice(x, job)` in `src/host/models.ts`, and calls `refuseLocal(x, job)` first if it changes
+  something before that. An op that runs Claude Code always takes `myraModel`: nothing fails when it doesn't.
 - `BUILD_LOCKS` in `src/host/build.ts`: an op that changes files in a repo. The dispatcher refuses it while a build writes
   there. `answersBusy: true` only when the result has a `{ kind: 'busy' }` answer the window shows.
 - `QUIET_OPS` in `src/host/callLog.ts`: an op called for every board or card on screen, or many times a second. It is then
@@ -89,7 +91,7 @@ token.
 
 ## Proof
 
-1. `npm run check:fast`: the handler, the limit, `RUNS_CLAUDE` and `OUR_WORDS` fail `tsc` when missing.
+1. `npm run check:fast`: the handler, the limit, `LOCAL_JOBS` and `OUR_WORDS` fail `tsc` when missing.
 2. `node tests/opCoverage.ts`, `node tests/hostTimeouts.ts` and `node tests/errorWords.ts` (no window).
 3. `npm run build`, then `node tests/bridgeFuzz.ts <op>` for only the new op, and `node tests/smoke.ts`.
 4. The revert check from `fenmyr-pr-proof`: drop a `need` check and see the fuzz test name the op; drop the smoke call and

@@ -26,7 +26,7 @@ export async function explainCode(a: Untrusted<Ops['protoExplain']['args']>) {
   if (files.some(f => !f || /\p{Cc}/u.test(f) || path.isAbsolute(f) || !isInside(base, path.resolve(base, f))))
     throw new HostError('bad-args', "That file isn't part of this prototype.");
   if (!fs.existsSync(base)) throw new Error("This prototype's folder isn't there any more.");
-  const model = await parseChoice(a.myraModel);
+  const model = await parseChoice(a.myraModel, 'protoExplain');
   const said = await claudeCode(
     { cwd: base, prompt: prompts.explainCode({ files }), readable: [], access: 'read', model },
     () => {},

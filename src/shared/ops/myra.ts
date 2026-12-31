@@ -68,8 +68,8 @@ export type MyraOps = {
       vibe?: VibeAsk;
       /** Made by the window, so askStop can name this ask. Without one it can't be stopped. */
       id?: string;
-      /** Myra's model and effort for this call; without one, or one the provider doesn't list, Claude Code uses its own
-       *  default. The other calls to Claude Code take it too. */
+      /** Myra's model and effort for this call. Without one, or with one of Claude's that isn't listed, Claude Code uses its
+       *  own default. One that names another provider never runs on Claude Code. The other calls that take it do the same. */
       myraModel?: ModelChoice;
     };
     result: string;
@@ -83,7 +83,7 @@ export type MyraOps = {
   // claudeWhy: why the Claude Code that is here can't be used, in words for the person
   connections: { args: None; result: Connections & { claudeWhy?: string } };
   models: { args: None; result: ProviderModels[] };
-  // model: the Higgsfield image model; myraModel: the one Claude Code runs on
+  // model: the Higgsfield image model; myraModel: Myra's own, which only Claude Code can be here
   higgsQuote: { args: { model?: string; myraModel?: ModelChoice }; result: string };
   higgsMake: {
     args: { model?: string; style?: string; images: (ImageJob & { aspect: string })[]; myraModel?: ModelChoice };

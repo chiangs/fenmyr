@@ -14,7 +14,7 @@ import { claudeCode, quitting } from './claudeCode.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { status } from './git.ts';
 import { realFolder } from './inside.ts';
-import { listModels, parseChoice } from './models.ts';
+import { listModels, parseChoice, refuseLocal } from './models.ts';
 import { flowIsBlank, PROCESS_FILES, writeBoard } from './processFiles.ts';
 import { buildProcess } from './processPrompt.ts';
 import { missedTries, readAsked } from './processTries.ts';
@@ -143,6 +143,7 @@ export function startBuild(
     named = { build: text(a.build), board: text(a.board) };
   if (!PROTO_DIR.test(dir) || !path.isAbsolute(root))
     throw new HostError('bad-args', "That isn't a prototype's folder.");
+  refuseLocal(a.myraModel, 'protoBuild');
   // the changes a process build puts on the board, refused before anything starts when they can't be read
   const asked = a.kind === 'process' ? readAsked(a.tries) : null;
   const key = keyOf(root);
@@ -176,7 +177,7 @@ export function startBuild(
     const before = new Set(await outside(s.root, dir));
     saved = { repo: s.root, snapshot: snap };
     // the window decides how much of the board the builder is sent, and the start says what that was
-    const model = await parseChoice(a.myraModel);
+    const model = await parseChoice(a.myraModel, 'protoBuild');
     const protos = path.join(s.root, PROTOTYPES);
     const fit = fitBuild(
       {

@@ -1,0 +1,36 @@
+import type { LocalFigures } from './localFigures.ts';
+import type { ModelEntry } from './models.ts';
+import type { Ops } from './ops.ts';
+
+// an op with no arguments is typed with an index signature, which would match any name
+type Names<Args> = Args extends unknown ? (string extends keyof Args ? never : keyof Args) : never;
+/** Every op that runs on Myra's chosen model, which are those that take `myraModel`. */
+export type MyraJob = { [K in keyof Ops]: 'myraModel' extends Names<Ops[K]['args']> ? K : never }[keyof Ops];
+
+/** Where each of those can run. The page asks before a call and the host again when it comes, so neither sends a local
+ *  model a job it can't do. An op that gains `myraModel` doesn't compile until it has a row here. */
+export const LOCAL_JOBS = {
+  ask: 'local',
+  rewrite: 'local',
+  drawFill: 'claude',
+  higgsQuote: 'claude',
+  higgsMake: 'claude',
+  protoBuild: 'claude',
+  protoExplain: 'claude',
+} as const satisfies Record<MyraJob, 'local' | 'claude'>;
+
+export type LocalJob = { [J in MyraJob]: (typeof LOCAL_JOBS)[J] extends 'local' ? J : never }[MyraJob];
+export const isLocalJob = (job: MyraJob): job is LocalJob => LOCAL_JOBS[job] === 'local';
+
+type Verdict = 'runs' | 'needs-claude' | 'window' | 'not-cleared';
+
+/** Whether a local model may take a job: `window` when its window is too small for it, and `not-cleared` while the trial
+ *  has found no local model that does the job well enough. */
+export function localVerdict(job: MyraJob, entry: Pick<ModelEntry, 'context'>, figures: LocalFigures): Verdict {
+  if (!isLocalJob(job)) return 'needs-claude';
+  const { jobs } = figures,
+    // a model that doesn't say is taken to hold no more than the smallest job needs
+    context = entry.context ?? Math.min(...Object.values(jobs).map(j => j.window));
+  if (context < jobs[job].window) return 'window';
+  return jobs[job].cleared ? 'runs' : 'not-cleared';
+}
