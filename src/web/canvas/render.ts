@@ -38,6 +38,8 @@ import { renderWires } from './wires.ts';
 const NO_TILT = typesWith('noTilt');
 // the cards Settings' Card style draws (Flat, Raised or Splash), which web/style.css reads as `.styled`
 const STYLED = typesWith('styled');
+// and the ones it gives only its shade, `.shaded`
+const SHADED = typesWith('shaded');
 export const TILTS = (c: Card) => !NO_TILT.includes(c.type);
 // strokes: boxes and screens get a border (solid or dashed); titles, wireframe text and icons get an outline around the letters
 const STROKABLE = typesWith('strokable');
@@ -127,6 +129,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
   el.className =
     `card ${c.type}` +
     (STYLED.includes(c.type) ? ' styled' : '') +
+    (SHADED.includes(c.type) ? ' shaded' : '') +
     (session.sel.has(c.id) ? ' sel' : '') +
     (isDim(c) ? ' dim' : '') +
     (find.cur === c.id ? ' find-cur' : '') +
@@ -172,9 +175,11 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
       if (el.offsetHeight) c.h = el.offsetHeight;
     });
   el.style.setProperty('--tilt', `${c.type === 'stamp' && !c.tilted ? 0 : c.r}deg`);
-  // a card colour follows the mode (dimmer in dark mode); a card without one, like a wireframe screen, stays white
-  const named = c.color && COLORS[c.color] ? c.color : '';
-  el.style.setProperty('--fill', named ? `var(--card-${named})` : 'var(--snow)');
+  // a card colour follows the mode (dimmer in dark mode); a card without one, like a wireframe screen, stays white, but a video's
+  // strip and transcript are filled with it under light words in dark mode, so it follows the mode too
+  const named = c.color && COLORS[c.color] ? c.color : '',
+    bare = c.type === 'video' ? 'var(--m-vd-paper)' : 'var(--snow)';
+  el.style.setProperty('--fill', named ? `var(--card-${named})` : bare);
   el.classList.add(`c-${named || 'white'}`);
   // the colour's name, which a theme that prints it on the card (--colour-label) draws from here
   if (named) el.style.setProperty('--colour-name', JSON.stringify(colorLabel(named)));

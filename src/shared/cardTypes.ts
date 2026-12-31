@@ -17,6 +17,7 @@ type Traits = {
   corners?: number; // the corner radius a new one is made with, which Reset in the selection bar's Corners goes back to
   noLabel?: boolean; // the selection bar's label button leaves it out, a picture excepted (selbar/own.ts)
   styled?: boolean; // Settings' Card style (Flat, Raised, Splash) draws it: the paper of a note, a list or a doc, a section's name
+  shaded?: boolean; // Card style changes only its shadow: Raised and Splash give it the shade of the styled cards
   wireframe?: boolean; // a piece of a wireframe
   noRotate?: boolean;
   noTilt?: boolean;
@@ -66,9 +67,18 @@ const CARD_TYPES = {
     textColour: true,
     measured: true,
   },
-  image: { label: 'Image', size: [260, 220], roundable: true, corners: 12, noLabel: true, pictured: true, mood: true },
-  link: { label: 'Link', size: [260, 210], wordy: true, fillable: true, missed: ['link'] },
-  colour: { label: 'Colour', size: [120, 150], wordy: true, noLabel: true, mood: true },
+  image: {
+    label: 'Image',
+    size: [260, 220],
+    roundable: true,
+    corners: 12,
+    noLabel: true,
+    shaded: true,
+    pictured: true,
+    mood: true,
+  },
+  link: { label: 'Link', size: [260, 210], wordy: true, fillable: true, shaded: true, missed: ['link'] },
+  colour: { label: 'Colour', size: [120, 150], wordy: true, noLabel: true, shaded: true, mood: true },
   collection: {
     label: 'Collection',
     size: [288, 200],
@@ -80,7 +90,7 @@ const CARD_TYPES = {
     measured: true,
   },
   doc: { label: 'Doc', size: [240, 52], wordy: true, styled: true, notInTemplates: true, tagged: true },
-  canvas: { label: 'Canvas', size: [260, 180], notInTemplates: true },
+  canvas: { label: 'Canvas', size: [260, 180], shaded: true, notInTemplates: true },
   shape: {
     label: 'Shape',
     size: [160, 160],
@@ -95,12 +105,14 @@ const CARD_TYPES = {
     label: 'Voice memo',
     size: [290, 150],
     wordy: true,
+    shaded: true,
     notInTemplates: true,
     missed: ['sound'],
   },
-  video: { label: 'Video', size: [360, 246], notInTemplates: true, missed: ['sound', 'frames'] },
+  video: { label: 'Video', size: [360, 246], shaded: true, notInTemplates: true, missed: ['sound', 'frames'] },
   spotify: {
     label: 'Spotify',
+    shaded: true,
     wordy: true,
     notInTemplates: true,
     noun: ['Spotify card', 'Spotify cards'],
@@ -119,6 +131,7 @@ const CARD_TYPES = {
   screen: {
     label: 'Screen',
     size: [393, 852],
+    shaded: true,
     anyFill: true,
     strokable: true,
     roundable: true,
@@ -157,9 +170,10 @@ const CARD_TYPES = {
     wireframe: true,
     noTilt: true,
   },
-  font: { label: 'Font', size: [300, 210], fontable: true, mood: true },
+  font: { label: 'Font', size: [300, 210], fontable: true, shaded: true, mood: true },
   vaultNote: {
     label: 'Vault note',
+    shaded: true,
     size: [300, 270],
     fillable: true,
     sized: true,

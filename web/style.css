@@ -1608,8 +1608,7 @@ body.web .conns { display: none; }
 .su-notes { margin: 12px 0 2px 46px; padding: 0; list-style: none; display: grid; gap: 6px; }
 .su-notes li { font: 500 13px/1.4 var(--font); color: var(--ink); } .su-notes li::before { content: "✦ "; color: var(--coach-ink); }
 .gear.has-update { position: relative; } .gear.has-update::before { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--gear-bg); box-shadow: 0 0 0 2px var(--snow); }/* the person who made it */
-/* only a raised look draws the feedback's and the maker's boxes as one, and Mochiboard's and the licences'; elsewhere they stand
-   apart as before */
+/* only a raised look draws the feedback's and the maker's boxes as one; elsewhere they stand apart as before */
 .set-thanks { display: contents; }
 .set-thanks:has(> .tab-off) { display: none; }
 .set-maker { text-align: center; padding: 22px 18px 20px !important; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--blush); border: 0 !important; margin: 6px 0; }
@@ -4012,16 +4011,18 @@ body:is(.calm, .myra-calm) .m-pill.vitre::before { transition: none; }
    The cards the table marks `styled` (a note, a list, a section) are drawn by what <body> says: cards-raised lifts the card off the
    board in its own colour, cards-splash lifts it in the panel's colour with its own colour a curved splash in a corner, and Flat, which
    has no class, is how cards have always been drawn. Clear and Lantern never get the class. A picture of the board (body.exporting)
-   is always drawn Flat, so none of these reach it. A card being dragged keeps its lift. */
-body:is(.cards-raised, .cards-splash):not(.exporting) .card.styled:not(.dragging) > .card-paper {
-  box-shadow: var(--card-edge, 0 0 0 0 transparent), -7px -7px 11px var(--lift-hi), -1px -1px 2px var(--lift-hi), 1px 1px 4px var(--lift-lo),
-    5px 6px 15px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
+   is always drawn Flat, so none of these reach it. A card being dragged keeps its lift.
+   Both lift a card with the tool panels' shade alone (--rest-shadow's layers). A light at the top left washed over the card under it
+   in a stack. The cards the table marks `shaded` take the same shade and keep their own fill. The layers are written out here, on the
+   card, because a card on a section with a colour has a --lift-lo of its own, which a variable set on <body> would not read. */
+body:is(.cards-raised, .cards-splash):not(.exporting) .card:is(.styled, .shaded) {
+  --card-shade: 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
 }
+body:is(.cards-raised, .cards-splash):not(.exporting) .card:is(.styled, .shaded):not(.dragging) > .card-paper { box-shadow: var(--card-edge, 0 0 0 0 transparent), var(--card-shade); }
+/* a screen's paper is inside it, and keeps the hairline that tells a white screen from a light board */
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.screen.shaded:not(.no-fill) .screen-paper { box-shadow: 0 0 0 1px rgb(from var(--shade) r g b / .08), var(--card-shade); }
 /* a doc a card is being dragged over keeps its ring, now round the lifted paper */
-body:is(.cards-raised, .cards-splash):not(.exporting) .card.doc.drop-in > .card-paper {
-  box-shadow: 0 0 0 3px var(--select), -7px -7px 11px var(--lift-hi), -1px -1px 2px var(--lift-hi), 1px 1px 4px var(--lift-lo),
-    5px 6px 15px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
-}
+body:is(.cards-raised, .cards-splash):not(.exporting) .card.doc.drop-in > .card-paper { box-shadow: 0 0 0 3px var(--select), var(--card-shade); }
 /* A raised or splash card shows its Due in a row of its own under its tags, at the bottom right (src/web/features/due.ts): tags that
    wrap push it down, and it never hangs into the gap where the next card's light and paper would wash or cover it. The label above
    still hangs. A flat card, a picture of the board, Clear and Lantern show the chip that hangs below the card */
@@ -4582,7 +4583,7 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   #gridShapes button.on:hover { transform: none; background: var(--lit-hover-bg); }
   #gridShapes button.on i { background: var(--accent-text); }
   /* An info box is a well, the panel's colour pressed in, as the board list is: Claude usage, Updates, the tour's, the feedback's,
-     the maker's, Mochiboard's and the licences' boxes. A command to copy and GitHub's code are wells one row high, as a field is.
+     the maker's and the licences' boxes. A command to copy and GitHub's code are wells one row high, as a field is.
      Update now's box keeps its tint, which says a new version is ready. The buttons in them keep their roles */
   #settings .usage, #settings .set-update, #settings .set-start, #settings .set-maker { border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   /* About's wells stand 16 px apart, so each reads as its own, and a well's edge parts it from the row above, so that row
@@ -4593,10 +4594,6 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   #settings .set-thanks { display: block; margin-bottom: 16px; border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   #settings .set-thanks .set-feedback, #settings .set-thanks .set-maker { margin: 0; border-radius: 0; background: none; box-shadow: none; }
   #settings .set-thanks .set-maker { padding-top: 4px !important; }
-  /* Mochiboard's credit and the licences share the last well too, the licences first, so the credit ends the tab */
-  #settings .set-made { display: flex; flex-direction: column; }
-  #settings .set-thanks .set-credit, #settings .set-thanks .set-lic { margin: 0; border-radius: 0; background: none; box-shadow: none; }
-  #settings .set-made .set-lic { order: -1; }
   #settings .set-update.ready { background: var(--m-set-update-ready-bg); }
   #settings .rl-cmd, #settings .gs-code { border-radius: var(--row-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   #settings .su-icon { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }

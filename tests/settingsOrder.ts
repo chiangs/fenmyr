@@ -103,7 +103,6 @@ const ORDER: [tab: string, sections: Section[]][] = [
       ['set-start', []],
       ['set-feedback', []],
       ['set-maker', []],
-      ['set-credit', []],
       ['set-lic', []],
     ],
   ],
