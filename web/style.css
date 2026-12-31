@@ -2953,7 +2953,7 @@ body.calm .m-pill { animation: none; }
 /* her character hidden: the pill shows just her name */
 body.myra-hidden :is(#goo, #coachGoo, #hubGoo) { display: none !important; }
 .set-input { width: 150px; padding: 9px 12px; border: 0; border-radius: 16px; corner-shape: var(--corner, squircle); background: var(--m-set-input-bg); font: 600 13px/1 var(--font); color: var(--ink); outline: none; }
-#localAddress { flex: 0 1 206px; min-width: 150px; }   /* the usual address whole, where there is room */
+#localAddress { flex: none; width: clamp(150px, 48%, 206px); }   /* the usual address whole, where there is room */
 #localNow { flex-wrap: wrap; gap: 8px 16px; }
 #localNow small { margin-top: 0; }
 .set-input:focus { box-shadow: inset 0 0 0 2px var(--select); }

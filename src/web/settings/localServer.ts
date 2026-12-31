@@ -69,12 +69,16 @@ export function initLocalServer() {
   at.onblur = () => {
     if (typed && document.activeElement !== at) void set(at.value);
   };
-  // Enter leaves the field, and Esc closes Settings without saving
+  // Esc closes Settings without saving. The other keys stay here, since quick capture and Hide panels answer theirs while
+  // someone types too, and Enter leaves the field.
   at.onkeydown = e => {
+    if (e.key === 'Escape') {
+      typed = false;
+      fill();
+      return;
+    }
+    e.stopPropagation();
     if (e.key === 'Enter') at.blur();
-    if (e.key !== 'Escape') return;
-    typed = false;
-    fill();
   };
   $('localUsual').onclick = () => {
     at.focus();

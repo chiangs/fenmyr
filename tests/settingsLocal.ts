@@ -146,6 +146,24 @@ try {
     assert.strictEqual(await field.inputValue(), one.address);
   });
 
+  await c.check('quick capture and Hide panels don’t answer their keys while an address is typed', async () => {
+    await field.fill('http://127.0.0.1:4');
+    await field.press('Control+k');
+    await field.press('Control+\\');
+    await quiet(page);
+    const seen = await page.evaluate(() => ({
+      capture: document.getElementById('capture')?.classList.contains('on'),
+      hidden: document.body.classList.contains('clean'),
+      focus: document.activeElement?.id,
+    }));
+    assert.deepStrictEqual(seen, { capture: false, hidden: false, focus: 'localAddress' });
+    assert.strictEqual(await field.inputValue(), 'http://127.0.0.1:4');
+    assert.deepStrictEqual(kept(), { address: one.address });
+    await field.press('Escape');
+    await quiet(page);
+    await open();
+  });
+
   // the blur and the change Chromium sends the field when its window loses focus, which keeps it the active element: in a
   // headless window the page always has the focus, so they are sent by hand
   await c.check('going to another window keeps what is typed, and leaving the field after that saves it', async () => {
@@ -231,6 +249,7 @@ try {
     assert.strictEqual(await page.evaluate(() => document.body.dataset.set), '""');
     assert.strictEqual(await usual.isVisible(), false);
     assert.strictEqual(await field.inputValue(), 'http://127.0.0.1:11434');
+    assert.ok(await field.evaluate(el => el.scrollWidth <= el.clientWidth), 'the usual address shows whole');
     assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'localAddress', 'focus isn’t lost');
   });
 
