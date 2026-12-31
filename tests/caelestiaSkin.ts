@@ -32,18 +32,20 @@ const read = (page: Page, selector: string): Promise<Piece> =>
       const css = getComputedStyle(el),
         body = getComputedStyle(document.body),
         bg = window.__paint(css.backgroundColor),
-        same = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - (b[i] ?? 0)) <= 1);
+        same = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - (b[i] ?? 0)) <= 1),
+        // a look doesn't define every token here, and one it leaves out is no fill's colour
+        filledBy = (name: string) => {
+          const value = body.getPropertyValue(name).trim();
+          return value !== '' && same(bg, window.__paint(value));
+        };
       return {
         radius: css.borderRadius,
         // the colours are the scheme's and differ; where the light falls and how far it spreads is the look's
         shadow: css.boxShadow.replace(/(?:rgba?|oklab|oklch|color)\([^)]*\)/g, 'C'),
         gradient: css.backgroundImage !== 'none',
         // a scheme's panel colour is also the surface's, so a fill named by its first token alone would not say which it is
-        onPanel: same(bg, window.__paint(body.getPropertyValue('--panel'))),
-        fill:
-          bg[3] === 0
-            ? 'none'
-            : (fills.find(f => same(bg, window.__paint(body.getPropertyValue(f)))) ?? `a colour at ${bg[3]}`),
+        onPanel: filledBy('--panel'),
+        fill: bg[3] === 0 ? 'none' : (fills.find(filledBy) ?? `a colour at ${bg[3]}`),
       };
     },
     [selector, FILLS] as const,

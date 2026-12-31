@@ -114,7 +114,7 @@ const tokensBy = (page: Page, sel: string) =>
     const inset = getComputedStyle(probe).boxShadow,
       css = getComputedStyle(probe),
       paint = (name: string) => window.__paint(css.getPropertyValue(name).trim()).join();
-    const t = { inset, accentText: paint('--accent-text'), accent: paint('--accent'), select: paint('--select') };
+    const t = { inset, accentText: paint('--accent-text'), accent: paint('--pink-deep'), select: paint('--select') };
     probe.remove();
     return t;
   }, sel);

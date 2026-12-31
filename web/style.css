@@ -21,6 +21,8 @@
    so the places that hide the bar (.side, the phone dock, .dv-tools) still win. A raised look asks for the default bar through
    --scrollbar-width (its scrollbar, at the end of the file) */
 * { box-sizing: border-box; scrollbar-width: var(--scrollbar-width, thin); }
+/* a popup in the theme's colour, on which the browser's own white track would be a stripe (GLASS_POPUP in tools/themes-css.ts) */
+:is(.row-menu, .cover-menu, .cpop, .set-panel, .ob-panel, .tdlg, .clash-review, .capture, .dv-pop, .sb-pop, .tilt-pop, .tag-pop, .slash-menu, .upbar) { scrollbar-color: var(--float-scroll, auto); }
 /* A selector whose last part is a list in :is() alone, such as :is(.tools, .rail), is tried on every element at every restyle, so a
    list is written out instead. An entry lighter than the list's heaviest keeps the list's weight as :where(entry):is(entry, heaviest),
    which matches what the entry matches (tests/perf.ts) */
@@ -260,9 +262,9 @@ body:not(.phone) .drawbar.vitre { --vitre-fill: var(--raised-fill, var(--raised)
 .m-pill.vitre { --vitre-fill: var(--raised-fill, var(--m-m-pill-bg)); position: relative; }   /* her box is not positioned, and its glass layers need a positioned host */
 .m-chat.vitre { --vitre-fill: var(--raised-fill, var(--m-m-chat-bg)); }   /* proto/layout.ts takes .vitre off her chat while it is docked on a prototype board, where it has a panel of its own */
 .top.vitre { --vitre-fill: var(--raised-fill, var(--m-top-covered-bg)); }
-.docview.vitre { --vitre-fill: var(--float-fill, var(--dv-desk)); }   /* the doc's desk; the paper and the menus stay solid, and the formatting bar is a clear pill on the desk */
-.dv-bubble.vitre { --vitre-fill: var(--float-fill, var(--raised)); }
-.coach-card.vitre { --vitre-fill: var(--float-fill, var(--raised)); }   /* .coach around it never gets a filter, a mask, will-change or an opacity below 1, or this has no board to blur */
+.docview.vitre { --vitre-fill: var(--float-vitre, var(--dv-desk)); }   /* the doc's desk; the paper and the menus stay solid, and the formatting bar is a clear pill on the desk */
+.dv-bubble.vitre { --vitre-fill: var(--float-vitre, var(--raised)); }
+.coach-card.vitre { --vitre-fill: var(--float-vitre, var(--raised)); }   /* .coach around it never gets a filter, a mask, will-change or an opacity below 1, or this has no board to blur */
 /* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass. Nor is the board heading, which only Follow Caelestia ever gave the panel colour, nor the doc viewer, its bubble and the tour's card, which never took it */
 body.tint-panels:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble, .coach-card),
 body.following-caelestia:not(.phone) .top.vitre { --vitre-fill: var(--panel); background: none !important; }

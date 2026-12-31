@@ -100,7 +100,7 @@ const tokens = (page: Page) =>
       paint = (name: string) => window.__paint(css.getPropertyValue(name).trim()).join();
     return {
       select: paint('--select'),
-      accent: paint('--accent'),
+      accent: paint('--pink-deep'),
       accentText: paint('--accent-text'),
     };
   });
