@@ -50,6 +50,7 @@ async function shoot(side: string, dir: string, out: string, pageErrors?: PageEr
       open: shown.id,
       settings: group.settings,
       env: group.env,
+      claude: group.claude,
       flags: group.flags,
       pageErrors,
     });
