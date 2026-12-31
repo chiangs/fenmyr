@@ -2306,8 +2306,6 @@ body.dark .grid-shapes button { box-shadow: inset 0 0 0 1.5px var(--sh-bg-2); }
 .vd-play:hover { transform: scale(1.06); }
 .card.video.playing .vd-play { opacity: 0; pointer-events: none; }
 .vd-bar { flex: none; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--fill, var(--snow)); }
-/* a video saved with no colour is as dark as its paper in a dark look, where --fill would leave it white */
-.card.video.c-white :is(.vd-bar, .vd-txt) { background: var(--m-vd-paper, var(--fill, var(--snow))); }
 .vd-bar button { border: 0; background: none; cursor: pointer; color: var(--ink); font: 600 12px/1 var(--font); }
 .vd-pp { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--action-paint) !important; color: var(--action-ink) !important; }
 .vd-pp:hover { background: var(--action-hover-paint) !important; }

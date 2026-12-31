@@ -2017,7 +2017,7 @@ body {
   --m-upbar-ink: var(--ink);
   --m-upbar-shadow: 0 10px 28px rgba(var(--sh), calc(.16 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.07 * var(--sh-k)));
   --m-usage-bg: var(--usage-bg);
-  --m-vd-paper: initial;
+  --m-vd-paper: var(--snow);
   --m-vd-bar-vd-txb-hover-bg: rgb(from var(--vd-bg) r g b / .9);
   --m-vd-txt-acts-button-bg: var(--vd-bg);
   --m-vd-txt-body-bg: var(--au-bg-2);
