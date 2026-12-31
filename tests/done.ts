@@ -47,9 +47,9 @@ case "$*" in
 esac
 `,
 );
-const env = { PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}` };
+const claude = path.join(bin, 'claude');
 
-let l: Launched = await launch({ data, env });
+let l: Launched = await launch({ data, claude });
 let page = l.page;
 // The lag knob also delays style changes that have no transition. The app fits a new prototype's cards the moment it
 // opens, from the stage and the panels as they are then, so a delay on the columns, the stage or the panels would fit
@@ -235,7 +235,7 @@ try {
   await quiet(page, { motion: false });
   const chatBefore = await said();
   await l.app.close();
-  l = await launch({ data, env });
+  l = await launch({ data, claude });
   page = l.page;
   await until(async () => (await page.evaluate(() => window.__fenmyr.curBoard()?.name)) === 'Checkout', 'it reopens');
   await until(async () => (await heading()) === 'Pay now', 'the prototype runs as it was left');

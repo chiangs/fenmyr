@@ -41,7 +41,7 @@ fs.writeFileSync(
   { mode: 0o755 },
 );
 
-const l = await launch({ env: { PATH: `${bin}:${process.env.PATH ?? ''}` } });
+const l = await launch({ claude: path.join(bin, 'claude') });
 const { page } = l;
 type Reply = Parameters<typeof window.__fenmyr.applyMyra>[0];
 const reply = async (r: Reply) => {

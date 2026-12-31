@@ -24,7 +24,7 @@ export const FIRST: Board = {
 
 /** A part of the window, in the page's pixels. */
 export type Clip = { x: number; y: number; width: number; height: number };
-type Open = { board?: Board; env?: Record<string, string>; size?: [number, number] };
+type Open = { board?: Board; claude?: string; size?: [number, number] };
 
 /** Draws every tile again. The tiles first drawn at start-up keep the anti-aliasing of their rounded corners and shadows
  *  from whichever raster they got, and about one run in four draws a panel's edge differently with the same layout; a full
@@ -42,13 +42,16 @@ export async function repaintAll(page: Page) {
 }
 
 // The shortcut legend sits over the sidebar's lower panels in a window this short, so the pictures leave it out.
-export async function opened(settings: Record<string, unknown>, { board = FIRST, env, size = [1440, 900] }: Open = {}) {
+export async function opened(
+  settings: Record<string, unknown>,
+  { board = FIRST, claude, size = [1440, 900] }: Open = {},
+) {
   const l = await launch({
     boards: [board],
     open: board.id,
     settings: { keys: false, ...settings },
     flags: SCREEN,
-    env,
+    claude,
   });
   await l.app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0]?.setSize(w ?? 0, h ?? 0), size);
   await settle(l.page);

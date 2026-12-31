@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { _electron, type BrowserContext, type ElectronApplication, type Page } from 'playwright';
 import { installClock } from './clock.ts';
+import { NO_REAL_CLAUDE } from './noRealClaude.ts';
 import { assertNoStrayPageErrors, type PageErrors } from './pageErrors.ts';
 import { quiet } from './settled.ts';
 import { standIn } from './standIn.ts';
@@ -86,8 +87,8 @@ type Options = {
   // a data folder to use, and keep when the app closes, so a test can quit and open the app again
   data?: string;
   // a stand-in Claude Code where the real one usually lives, so asking Myra takes the same path on a machine without
-  // it; a test that asks replaces the bridge's ask itself
-  claude?: boolean;
+  // it; a test that asks replaces the bridge's ask itself, or gives the path of a stand-in of its own that answers
+  claude?: boolean | string;
   // page time driven by the test: see clock.ts
   clock?: boolean;
   // Myra's offer of a rules and design card after a build (src/web/proto/guideOffer.ts), which every other test with a
@@ -141,8 +142,12 @@ export async function launch({
   // at once would share them; each gets its own
   const tmp = path.join(data, 'tmp');
   fs.mkdirSync(tmp, { recursive: true });
-  if (claude) {
-    standIn(path.join(data, '.local/bin'), 'claude', 'sh', 'exit 0\n');
+  if (claude === true) standIn(path.join(data, '.local/bin'), 'claude', 'sh', 'exit 0\n');
+  else if (claude && process.platform !== 'win32') {
+    const usual = path.join(data, '.local/bin/claude');
+    fs.mkdirSync(path.dirname(usual), { recursive: true });
+    fs.rmSync(usual, { force: true });
+    fs.symlinkSync(claude, usual);
   }
   for (const b of boards) fs.writeFileSync(path.join(boardsDir, `${b.id}.json`), JSON.stringify(b));
   const version = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).version;
@@ -152,6 +157,11 @@ export async function launch({
       FENMYR_BUILD_STAMP: BUILD_STAMP,
       ...process.env,
       ...ownFolders(data, tmp),
+      ...NO_REAL_CLAUDE,
+      // a stand-in on Windows needs the script beside it, so it is found on PATH there and not through a link
+      ...(typeof claude === 'string' && process.platform === 'win32'
+        ? { PATH: `${path.dirname(claude)}${path.delimiter}${process.env.PATH ?? ''}` }
+        : {}),
       ...env,
       XDG_DATA_HOME: data,
       HOME: data,

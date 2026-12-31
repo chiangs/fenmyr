@@ -53,7 +53,7 @@ const TRACE = () => {
     );
 };
 const l = await launch({
-  env: { PATH: `${bin}:${process.env.PATH ?? ''}` },
+  claude: path.join(bin, 'claude'),
   prepare: async context => {
     await context.addInitScript(TRACE);
   },

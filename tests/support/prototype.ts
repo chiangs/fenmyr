@@ -21,7 +21,21 @@ export function freshRepo(prefix: string) {
 export async function fromGitMenu(page: Page, label: string | RegExp) {
   await quiet(page, { motion: false });
   await page.click('#prGit [data-git="more"]');
-  await page.locator('#rowMenu button', { hasText: label }).click();
+  const shown = () =>
+    page.evaluate(() => ({
+      menu: document.getElementById('rowMenu')?.innerText ?? 'closed',
+      bar: document.getElementById('prGit')?.innerText,
+    }));
+  const before = await shown();
+  // in CI on 2026-12-31 the menu closed under a press in tests/sync.ts, and nothing said what had changed
+  // (instrumentation: the cause is not known)
+  await page
+    .locator('#rowMenu button', { hasText: label })
+    .click()
+    .catch(async (e: unknown) => {
+      const seen = JSON.stringify({ before, now: await shown() });
+      throw new Error(`${label} in the git bar’s More menu was never pressed: ${seen}`, { cause: e });
+    });
 }
 
 // A prototype board made as the dialog makes one, with an empty chat: a screens prototype, or a process with `kind`.
