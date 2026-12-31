@@ -161,7 +161,7 @@ export function ask(
   };
   if (!chatOpen()) myraOpen(true);
   const mine = confirmed || !echo ? undefined : addMsg('me', typeof echo === 'string' ? echo : q),
-    run = new AskRun(asked.board, mine);
+    run = new AskRun(asked, mine);
   // stoppable from now until it ends, whichever way, so one waiting behind another can be stopped too
   return Turn.take(turn => answer(turn, asked, run, lyrics).finally(() => run.end()), session.board.id);
 }
@@ -188,7 +188,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     // the words the app sends from facts of its own aren't a request to tidy, set a timer or play an animation
     heard = isReadingAsk(q) || fromApp(sees) ? '' : q;
   // every way out before her answer arrives gives the message back, so a long one is never lost
-  const unsent = () => giveBack({ board: asked.board, words: asked.words, added: sees.added, cleared: asked.cleared });
+  const unsent = () => run.stopped || giveBack(asked, run.mine);
   const cannot = (why: string) => {
     if (!offlineMyra(heard, why)) unsent();
   };
@@ -293,7 +293,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     // An answer that was already on its way when Stop was pressed is dropped whole. Once the check is passed, the answer
     // lands as one and Stop is not offered, so no change is ever half made.
     if (run.stopped) return;
-    run.end();
+    run.landed();
     reached = true;
     noteSignIn(false);
     const held = await holdReply(parseAnswer(raw, lyrics), q, ctx);

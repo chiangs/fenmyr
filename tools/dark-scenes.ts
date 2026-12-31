@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { ROOT } from '../tests/support/launch.ts';
+import { CHAT_SCENES } from './dark-chat-scenes.ts';
 import { ROW_DELETE_SCENES, VAULT_SURE_SCENES } from './dark-danger-scenes.ts';
 import { PROTO_SCENES, pressEscape } from './dark-proto-scenes.ts';
 import { UPDATE_SCENES } from './dark-update-scenes.ts';
@@ -213,6 +214,7 @@ export const SCENES: Scene[] = [
   },
   // the strip of what Myra sees, with a card selected, and the slash menu that a "/" in her box opens
   { name: 'chat sees', run: SELECTED('note') },
+  ...CHAT_SCENES,
   // a plan waiting in the chat shows its boxes on the board, and goes when it is cancelled
   {
     name: 'plan',

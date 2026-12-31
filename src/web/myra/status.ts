@@ -2,6 +2,7 @@ import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import type { BusyLook, HeldLook, Look } from '../gooBusy.ts';
 import { settings } from '../settings/settings.ts';
+import { keepEditSeen } from './editSent.ts';
 import { goo } from './goos.ts';
 
 /** What Myra is busy with. Each writer holds its own job, so an answer that ends can't wipe a build's line. */
@@ -172,6 +173,7 @@ export function paintStatus() {
     d.innerHTML = '<i></i><i></i><i></i>';
     list.appendChild(d);
     list.scrollTop = list.scrollHeight;
+    keepEditSeen();
   } else if (!typing) dots?.remove();
 }
 

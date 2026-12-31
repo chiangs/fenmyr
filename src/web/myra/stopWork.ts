@@ -1,14 +1,13 @@
 import { $ } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { closestTo, isTyping, textField } from '../ui/dom.ts';
+import { STOPPED } from './chatLog.ts';
 import { reply } from './say.ts';
 import { stopAll, stoppable } from './stop.ts';
 
-const LINE = 'Okay, I’ve stopped.';
-
 /** Stops everything Myra is doing for the open board, and says so once. */
 function stopWork() {
-  if (stopAll(session.board.id)) reply(LINE);
+  if (stopAll(session.board.id)) reply(STOPPED);
 }
 
 // Ctrl+. (⌘. on a Mac), the key Stop names in its tip

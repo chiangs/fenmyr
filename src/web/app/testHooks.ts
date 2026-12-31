@@ -59,6 +59,7 @@ import {
 } from '../myra/birthday.ts';
 import { ask } from '../myra/chat.ts';
 import { draftBoards } from '../myra/chatDraft.ts';
+import { sentHeld } from '../myra/editSent.ts';
 import { goo } from '../myra/goos.ts';
 import { daily, greet, greeter, SLASH } from '../myra/greet.ts';
 import { heldLists, planAsk, settle } from '../myra/heldPlan.ts';
@@ -139,6 +140,7 @@ const makeHooks = () => ({
   stopRecordings,
   discardRecordings,
   nextBoards,
+  sentHeld,
   // what a build from the cards `sel` would take of a window of `window` tokens, as the chip's tooltip works it out
   buildUse: (sel: readonly string[], window: number) => buildUse(new Set(sel), window),
   draftBoards,

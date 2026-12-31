@@ -1,4 +1,4 @@
-import type { ChatMsg, SavedChat } from '../../shared/chat.ts';
+import { type ChatMsg, clip, type SavedChat } from '../../shared/chat.ts';
 import type { Board } from '../../shared/model.ts';
 import { uid } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
@@ -8,7 +8,22 @@ import { tourOffer, tourOfferGone } from '../proto/tourOffer.ts';
 import { settings } from '../settings/settings.ts';
 import { child, closestTo, esc, textField } from '../ui/dom.ts';
 import { type Act, storedOf } from './acts.ts';
+import { resend } from './askRun.ts';
+import { giveBackWords } from './chatDraft.ts';
+import { editBox, paintEditBox } from './editBox.ts';
+import {
+  beginEdit,
+  dropSent,
+  endEdit,
+  keepEditSeen,
+  type Line,
+  lastSent,
+  openEdit,
+  type Sent,
+  sameLine,
+} from './editSent.ts';
 import { renderGreeting } from './emptyChat.ts';
+import { stoppedMark, withCode } from './msgParts.ts';
 import { drawActs } from './replyView.ts';
 import { paintStatus } from './status.ts';
 import { paintSend } from './stop.ts';
@@ -133,24 +148,112 @@ function renderHistory() {
 
 // each message's buttons and boxes as they show, so one can be drawn again on its own
 const partsOf = new WeakMap<ChatMsg, HTMLElement>();
+const lineOf = (m: ChatMsg) => partsOf.get(m)?.parentElement;
 
-// Her file names, in backticks, show in code font, as when she explains a prototype's code. Built as text nodes, so
-// nothing she says is read as markup. Her bubble lays its children out as a column (it shares .myra with her figure), so
-// a line with code is one span, or each piece would sit on a line of its own.
-function withCode(d: HTMLElement, text: string) {
-  const pieces = text.split(/`([^`\n]+)`/);
-  if (pieces.length === 1) return void (d.textContent = text);
-  const line = d.appendChild(document.createElement('span'));
-  for (const [i, piece] of pieces.entries())
-    if (i % 2) line.appendChild(document.createElement('code')).textContent = piece;
-    else if (piece) line.append(piece);
+/** Has the open chat show what can be edited: the box in the place of the message being edited, or the button under the
+ *  last message sent for as long as it can be. The list stays at the bottom when it was. */
+export const paintEdit = () => keepFocus(placeEdit);
+
+// Runs what draws the chat, or a part of it, and leaves the focus where the person was writing or about to press: a
+// letter or a Backspace meant for the box would otherwise act on the board. The box at the bottom takes the focus of an
+// Edit and resend that is gone.
+function keepFocus(draw: () => void) {
+  const had = document.activeElement,
+    onButton = !!had?.matches('.mc-edit'),
+    inBox = !!had?.closest('.mc-editing');
+  draw();
+  if (document.activeElement === had || !(had instanceof HTMLElement)) return;
+  if (inBox && had.isConnected) had.focus({ preventScroll: true });
+  if (onButton)
+    ($('mcList').querySelector<HTMLElement>('.mc-edit') ?? textField('mcInput')).focus({ preventScroll: true });
 }
 
-// the small word under a question that was stopped before she answered
-function stoppedMark(d: HTMLElement) {
-  const mark = d.appendChild(document.createElement('small'));
-  mark.className = 'mc-stopped';
-  mark.textContent = 'Stopped';
+function placeEdit() {
+  const list = $('mcList'),
+    atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 2,
+    board = session.board?.id ?? '',
+    sent = lastSent(board),
+    edit = openEdit(board),
+    of = edit?.sent ?? sent,
+    m = of && chatLog().findLast(x => sameLine(x, of.line)),
+    line = m && lineOf(m),
+    was = list.querySelector<HTMLElement>('.mc-edit');
+  for (const other of list.querySelectorAll('.mc-msg[hidden]')) other.toggleAttribute('hidden', false);
+  for (const box of list.querySelectorAll('.mc-editing')) if (box !== edit?.box) box.remove();
+  if (!m || !line?.isConnected || edit) was?.remove();
+  if (!m || !line?.isConnected) return;
+  if (edit) {
+    paintEditBox(edit.box, sent !== edit.sent);
+    line.hidden = true;
+    if (line.nextElementSibling !== edit.box) line.after(edit.box);
+  } else if (line.nextElementSibling !== was || !was) line.after(editButton(m));
+  if (atBottom) list.scrollTop = list.scrollHeight;
+}
+
+function editButton(m: ChatMsg) {
+  $('mcList').querySelector('.mc-edit')?.remove();
+  const button = document.createElement('button'),
+    icon = Icon('redo', { size: 13 }),
+    which = clip(m.text.replace(/\s+/g, ' ').trim(), 60);
+  button.type = 'button';
+  button.className = 'mc-edit';
+  button.innerHTML = `${icon}<span>Edit and resend</span>`;
+  button.ariaLabel = `Edit and resend: ${which}`;
+  button.onclick = startEdit;
+  return button;
+}
+
+// Stops nothing: she goes on with the message until it is sent again.
+function startEdit() {
+  const board = session.board.id,
+    sent = lastSent(board);
+  if (!sent) return;
+  const { box, text, words } = editBox(sent.words, {
+    send: words => {
+      endEdit(board);
+      resend(sent, words, lastSent(board) !== sent);
+      paintEdit();
+      textField('mcInput').focus();
+    },
+    cancel: () => {
+      const back = openEdit(board)?.giveBack;
+      endEdit(board);
+      // refused while it was edited: it comes back as any refused message does, and not to be edited too
+      if (back) dropSent(board, sent.line);
+      back?.();
+      paintEdit();
+      ($('mcList').querySelector<HTMLElement>('.mc-edit') ?? textField('mcInput')).focus();
+    },
+  });
+  beginEdit(board, { sent, box, words });
+  paintEdit();
+  text.focus();
+  text.setSelectionRange(text.value.length, text.value.length);
+  keepEditSeen();
+}
+
+// A chat that was put away or trimmed takes its last message out of reach. Words being written in it go to the box at the
+// bottom when that is empty. Returns what gives its files back, when it was refused meanwhile.
+function letGo(board: string, chat: readonly ChatMsg[]) {
+  const gone = (sent: Sent | undefined) => sent && !chat.some(m => sameLine(m, sent.line)),
+    edit = openEdit(board);
+  if (gone(lastSent(board))) dropSent(board);
+  if (!edit || !gone(edit.sent)) return;
+  endEdit(board);
+  giveBackWords(board, edit.words());
+  return edit.giveBack;
+}
+
+/** Takes a message of the person's out of the open board's chat, and her line about stopping with it once no other
+ *  stopped question is above that. */
+export function removeMsg(line: Line) {
+  const log = chatLog(),
+    at = log.findLastIndex(m => sameLine(m, line));
+  if (at < 0) return;
+  const told = log[at]?.stopped && log[at + 1]?.text === STOPPED && !log[at - 1]?.stopped;
+  for (const m of log.splice(at, told ? 2 : 1)) lineOf(m)?.remove();
+  dropSent(session.board.id, line);
+  if (chatKeep() === 'board') save();
 }
 
 // A message with no words, such as a build's block, is only its parts, so it draws as a card, not a speech bubble.
@@ -168,18 +271,23 @@ function msgEl(m: ChatMsg, acts: readonly Act[] = m.acts ?? []) {
   return d;
 }
 
+/** What she says once she has stopped, under the questions that were. */
+export const STOPPED = 'Okay, I’ve stopped.';
+
 /** Marks the person's line as stopped, in the chat showing it and in the one kept with the board. */
 export function markStopped(m: ChatMsg) {
-  if (m.stopped) return;
-  m.stopped = true;
-  const d = partsOf.get(m)?.parentElement;
+  // the line as the chat has it now, which is another object once its board has been closed and opened again
+  const now = chatLog().findLast(x => sameLine(x, m)) ?? m;
+  if (now.stopped) return;
+  now.stopped = true;
+  const d = lineOf(now);
   if (d?.isConnected) stoppedMark(d);
   if (chatKeep() === 'board') save();
 }
 
 /** Moves keyboard focus onto a line of the open chat, as when the button that had it has gone. */
 export function focusMsg(m: ChatMsg) {
-  const d = partsOf.get(m)?.parentElement;
+  const d = lineOf(m);
   if (!d?.isConnected) return;
   d.tabIndex = -1;
   d.focus();
@@ -199,6 +307,13 @@ export function redrawMsgs(msgs: Iterable<ChatMsg>) {
 }
 
 export function renderChat() {
+  const giveBack = session.board && letGo(session.board.id, chatLog());
+  keepFocus(drawChat);
+  // once the chat is drawn, since giving files back can draw it again or add a line to it
+  giveBack?.();
+}
+
+function drawChat() {
   paintSend();
   $('mcHist').hidden = !(keepsHistory() && ((session.board.chats || []).length || appState.histOpen));
   $('mcHist').classList.toggle('on', appState.histOpen);
@@ -219,6 +334,7 @@ export function renderChat() {
     list.appendChild(msgEl(m));
   });
   if (offer) list.append(offer);
+  paintEdit();
   // a chat reopened while she is still answering gets her dots back
   paintStatus();
   list.scrollTop = list.scrollHeight;
@@ -236,6 +352,7 @@ export function chatLog(): ChatMsg[] {
 
 const append = (log: ChatMsg[], b: Board, m: ChatMsg) => {
   log.push(m);
+  if (m.who === 'me') dropSent(b.id);
   if (log.length > keptOf(b)) log.splice(0, log.length - keptOf(b));
 };
 
@@ -262,10 +379,14 @@ export function addMsg(who: string, text: string, acts: readonly Act[] = []) {
 function appendMsg(m: ChatMsg, acts?: readonly Act[]) {
   const list = $('mcList');
   list.querySelector('.mc-empty')?.remove();
-  if (m.who === 'me') tourOfferGone();
+  if (m.who === 'me') {
+    tourOfferGone();
+    paintEdit();
+  }
   // her lines go above the tour's offer, which stays under what she has said
   list.insertBefore(msgEl(m, acts), list.querySelector(':scope > .mc-offer'));
   list.scrollTop = list.scrollHeight;
+  keepEditSeen();
 }
 
 /** Shows lines just added to the open board's chat, leaving the lines showing and their buttons as they are. */
