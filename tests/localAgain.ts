@@ -120,6 +120,21 @@ await withApp('a paste stays for new words about it when the offer is pressed', 
   assert.strictEqual(await t.input(), 'new words about it');
   assert.strictEqual(await chips(t), 1);
 });
+await withApp('a paste goes along when other words were being written before the refusal', {}, async t => {
+  await t.openChat();
+  await pasteIntoChat(t.page, longText(80));
+  await holdNext(t, 'ask');
+  await send(t, Q);
+  await isHeld(t);
+  await t.page.fill('#mcInput', 'something else');
+  await refuse(t, 'no-server');
+  assert.strictEqual(await chips(t), 1, 'given back');
+  await runOnClaude(t, '#mcList');
+  await saidLast(t, 'ok');
+  await quiet(t.page);
+  assert.strictEqual(await t.input(), 'something else');
+  assert.strictEqual(await chips(t), 0, 'it went with its question');
+});
 await withApp('an unchanged message takes its paste along when the offer is pressed', {}, async t => {
   await t.openChat();
   await pasteIntoChat(t.page, longText(80));

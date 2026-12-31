@@ -152,4 +152,15 @@ export async function withApp(name: string, opts: Opts, run: (t: App) => Promise
 }
 export const runOnClaude = (t: App, where: '#mcList' | '#mActs') =>
   t.page.locator(where).getByRole('button', { name: 'Run on Claude' }).last().click();
-export const saidLast = (t: App, words: string) => t.lines.last().filter({ hasText: words }).waitFor();
+// says what her last line was when these words never came, since a time-out alone doesn't
+export const saidLast = (t: App, words: string) =>
+  t.lines
+    .last()
+    .filter({ hasText: words })
+    .waitFor()
+    .catch(async (e: unknown) => {
+      const { words: said } = await t.last();
+      throw new Error(`she never said “${words}”. Her last line: “${said}”, her status: “${await t.status()}”`, {
+        cause: e,
+      });
+    });
