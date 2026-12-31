@@ -1,39 +1,31 @@
-// The theme picker in Settings and in setup: a group of radio rows for light and one for dark, each showing the theme's
-// name and a row of its colours. Settings lists every theme, setup the few that fit its step. The rows are drawn once in
-// each place; after that only which one is selected changes. Choosing goes through the same data-seg handler as every
-// other choice, so the setting is saved and the page restyled with no reload.
+// The theme picker in Settings and in setup: a row of tiles for light and one for dark, each a radio with a small picture of
+// the theme over its name. Settings shows every theme, setup the few that fit its step. The tiles are drawn once in each
+// place; after that only which one is selected changes. Choosing goes through the same data-seg handler as every other choice,
+// so the setting is saved and the page restyled with no reload.
 import { $ } from '../core/dom.ts';
 import { htmlIn, oneIn } from '../ui/dom.ts';
 import { caelestiaFor, themeFor } from './activeTheme.ts';
+import { lookPreview } from './lookPreview.ts';
 import { settings } from './settings.ts';
 import { type Mode, THEMES, type Theme, themeName, themeOf } from './themes.ts';
 
-// the themes setup offers: a row for every theme would not fit its step in a small window
+// the themes setup offers: a tile for every theme would not fit its step in a small window
 export const SETUP_THEMES: readonly string[] = ['default', 'fog', 'midsummer', 'clear', 'polar-night', 'lantern'];
-
-// the board (outlined, since it can be as light as the panel), the panel, the accent, then the seven card fills in order
-const chipsOf = (t: Theme) => [
-  t.tokens.bg,
-  t.tokens.panel,
-  t.tokens.accent,
-  ...Object.values(t.tokens.cards).map(c => c.fill),
-];
 
 function rowOf(t: Theme) {
   const id = themeName(t),
     accessible = t.target === 'aaa',
     label = accessible ? `${t.name}, accessible` : t.name,
     sub = accessible ? '<small>Accessible</small>' : '',
-    chips = chipsOf(t)
-      .map(c => `<i style="background:${c}"></i>`)
-      .join('');
-  return `<button type="button" class="tp-row" role="radio" data-v="${id}" aria-label="${label}"><span class="tp-radio" aria-hidden="true"></span><span class="tp-name">${t.name}${sub}</span><span class="tp-chips" aria-hidden="true">${chips}</span></button>`;
+    picture = lookPreview(t),
+    inside = `${picture}<span class="tp-name">${t.name}${sub}</span>`;
+  return `<button type="button" class="tp-row" role="radio" data-v="${id}" aria-label="${label}">${inside}</button>`;
 }
 
 const groupOf = (picker: HTMLElement, mode: Mode) =>
   oneIn(picker, `[data-seg="${mode === 'dark' ? 'darkTheme' : 'lightTheme'}"]`);
 
-// the arrow keys move between the rows of a group, and a row takes the choice as it takes the focus; the arrow stops
+// the arrow keys move between the tiles of a group, and a tile takes the choice as it takes the focus; the arrow stops
 // here, so it doesn't also turn setup's page or the tour's
 function moveWithArrows(group: HTMLElement) {
   group.onkeydown = e => {
