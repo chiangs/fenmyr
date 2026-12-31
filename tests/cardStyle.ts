@@ -118,12 +118,12 @@ await c.check('Raised lifts the card off the board in its own colour, in light a
         return paper ? getComputedStyle(paper).boxShadow : '';
       });
       assert.ok(ring.includes('3px 0px 0px') || /0px 0px 0px 3px/.test(ring), `${mode}: with its 3 px ring (${ring})`);
-      // what is not a note, a list or a section is not drawn raised
+      // a picture takes the shade too (tests/cardShade.ts)
       const picture = await page.evaluate(() => {
         const paper = document.querySelector('#cards [data-id="im"] > .card-paper');
         return paper ? getComputedStyle(paper).boxShadow : '';
       });
-      assert.ok(!picture.includes('8px 8px 21px'), `${mode}: a picture is left as it was`);
+      assert.ok(picture.includes('8px 8px 21px'), `${mode}: a picture has the shade (${picture})`);
       assert.deepStrictEqual(l.errors, [], 'no page errors');
     } finally {
       await l.close();

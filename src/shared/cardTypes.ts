@@ -67,7 +67,16 @@ const CARD_TYPES = {
     textColour: true,
     measured: true,
   },
-  image: { label: 'Image', size: [260, 220], roundable: true, corners: 12, noLabel: true, pictured: true, mood: true },
+  image: {
+    label: 'Image',
+    size: [260, 220],
+    roundable: true,
+    corners: 12,
+    noLabel: true,
+    shaded: true,
+    pictured: true,
+    mood: true,
+  },
   link: { label: 'Link', size: [260, 210], wordy: true, fillable: true, shaded: true, missed: ['link'] },
   colour: { label: 'Colour', size: [120, 150], wordy: true, noLabel: true, shaded: true, mood: true },
   collection: {
@@ -103,6 +112,7 @@ const CARD_TYPES = {
   video: { label: 'Video', size: [360, 246], shaded: true, notInTemplates: true, missed: ['sound', 'frames'] },
   spotify: {
     label: 'Spotify',
+    shaded: true,
     wordy: true,
     notInTemplates: true,
     noun: ['Spotify card', 'Spotify cards'],
@@ -160,9 +170,10 @@ const CARD_TYPES = {
     wireframe: true,
     noTilt: true,
   },
-  font: { label: 'Font', size: [300, 210], fontable: true, mood: true },
+  font: { label: 'Font', size: [300, 210], fontable: true, shaded: true, mood: true },
   vaultNote: {
     label: 'Vault note',
+    shaded: true,
     size: [300, 270],
     fillable: true,
     sized: true,

@@ -1606,8 +1606,7 @@ body.web .conns { display: none; }
 .su-notes { margin: 12px 0 2px 46px; padding: 0; list-style: none; display: grid; gap: 6px; }
 .su-notes li { font: 500 13px/1.4 var(--font); color: var(--ink); } .su-notes li::before { content: "✦ "; color: var(--coach-ink); }
 .gear.has-update { position: relative; } .gear.has-update::before { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--gear-bg); box-shadow: 0 0 0 2px var(--snow); }/* the person who made it */
-/* only a raised look draws the feedback's and the maker's boxes as one, and Mochiboard's and the licences'; elsewhere they stand
-   apart as before */
+/* only a raised look draws the feedback's and the maker's boxes as one; elsewhere they stand apart as before */
 .set-thanks { display: contents; }
 .set-thanks:has(> .tab-off) { display: none; }
 .set-maker { text-align: center; padding: 22px 18px 20px !important; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--blush); border: 0 !important; margin: 6px 0; }
@@ -2304,7 +2303,7 @@ body.dark .grid-shapes button { box-shadow: inset 0 0 0 1.5px var(--sh-bg-2); }
 .vd-play svg { width: 20px; height: 20px; fill: currentColor; margin-left: 3px; }
 .vd-play:hover { transform: scale(1.06); }
 .card.video.playing .vd-play { opacity: 0; pointer-events: none; }
-.vd-bar { flex: none; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--fill, var(--snow)); }
+.vd-bar { flex: none; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; }
 .vd-bar button { border: 0; background: none; cursor: pointer; color: var(--ink); font: 600 12px/1 var(--font); }
 .vd-pp { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--action-paint) !important; color: var(--action-ink) !important; }
 .vd-pp:hover { background: var(--action-hover-paint) !important; }
@@ -4582,7 +4581,7 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   #gridShapes button.on:hover { transform: none; background: var(--lit-hover-bg); }
   #gridShapes button.on i { background: var(--accent-text); }
   /* An info box is a well, the panel's colour pressed in, as the board list is: Claude usage, Updates, the tour's, the feedback's,
-     the maker's, Mochiboard's and the licences' boxes. A command to copy and GitHub's code are wells one row high, as a field is.
+     the maker's and the licences' boxes. A command to copy and GitHub's code are wells one row high, as a field is.
      Update now's box keeps its tint, which says a new version is ready. The buttons in them keep their roles */
   #settings .usage, #settings .set-update, #settings .set-start, #settings .set-maker { border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   /* About's wells stand 16 px apart, so each reads as its own, and a well's edge parts it from the row above, so that row
@@ -4593,10 +4592,6 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   #settings .set-thanks { display: block; margin-bottom: 16px; border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   #settings .set-thanks .set-feedback, #settings .set-thanks .set-maker { margin: 0; border-radius: 0; background: none; box-shadow: none; }
   #settings .set-thanks .set-maker { padding-top: 4px !important; }
-  /* Mochiboard's credit and the licences share the last well too, the licences first, so the credit ends the tab */
-  #settings .set-made { display: flex; flex-direction: column; }
-  #settings .set-thanks .set-credit, #settings .set-thanks .set-lic { margin: 0; border-radius: 0; background: none; box-shadow: none; }
-  #settings .set-made .set-lic { order: -1; }
   #settings .set-update.ready { background: var(--m-set-update-ready-bg); }
   #settings .rl-cmd, #settings .gs-code { border-radius: var(--row-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   #settings .su-icon { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
