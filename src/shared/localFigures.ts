@@ -22,6 +22,8 @@ export type LocalFigures = {
    *  run with. */
   classes: Record<'12gb' | '24gb', { most: number; window: number }>;
   charsPerToken: number;
+  /** The share of a window left free, for an estimate that comes out too low. */
+  margin: number;
 };
 
 /** Whether the figures below were measured. Until the trial of local models has run (#1227) they are stand-ins. */
@@ -51,4 +53,5 @@ export const LOCAL_FIGURES: LocalFigures = {
   },
   classes: { '12gb': { most: 10, window: 8_000 }, '24gb': { most: 21, window: 16_000 } },
   charsPerToken: 3,
+  margin: 0.1,
 };
