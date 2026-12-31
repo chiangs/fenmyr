@@ -82,6 +82,8 @@ async function press(page: Page, selector: string, down: boolean) {
 // its pressed check up to 0.9 px off centre. Which fraction it lands at depends on the rows above it, so it is put on a
 // whole pixel before it is measured.
 async function onWholePixel(page: Page, selector: string) {
+  // a row further down the tab is out of the picture until it is scrolled to
+  await page.locator(selector).scrollIntoViewIfNeeded();
   const { y } = await rect(page, selector);
   await page.addStyleTag({ content: `${ROW} { position: relative; top: ${Math.round(y) - y}px; }` });
   await still(page);

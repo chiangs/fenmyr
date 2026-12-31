@@ -40,6 +40,7 @@ try {
       'Your boards': 'general',
       'Camera & microphone': 'general',
       'What she can do': 'myra',
+      'Local models': 'myra',
       'How she talks': 'myra',
       'Her chats': 'myra',
       'How she looks': 'myra',
