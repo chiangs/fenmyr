@@ -6,7 +6,7 @@ import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { timerRequest } from '../features/duration.ts';
-import { clearGlow, runTimerRequest } from '../features/timer.ts';
+import { type Acted, clearGlow, runTimerRequest } from '../features/timer.ts';
 import { settings } from '../settings/settings.ts';
 import { elementById, textField } from '../ui/dom.ts';
 import { aiGrants, gatherVault, gatherVaultTasks, readAdded, type VaultTasksUsed } from '../vault/ask.ts';
@@ -39,7 +39,7 @@ import { chatSketches, sketchPictures, sketchTokens } from './sketchSees.ts';
 import { initSlashMenu, slash } from './slash.ts';
 import { initStatus, noteSignIn, startJob } from './status.ts';
 import { initStop } from './stopWork.ts';
-import { dropVibe, isReadingAsk, vibeAsk, vibeSees } from './vibeHeld.ts';
+import { dropVibe, isReadingAsk, readAgain, readingAsked, type Vibe, vibeAsk, vibeSees } from './vibeHeld.ts';
 
 const leftOut = (titles: string[]) => {
   const names = titles.map(t => `“${t}”`).join(', '),
@@ -52,14 +52,15 @@ const NO_CLAUDE = "I need Claude Code on this computer to think. It's a one-time
 export let animAskedAt = 0;
 export let timerAskedAt = 0;
 
-// A question as it was asked. `did`: what the app already did for the sentence; `sees`: what the "Myra sees" strip sent
+// A question as it was asked. `acted`: what the app already did for the sentence; `reading`: the /vibe it asks for; `sees`: what the "Myra sees" strip sent
 // with it.
 // `words`: the sentence when the person typed it, which a refusal puts back in the input; `cleared`: the Clear all chats
 // count it was asked at.
 type Asked = {
   q: string;
   confirmed: boolean;
-  did: string[];
+  acted: Acted[];
+  reading: Vibe | null;
   sees: Sees;
   board: string;
   words: string;
@@ -85,7 +86,8 @@ export function ask(
   const asked: Asked = {
     q,
     confirmed,
-    did: confirmed || isReadingAsk(q) || fromApp(sees) ? [] : actOnSentence(q),
+    acted: confirmed || isReadingAsk(q) || fromApp(sees) ? [] : actOnSentence(q),
+    reading: isReadingAsk(q) ? readingAsked(session.board.id) : null,
     sees: sees ?? vibeSees(session.board.id, takeSees()),
     board: session.board.id,
     words: typed && !confirmed ? q : '',
@@ -105,43 +107,46 @@ function put(asked: Asked, mine: ChatMsg | undefined, lyrics: SongLyrics[], on?:
 
 // what the app already did for this sentence, so her answer can go with it
 function actOnSentence(q: string) {
-  const did: string[] = [];
+  const acted: Acted[] = [];
   const an = animRequest(q);
   if (an) {
     animAskedAt = Date.now();
     const n = an === '*' ? pickAnim() : an;
-    if (playAnim(n, false)) did.push(`played her ${n} animation`);
+    if (playAnim(n, false)) acted.push({ did: `played her ${n} animation`, line: '' });
   }
   const tr = timerRequest(q);
   if (tr) {
     timerAskedAt = Date.now();
-    did.push(runTimerRequest(tr));
+    acted.push(runTimerRequest(tr));
   }
-  return did;
+  return acted;
 }
 
 async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[], on?: RunOn) {
-  const { q, confirmed, did, sees } = asked,
+  const { q, confirmed, sees } = asked,
     // the words the app sends from facts of its own aren't a request to tidy, set a timer or play an animation
-    // and what the app did for a sentence isn't done again when it is asked again on another model
+    // and what the app did for a sentence isn't done or said again when it is asked again on another model
+    acted = on ? [] : asked.acted,
     heard = on || isReadingAsk(q) || fromApp(sees) ? '' : q,
+    // read once, since the person can pick another model while this waits
     local = localFor(on);
   // every way out before her answer arrives gives the message back, so a long one is never lost
   const unsent = () => run.stopped || giveBack(asked, run.mine);
   const cannot = (why: string, offer?: Offer) => {
-    if (!offlineMyra(heard, why, offer)) unsent();
+    if (!offlineMyra(heard, why, offer, acted)) unsent();
   };
   // what an offer's button does: the same question once more, with all it was sent with
   const again = (model: RunOn) => {
     takeBack(asked, run.mine);
     if (!chatOpen()) myraOpen(true);
-    return put(asked, run.mine, lyrics, model);
+    const once = () => put(asked, run.mine, lyrics, model);
+    return asked.reading ? readAgain(asked.reading, once) : once();
   };
   // Claude can't be reached, and once her answer is in (`reached`) there is nothing left to ask another model
   const noClaude = async (why: string, reached = false) => {
     const or = reached ? undefined : await orLocal('ask', again);
     if (run.stopped) return;
-    if (reached) offlineMyra(heard, why);
+    if (reached) offlineMyra(heard, why, undefined, acted);
     else if (turn.stillOpen()) cannot(why, withoutClaude(why, or));
     else unsent();
   };
@@ -212,15 +217,16 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     if (!turn.stillOpen()) return unsent();
     const count = sketches.files.length + cards.pictures.length,
       pictures = { count, tokens: sketchTokens(drawn, session.board.cards) + cards.tokens },
-      { board, use } = fitBoard(picked, windowOf(modelLists(), modelFor(on)), pictures, run.mine);
+      { board, use } = fitBoard(picked, windowOf(modelLists(), modelFor(local ?? on)), pictures, run.mine);
     ctx.use = withNoPicture(use, cards);
+    const did = asked.acted.map(a => a.did).join('; ');
     const asking = Fenmyr.ask(
       (window.myraName && window.myraName !== 'Myra'
         ? `(The person named you ${window.myraName}. That's your name now; sign off and refer to yourself that way.) `
         : '') +
         q +
-        (did.filter(Boolean).length
-          ? ` (The app has already done this for them: ${did.filter(Boolean).join('; ')}. Do not claim you cannot. Answer in a short line.)`
+        (did
+          ? ` (The app has already done this for them: ${did}. Do not claim you cannot. Answer in a short line.)`
           : ''),
       board,
       confirmed,
@@ -239,7 +245,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
         vibe: vibeAsk(asked.board, lyrics),
         id: run.id,
       },
-      on,
+      local ?? on,
     );
     run.sent();
     const raw = await asking;
@@ -257,13 +263,13 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     const why = messageOf(err);
     const code = codeOf(err);
     // once her answer is in, a failure is in applying it, and what the person sent has been read
-    if (local) {
-      const offer = afterLocal(err, again, on);
-      if (reached || !offer) return reply(`Hmm, I couldn't use that answer: ${why}`);
+    const offer = afterLocal(err, again, local);
+    if (offer) {
+      if (reached) return reply(`Hmm, I couldn't use that answer: ${why}`);
       // the button would ask it of the board now open, which it isn't about
       const here = turn.stillOpen();
       // she can't think at all, so what the app can do for the sentence by itself is done, as when Claude is missing
-      if (here && (code === 'no-server' || code === 'no-model' || code === 'not-local'))
+      if (here && (acted.length || code === 'no-server' || code === 'no-model' || code === 'not-local'))
         return cannot(offer.words, offer);
       reply(offer.words, 0, here ? offer.acts : []);
       return unsent();

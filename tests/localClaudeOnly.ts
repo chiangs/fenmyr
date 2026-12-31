@@ -33,7 +33,7 @@ const l = await launch({
   open: 'one',
   claude: true,
   ollama: server.address,
-  settings: { chatKeep: 'board', myraModel: LOCAL },
+  settings: { chatKeep: 'board', higgs: true, myraModel: LOCAL },
 });
 const { page } = l;
 const claude = buildStandIn(l);
@@ -60,6 +60,7 @@ try {
   git('add', '-A');
   git('commit', '-qm', 'start');
   await settle(page);
+  const proto = await page.evaluate(() => window.__fenmyr.curBoard().id);
 
   await c.check('a build says the model can’t, and leaves no trace of having begun', async () => {
     await page.evaluate(() =>
@@ -139,6 +140,57 @@ try {
     assert.deepStrictEqual(runs(), { asks: 1, builds: 1, explains: 1 });
     assert.match(claude.asks()[0] ?? '', /a teal square/);
     assert.deepStrictEqual(await saved(), LOCAL);
+  });
+
+  await c.check('a price asked of Claude by the press carries on to the pictures it is for', async () => {
+    await page.evaluate(() => {
+      const card = window.__fenmyr.curBoard().cards.find(k => k.id === 'spot');
+      if (card?.type === 'box') delete card.src;
+      window.__fenmyr.selectOnly(['spot']);
+    });
+    claude.answer({ perImage: 2, balance: 100 });
+    await page.locator('#selbar [data-fill]').evaluate(b => b instanceof HTMLElement && b.click());
+    await page.getByRole('button', { name: 'Fill 1 with Higgsfield' }).click();
+    await page.getByRole('button', { name: 'Run on Claude' }).last().click();
+    const yes = page.getByRole('button', { name: 'Yes, make 1' });
+    await yes.waitFor();
+    assert.strictEqual(runs().asks, 2, 'the price');
+    claude.answer({ images: [] });
+    await yes.click();
+    await page.getByText('Nothing was placed.').first().waitFor();
+    assert.strictEqual(runs().asks, 3, 'and the pictures, with no second question about the model');
+    assert.deepStrictEqual(await saved(), LOCAL);
+  });
+
+  await c.check('a build that waits while a local model is picked isn’t started, and one tap starts it', async () => {
+    const pick = async (name: string) => {
+      await page.click('#mcModel');
+      await page.waitForSelector('#mcModelMenu');
+      await still(page);
+      await page.locator('#mcModelMenu [role="menuitemradio"]', { hasText: name }).click();
+    };
+    const build = (request: string) =>
+      page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it.', build: { request: r } }, r), request);
+    await page.evaluate(id => window.__fenmyr.openBoard(id), proto);
+    await still(page);
+    await pick('Default');
+    claude.next({ files: { 'src/App.tsx': 'export function App() { return <h1>Two</h1>; }\n' }, hold: true });
+    await build('A second page.');
+    await eventually(() => claude.wrote(), 1, { label: 'the second build runs' });
+    await build('A third page.');
+    await page.locator('#mcList .m-summary', { hasText: 'Waiting for the build before it' }).waitFor();
+    await pick('small:4b');
+    claude.release();
+    await page
+      .locator('#mcList .mc-msg.myra', { hasText: 'You picked another model while that build waited' })
+      .waitFor();
+    await offered();
+    assert.strictEqual(runs().builds, 2, 'only the one that was asked for on Claude and had begun');
+    claude.next({ files: { 'src/App.tsx': 'export function App() { return <h1>3</h1>; }\n' }, reply: 'Done: third.' });
+    await offers.last().click();
+    await page.locator('#mcList .mc-msg.myra', { hasText: 'Done: third.' }).waitFor();
+    assert.strictEqual(runs().builds, 3);
+    assert.match(claude.builds()[2] ?? '', /A third page\./);
   });
 
   await c.check('the local server was asked for no chat', async () => {

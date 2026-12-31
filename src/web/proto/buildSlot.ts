@@ -48,6 +48,8 @@ export type Waiting = Pick<Running, 'build' | 'board' | 'root' | 'request' | 'ca
   pictures: Promise<Pick<Args, 'pictures' | 'unseen' | 'tooBig' | 'over'>>;
   // the model for this build alone, when an offer named one
   on: RunOn | undefined;
+  // asks for it once more, on the model an offer names
+  again: (on: RunOn) => unknown;
   // it waited behind another build or a check, so a screen reader hears when it starts
   waited: boolean;
 };

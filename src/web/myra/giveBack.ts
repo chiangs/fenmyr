@@ -27,11 +27,13 @@ export function giveBack(unsent: Unsent, line: Line | undefined) {
     );
 }
 
-/** Takes back what `giveBack` gave, as the message is to be asked again after all: the words when the input still holds
- *  just those, and what went with it. */
+/** Takes back what `giveBack` gave, as the message is to be asked again after all: the words and what went with them,
+ *  while the input still holds just those words. */
 export function takeBack({ board, words, sees }: Unsent, line: Line | undefined) {
   const edit = editOf(board, line);
   if (edit) delete edit.giveBack;
+  // words the person has changed are a message of their own by now, and what was added may be for it
+  if (textField('mcInput').value !== words) return;
   for (const a of sees.added) removeAdded(a.id);
-  if (words && textField('mcInput').value === words) setChatText('');
+  if (words) setChatText('');
 }

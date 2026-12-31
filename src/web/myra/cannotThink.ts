@@ -1,7 +1,7 @@
 import { parentOf } from '../cards/collection.ts';
 import { appState, session } from '../core/state.ts';
 import { timerRequest } from '../features/duration.ts';
-import { runTimerRequest } from '../features/timer.ts';
+import { type Acted, runTimerRequest } from '../features/timer.ts';
 import { settings } from '../settings/settings.ts';
 import { animIntent, pickAnim, playAnim } from './anim.ts';
 import { DL, GUIDE } from './links.ts';
@@ -33,15 +33,16 @@ export function withoutClaude(why: string, or?: Offer): Offer {
   };
 }
 
-/** Does what the app can do for a sentence without her thinking, and otherwise says `offer`. True when it was something it
+/** Does what the app can do for a sentence without her thinking, and otherwise says `offer`. What it did as the sentence was
+ *  sent (`acted`) is said and not done again. True when it was something it
  *  could do, and false when all she did was say she can't. Rows aren't what someone who asked for notes to be sorted wanted,
  *  so she lines them up only when no other model could be asked. */
-export function offlineMyra(q: string, why: string, offer = withoutClaude(why)): boolean {
+export function offlineMyra(q: string, why: string, offer = withoutClaude(why), acted: readonly Acted[] = []): boolean {
   // she just learned she can't think, so the header stops saying Ready
   paintStatus();
-  const tr = timerRequest(q);
-  if (tr) {
-    runTimerRequest(tr, true);
+  if (acted.length) {
+    const lines = acted.flatMap(a => (a.line ? [a.line] : []));
+    if (lines.length) reply(lines.join(' '));
     return true;
   }
   const an = animIntent(q);

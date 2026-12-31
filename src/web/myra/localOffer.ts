@@ -44,9 +44,11 @@ export function needsClaude(job: MyraJob, again: Again, on?: RunOn): boolean {
   return true;
 }
 
-/** What she says of a call to a local model that failed, or undefined when the call was one to Claude. */
-export function afterLocal(err: unknown, again: Again, on?: RunOn): Offer | undefined {
-  const model = localFor(on);
+/** What she says of a call to a local model that failed, or undefined when the call was one to Claude. `began`: the local
+ *  one it began with. Only a local model's call is ever `not-local`, so one that began with Claude and ends so was sent after
+ *  the person picked a local model. */
+export function afterLocal(err: unknown, again: Again, began: LocalChoice | undefined): Offer | undefined {
+  const model = began ?? (codeOf(err) === 'not-local' ? localFor() : undefined);
   if (!model) return undefined;
   const acts = onClaude(again);
   return { words: stoppedWords(codeOf(err), nameOf(model)) ?? messageOf(err), acts, other: acts.length > 0 };

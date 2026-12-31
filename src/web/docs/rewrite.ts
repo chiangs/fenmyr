@@ -4,7 +4,7 @@ import { session, stillOn } from '../core/state.ts';
 import { claudeWhy } from '../myra/helpers.ts';
 import { GUIDE } from '../myra/links.ts';
 import { afterLocal, orLocal } from '../myra/localOffer.ts';
-import type { RunOn } from '../myra/runOn.ts';
+import { localFor, type RunOn } from '../myra/runOn.ts';
 import { type SayAction, say } from '../myra/say.ts';
 import { startJob } from '../myra/status.ts';
 import { esc } from '../ui/dom.ts';
@@ -25,14 +25,13 @@ export async function rewrite(how: string, on?: RunOn) {
   const text = e.state.doc.textBetween(from, to, '\n'),
     size = e.state.doc.content.size;
   const around = e.state.doc.textBetween(Math.max(0, from - 700), Math.min(size, to + 700), '\n');
+  // read once, since the person can pick another model while this runs
+  const local = localFor(on);
   // what an offer's button does: the same words again, if they are still there
   const again = (model: RunOn) => {
-    if (
-      ed !== e ||
-      docCard !== doc ||
-      e.state.doc.content.size < to ||
-      e.state.doc.textBetween(from, to, '\n') !== text
-    )
+    if (ed !== e || docCard !== doc)
+      return say('That doc is closed now. Open it, select the words and ask me again.', 8000);
+    if (e.state.doc.content.size < to || e.state.doc.textBetween(from, to, '\n') !== text)
       return say('Those words have changed since. Select them and ask me again.', 8000);
     e.commands.setTextSelection({ from, to });
     return rewrite(how, model);
@@ -46,7 +45,7 @@ export async function rewrite(how: string, on?: RunOn) {
   const job = startJob({ kind: 'rewriting' });
   $('dvSaved').textContent = 'Myra is rewriting…';
   try {
-    const out = ((await Fenmyr.rewrite(text, how, doc.title || '', around, on)) || '').trim();
+    const out = ((await Fenmyr.rewrite(text, how, doc.title || '', around, local ?? on)) || '').trim();
     if (!out) throw new Error('Myra came back empty-handed');
     // the editor is shared by every doc, so once this one is closed its words would land in another, or nowhere
     if (docCard !== doc || !stillOn(boardId)) {
@@ -65,8 +64,8 @@ export async function rewrite(how: string, on?: RunOn) {
     ]);
   } catch (err) {
     const code = codeOf(err);
-    const local = afterLocal(err, again, on);
-    if (local) say(local.words, 0, local.acts);
+    const offer = afterLocal(err, again, local);
+    if (offer) say(offer.words, 0, offer.acts);
     else if (code === 'no-claude')
       await noClaude(
         claudeWhy() ?? "I need Claude Code to rewrite things. It's a one-time setup with your Claude account.",
