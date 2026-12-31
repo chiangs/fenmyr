@@ -21,6 +21,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { readDescriptions } from './code-map/descriptions.ts';
+import { withOwnData } from './own-data.ts';
 import { allTests, type Part, readTimes, runsAlone, slowest, split, timesFrom, writeTimes } from './test-parts.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -211,8 +212,12 @@ async function run(tests: string[], lag: Lag, repeat: number, jobs: number): Pro
   const one = async ({ file, i }: { file: string; i: number }, hold: boolean) => {
     const described = `${file}: ${descriptions[file] ?? 'no description'}`;
     const title = repeat > 1 ? `${described} (run ${i} of ${repeat})` : described;
-    const r = await runFile(file, title, env, hold);
-    if (!r.ok) failedRuns.set(file, (failedRuns.get(file) ?? 0) + 1);
+    const { result, left } = await withOwnData(own => runFile(file, title, { ...env, ...own }, hold));
+    if (left.length) {
+      const why = `${file} wrote ${left.join(', ')} where Fenmyr keeps its own files, so run by itself it writes to yours. Set its home before it imports from src/host.`;
+      console.log(process.env.GITHUB_ACTIONS === 'true' ? `::error title=${file} failed::${why}` : why);
+    }
+    if (!result.ok || left.length) failedRuns.set(file, (failedRuns.get(file) ?? 0) + 1);
   };
   const alone = jobs > 1 ? tests.filter(runsAlone) : [];
   await inPool(runs(tests.filter(t => !alone.includes(t))), jobs, r => one(r, jobs > 1));
