@@ -7,7 +7,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { CodeAgent } from '../src/host/codeAgent.ts';
-import { listModels, parseChoice } from '../src/host/models.ts';
 import type { BuildEvent } from '../src/shared/build.ts';
 import {
   listing,
@@ -28,6 +27,7 @@ claudeStandIn(
 console.log(JSON.stringify({ type: 'result', is_error: false, result: 'ok' }));
 `,
 );
+const { listModels, parseChoice } = await import('../src/host/models.ts');
 const claude = await import('../src/host/claude.ts');
 const { claudeCode } = await import('../src/host/claudeCode.ts');
 const { startBuild } = await import('../src/host/build.ts');
