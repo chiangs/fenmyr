@@ -1,5 +1,6 @@
 import type { Ops } from '../../shared/ops.ts';
 import { call, desktopOnly, picture } from '../hostCall.ts';
+import type { RunOn } from '../myra/runOn.ts';
 
 // Git and GitHub, for linking projects to repos. Only the desktop app can reach them.
 export const repoOps = {
@@ -34,13 +35,13 @@ export const repoOps = {
   protoRead: (o: Ops['protoRead']['args']) => call('protoRead', o),
   previewOpen: (o: Ops['previewOpen']['args']) => call('previewOpen', o),
   previewPage: (o: Ops['previewPage']['args']) => call('previewPage', o),
-  protoBuild: (o: Ops['protoBuild']['args']) => call('protoBuild', o),
+  protoBuild: (o: Ops['protoBuild']['args'], on?: RunOn) => call('protoBuild', o, on),
   protoBuildStop: (id: string) => call('protoBuildStop', { id }),
   captureArea: (o: Ops['captureArea']['args']) => picture('captureArea', o),
   protoLastChange: (o: Ops['protoLastChange']['args']) => call('protoLastChange', o),
   protoUndo: (o: Ops['protoUndo']['args']) => call('protoUndo', o),
   protoKeepBuild: (o: Ops['protoKeepBuild']['args']) => call('protoKeepBuild', o),
-  protoExplain: (o: Ops['protoExplain']['args']) => call('protoExplain', o),
+  protoExplain: (o: Ops['protoExplain']['args'], on?: RunOn) => call('protoExplain', o, on),
   protoModule: (o: Ops['protoModule']['args']) => call('protoModule', o),
   protoInstall: (o: Ops['protoInstall']['args']) => call('protoInstall', o),
   gitFetch: (o: Ops['gitFetch']['args']) => call('gitFetch', o),

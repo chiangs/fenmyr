@@ -3,7 +3,7 @@ import { LOCAL_JOBS, type MyraJob } from '../shared/localJobs.ts';
 import type { Ops } from '../shared/ops.ts';
 import { showAll } from './canvas/offView.ts';
 import { TIMEOUTS } from './hostTimeouts.ts';
-import { settings } from './settings/settings.ts';
+import { modelFor, type RunOn } from './myra/runOn.ts';
 
 type Waiting = {
   res: (value: never) => void;
@@ -72,16 +72,17 @@ function startLimit(id: number, op: keyof Ops) {
   }, ms);
 }
 
-export const call = <K extends keyof Ops>(op: K, args?: Ops[K]['args']) => {
+/** `on`: for an op that runs on Myra's model, the model for this call alone, in place of the saved choice. */
+export const call = <K extends keyof Ops>(op: K, args?: Ops[K]['args'], on?: RunOn) => {
   const done = new Promise<Ops[K]['result']>((res, rej) => {
     const id = nextId();
     waiting.set(id, { res, rej, op });
     const post = () => {
-      const myraModel = runsClaude(op) ? settings.myraModel : undefined;
+      const myraModel = runsClaude(op) ? modelFor(on) : undefined;
       startLimit(id, op);
       window.fenmyrHost?.post({ id, op, args: myraModel ? { ...args, myraModel } : (args ?? {}) });
     };
-    const held = runsClaude(op) ? beforeClaude() : undefined;
+    const held = runsClaude(op) && on === undefined ? beforeClaude() : undefined;
     // a check that fails must not strand the call
     if (held) void held.then(post, post);
     else post();

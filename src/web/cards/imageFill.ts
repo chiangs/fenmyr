@@ -6,10 +6,12 @@ import { save } from '../core/history.ts';
 import { byId, session, stillOn } from '../core/state.ts';
 import { cardIn, changeBoard } from '../library/boardWrites.ts';
 import { keptSrc } from '../media/keep.ts';
-import { DL } from '../myra/chat.ts';
 import { addMsg } from '../myra/chatLog.ts';
 import { chatOpen, myraOpen } from '../myra/chatWindow.ts';
+import { DL } from '../myra/links.ts';
+import { needsClaude } from '../myra/localOffer.ts';
 import { parse } from '../myra/replyText.ts';
+import type { RunOn } from '../myra/runOn.ts';
 import type { SayAction } from '../myra/say.ts';
 import { say } from '../myra/say.ts';
 import { showWhatMyraMade } from '../myra/showMade.ts';
@@ -95,12 +97,14 @@ export function offerFill(spots: Spot[]) {
   );
 }
 
-async function quoteFill(spots: Spot[]) {
+// `on`, in each of these: the model an offer named, kept from the quote to the pictures it is for
+async function quoteFill(spots: Spot[], on?: RunOn) {
+  if (needsClaude('higgsQuote', model => quoteFill(spots, model), on)) return;
   if (!chatOpen()) myraOpen(true);
   addMsg('myra', 'Checking your Higgsfield balance and the price per image…');
   const job = startJob({ kind: 'thinking' });
   try {
-    const q = parse(await Fenmyr.higgsQuote({ model: 'nano_banana_2' }));
+    const q = parse(await Fenmyr.higgsQuote({ model: 'nano_banana_2' }, on));
     job.end();
     const per = Number(q.perImage),
       bal = Number(q.balance),
@@ -120,11 +124,11 @@ async function quoteFill(spots: Spot[]) {
       0,
       short
         ? [
-            { label: 'Draw illustrations instead (free)', run: () => drawFill(spots) },
+            { label: 'Draw illustrations instead (free)', run: () => drawFill(spots, on) },
             { label: 'Not now', quiet: true, run: () => {} },
           ]
         : [
-            { label: `Yes, make ${spots.length} ✦`, run: () => makeFill(spots) },
+            { label: `Yes, make ${spots.length} ✦`, run: () => makeFill(spots, on) },
             { label: 'Not now', quiet: true, run: () => {} },
           ],
     );
@@ -166,7 +170,8 @@ async function placeImages(boardId: string, spots: Spot[], made: string, key: 's
   return placed;
 }
 
-async function makeFill(spots: Spot[]) {
+async function makeFill(spots: Spot[], on?: RunOn) {
+  if (needsClaude('higgsMake', model => makeFill(spots, model), on)) return;
   addMsg(
     'myra',
     `Making ${spots.length} image${spots.length > 1 ? 's' : ''} with Higgsfield… this can take a minute or two ✦`,
@@ -174,11 +179,14 @@ async function makeFill(spots: Spot[]) {
   const boardId = session.board.id;
   const job = startJob({ kind: 'pictures', n: spots.length });
   try {
-    const made = await Fenmyr.higgsMake({
-      model: 'nano_banana_2',
-      style: styleHint(spots),
-      images: spots.map(c => ({ id: c.id, label: c.img ?? '', aspect: aspect(c) })),
-    });
+    const made = await Fenmyr.higgsMake(
+      {
+        model: 'nano_banana_2',
+        style: styleHint(spots),
+        images: spots.map(c => ({ id: c.id, label: c.img ?? '', aspect: aspect(c) })),
+      },
+      on,
+    );
     const placed = await placeImages(boardId, spots, made, 'url'),
       n = placed.length;
     job.end();
@@ -194,16 +202,20 @@ async function makeFill(spots: Spot[]) {
   }
 }
 
-async function drawFill(spots: Spot[]) {
+async function drawFill(spots: Spot[], on?: RunOn) {
+  if (needsClaude('drawFill', model => drawFill(spots, model), on)) return;
   if (!chatOpen()) myraOpen(true);
   addMsg('myra', `Drawing ${spots.length} little illustration${spots.length > 1 ? 's' : ''}…`);
   const boardId = session.board.id;
   const job = startJob({ kind: 'pictures', n: spots.length });
   try {
-    const made = await Fenmyr.drawFill({
-      style: 'soft pastel, rounded, friendly, minimal',
-      images: spots.map(c => ({ id: c.id, label: c.img ?? '', w: Math.round(c.w), h: Math.round(c.h) })),
-    });
+    const made = await Fenmyr.drawFill(
+      {
+        style: 'soft pastel, rounded, friendly, minimal',
+        images: spots.map(c => ({ id: c.id, label: c.img ?? '', w: Math.round(c.w), h: Math.round(c.h) })),
+      },
+      on,
+    );
     const placed = await placeImages(boardId, spots, made, 'svg'),
       n = placed.length;
     job.end();

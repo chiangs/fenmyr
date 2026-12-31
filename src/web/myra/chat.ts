@@ -1,6 +1,6 @@
+import type { ChatMsg } from '../../shared/chat.ts';
 import { windowOf } from '../../shared/contextFit.ts';
 import type { SongLyrics } from '../../shared/ops.ts';
-import { parentOf } from '../cards/collection.ts';
 import { codeOf, messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
@@ -10,112 +10,44 @@ import { clearGlow, runTimerRequest } from '../features/timer.ts';
 import { settings } from '../settings/settings.ts';
 import { elementById, textField } from '../ui/dom.ts';
 import { aiGrants, gatherVault, gatherVaultTasks, readAdded, type VaultTasksUsed } from '../vault/ask.ts';
-import { animIntent, animRequest, pickAnim, playAnim } from './anim.ts';
+import { animRequest, pickAnim, playAnim } from './anim.ts';
 import { holdReply, Turn } from './apply.ts';
 import type { Picked } from './applyTypes.ts';
 import { AskRun } from './askRun.ts';
 import { fitBoard } from './boardFit.ts';
+import { hintSignIn, offlineMyra, webMyra, withoutClaude } from './cannotThink.ts';
 import { cardPicturesOf, NO_CARD_PICTURES, withNoPicture } from './cardPictures.ts';
 import { clearedCount, initDraft } from './chatDraft.ts';
 import { initExpand, setExpanded } from './chatExpand.ts';
 import { initChatInput, setChatText } from './chatInput.ts';
 import { addMsg, archiveChat, chatKeep, chatLog, renderChat } from './chatLog.ts';
 import { chatOpen, myraOpen, renderHint } from './chatWindow.ts';
-import { giveBack } from './giveBack.ts';
+import { giveBack, takeBack } from './giveBack.ts';
 import { answerPlan, dropPlan, planAsk, settle } from './heldPlan.ts';
-import { showConnections } from './helpers.ts';
+import { claudeWhy, showConnections } from './helpers.ts';
+import { afterLocal, type Offer, orLocal } from './localOffer.ts';
 import { modelLists } from './modelPicker.ts';
-import { initPasted } from './pasted.ts';
 import { dropWonder, initPerch, wonderIfEmpty } from './perch.ts';
 import { react } from './react.ts';
 import { parseAnswer } from './replyText.ts';
-import type { SayAction } from './say.ts';
+import { localFor, modelFor, type RunOn } from './runOn.ts';
 import { reply } from './say.ts';
 import { askFilesOf, fromApp, type Sees } from './sees.ts';
-import { initSeesAdd } from './seesAdd.ts';
 import { takeSees } from './seesStrip.ts';
 import { askToName } from './sketchAsk.ts';
 import { chatSketches, sketchPictures, sketchTokens } from './sketchSees.ts';
 import { initSlashMenu, slash } from './slash.ts';
-import { initStatus, noteSignIn, paintStatus, startJob } from './status.ts';
+import { initStatus, noteSignIn, startJob } from './status.ts';
 import { initStop } from './stopWork.ts';
-import { tidyNotes } from './tidyNotes.ts';
 import { dropVibe, isReadingAsk, vibeAsk, vibeSees } from './vibeHeld.ts';
-
-// set when Claude Code answered that it isn't signed in, so the next offline line offers the how-to
-let signinHint = false;
-
-// true when the sentence was something she could do without thinking, and false when all she did was say she can't
-function offlineMyra(q: string, why: string): boolean {
-  // she just learned she can't think, so the header stops saying Ready
-  paintStatus();
-  const tr = timerRequest(q);
-  if (tr) {
-    runTimerRequest(tr, true);
-    return true;
-  }
-  const an = animIntent(q);
-  if (an) {
-    playAnim(an === '*' ? pickAnim() : an);
-    return true;
-  }
-  if (/group|sort|organi[sz]e|tidy|line up/i.test(q)) {
-    const n = tidyNotes();
-    if (n) {
-      reply(`I lined your ${n} notes up in tidy rows ✦ ${why}`, 9000);
-      return true;
-    }
-  }
-  reply(
-    `${why} Everything else on the board works without me thinking ✦`,
-    0,
-    (appState.haveClaude === false || signinHint) && settings.ai
-      ? [{ label: 'Show me how to connect', run: () => Fenmyr.openURL(GUIDE) }]
-      : [],
-  );
-  signinHint = false;
-  return false;
-}
-
-// the step-by-step page for connecting Claude Code
-export const GUIDE = 'https://github.com/chiangs/fenmyr#connections';
-
-// the web demo: Myra tidies for real, and for anything that needs AI she points you to the desktop app
-export const getApp = () => Fenmyr.openURL(Fenmyr.getURL || 'https://github.com/chiangs/fenmyr/releases/latest');
-// the button under her web-demo lines: get the desktop app
-export let DL: SayAction[] = [];
-
-function webMyra(q: string) {
-  const tr = timerRequest(q);
-  if (tr) {
-    runTimerRequest(tr, true);
-    return;
-  }
-  const an = animIntent(q);
-  if (an) {
-    playAnim(an === '*' ? pickAnim() : an);
-    return;
-  }
-  const notes = session.board.cards.filter(c => c.type === 'note' && !parentOf(c.id));
-  if (/group|sort|organi[sz]e|tidy|line up/i.test(q) && notes.length)
-    return void offlineMyra(q, 'In the desktop app I can sort them by theme too, with Claude.');
-  const what = /mobbin/i.test(q)
-    ? 'Mobbin lives in your Claude account, and I can only reach it from the desktop app.'
-    : /higgsfield|photo|picture|image/i.test(q)
-      ? 'Making pictures with Higgsfield happens in the desktop app, where I can check the price with you first.'
-      : 'I think with Claude Code, and that lives in the desktop app.';
-  reply(
-    `I'd love to help with that! ${what} Download me and I'll connect to your Claude, Mobbin and Higgsfield ✦`,
-    0,
-    DL,
-  );
-}
 
 const leftOut = (titles: string[]) => {
   const names = titles.map(t => `“${t}”`).join(', '),
     them = titles.length === 1 ? 'it' : 'them';
   return `I can’t read ${names} from your vault any more, so I left ${them} out.`;
 };
+
+const NO_CLAUDE = "I need Claude Code on this computer to think. It's a one-time setup with your Claude account.";
 
 export let animAskedAt = 0;
 export let timerAskedAt = 0;
@@ -160,10 +92,15 @@ export function ask(
     cleared: clearedCount(),
   };
   if (!chatOpen()) myraOpen(true);
-  const mine = confirmed || !echo ? undefined : addMsg('me', typeof echo === 'string' ? echo : q),
-    run = new AskRun(asked, mine);
+  const mine = confirmed || !echo ? undefined : addMsg('me', typeof echo === 'string' ? echo : q);
+  return put(asked, mine, lyrics);
+}
+
+// `on`: the model an offer named, for this question alone
+function put(asked: Asked, mine: ChatMsg | undefined, lyrics: SongLyrics[], on?: RunOn) {
+  const run = new AskRun(asked, mine);
   // stoppable from now until it ends, whichever way, so one waiting behind another can be stopped too
-  return Turn.take(turn => answer(turn, asked, run, lyrics).finally(() => run.end()), session.board.id);
+  return Turn.take(turn => answer(turn, asked, run, lyrics, on).finally(() => run.end()), asked.board);
 }
 
 // what the app already did for this sentence, so her answer can go with it
@@ -183,28 +120,43 @@ function actOnSentence(q: string) {
   return did;
 }
 
-async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[]) {
+async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[], on?: RunOn) {
   const { q, confirmed, did, sees } = asked,
     // the words the app sends from facts of its own aren't a request to tidy, set a timer or play an animation
-    heard = isReadingAsk(q) || fromApp(sees) ? '' : q;
+    // and what the app did for a sentence isn't done again when it is asked again on another model
+    heard = on || isReadingAsk(q) || fromApp(sees) ? '' : q,
+    local = localFor(on);
   // every way out before her answer arrives gives the message back, so a long one is never lost
   const unsent = () => run.stopped || giveBack(asked, run.mine);
-  const cannot = (why: string) => {
-    if (!offlineMyra(heard, why)) unsent();
+  const cannot = (why: string, offer?: Offer) => {
+    if (!offlineMyra(heard, why, offer)) unsent();
+  };
+  // what an offer's button does: the same question once more, with all it was sent with
+  const again = (model: RunOn) => {
+    takeBack(asked, run.mine);
+    if (!chatOpen()) myraOpen(true);
+    return put(asked, run.mine, lyrics, model);
+  };
+  // Claude can't be reached, and once her answer is in (`reached`) there is nothing left to ask another model
+  const noClaude = async (why: string, reached = false) => {
+    const or = reached ? undefined : await orLocal('ask', again);
+    if (run.stopped) return;
+    if (reached) offlineMyra(heard, why);
+    else if (turn.stillOpen()) cannot(why, withoutClaude(why, or));
+    else unsent();
   };
   // a stopped question leaves everything as it was, the box too, so none of the ways out below says anything
   if (run.stopped) return;
   if (!turn.stillOpen()) return unsent();
   if (Fenmyr.web) return webMyra(q);
   if (!settings.ai) return cannot('My thinking is switched off in Settings, so I can only do simple tidying.');
-  if (appState.haveClaude === false) {
+  if (!local && appState.haveClaude === false) {
     await showConnections(true);
     if (run.stopped) return;
-    if (appState.haveClaude === false)
-      return cannot("I need Claude Code on this computer to think. It's a one-time setup with your Claude account.");
+    if (appState.haveClaude === false) return noClaude(claudeWhy() ?? NO_CLAUDE);
   } // look again first: they may have just set it up
-  if (!navigator.onLine)
-    return cannot("You're offline, so I can't think with Claude right now. I'll be back when the internet is.");
+  if (!local && !navigator.onLine)
+    return noClaude("You're offline, so I can't think with Claude right now. I'll be back when the internet is.");
   // what she is sent is read from the open board, so a board opened while she looked for Claude Code sends nothing
   if (!turn.stillOpen()) return unsent();
   if (confirmed) addMsg('myra', 'Making it… this can take a minute ✦');
@@ -260,7 +212,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     if (!turn.stillOpen()) return unsent();
     const count = sketches.files.length + cards.pictures.length,
       pictures = { count, tokens: sketchTokens(drawn, session.board.cards) + cards.tokens },
-      { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), pictures, run.mine);
+      { board, use } = fitBoard(picked, windowOf(modelLists(), modelFor(on)), pictures, run.mine);
     ctx.use = withNoPicture(use, cards);
     const asking = Fenmyr.ask(
       (window.myraName && window.myraName !== 'Myra'
@@ -287,6 +239,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
         vibe: vibeAsk(asked.board, lyrics),
         id: run.id,
       },
+      on,
     );
     run.sent();
     const raw = await asking;
@@ -304,20 +257,29 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     const why = messageOf(err);
     const code = codeOf(err);
     // once her answer is in, a failure is in applying it, and what the person sent has been read
-    const cant = (line: string) => (reached ? offlineMyra(heard, line) : cannot(line));
+    if (local) {
+      const offer = afterLocal(err, again, on);
+      if (reached || !offer) return reply(`Hmm, I couldn't use that answer: ${why}`);
+      if (!turn.stillOpen()) offer.acts = [];
+      // she can't think at all, so what the app can do for the sentence by itself is done, as when Claude is missing
+      if (code === 'no-server' || code === 'no-model' || code === 'not-local') return cannot(offer.words, offer);
+      reply(offer.words, 0, offer.acts);
+      return unsent();
+    }
     if (code === 'not-sent') {
       reply(why);
       return unsent();
     }
     if (code === 'no-claude') {
       appState.haveClaude = false;
-      return cant("I need Claude Code on this computer to think. It's a one-time setup with your Claude account.");
+      return await noClaude(claudeWhy() ?? NO_CLAUDE, reached);
     }
     if (code === 'signin') {
-      signinHint = true;
+      hintSignIn();
       noteSignIn(true);
-      return cant(
+      return await noClaude(
         "Claude Code is here, but it isn't signed in yet. Open a terminal, type claude, and sign in with a Claude Pro or Max account.",
+        reached,
       );
     }
     reply(`Hmm, I couldn't reach Claude: ${why}`);
@@ -382,18 +344,12 @@ export function initChat() {
   initChatInput();
   initStop();
   initDraft();
-  initPasted();
   initExpand();
   initSlashMenu();
-  initSeesAdd();
 
   $('mChat').addEventListener('pointerdown', e => e.stopPropagation());
 
   appState.haveClaude = null;
 
-  DL = [
-    { label: 'Download Fenmyr ✦', run: getApp },
-    { label: 'Keep playing', quiet: true, run: () => {} },
-  ];
   appState.aiAnimAt = 0;
 }

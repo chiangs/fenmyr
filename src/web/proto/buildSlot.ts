@@ -1,6 +1,7 @@
 import type { BuildLive } from '../../shared/build.ts';
 import type { ContextUse } from '../../shared/contextFit.ts';
 import type { Ops } from '../../shared/ops.ts';
+import type { RunOn } from '../myra/runOn.ts';
 import type { Job } from '../myra/status.ts';
 
 // What only this session knows of builds: the one running now, one at a time across the app, and the requests waiting
@@ -45,6 +46,8 @@ export type Waiting = Pick<Running, 'build' | 'board' | 'root' | 'request' | 'ca
   // a vibe build, with the reading its record keeps
   vibe?: { reading: string };
   pictures: Promise<Pick<Args, 'pictures' | 'unseen' | 'tooBig' | 'over'>>;
+  // the model for this build alone, when an offer named one
+  on: RunOn | undefined;
   // it waited behind another build or a check, so a screen reader hears when it starts
   waited: boolean;
 };

@@ -1,11 +1,17 @@
 import type { ChatMsg } from '../../shared/chat.ts';
 import { ask } from './chat.ts';
-import { markStopped, paintEdit, removeMsg } from './chatLog.ts';
-import { dropSent, editOf, keepSent, type Sent } from './editSent.ts';
+import { chatLog, markStopped, paintEdit, removeMsg } from './chatLog.ts';
+import { dropSent, editOf, keepSent, type Line, type Sent, sameLine } from './editSent.ts';
 import type { Sees } from './sees.ts';
 import { slash } from './slash.ts';
 import type { Job } from './status.ts';
 import { addStoppable } from './stop.ts';
+
+// a question asked again on another model may no longer be the person's last
+const isNewest = (mine: Line) => {
+  const last = chatLog().findLast(m => m.who === 'me');
+  return !!last && sameLine(last, mine);
+};
 
 /** One question to Claude, from the moment it is asked until its answer starts to land, as far as stopping goes. It is
  *  listed as stoppable at once, so a question still waiting behind another counts. `mine`: the person's line in the
@@ -33,7 +39,7 @@ export class AskRun {
       },
     });
     // only the person's own words can be edited, not those of a starter
-    if (!mine || !asked.words) return;
+    if (!mine || !asked.words || !isNewest(mine)) return;
     const { t, text } = mine;
     keepSent(asked.board, {
       line: { t, text },

@@ -11,6 +11,7 @@ import { fmtT, MIC, PLAY } from '../media/audio.ts';
 import { devName } from '../media/devices.ts';
 import { wordsOf } from '../media/transcribe.ts';
 import { cams, SPK } from '../media/video.ts';
+import { worthAsking } from '../myra/canThink.ts';
 import { captureTag } from '../proto/capture.ts';
 import { htmlOf } from '../richtext/render.ts';
 import { settings } from '../settings/settings.ts';
@@ -75,10 +76,7 @@ function videoPlayer(c: CardOf<'video'>) {
     written = wordsOf(c),
     words = esc(written.words),
     waiting = c.transcript ? '' : ' wait',
-    notesBtn = when(
-      settings.ai && appState.haveClaude !== false,
-      '<button data-act="vd-notes">✦ Turn into notes</button>',
-    ),
+    notesBtn = when(worthAsking(), '<button data-act="vd-notes">✦ Turn into notes</button>'),
     acts = c.transcript
       ? `<div class="vd-txt-acts">${notesBtn}<button data-act="vd-copy">Copy</button></div>`
       : when(written.canWrite, '<div class="vd-txt-acts"><button data-act="vd-tx">✦ Write it out</button></div>'),

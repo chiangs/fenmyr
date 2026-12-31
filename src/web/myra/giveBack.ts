@@ -1,12 +1,14 @@
+import { textField } from '../ui/dom.ts';
 import { boardGone, clearedCount, giveBackWords, wordsAfter } from './chatDraft.ts';
+import { setChatText } from './chatInput.ts';
 import { editOf, type Line } from './editSent.ts';
 import { reply } from './say.ts';
 import type { Sees } from './sees.ts';
-import { putBack } from './seesStrip.ts';
+import { putBack, removeAdded } from './seesStrip.ts';
 
 /** A message that did not reach Myra: the board it was written on, what the person typed (empty when the words were not
  *  theirs, as with a starter), what went with it, and the Clear all chats count when it was sent. */
-type Unsent = { board: string; words: string; sees: Sees; cleared: number };
+export type Unsent = { board: string; words: string; sees: Sees; cleared: number };
 
 /** Gives a message that never reached Myra back to the person: the words to the input when it is empty, and the files
  *  and pasted texts to the strip, all on the board it was written on. After Clear all chats, or once the board is gone,
@@ -23,4 +25,13 @@ export function giveBack(unsent: Unsent, line: Line | undefined) {
     reply(
       `There was no room to put back ${left === 1 ? 'one file or pasted text' : `${left} files or pasted texts`} you added after sending, so I left ${left === 1 ? 'it' : 'them'} out.`,
     );
+}
+
+/** Takes back what `giveBack` gave, as the message is to be asked again after all: the words when the input still holds
+ *  just those, and what went with it. */
+export function takeBack({ board, words, sees }: Unsent, line: Line | undefined) {
+  const edit = editOf(board, line);
+  if (edit) delete edit.giveBack;
+  for (const a of sees.added) removeAdded(a.id);
+  if (words && textField('mcInput').value === words) setChatText('');
 }

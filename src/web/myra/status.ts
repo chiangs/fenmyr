@@ -1,9 +1,11 @@
+import { isRecord } from '../../shared/model.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import type { BusyLook, HeldLook, Look } from '../gooBusy.ts';
 import { settings } from '../settings/settings.ts';
 import { keepEditSeen } from './editSent.ts';
 import { goo } from './goos.ts';
+import { localFor } from './runOn.ts';
 
 /** What Myra is busy with. Each writer holds its own job, so an answer that ends can't wipe a build's line. */
 export type Busy =
@@ -26,7 +28,7 @@ type Line = { say: string; more: string };
 function busyLine(b: Busy): Line {
   switch (b.kind) {
     case 'thinking':
-      return { say: 'Thinking…', more: '' };
+      return { say: loading ? `Loading ${loading}…` : 'Thinking…', more: '' };
     case 'reading':
       return { say: `Reading ${plural(b.notes, 'note', 'notes')}`, more: '' };
     case 'building':
@@ -38,7 +40,7 @@ function busyLine(b: Busy): Line {
     case 'pictures':
       return { say: `Making ${plural(b.n, 'picture', 'pictures')}`, more: '' };
     case 'rewriting':
-      return { say: 'Rewriting…', more: '' };
+      return { say: loading ? `Loading ${loading}…` : 'Rewriting…', more: '' };
     default: {
       const never: never = b;
       throw new Error(`unknown status ${String(never)}`);
@@ -69,16 +71,34 @@ export function noteSignIn(needed: boolean) {
 }
 
 // at rest the line says whether she can think right now
-const restText = () =>
-  Fenmyr.web || !settings.ai
-    ? 'Thinking is off'
-    : appState.haveClaude === false
-      ? 'Needs Claude Code'
-      : signedOut
-        ? 'Not signed in'
-        : navigator.onLine
-          ? 'Ready'
-          : 'Offline';
+function restText() {
+  if (Fenmyr.web || !settings.ai) return 'Thinking is off';
+  if (localFor()) return appState.haveLocal === false ? 'Needs Ollama running' : 'Ready';
+  if (appState.haveClaude === false) return 'Needs Claude Code';
+  if (signedOut) return 'Not signed in';
+  return navigator.onLine ? 'Ready' : 'Offline';
+}
+
+// the local model being loaded, whose name the line of the question waiting for it says instead of Thinking
+let loading = '';
+
+/** Asks whether the local model's server is answering, for her status line, and only while a local model is chosen. */
+export async function lookForLocal() {
+  if (localFor()) {
+    try {
+      appState.haveLocal = (await Fenmyr.localServer()).answers;
+      // ignores on purpose: nothing is known of the server, and the next call to it says what is wrong
+    } catch {}
+  }
+  paintStatus();
+}
+
+/** The host's word that a local model is being loaded, which can take a minute, or is ready. */
+export function localModelEvent(data: unknown) {
+  if (!isRecord(data) || typeof data.model !== 'string') return;
+  loading = data.state === 'loading' ? data.model : '';
+  paintStatus();
+}
 
 // in start order; the newest running job is the one the header names
 const jobs = new Map<symbol, Busy>();
@@ -194,7 +214,10 @@ export function startJob(b: Busy): Job {
       paintStatus();
     },
     end: () => {
-      if (jobs.delete(id)) paintStatus();
+      if (!jobs.delete(id)) return;
+      // a call that was stopped or failed while its model loaded is never told that it is ready
+      if (!jobs.size) loading = '';
+      paintStatus();
     },
   };
 }

@@ -19,8 +19,10 @@ import { applySettings } from '../settings/widgets.ts';
 import { closestTo, esc } from '../ui/dom.ts';
 import { menuKeys } from '../ui/menuKeys.ts';
 import { closeOnOutsidePress, openAbove, openFlyout } from '../ui/popover.ts';
+import { localFor } from './runOn.ts';
 import { reply } from './say.ts';
 import { renderSees } from './seesStrip.ts';
+import { lookForLocal } from './status.ts';
 
 const LEVELS: Record<Effort, string> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra', max: 'Max' };
 const DEFAULT = 'Default';
@@ -102,8 +104,10 @@ function choose(provider: ProviderId, id: string | undefined, effort: Effort | u
   const choice = makeChoice(provider, id, effort);
   if (choice) settings.myraModel = choice;
   else delete settings.myraModel;
+  if (choice && choice.provider !== DEFAULT_PROVIDER) settings.lastLocal = choice;
   applySettings();
   showPill();
+  void lookForLocal();
   closeMenu();
   pill().focus();
 }
@@ -185,7 +189,7 @@ function onClick(e: MouseEvent, m: HTMLElement) {
 // has it, and a provider the answer doesn't name keeps the list it had.
 let asks = 0;
 const askedAt = new Map<ProviderId, number>();
-async function askModels(only?: ProviderId): Promise<ProviderModels[]> {
+export async function askModels(only?: ProviderId): Promise<ProviderModels[]> {
   const mine = ++asks,
     answer = await Fenmyr.models(only),
     newer = answer.filter(a => mine > (askedAt.get(a.provider) ?? 0));
@@ -270,6 +274,7 @@ export function checkSavedModel(): Promise<void> | undefined {
 // Only Claude's are, since her answer waits for this and a local server may be slow. After an answer of no providers, or a
 // failure, the lists stay.
 async function refreshLists() {
+  void lookForLocal();
   const before = JSON.stringify(lists);
   try {
     await askModels(DEFAULT_PROVIDER);
@@ -281,7 +286,10 @@ async function refreshLists() {
 }
 
 export function initModelPicker() {
-  checkBeforeClaude(checkSavedModel);
+  // a local call's own failure says what is wrong with its model, with a way on
+  checkBeforeClaude(() => (localFor() ? undefined : checkSavedModel()));
+  void lookForLocal();
+  addEventListener('focus', () => void lookForLocal());
   refreshAfterClaude(refreshLists);
   showPill();
   pill().onclick = () => (menuEl() ? closeMenu() : void openMenu());
