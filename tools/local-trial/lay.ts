@@ -21,7 +21,6 @@ const COLOURS = ['butter', 'mint', 'sky', 'peach', 'lilac'];
 export const idOf = (board: string, key: string) =>
   BigInt(`0x${createHash('sha256').update(`${board}/${key}`).digest('hex').slice(0, 16)}`)
     .toString(36)
-    .padStart(8, '0')
     .slice(-8);
 
 export function notes(board: string, said: readonly Said[], { x, y }: Place, cols: number): Card[] {

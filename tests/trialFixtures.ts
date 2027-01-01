@@ -119,17 +119,26 @@ await c.check('the cards to sort are in no group, and the ones to move neither',
   }
 });
 
-await c.check('at the trial’s window, every card a task names is among those that are sent', () => {
-  for (const t of EDITS) {
-    const { cards = [], wires = [] } = BOARDS[t.board],
-      sent = localBoard({ cards, wires }, new Set(t.selected), roomForBoard(16_000, t.ask.length, LOCAL_FIGURES), {
-        bodyOf: c => (c.type === 'note' ? canonical(c.body ?? '') : ''),
-        figures: LOCAL_FIGURES,
-      }),
-      seen = new Set(sent?.seen.map(c => c.id));
-    assert.ok(seen.size, t.id);
-    for (const id of named(t.want)) assert.ok(seen.has(id), `${t.id}: ${id}`);
-  }
+const sentAt = (window: number, board: StoredBoard, ask = '', selected: readonly string[] = []) =>
+  localBoard(
+    { cards: cardsOf(board), wires: board.wires ?? [] },
+    new Set(selected),
+    roomForBoard(window, ask.length, LOCAL_FIGURES),
+    { bodyOf: c => (c.type === 'note' ? canonical(c.body ?? '') : ''), figures: LOCAL_FIGURES },
+  );
+
+await c.check('every card a task names is sent, at the smallest window that edits are tried at too', () => {
+  for (const window of [8_000, 16_000])
+    for (const t of EDITS) {
+      const seen = new Set(sentAt(window, BOARDS[t.board], t.ask, t.selected)?.seen.map(c => c.id));
+      assert.ok(seen.size, `${t.id} at ${window}`);
+      for (const id of named(t.want)) assert.ok(seen.has(id), `${t.id} at ${window}: ${id}`);
+    }
+});
+
+await c.check('the large board is too big for the trial’s window, and the long notes for the smallest', () => {
+  assert.ok(sentAt(16_000, BOARDS.large)?.left.length, 'cards are left out');
+  assert.ok(sentAt(8_000, BOARDS['long-notes'])?.shortened.length, 'words are cut');
 });
 
 await c.check('every name and number to keep is in the text, which the app would send', () => {
