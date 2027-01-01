@@ -6,6 +6,7 @@ import { LOCAL_FIGURES, TRIALLED } from '../src/shared/localFigures.ts';
 import { FIGURES } from '../tools/local-trial/figures.ts';
 import { type Call, keyOf, pilot, readModels, reference, stage1, stage2 } from '../tools/local-trial/matrix.ts';
 import { editOf, figuresFor, sentFor } from '../tools/local-trial/sent.ts';
+import { EDITS } from '../tools/local-trial/tasks.ts';
 import { checks } from './support/checks.ts';
 
 const c = checks();
@@ -127,6 +128,20 @@ await c.check('a model that isn’t listed, or has no 8 bits beside it, is named
   );
   assert.throws(() => stage2(models, ['m0:q8'], new Set()), /m0:q8 isn't one/);
   assert.throws(() => readModels([{ tag: 'a', family: 'b', class: '70b', quant: '4bit' }]));
+});
+
+await c.check('a call about selected cards names each of them beside the question', () => {
+  const base = { window: 16_000, prompt: 'short', think: false, temperature: 0.2 } as const;
+  for (const { id, selected } of EDITS) {
+    const call: Call = { ...base, tag: 'm0:q4', job: 'ask', task: id, run: 1 },
+      prompt = sentFor(call, { persona: '', full: () => '' })?.prompt ?? '',
+      near = prompt.slice(prompt.lastIndexOf('>>>\n\n', prompt.indexOf('What they ask:')));
+    assert.deepStrictEqual(
+      [selected.every(card => near.includes(card)), /have selected/.test(near)],
+      [true, selected.length > 0],
+      id,
+    );
+  }
 });
 
 await c.check('the list of models is one that both stages can be run on', () => {

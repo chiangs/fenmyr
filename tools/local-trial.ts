@@ -12,7 +12,8 @@
 //
 // The models are listed in tools/local-trial/models.json, or in the file after --models. What a run leaves is in
 // local-trial-runs/, which git ignores, or in the folder after --into, in one named for its day and stage. A run that is
-// stopped goes on where it was when it is started again, and --fresh starts a new one. Stage 2 takes the best models from the
+// stopped goes on where it was when it is started again, as is one that asked something that has changed since, and --fresh
+// starts a new one. Stage 2 takes the best models from the
 // summary of stage 1 when none are named. Nothing is downloaded: a model that isn't there is named.
 //
 // Add --serve <folder> to every run that counts, with the folder Ollama keeps its models in (/var/lib/ollama, or
@@ -30,7 +31,6 @@ import { SETTINGS, serve } from './local-trial/plainServer.ts';
 import { openRaw } from './local-trial/raw.ts';
 import { runReference } from './local-trial/reference.ts';
 import { installed, runCalls } from './local-trial/runner.ts';
-import { sameAsked } from './local-trial/sent.ts';
 import { onlyOnce, type Row, rowsOf, summaryOf } from './local-trial/summary.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -157,9 +157,11 @@ async function main() {
         return openRaw(dir);
       }),
       runs = kept.flatMap(raw => raw.runs),
-      old = [...new Set(runs.filter(run => !sameAsked(run)).map(run => run.task))];
+      old = [...new Set(kept.flatMap(raw => raw.outdated()))];
     if (old.length)
-      throw new Error(`What is asked in ${old.join(', ')} changed since this was run. Run it again with --fresh.`);
+      throw new Error(
+        `What is asked in ${old.join(', ')} changed since this was run. Start the same run again to ask only that.`,
+      );
     onlyOnce(runs);
     if (command === 'score') return rowsOf(runs).forEach(report);
     const summary = summaryOf(

@@ -45,8 +45,21 @@ ${text}
 >>>`;
 }
 
-/** `board`: the cards as JSON, fitted to the model's window by `localBoard`, and `left` how many it left out to fit. */
-export const editPrompt = ({ ask, board, left }: { ask: string; board: string; left: number }): string =>
+/** What says which cards are selected, beside the question. Each is marked on the board as well, but that is far from the
+ *  question on a big one, and most models then took "these" for every card (#1227). Its length is part of what `roomForBoard`
+ *  is told is said. */
+export function selectionLine(ids: readonly string[]): string {
+  const [only] = ids;
+  if (only === undefined) return '';
+  return ids.length === 1
+    ? `They have selected one card, and "this" is that card: ${only}\n\n`
+    : `They have selected ${ids.length} cards, and "these" are those cards and no others: ${ids.join(', ')}\n\n`;
+}
+
+type Edit = { ask: string; board: string; left: number; selected: readonly string[] };
+/** `board`: the cards as JSON, fitted to the model's window by `localBoard`, and `left` how many it left out to fit.
+ *  `selected`: the ids of the ones the person has selected. */
+export const editPrompt = ({ ask, board, left, selected }: Edit): string =>
   `You change a board of cards for the person it belongs to. Answer with one JSON object that holds only the changes, and no other words.
 
 It can hold these lists. Leave out any you don't need.
@@ -77,7 +90,7 @@ The board${left ? `, without ${left} cards there was no room for` : ''}:
 ${board}
 >>>
 
-What they ask:
+${selectionLine(selected)}What they ask:
 <<<
 ${ask}
 >>>`;

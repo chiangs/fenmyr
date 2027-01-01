@@ -10,7 +10,8 @@ import type { Card } from './model.ts';
 
 const tokens = (chars: number, { charsPerToken }: LocalFigures) => Math.ceil(chars / charsPerToken);
 
-/** The tokens left for the board in a window of so many. `said`: the characters of the person's own words. */
+/** The tokens left for the board in a window of so many. `said`: the characters of the person's own words, and of the line that
+ *  names the selected cards. */
 export function roomForBoard(window: number, said: number, figures: LocalFigures): number {
   const { prompt, answer } = figures.jobs.ask;
   return Math.max(0, Math.floor(window * (1 - figures.margin)) - prompt - answer - tokens(said, figures));

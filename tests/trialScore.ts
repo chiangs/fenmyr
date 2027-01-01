@@ -294,6 +294,9 @@ await c.check('a rewrite keeps every name and number, however it writes them', (
   right('numbers', text);
   right('numbers', `Here is the rewritten text:\n\n${text.replaceAll('412 300', '412,300')}`);
   wrong('numbers', text.replace('61 200 were', 'some were'), 'without 61 200');
+  wrong('numbers', `${text}\n\n- The ferry carried 412 300 vehicles.`, 'a list that was not there');
+  const list = rewriteOf({ task: 'list-to-prose' }).text;
+  right('list-to-prose', list);
   wrong('numbers', text.replace('Kari Nesse', 'Kari Nesset'), 'without Kari Nesse');
   wrong('numbers', '', 'empty', false);
   const thought = text.replace('61 200 were', 'some were');

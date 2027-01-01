@@ -199,11 +199,15 @@ function scoreEdit(run: Run, text: string, cut: boolean): Score {
   }
 }
 
+const hasList = (text: string) => /^\s*(?:[-*•]|\d+[.)])\s/m.test(text);
+
 function scoreRewrite(run: Run, text: string, cut: boolean): Score {
   const t = rewriteOf(run),
     clean = cleanRewrite(text, t.text),
     how = checkRewrite(clean, t.text, cut);
   if (how !== 'ok') return NO(how);
+  // the prompt says a paragraph stays one. Some models write the text and then once more as a list.
+  if (hasList(clean) && !hasList(t.text)) return NO('a list that was not there', true);
   const lost = t.keep.filter(k => !holds(clean, k));
   return lost.length ? NO(`without ${lost.join(', ')}`, true) : { usable: true, right: true, skipped: 0 };
 }

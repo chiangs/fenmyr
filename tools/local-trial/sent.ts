@@ -3,7 +3,7 @@
 import { LOCAL_SCHEMA } from '../../src/shared/localEdits.ts';
 import type { LocalFigures } from '../../src/shared/localFigures.ts';
 import { localBoard, rewriteFits, roomForBoard, tokensIn } from '../../src/shared/localFit.ts';
-import { editPrompt, rewritePrompt } from '../../src/shared/localPrompts.ts';
+import { editPrompt, rewritePrompt, selectionLine } from '../../src/shared/localPrompts.ts';
 import type { Card } from '../../src/shared/model.ts';
 import { type Box, union } from '../../src/shared/sketches.ts';
 import { canonical } from '../../src/web/richtext/dialect.ts';
@@ -48,7 +48,7 @@ export function boardFor(call: Call): (NonNullable<ReturnType<typeof localBoard>
   const { board, ask, selected } = editOf(call),
     { cards = [], wires = [] } = BOARDS[board],
     figures = figuresFor(call),
-    room = roomForBoard(call.window, ask.length, figures),
+    room = roomForBoard(call.window, ask.length + selectionLine(selected).length, figures),
     shown = localBoard({ cards, wires }, new Set(selected), room, { bodyOf, figures });
   return shown && { ...shown, box: cards.map(({ x, y, w, h }): Box => ({ x, y, w, h })).reduce(union) };
 }
@@ -84,11 +84,11 @@ export function sentFor(call: Call, { persona, full }: Words): Sent | undefined 
       return rewriteFits(prompt, t.text, call.window, figures) ? sent(prompt) : undefined;
     }
     case 'ask': {
-      const { ask } = editOf(call),
+      const { ask, selected } = editOf(call),
         shown = boardFor(call);
       if (!shown) return undefined;
       const { board, left } = shown,
-        prompt = call.prompt === 'full' ? full(board, ask) : editPrompt({ ask, board, left: left.length });
+        prompt = call.prompt === 'full' ? full(board, ask) : editPrompt({ ask, board, left: left.length, selected });
       return { ...sent(prompt), format: LOCAL_SCHEMA };
     }
     case 'line': {

@@ -161,6 +161,22 @@ await c.check('a run that is started again makes only the calls it hasn’t made
   assert.strictEqual(last.bodies().length, 0, 'not even a model is loaded');
 });
 
+await c.check('a call whose prompt has changed since is made again, and only that one', async () => {
+  const raw = fresh(),
+    calls = [call('tone'), call('grammar')],
+    file = path.join(raw.dir, 'runs.jsonl');
+  await run(raw, calls).done;
+  const [first = '', ...rest] = fs.readFileSync(file, 'utf8').split('\n');
+  fs.writeFileSync(file, [first.replace(/"chars":(\d+)/, '"chars":1$1'), ...rest].join('\n'));
+  const again = openRaw(raw.dir);
+  assert.deepStrictEqual(again.outdated(), ['tone']);
+  const r = run(again, calls);
+  await r.done;
+  assert.strictEqual(r.bodies().filter(isWork).length, 1);
+  const last = openRaw(raw.dir);
+  assert.deepStrictEqual([last.outdated(), last.runs.map(k => k.task)], [[], ['grammar', 'tone']]);
+});
+
 await c.check('an answer that fails is kept as that, and the run goes on', async () => {
   const raw = fresh(),
     modes = ['drop', 'no-memory', 'too-long', 'ok'] as const,
