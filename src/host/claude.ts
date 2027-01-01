@@ -76,7 +76,7 @@ type RunOptions = {
   signal?: AbortSignal;
   ephemeral?: boolean;
 };
-async function runClaude(
+export async function runClaude(
   prompt: string,
   offer: Offer,
   timeout: number,
@@ -111,7 +111,7 @@ async function runClaude(
 }
 
 // a call that only thinks: no built-in tool, no connection
-const NONE: Offer = { builtin: [], grants: [] };
+export const NONE: Offer = { builtin: [], grants: [] };
 const CHATS: readonly Chattiness[] = ['quiet', 'normal', 'chatty'];
 function parseStyle(s: unknown): MyraStyle {
   const r = isRecord(s) ? s : {};

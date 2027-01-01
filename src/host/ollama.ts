@@ -134,17 +134,24 @@ export type ChatOptions = {
   finish?: number;
   /** The tokens what it is sent was taken to be, for the log to set beside what the server read. */
   estimate?: number;
+  /** Whether it may think first, and how freely it answers, when those aren't what its job is run with. Only the trial of
+   *  local models (tools/local-trial.ts) sets them. */
+  think?: boolean;
+  temperature?: number;
   signal?: AbortSignal;
   /** Told when the model has to be loaded first, and when it has been. */
   tell?: (state: HostEvents['localModel']) => void;
 };
-/** `cut`: it stopped at the cap. `read` and `wrote` are the server's own count of tokens. */
+/** `cut`: it stopped at the cap. `read` and `wrote` are the server's own count of tokens, and `cached` the ones of `read` that it
+ *  still had from the call before. `spent`: the milliseconds the server itself counts for reading and for writing. */
 type Answer = {
   text: string;
   cut: boolean;
   read: number;
+  cached: number;
   wrote: number;
   ms: { load: number; first: number; total: number };
+  spent: { reading: number; writing: number };
 };
 
 const NO_SERVER = "The local model's server isn't answering.";
@@ -213,8 +220,9 @@ export function chat(at: URL, model: ModelEntry, messages: readonly Message[], o
 }
 
 async function chatNow(at: URL, model: ModelEntry, messages: readonly Message[], opts: ChatOptions): Promise<Answer> {
-  const { job, format, cap, estimate, signal, tell } = opts,
-    { seconds, temperature } = LOCAL_FIGURES.jobs[job],
+  const { job, format, cap, estimate, signal, tell, think = false } = opts,
+    { seconds, temperature: usual } = LOCAL_FIGURES.jobs[job],
+    temperature = opts.temperature ?? usual,
     finish = opts.finish ?? seconds.done;
   if (signal?.aborted) throw failed(STOPPED);
   if (inCloud(model.id)) throw new HostError('no-model', NO_MODEL);
@@ -243,7 +251,7 @@ async function chatNow(at: URL, model: ModelEntry, messages: readonly Message[],
         model: model.id,
         messages,
         stream: true,
-        think: false,
+        think,
         // one that is too long is refused, and not cut without a word
         truncate: false,
         ...(format === undefined ? {} : { format }),
@@ -266,7 +274,14 @@ async function chatNow(at: URL, model: ModelEntry, messages: readonly Message[],
         ms: { load: Math.round(number(line.load_duration) / 1e6), first: first ?? since(), total: since() },
       };
       noteLocal({ provider: 'ollama', model: model.id, estimate, ...counts });
-      return { text: said, cut: line.done_reason === 'length', ...counts };
+      const ms = (nanoseconds: unknown) => Math.round(number(nanoseconds) / 1e6);
+      return {
+        text: said,
+        cut: line.done_reason === 'length',
+        cached: number(line.prompt_eval_cached_count),
+        spent: { reading: ms(line.prompt_eval_duration), writing: ms(line.eval_duration) },
+        ...counts,
+      };
     }
     throw failed('The local model stopped before it had finished.');
   } catch (e) {

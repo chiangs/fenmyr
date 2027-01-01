@@ -9,6 +9,29 @@ import { MEDIUM_LOOSE, medium } from './boards/medium.ts';
 import { small } from './boards/small.ts';
 import { idOf } from './lay.ts';
 
+/** A moment at which Myra says something, for a sample of how each model writes in her voice. Nothing scores these: they are
+ *  kept for a decision that comes later. */
+export type LineTask = { job: 'line'; id: string; moment: string };
+export const LINES: readonly LineTask[] = [
+  {
+    job: 'line',
+    id: 'says-sorted',
+    moment: 'You have just sorted twelve loose notes into four groups, as they asked.',
+  },
+  { job: 'line', id: 'says-added', moment: 'You have just added three notes with ideas for a rainy street party.' },
+  {
+    job: 'line',
+    id: 'says-unclear',
+    moment: 'They asked you to do "the other one" and you don\'t know which they mean.',
+  },
+  {
+    job: 'line',
+    id: 'says-web',
+    moment: "They asked for something that has to be looked up on the web, and you can't do that.",
+  },
+  { job: 'line', id: 'says-empty', moment: 'They have just made their first board, and it is empty.' },
+];
+
 export const BOARDS = { small, medium, large, 'long-notes': longNotes, grouped, instructions } satisfies Record<
   string,
   StoredBoard

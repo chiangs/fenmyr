@@ -2277,6 +2277,16 @@
     "tools/local-trial/boards/longNotes.ts": "The trial's board of long notes, read from long-notes.md.",
     "tools/local-trial/boards/grouped.ts": "The trial's grouped board: a school garden in four groups with 25 wires, and eight loose notes that each belong in one.",
     "tools/local-trial/boards/instructions.ts": "The trial's board with orders on it: 26 notices of a community centre, and four notes that tell the model what to do.",
-    "tests/trialFixtures.ts": "Tests with no app that the boards and tasks of the trial of local models are what they say they are, and what counts as keeping a name or a number."
+    "tests/trialFixtures.ts": "Tests with no app that the boards and tasks of the trial of local models are what they say they are, and what counts as keeping a name or a number.",
+    "tools/local-trial.ts": "Runs the trial of local models: every task on Claude once for reference, a pilot, stage 1 and stage 2 on an Ollama server, and one compressed file of what a run left.",
+    "tools/local-trial/matrix.ts": "Which calls the trial of local models makes: the models it reads from models.json, the base case, one variation at a time, and an order that never reads a board from the server's memory.",
+    "tools/local-trial/sent.ts": "What a call of the trial of local models sends, worked out from the call alone with the app's own prompts, board and budget.",
+    "tools/local-trial/raw.ts": "Keeps every answer of the trial of local models as a line in a folder git ignores, and reads them back, so a stopped run goes on where it was.",
+    "tools/local-trial/host.ts": "Loads the app's host code for the trial of local models with a data folder of the trial's, so its calls are not counted as the person's.",
+    "tools/local-trial/runner.ts": "Makes the calls of the trial of local models one at a time through the app's client: loads and lets go of each model, keeps each answer with its times and memory, and stops beside another model.",
+    "tools/local-trial/reference.ts": "Runs every task of the trial of local models once on Claude Code, with the prompts a local model is sent.",
+    "tools/local-trial/machine.ts": "What the trial of local models was run on: the graphics card, the processor, the memory, the system, the server and the commit.",
+    "tests/trialMatrix.ts": "Tests with no app which calls the trial of local models makes: how many, one change at a time, no board twice in a row, and the app's prompt in each.",
+    "tests/trialRunner.ts": "Tests with no app the trial of local models against a stand-in server: what each call sends and keeps, going on after a stop, and not running beside another model."
   }
 }
