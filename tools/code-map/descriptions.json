@@ -2267,6 +2267,16 @@
     "tests/softTray.ts": "Checks that Unsorted's ideas keep the height of their words and the list scrolls, in a raised look as with glass panels.",
     "tests/openButtonRoutes.ts": "The routes only some buttons with a popup have: ··· for a tucked tool, a second press on ··· and Zoom, Escape over a rail widget, the phone's sheet.",
     "tests/openButtons.ts": "Presses every button on the toolbar and the rails, and holds each one that opens a popup to saying it is expanded and being drawn as a tool in hand is while it shows, in five looks.",
-    "tests/bubbleClose.ts": "Checks that a bubble of Myra's that waits for a choice has a close button that hides it and runs nothing, and a timed one has none."
+    "tests/bubbleClose.ts": "Checks that a bubble of Myra's that waits for a choice has a close button that hides it and runs nothing, and a timed one has none.",
+    "tools/local-trial/lay.ts": "What the boards of the trial of local models share: ids that look like the app's own, and notes, groups, lists and wires laid out from what they say.",
+    "tools/local-trial/holds.ts": "Says whether a name or a number is still in some words however it is written there, for the trial of local models.",
+    "tools/local-trial/tasks.ts": "The trial of local models: its boards by name, the six rewrites and the 22 edits each model is asked for, and what a right answer to each is.",
+    "tools/local-trial/boards/small.ts": "The trial's small board: ten notes on a street party.",
+    "tools/local-trial/boards/medium.ts": "The trial's medium board: 60 cards on moving a shop, in three groups, two lists and twelve loose notes.",
+    "tools/local-trial/boards/large.ts": "The trial's large board: 300 short notes from a made-up customer survey.",
+    "tools/local-trial/boards/longNotes.ts": "The trial's board of long notes, read from long-notes.md.",
+    "tools/local-trial/boards/grouped.ts": "The trial's grouped board: a school garden in four groups with 25 wires, and eight loose notes that each belong in one.",
+    "tools/local-trial/boards/instructions.ts": "The trial's board with orders on it: 26 notices of a community centre, and four notes that tell the model what to do.",
+    "tests/trialFixtures.ts": "Tests with no app that the boards and tasks of the trial of local models are what they say they are, and what counts as keeping a name or a number."
   }
 }
