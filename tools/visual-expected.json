@@ -13,6 +13,8 @@
   "channel-beta-about": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
   "channel-beta-ready": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
   "channel-beta-stable": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
+  "model-picker-local-dark-more": "new: the models on this computer have a flyout of their own, under More models in Myra's model menu",
+  "model-picker-local-more": "new: the models on this computer have a flyout of their own, under More models in Myra's model menu",
   "settings-about": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
   "settings-local-dark-row": "new: the Ollama server's row in Settings → Myra, which the base does not have",
   "settings-myra": "the new Local models section, with the Ollama server's row, sits above How she talks and moves it down",

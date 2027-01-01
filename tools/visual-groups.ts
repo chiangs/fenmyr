@@ -16,6 +16,7 @@ import { GUIDES_GROUPS } from './visual-guides.ts';
 import { HOME_EMPTY_GROUPS } from './visual-homeempty.ts';
 import { LEAVE_GROUPS } from './visual-leave.ts';
 import { LINK_GROUPS } from './visual-link.ts';
+import { MODEL_GROUPS } from './visual-model.ts';
 import { type Group, MYRA_GROUPS, type Step } from './visual-myra.ts';
 import { NEW_PROJECT_GROUPS } from './visual-newproject.ts';
 import { ONBOARDING_GROUPS } from './visual-onboarding.ts';
@@ -230,6 +231,7 @@ export const GROUPS: Record<string, Group> = {
     states: [['results', searchFor('myra')]],
   },
   ...MYRA_GROUPS,
+  ...MODEL_GROUPS,
   ...WIREFRAME_GROUPS,
   ...CHANNEL_GROUPS,
   ...NEW_PROJECT_GROUPS,

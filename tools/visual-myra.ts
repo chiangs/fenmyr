@@ -265,80 +265,6 @@ const popupsDark: Group = {
   ],
 };
 
-// The pill under her input, its open menu, and the Effort flyout beside it, with Sonnet at Medium chosen so the menu
-// shows its tick and the Effort row has a level. A checkout without the picker has no pill: the steps leave the open
-// chat as it is, and the states are listed as meant.
-// The id is one saved before the menu listed families, which a checkout from then lists and one from now reads as Sonnet.
-const SONNET = { provider: 'claude-code', id: 'claude-sonnet-5-5', effort: 'medium' };
-const openChat: Step = async page => {
-  await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
-  await page.click('#mPill');
-  await page.mouse.move(1, 1);
-};
-// a local model such as Ollama's, listed after the Claude ones as a provider will, and chosen: the pill and its row in the
-// open menu take as much of their width as they have and are cut with an ellipsis. Esc steps back out of a menu and its
-// flyout left open, and only while one is, since Esc in the chat alone closes the chat.
-const LOCAL = 'qwen3-coder-30b-a3b-instruct-q4_K_M';
-const longName: Step = async page => {
-  for (let i = 0; i < 2 && (await page.locator('#mcModelMenu').count()); i++) await page.keyboard.press('Escape');
-  await page.evaluate(id => {
-    const real = window.Fenmyr.models;
-    window.Fenmyr.models = async () =>
-      (await real()).map(p =>
-        p.provider === 'claude-code'
-          ? { ...p, models: [...p.models, { id, name: id, efforts: ['low', 'medium', 'high'] }] }
-          : p,
-      );
-  }, LOCAL);
-  const pill = page.locator('#mcModel');
-  if (!(await pill.count())) return;
-  await pill.click();
-  await page.locator('#mcModelMenu [data-model]', { hasText: LOCAL }).click();
-  await pill.click();
-  await page.waitForSelector('#mcModelMenu', { timeout: 2000 }).catch(() => undefined);
-  await page.mouse.move(1, 1);
-};
-const modelPicker = (settings: Record<string, unknown>, more: [string, Step][] = []): Group => ({
-  settings: { ...settings, myraModel: SONNET },
-  states: [
-    ['pill', openChat],
-    [
-      'menu',
-      async page => {
-        const pill = page.locator('#mcModel');
-        if (await pill.count()) await pill.click();
-        await page.waitForSelector('#mcModelMenu', { timeout: 2000 }).catch(() => undefined);
-        await page.mouse.move(1, 1);
-      },
-    ],
-    [
-      'effort',
-      async page => {
-        const row = page.locator('#mcModelMenu .mm-effort');
-        if (await row.count()) await row.click();
-        await page.waitForSelector('.mc-modelfly', { timeout: 2000 }).catch(() => undefined);
-        await page.mouse.move(1, 1);
-      },
-    ],
-    ...more,
-  ],
-});
-// the narrowest the chat is placed (CHAT.minW in src/web/myra/chatRules.ts), which no window gives on a desktop, so the
-// width is set the way the chat sets it
-const narrow: Group = {
-  settings: { myraModel: SONNET },
-  states: [
-    [
-      'pill',
-      async page => {
-        await openChat(page);
-        await page.evaluate(() => document.getElementById('myra')?.style.setProperty('--chat-w', '320px'));
-      },
-    ],
-    ['long', longName],
-  ],
-};
-
 // A question that never comes back, so she is working on it for as long as the state is shown: the send button is Stop
 // with words typed in the box, then Ctrl+. stops her and the question is marked. A checkout without Stop shows the arrow
 // where the square is, and her working where she has stopped, so the states are listed as meant.
@@ -386,9 +312,4 @@ export const MYRA_GROUPS = {
   plan,
   template,
   'popups-dark': popupsDark,
-  'model-picker': modelPicker({}, [['long', longName]]),
-  'model-picker-dark': modelPicker({ theme: 'dark' }),
-  'model-picker-clear': modelPicker({ theme: 'light', lightTheme: 'clear' }),
-  'model-picker-lantern': modelPicker({ theme: 'dark', darkTheme: 'lantern' }),
-  'model-picker-narrow': narrow,
 };

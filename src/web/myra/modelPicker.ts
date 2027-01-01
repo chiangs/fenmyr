@@ -1,5 +1,7 @@
 // The pill under Myra's input and the menu it opens: the model and effort her calls run on. The choice is
 // settings.myraModel, which src/web/hostCall.ts adds to every call listed in src/shared/localJobs.ts.
+import { LOCAL_FIGURES } from '../../shared/localFigures.ts';
+import { noteFor } from '../../shared/localJobs.ts';
 import {
   DEFAULT_PROVIDER,
   EFFORTS,
@@ -19,6 +21,7 @@ import { applySettings } from '../settings/widgets.ts';
 import { closestTo, esc } from '../ui/dom.ts';
 import { menuKeys } from '../ui/menuKeys.ts';
 import { closeOnOutsidePress, openAbove, openFlyout } from '../ui/popover.ts';
+import { type Fly, keyHtml, localHtml, openerRow, radioRow } from './modelRows.ts';
 import { localFor } from './runOn.ts';
 import { reply } from './say.ts';
 import { renderSees } from './seesStrip.ts';
@@ -29,24 +32,46 @@ const DEFAULT = 'Default';
 const NONE_NAMED = 'Pick a model';
 const FOLLOWS = 'Default follows your Claude Code settings.';
 const NEWEST = 'Each model is the newest version Claude Code has.';
+const HERE = 'Runs on this computer.';
+const NO_LEVELS = 'Local models have no effort levels.';
+// the menu opens without the local server's answer when that takes longer, on the models it last had
+const LOCAL_WAIT = 300;
 
-type Listed = { provider: ProviderId; entry: ModelEntry };
+type Listed = { provider: ProviderId; entry: ModelEntry; away?: true };
 
 // the host's last answer, asked for again each time the menu opens
 let lists: ProviderModels[] = [];
 // what a question reads the chosen model's context window from, so the board it sends fits
 export const modelLists = () => lists;
 const listed = (): Listed[] => lists.flatMap(p => p.models.map(entry => ({ provider: p.provider, entry })));
+const isClaudes = (l: Listed) => l.provider === DEFAULT_PROVIDER;
 const isChosen = ({ provider, entry }: Listed) =>
   settings.myraModel?.provider === provider && settings.myraModel.id === entry.id;
 const hasModel = () => settings.myraModel?.id !== undefined;
 const chosen = () => listed().find(isChosen);
 
+// What the open menu was drawn from. An answer that comes while it is open changes the lists and not this, so a row picks
+// the model it names. A local model that is chosen but not listed, as when its server is off, has its row here too.
+let shown: Listed[] = [];
+const claudes = () => shown.filter(isClaudes);
+const locals = () => shown.filter(l => !isClaudes(l));
+function takeShown() {
+  const all = listed(),
+    local = localFor(),
+    lost = local?.id && !all.some(isChosen);
+  shown = lost
+    ? [...all, { provider: local.provider, entry: { id: local.id, name: local.id, efforts: [] }, away: true }]
+    : all;
+}
+
 const pill = () => $('mcModel');
 const menuEl = () => document.getElementById('mcModelMenu');
 const flyEl = () => menuEl()?.querySelector<HTMLElement>('.mc-modelfly') ?? null;
+// With a local model chosen the keyboard never starts on one of Claude's, where a second Enter would move Myra there
 const checkedIn = (el: HTMLElement) =>
-  el.querySelector<HTMLElement>('[aria-checked="true"]') ?? el.querySelector<HTMLElement>('[role^="menuitem"]');
+  el.querySelector<HTMLElement>('[aria-checked="true"], [data-picked]') ??
+  (localFor() ? el.querySelector<HTMLElement>('[data-fly]') : null) ??
+  el.querySelector<HTMLElement>('[role^="menuitem"]');
 
 function showPill() {
   const choice = settings.myraModel,
@@ -58,32 +83,29 @@ function showPill() {
   pill().ariaLabel = text;
   const ran = chosen()?.entry.ran,
     answered = ran === undefined ? [] : [`Last answered as ${versionName(ran) ?? ran}`],
-    follows = name === undefined || level === undefined ? [FOLLOWS] : [];
-  pill().dataset.tip = [text, ...answered, ...follows].join('\n');
+    follows = name === undefined || level === undefined ? [FOLLOWS] : [],
+    local = localFor(),
+    // a damaged local choice names no model, so there is nothing to say of where it runs
+    where = local ? (local.id ? [HERE] : []) : follows;
+  pill().dataset.tip = [text, ...answered, ...where].join('\n');
 }
-
-// A row of either menu: a radio with its tick, its name and what ends it, which is a key or a note.
-function radioRow(attrs: string, on: boolean, name: string, end = '') {
-  const tick = on ? '✓' : '',
-    checked = String(on);
-  return `<button type="button" role="menuitemradio" aria-checked="${checked}" ${attrs}><span class="dm-ck">${tick}</span><span class="mm-name">${name}</span>${end}</button>`;
-}
-
-const keyHtml = (key: string) => `<span class="mm-key">${key}</span>`;
 
 function menuHtml() {
-  const models = listed()
+  const models = claudes()
       .map((l, i) => radioRow(`data-model="${i}"`, isChosen(l), esc(l.entry.name), keyHtml(i < 9 ? String(i + 1) : '')))
       .join(''),
     off = radioRow('data-model="default"', !hasModel(), DEFAULT, keyHtml('0')),
+    here = locals(),
+    picked = here.find(isChosen),
+    more = here.length ? openerRow('local', 'More models', picked?.entry.name ?? '', { picked: !!picked }) : '',
     level = settings.myraModel?.effort ? LEVELS[settings.myraModel.effort] : DEFAULT,
-    newest = models ? `<p id="mcModelNewest">${NEWEST}</p>` : '',
-    caret = Icon('caret-right', { size: 10 });
-  return `${off}${models}<span class="rm-sep" role="separator"></span><button type="button" role="menuitem" class="mm-effort" aria-haspopup="menu" aria-expanded="false"><span class="dm-ck"></span><span class="mm-name">Effort</span><span class="mm-val">${level}</span>${caret}</button>${newest}`;
+    effort = localFor() ? openerRow('effort', 'Effort', '', { off: NO_LEVELS }) : openerRow('effort', 'Effort', level),
+    newest = models ? `<p id="mcModelNewest">${NEWEST}</p>` : '';
+  return `${off}${models}${more}<span class="rm-sep" role="separator"></span>${effort}${newest}`;
 }
 
 // Default, then the levels the model lists. With no model, or one the host doesn't list, every level.
-function flyHtml(levels: readonly Effort[]) {
+function effortHtml(levels: readonly Effort[]) {
   const now = settings.myraModel?.effort,
     rows = EFFORTS.filter(e => levels.includes(e))
       .map(e => radioRow(`data-effort="${e}"`, e === now, LEVELS[e]))
@@ -119,14 +141,28 @@ function pickModel(model?: Listed) {
   choose(model?.provider ?? DEFAULT_PROVIDER, model?.entry.id, kept);
 }
 
+// one that can do nothing for Myra has its row and its reason, and isn't picked
+function pickLocal(model: Listed) {
+  if (!model.away && noteFor(model.entry, LOCAL_FIGURES)?.usable !== false) pickModel(model);
+}
+
 // the model stays whatever the host lists, so one it can't list yet is not lost by a change of effort
 function pickEffort(effort: Effort | undefined) {
   const model = settings.myraModel;
   choose(model?.provider ?? DEFAULT_PROVIDER, model?.id, effort);
 }
 
+const FLYOUTS: Record<Fly, { label: string; html: () => string }> = {
+  effort: { label: 'Effort', html: () => effortHtml(shown.find(isChosen)?.entry.efforts ?? EFFORTS) },
+  local: {
+    label: 'More models',
+    html: () => localHtml(locals(), locals().find(isChosen)?.entry.id, LOCAL_FIGURES),
+  },
+};
+const openRow = () => menuEl()?.querySelector<HTMLElement>('[data-fly][aria-expanded="true"]');
+
 function closeFly() {
-  const row = menuEl()?.querySelector<HTMLElement>('.mm-effort');
+  const row = openRow();
   flyEl()?.remove();
   row?.setAttribute('aria-expanded', 'false');
   row?.focus();
@@ -138,12 +174,21 @@ function shield(e: KeyboardEvent) {
 }
 
 function openFly(m: HTMLElement, row: HTMLElement) {
-  if (flyEl()) return closeFly();
-  const fly = document.createElement('section');
+  if (row.ariaDisabled === 'true') return;
+  const same = openRow() === row;
+  closeFly();
+  if (same) return;
+  // menuKeys takes the focused button for the one that opened it, and closing another flyout left the focus on its row
+  row.focus();
+  const { label, html } = FLYOUTS[row.dataset.fly === 'local' ? 'local' : 'effort'],
+    fly = document.createElement('section');
   fly.className = 'row-menu mc-modelfly';
-  fly.setAttribute('aria-label', 'Effort');
+  // a row's tip stands clear of the rows beside it
+  fly.dataset.tipZone = '';
+  fly.dataset.tipAt = 'above';
+  fly.setAttribute('aria-label', label);
   fly.setAttribute('aria-describedby', 'mcModelHelp');
-  fly.innerHTML = flyHtml(chosen()?.entry.efforts ?? EFFORTS);
+  fly.innerHTML = html();
   m.appendChild(fly);
   openFlyout(fly, m);
   row.setAttribute('aria-expanded', 'true');
@@ -163,11 +208,11 @@ function onKey(e: KeyboardEvent, m: HTMLElement) {
   if (e.key === 'Escape') {
     closeMenu();
     pill().focus();
-  } else if (e.key === 'ArrowRight' && on instanceof HTMLElement && on.classList.contains('mm-effort')) {
+  } else if (e.key === 'ArrowRight' && on instanceof HTMLElement && on.dataset.fly) {
     e.preventDefault();
     openFly(m, on);
   } else if (/^[0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    const model = listed()[Number(e.key) - 1];
+    const model = claudes()[Number(e.key) - 1];
     if (e.key === '0' || model) pickModel(model);
   }
   shield(e);
@@ -176,10 +221,13 @@ function onKey(e: KeyboardEvent, m: HTMLElement) {
 function onClick(e: MouseEvent, m: HTMLElement) {
   const model = closestTo(e.target, '[data-model]'),
     level = closestTo(e.target, '[data-effort]'),
-    row = closestTo(e.target, '.mm-effort', HTMLElement),
-    now = listed()[Number(model?.dataset.model)];
+    here = closestTo(e.target, '[data-local]'),
+    row = closestTo(e.target, '[data-fly]', HTMLElement),
+    now = claudes()[Number(model?.dataset.model)],
+    local = locals()[Number(here?.dataset.local)];
   if (model?.dataset.model === 'default') pickModel();
   else if (model && now) pickModel(now);
+  else if (here && local) pickLocal(local);
   else if (level) pickEffort(EFFORTS.find(x => x === level.dataset.effort));
   else if (row) openFly(m, row);
 }
@@ -201,12 +249,15 @@ export async function askModels(only?: ProviderId): Promise<ProviderModels[]> {
 }
 
 async function openMenu() {
-  try {
-    await askModels();
-    // ignores on purpose: the last answer stands, and a model the host can't list yet is still chosen by its id
-  } catch {}
+  // both keep their last answer when they fail, and a model the host can't list yet is still chosen by its id. A local
+  // server can be slow to answer, and what it says then is in the menu the next time.
+  const local = askModels('ollama').catch(() => []),
+    late = new Promise(done => setTimeout(done, LOCAL_WAIT));
+  await askModels(DEFAULT_PROVIDER).catch(() => []);
+  await Promise.race([local, late]);
   if (menuEl()) return;
   showPill();
+  takeShown();
   const m = document.createElement('div');
   m.id = 'mcModelMenu';
   m.className = 'row-menu mc-modelmenu';

@@ -5,8 +5,9 @@
 import assert from 'node:assert';
 import { eventually } from './support/eventually.ts';
 import { type App, c, LOCAL, Q, runOnClaude, STATES, saidLast, server, withApp } from './support/localRoutingKit.ts';
+import { pickInMenu } from './support/modelKit.ts';
 import { longText, pasteIntoChat } from './support/paste.ts';
-import { quiet, still } from './support/settled.ts';
+import { quiet } from './support/settled.ts';
 
 const herLines = (t: App) => t.lines.evaluateAll(all => all.map(m => m.firstChild?.textContent ?? ''));
 const chips = (t: App) => t.page.locator('#mcSees .mcs-chip.paste').count();
@@ -14,12 +15,7 @@ const send = async (t: App, q: string) => {
   await t.page.fill('#mcInput', q);
   await t.page.press('#mcInput', 'Control+Enter');
 };
-const pick = async (t: App, name: string) => {
-  await t.page.click('#mcModel');
-  await t.page.waitForSelector('#mcModelMenu');
-  await still(t.page);
-  await t.page.locator('#mcModelMenu [role="menuitemradio"]', { hasText: name }).click();
-};
+const pick = (t: App, name: string) => pickInMenu(t.page, name);
 // keeps the next call of one of the bridge's methods waiting until `refuse` ends it with a code
 const holdNext = (t: App, op: 'ask' | 'rewrite') =>
   t.page.evaluate(name => {
