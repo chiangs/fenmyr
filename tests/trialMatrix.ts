@@ -1,6 +1,7 @@
 // The calls the trial of local models makes: how many, that stage 2 changes one thing at a time, and that no two in a row
 // begin with the same board, which a server would read from memory.
 import assert from 'node:assert';
+import fs from 'node:fs';
 import { LOCAL_FIGURES, TRIALLED } from '../src/shared/localFigures.ts';
 import { FIGURES } from '../tools/local-trial/figures.ts';
 import { type Call, keyOf, pilot, readModels, reference, stage1, stage2 } from '../tools/local-trial/matrix.ts';
@@ -116,8 +117,32 @@ await c.check('the pilot is one model of each class on five tasks, and the refer
 
 await c.check('a model that isn’t listed, or has no 8 bits beside it, is named', () => {
   assert.throws(() => stage2(models, ['m9:q4'], new Set()), /m9:q4 has no model in 8 bits/);
+  assert.ok(
+    !stage2(
+      models.filter(m => m.tag !== 'm3:q8'),
+      ['m3:q4'],
+      new Set(),
+    ).some(c => c.tag !== 'm3:q4'),
+    'but the largest needs none',
+  );
   assert.throws(() => stage2(models, ['m0:q8'], new Set()), /m0:q8 isn't one/);
   assert.throws(() => readModels([{ tag: 'a', family: 'b', class: '70b', quant: '4bit' }]));
+});
+
+await c.check('the list of models is one that both stages can be run on', () => {
+  const json: unknown = JSON.parse(
+      fs.readFileSync(new URL('../tools/local-trial/models.json', import.meta.url), 'utf8'),
+    ),
+    list = readModels(json),
+    in4 = list.filter(m => m.quant === '4bit');
+  assert.strictEqual(new Set(list.map(m => m.tag)).size, list.length);
+  // two or three of each size, of different families
+  for (const k of CLASSES) {
+    const families = in4.filter(m => m.class === k).map(m => m.family);
+    assert.ok(families.length >= 2 && new Set(families).size === families.length, k);
+  }
+  // whichever does best
+  for (const m of in4) assert.ok(stage2(list, [m.tag], new Set()).length, m.tag);
 });
 
 await c.check('each call sends the app’s prompt, and one that thinks is given room to', () => {

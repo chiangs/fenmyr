@@ -88,7 +88,8 @@ export const stage1 = (models: readonly TrialModel[]): Call[] =>
  *  window stands together, so the model is loaded once for it. */
 function variations(m: TrialModel, models: readonly TrialModel[], thinks: boolean): Call[] {
   const in8 = models.find(o => o.of === m.tag);
-  if (!in8) throw new Error(`${m.tag} has no model in 8 bits beside it.`);
+  // in 8 bits the largest don't fit on a card of 24 GB, so nobody here could run them as they are meant to be
+  if (!in8 && m.class !== '32b') throw new Error(`${m.tag} has no model in 8 bits beside it.`);
   return [
     ...callsFor(m.tag, { ...BASE, temperatures: { ...BASE.temperatures, rewrite: 0.2, ask: 0 } }, ALL),
     ...(thinks ? callsFor(m.tag, { ...BASE, think: true }, ALL) : []),
@@ -97,7 +98,7 @@ function variations(m: TrialModel, models: readonly TrialModel[], thinks: boolea
     ...callsFor(m.tag, { ...BASE, window: 8_000 }, ALL),
     ...callsFor(m.tag, { ...BASE, window: 32_000 }, ALL),
     ...callsFor(m.tag, { ...BASE, window: 32_000, prompt: 'full' }, EDITS),
-    ...callsFor(in8.tag, BASE, ALL),
+    ...(in8 ? callsFor(in8.tag, BASE, ALL) : []),
   ];
 }
 

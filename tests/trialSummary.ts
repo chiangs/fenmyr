@@ -235,9 +235,9 @@ await c.check('the picks rest on the base case in 4 bits, and not on a variation
   assert.strictEqual(sum.rows.length, 4, 'and they are still in the figures');
 });
 
-await c.check('stage 2 is given the best of each size that has one in 8 bits', () => {
+await c.check('stage 2 is given the best of each size', () => {
   const sum = sumOf(runsOf('small', [7]), runsOf('other', [8]), runsOf('middle', [10]), runsOf('big', [10]));
-  assert.deepStrictEqual(sum.best, ['other']);
+  assert.deepStrictEqual(sum.best, ['other', 'middle', 'big']);
   const both = sumOf(
     runsOf('small', [7]),
     runsOf('small', [10], { job: 'rewrite' }),
