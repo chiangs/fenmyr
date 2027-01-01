@@ -116,6 +116,11 @@ await c.check('the pilot is one model of each class on five tasks, and the refer
   assert.strictEqual(reference('sonnet').length, 40);
 });
 
+await c.check('a model that thinks for too long does so for one round', () => {
+  const thinking = (once: string[]) => count(stage2(models, [at], new Set([at]), new Set(once)), c => c.think);
+  assert.deepStrictEqual([thinking([]), thinking([at]), thinking(['m3:q4'])], [200, 40, 200]);
+});
+
 await c.check('a model that isn’t listed is named, and one with no 8 bits beside it is run without', () => {
   const in4 = models.filter(m => m.quant === '4bit'),
     calls = stage2(in4, ['m1:q4'], new Set());

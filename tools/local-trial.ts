@@ -13,8 +13,8 @@
 // The models are listed in tools/local-trial/models.json, or in the file after --models. What a run leaves is in
 // local-trial-runs/, which git ignores, or in the folder after --into, in one named for its day and stage. A run that is
 // stopped goes on where it was when it is started again, as is one that asked something that has changed since, and --fresh
-// starts a new one. Stage 2 takes the best models from the summary of stage 1 when none are named. Nothing is downloaded: a
-// model that isn't there is named.
+// starts a new one. Stage 2 takes the best models from the summary of stage 1 when none are named, and a model after
+// --think-once thinks for one round and not five. Nothing is downloaded: a model that isn't there is named.
 //
 // Add --serve <folder> to every run that counts, with the folder Ollama keeps its models in (/var/lib/ollama, or
 // ~/.ollama/models). It starts a server for the run with the settings Ollama comes with, whatever the one on this computer is
@@ -43,6 +43,7 @@ const { values: o, positionals } = parseArgs({
     stage: { type: 'string' },
     pilot: { type: 'boolean', default: false },
     best: { type: 'string', default: '' },
+    'think-once': { type: 'string', default: '' },
     models: { type: 'string', default: path.join(import.meta.dirname, 'local-trial', 'models.json') },
     server: { type: 'string', default: '' },
     serve: { type: 'string', default: '' },
@@ -52,6 +53,7 @@ const { values: o, positionals } = parseArgs({
 });
 const RUNS = path.resolve(o.into);
 const say = (line: string) => console.log(line);
+const tagsIn = (list: string) => list.split(',').filter(Boolean);
 
 // the newest folder of a stage, or a new one
 function folderFor(stage: string) {
@@ -147,9 +149,9 @@ async function main() {
   if (command === 'run' && o.stage === '2')
     return make('stage-2', async host => {
       const thinks = (await installed(host)).filter(m => m.thinks).map(m => m.id),
-        best = o.best ? o.best.split(',').filter(Boolean) : bestSoFar();
+        best = o.best ? tagsIn(o.best) : bestSoFar();
       if (!best.length) throw new Error('Write the summary of stage 1 first, or name the models: --best <tag>,<tag>');
-      return stage2(models(), best, new Set(thinks));
+      return stage2(models(), best, new Set(thinks), new Set(tagsIn(o['think-once'])));
     });
   if ((command === 'score' || command === 'summary') && folder) {
     const kept = [folder, ...more].map(dir => {
