@@ -329,10 +329,10 @@ await c.check('the line that names the selected cards has its room taken from th
     { ask, selected } = editOf(callOf('sort/large')),
     figures = figuresFor(callOf('sort/large')),
     shown = boardFor({ ...callOf('sort/large'), window }),
-    room = roomForBoard(window, ask.length + selectionLine(selected).length, figures);
+    room = roomForBoard(window, ask.length + selectionLine(shown?.named ?? []).length, figures);
   assert.ok(shown?.left.length, 'a board that fills its room');
   assert.ok(shown.tokens <= room, `${shown.tokens} in ${room}`);
-  assert.deepStrictEqual(new Set(shown.selected), new Set(selected));
+  assert.deepStrictEqual(new Set(shown.named.map(card => card.id)), new Set(selected));
 });
 
 await c.check(

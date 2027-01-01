@@ -136,7 +136,7 @@ await c.check('a call about selected cards names each of them beside the questio
     const call: Call = { ...base, tag: 'm0:q4', job: 'ask', task: id, run: 1 },
       prompt = sentFor(call, { persona: '', full: () => '' })?.prompt ?? '',
       // in the board's order, since the task's own is one subject after another
-      line = (boardFor(call)?.selected ?? []).join(', '),
+      line = (boardFor(call)?.named ?? []).map(card => card.id).join(', '),
       near = prompt.slice(prompt.lastIndexOf('>>>\n\n', prompt.indexOf('What they ask:')));
     assert.deepStrictEqual(
       [selected.every(card => near.includes(card)) && near.includes(line), /have selected/.test(near)],

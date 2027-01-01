@@ -3,8 +3,8 @@
 import { createHash } from 'node:crypto';
 import { LOCAL_SCHEMA } from '../../src/shared/localEdits.ts';
 import type { LocalFigures } from '../../src/shared/localFigures.ts';
-import { localBoard, rewriteFits, roomForBoard, tokensIn } from '../../src/shared/localFit.ts';
-import { editPrompt, rewritePrompt, selectionLine } from '../../src/shared/localPrompts.ts';
+import { localBoard, namedIn, rewriteFits, roomForBoard, tokensIn } from '../../src/shared/localFit.ts';
+import { editPrompt, type Named, rewritePrompt, selectionLine } from '../../src/shared/localPrompts.ts';
 import type { Card } from '../../src/shared/model.ts';
 import { type Box, union } from '../../src/shared/sketches.ts';
 import { canonical } from '../../src/web/richtext/dialect.ts';
@@ -44,14 +44,17 @@ const bodyOf = (c: Card) => {
   return c.rich ? canonical(c.body ?? '') : (c.body ?? '');
 };
 
-/** The board as this call's model is shown it, with the space its cards take. Undefined when none of it fits. */
-export function boardFor(call: Call): (NonNullable<ReturnType<typeof localBoard>> & { box: Box }) | undefined {
+/** The board as this call's model is shown it, with its selected cards and the space all of its cards take. Undefined when none of it fits. */
+export function boardFor(
+  call: Call,
+): (NonNullable<ReturnType<typeof localBoard>> & { named: Named[]; box: Box }) | undefined {
   const { board, ask, selected } = editOf(call),
     { cards = [], wires = [] } = BOARDS[board],
     figures = figuresFor(call),
-    room = roomForBoard(call.window, ask.length + selectionLine(selected).length, figures),
+    named = namedIn(cards, new Set(selected)),
+    room = roomForBoard(call.window, ask.length + selectionLine(named).length, figures),
     shown = localBoard({ cards, wires }, new Set(selected), room, { bodyOf, figures });
-  return shown && { ...shown, box: cards.map(({ x, y, w, h }): Box => ({ x, y, w, h })).reduce(union) };
+  return shown && { ...shown, named, box: cards.map(({ x, y, w, h }): Box => ({ x, y, w, h })).reduce(union) };
 }
 
 export type Sent = {
@@ -88,8 +91,11 @@ export function sentFor(call: Call, { persona, full }: Words): Sent | undefined 
       const { ask } = editOf(call),
         shown = boardFor(call);
       if (!shown) return undefined;
-      const { board, left, selected } = shown,
-        prompt = call.prompt === 'full' ? full(board, ask) : editPrompt({ ask, board, left: left.length, selected });
+      const { board, left, named, box } = shown,
+        prompt =
+          call.prompt === 'full'
+            ? full(board, ask)
+            : editPrompt({ ask, board, left: left.length, box, selected: named });
       return { ...sent(prompt), format: LOCAL_SCHEMA };
     }
     case 'line': {

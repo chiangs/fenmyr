@@ -122,15 +122,20 @@ function keepRanked(ranked: readonly Card[], chars: number, o: Omit<Shown, 'ther
   return kept;
 }
 
+/** The selected cards as the prompt names them. A pen stroke is never shown to a model, so it isn't one of them. */
+export const namedIn = (
+  cards: readonly Card[],
+  selected: ReadonlySet<string>,
+): { id: string; title?: string | undefined }[] =>
+  cards.filter(c => isShown(c) && selected.has(c.id)).map(c => ({ id: c.id, title: titleIn(c) }));
+
 /** `seen`: the cards as the model was shown them, which is what its answer is checked against. `left`: the ids of the
- *  cards left out to fit, `shortened` of the ones whose words were cut, and `selected` of the selected ones that are shown,
- *  which a pen stroke never is. */
+ *  cards left out to fit, and `shortened` of the ones whose words were cut. */
 type LocalBoard = {
   board: string;
   seen: SeenCard[];
   left: string[];
   shortened: string[];
-  selected: string[];
   tokens: number;
 };
 
@@ -155,7 +160,6 @@ export function localBoard(
       seen,
       left: shown.filter(c => !there.has(c.id)).map(c => c.id),
       shortened: some.filter(c => cut.has(c.id)).map(c => c.id),
-      selected: some.filter(c => selected.has(c.id)).map(c => c.id),
       tokens: tokens(board.length, figures),
     };
   };
