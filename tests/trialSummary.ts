@@ -113,6 +113,8 @@ await c.check('times are the middle ones, and the first word is not timed on a p
     runOf('small', i, true, { answer: { cached: 600, ms: { load: 0, first: 10, total: 1_010 } } }),
   );
   const row = rowOf([...times, ...kept]);
+  const partly = [1, 2].map(i => runOf('small', i, true, { answer: { cached: 300 } }));
+  assert.strictEqual(rowOf(partly).first, 500, 'a few words that every prompt begins with are no matter');
   assert.strictEqual(row.first, 2_000);
   assert.strictEqual(row.done, 1_010);
   // 1,000 tokens read in 400 ms three times, and the 400 that were new four times; 100 written in 2 s

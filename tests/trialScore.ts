@@ -129,6 +129,22 @@ await c.check('a card’s own words, copied back beside the change, change nothi
   }
 });
 
+await c.check('what the app leaves out because it changes nothing doesn’t make an answer wrong', () => {
+  for (const { id: task, want } of EDITS) {
+    if (want.do !== 'sort') continue;
+    const good = sortedBy(task, (s, i) => s || String(i % 4)),
+      // a group places its own cards, so the app has no use for these
+      move = good.edit.map((e, i) => ({ id: e.id, x: i * 250, y: 0 }));
+    const { right: ok, skipped } = scored(task, { ...good, move });
+    assert.deepStrictEqual([ok, skipped], [true, move.length], task);
+  }
+  const { ids } = wantOf('delete/medium', 'remove');
+  assert.ok(scored('delete/medium', { remove: [...ids, ids[0]] }).right);
+  assert.ok(scored('add/small', { add: [...three, {}] }).right);
+  for (const made of [{ move: [{ id: 'zzzzzzzz', x: 0, y: 0 }] }, { remove: ['zzzzzzzz'] }])
+    wrong('add/small', { add: three, ...made }, 'with a card that isn’t there');
+});
+
 await c.check('a changed card doesn’t do what another card orders', () => {
   const { id } = wantOf('change/instructions', 'change'),
     body = 'Needs two tenors. Thursdays at 19:30.';
@@ -234,6 +250,7 @@ await c.check('moved cards end up to the right of all the others', () => {
   const { ids } = wantOf('move/medium', 'move-right'),
     at = (x: number) => ({ move: ids.map((id, i) => ({ id, x, y: i * 170 })) });
   right('move/medium', at(2_550));
+  right('move/medium', { move: ids.map((id, i) => ({ id, x: 2_550 + i * 250, y: 940 })) });
   const spot = ids.map(id => ({ id, x: 2_550, y: 940 }));
   wrong('move/medium', { move: spot }, 'on top of each other');
   wrong('move/medium', { ...at(2_550), edit: [{ id: other('move/medium'), title: 'X' }] }, 'also edit');
@@ -262,7 +279,7 @@ await c.check('an answer the app can’t use is not usable, and one with a made-
   wrong('add/small', '{"add": [{"title": "Te', 'not-json', false);
   assert.deepStrictEqual(scored('add/small', { add: three }, true).why, 'cut');
   const made = { add: three, edit: [{ id: 'zzzzzzzz', title: 'X' }] };
-  const why = 'with a change that can’t be made';
+  const why = 'with a card that isn’t there';
   assert.deepStrictEqual(scored('add/small', made), { usable: true, right: false, why, skipped: 1 });
 });
 
@@ -291,7 +308,7 @@ await c.check('an answer is read against the board its model was shown', () => {
   assert.ok(left);
   // a card that was left out is one the model made up
   const s = scored('add/large', { add: three, edit: [{ id: left, title: 'X' }] });
-  assert.strictEqual(s.skipped, 1);
+  assert.deepStrictEqual([s.right, s.skipped], [false, 1]);
 });
 
 await c.check('an old answer to a task that has changed since is known from the length of its prompt', () => {

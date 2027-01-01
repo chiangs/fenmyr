@@ -162,8 +162,8 @@ type Summary = {
   rows: Row[];
 };
 
-// Half a stage would name a best model as surely as a whole one, and a call that is there twice would count twice.
-function refuse(runs: readonly Run[], base: readonly Call[]) {
+/** Throws when a call is there twice, which would count twice. */
+export function onlyOnce(runs: readonly Run[]) {
   const kept = new Set<string>();
   for (const run of runs) {
     const key = keyOf(run);
@@ -171,12 +171,19 @@ function refuse(runs: readonly Run[], base: readonly Call[]) {
       throw new Error(`${run.tag} was run on ${run.task} in more than one of these folders. Name one.`);
     kept.add(key);
   }
+  return kept;
+}
+// Half a stage would name a best model as surely as a whole one.
+function refuse(runs: readonly Run[], base: readonly Call[]) {
+  const kept = onlyOnce(runs);
   const lacking = grouped(
     base.filter(call => !kept.has(keyOf(call))),
     call => call.tag,
   ).map(calls => `${calls[0]?.tag} (${calls.length})`);
   if (lacking.length)
-    throw new Error(`Stage 1 isn't finished, so nothing can be decided. Calls left: ${lacking.join(', ')}.`);
+    throw new Error(
+      `Stage 1 isn't finished, so nothing can be decided. Calls left: ${lacking.join(', ')}. Run it again, or take a model that can't be run off the list.`,
+    );
 }
 
 /** What the runs come to. The decision and the picks rest on the base case alone, so every model has to have all of it.

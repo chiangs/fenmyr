@@ -1,8 +1,8 @@
 // Whether an answer of the trial is right, by rule. What the app makes of the answer comes first, through the app's own
 // checks, since that is what the person would get. Then the task says what should have changed, and nothing else may have.
-import { checkEdits } from '../../src/shared/localEdits.ts';
+import { checkEdits, readAnswer } from '../../src/shared/localEdits.ts';
 import { checkRewrite, cleanRewrite } from '../../src/shared/localRewrite.ts';
-import type { Card } from '../../src/shared/model.ts';
+import { type Card, isRecord } from '../../src/shared/model.ts';
 import type { MyraReply } from '../../src/shared/myraReply.ts';
 import { holds } from './holds.ts';
 import type { Run } from './raw.ts';
@@ -165,6 +165,15 @@ function wrong(want: Want, lists: Lists, asks: readonly string[], cards: readonl
   }
 }
 
+// Whether it changes a card it was never shown. The app leaves that change out and makes the others, but a model that makes up
+// cards isn't right. Other changes the app leaves out do no harm, such as a place for a card that its group places.
+function namesAnother(text: string, seen: readonly { id: string }[]) {
+  const answer = readAnswer(text) ?? {},
+    listed = (key: string): unknown[] => (Array.isArray(answer[key]) ? answer[key] : []),
+    ids = [...listed('remove'), ...[...listed('edit'), ...listed('move')].map(e => (isRecord(e) ? e.id : undefined))];
+  return ids.some(id => typeof id === 'string' && !seen.some(c => c.id === id));
+}
+
 function scoreEdit(run: Run, text: string, cut: boolean): Score {
   const { want, board } = editOf(run),
     { cards = [] } = BOARDS[board],
@@ -179,10 +188,9 @@ function scoreEdit(run: Run, text: string, cut: boolean): Score {
         ? { usable: true, right: true, skipped: 0 }
         : NO(`said ${checked.why}`, true);
     case 'ok': {
-      // an id that isn't on the board, say: the app leaves that change out and makes the others, but the answer isn't right
-      const left = checked.skipped ? 'with a change that can’t be made' : undefined,
+      const left = namesAnother(text, shown.seen) ? 'with a card that isn’t there' : undefined,
         why = wrong(want, listsOf(checked.reply, cards), checked.asks ?? [], cards) ?? left;
-      return why ? NO(why, true, checked.skipped) : { usable: true, right: true, skipped: 0 };
+      return why ? NO(why, true, checked.skipped) : { usable: true, right: true, skipped: checked.skipped };
     }
     default: {
       const never: never = checked;

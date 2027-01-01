@@ -26,7 +26,7 @@ import { openRaw } from './local-trial/raw.ts';
 import { runReference } from './local-trial/reference.ts';
 import { installed, runCalls } from './local-trial/runner.ts';
 import { sameAsked } from './local-trial/sent.ts';
-import { type Row, rowsOf, summaryOf } from './local-trial/summary.ts';
+import { onlyOnce, type Row, rowsOf, summaryOf } from './local-trial/summary.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const RUNS = path.join(ROOT, 'local-trial-runs');
@@ -136,6 +136,7 @@ async function main() {
       old = [...new Set(runs.filter(run => !sameAsked(run)).map(run => run.task))];
     if (old.length)
       throw new Error(`What is asked in ${old.join(', ')} changed since this was run. Run it again with --fresh.`);
+    onlyOnce(runs);
     if (command === 'score') return rowsOf(runs).forEach(report);
     const summary = summaryOf(
       kept.flatMap(raw => raw.about() ?? []),
