@@ -141,10 +141,10 @@ function picksFor(rows: readonly Row[], job: Job, on: Exclude<MemoryClass, 'over
   return { smallest: smallest.tag, recommended: (reach.find(r => !differ(r.right, best.right)) ?? best).tag };
 }
 
-/** The model of each size that stage 2 is run on: the one that was right most often, of those with 8 bits beside them. */
+/** The model of each size that stage 2 is run on: the one that was right most often. */
 const bestOf = (rows: readonly Row[], models: readonly TrialModel[]): string[] =>
   grouped(
-    models.filter(m => m.quant === '4bit' && models.some(o => o.of === m.tag)),
+    models.filter(m => m.quant === '4bit'),
     m => m.class,
   ).flatMap(list => {
     const right = (m: TrialModel) => rows.filter(r => r.tag === m.tag).reduce((sum, r) => sum + r.right.rate, 0),
