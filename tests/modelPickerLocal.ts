@@ -234,6 +234,8 @@ try {
     assert.strictEqual(await row('small:4b').getAttribute('aria-checked'), 'true');
     assert.strictEqual(await row('small:4b').getAttribute('aria-disabled'), 'true');
     assert.strictEqual(await row('small:4b').locator('.mm-note').textContent(), 'Not available now');
+    await row('small:4b').dispatchEvent('click');
+    assert.strictEqual(await count('.mc-modelfly'), 1, 'and a press on it does nothing');
     await press('Escape', 'Escape');
     assert.deepStrictEqual(await saved(), { provider: 'ollama', id: 'small:4b' }, 'the choice stays');
   });

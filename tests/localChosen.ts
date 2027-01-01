@@ -42,6 +42,7 @@ async function start(myraModel: unknown) {
     started,
     said: (words: string) => lines.filter({ hasText: words }).waitFor(),
     pill: () => page.locator('#mcModelText').textContent(),
+    tip: () => page.locator('#mcModel').getAttribute('data-tip'),
     // the row the keyboard is on as her model menu opens
     async startsOn() {
       await page.click('#mcModel');
@@ -82,6 +83,7 @@ await c.check('a damaged local choice names no model, stays local, and she says 
       assert.strictEqual(await t.pill(), 'Pick a model');
       await t.ask('sort these');
       assert.strictEqual(await t.pill(), 'Pick a model');
+      assert.strictEqual(await t.tip(), 'Pick a model', 'and nothing of Claude’s settings');
       assert.strictEqual(await t.startsOn(), 'More models', 'the menu’s keyboard doesn’t start on one of Claude’s');
     });
 });

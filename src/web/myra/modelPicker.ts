@@ -83,7 +83,10 @@ function showPill() {
   pill().ariaLabel = text;
   const ran = chosen()?.entry.ran,
     answered = ran === undefined ? [] : [`Last answered as ${versionName(ran) ?? ran}`],
-    where = localFor()?.id ? [HERE] : name === undefined || level === undefined ? [FOLLOWS] : [];
+    follows = name === undefined || level === undefined ? [FOLLOWS] : [],
+    local = localFor(),
+    // a damaged local choice names no model, so there is nothing to say of where it runs
+    where = local ? (local.id ? [HERE] : []) : follows;
   pill().dataset.tip = [text, ...answered, ...where].join('\n');
 }
 
