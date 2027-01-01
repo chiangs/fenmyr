@@ -1,5 +1,6 @@
 import { $ } from '../core/dom.ts';
 import { keyedButton } from '../input/keyed.ts';
+import { onBoard } from '../ui/cover.ts';
 import { htmlIn, isTyping, oneIn } from '../ui/dom.ts';
 import { editedNoteBody, enterFromNote } from './typingFocus.ts';
 
@@ -45,7 +46,7 @@ export function keepFocus(bar: HTMLElement, redraw: () => void) {
 
 export function initBarKeys() {
   const bar = $('selbar');
-  addEventListener('keydown', e => {
+  onBoard('keydown', e => {
     if (e.key !== 'F10' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     if (enterFromNote() || enterBar(bar)) e.preventDefault();
   });

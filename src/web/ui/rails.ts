@@ -5,6 +5,7 @@
 // so the switches, the saved choice and the classes follow as they do for a click. By code, as Option+L types ¬.
 import { $ } from '../core/dom.ts';
 import { settings } from '../settings/settings.ts';
+import { onBoard } from './cover.ts';
 import { clickIn, closestTo, isTyping } from './dom.ts';
 import { endFolds, foldSide } from './sideFold.ts';
 
@@ -67,12 +68,12 @@ function sideOf(code: string): Side | null {
 
 export function initRails() {
   applyRails();
-  addEventListener('keydown', e => {
+  onBoard('keydown', e => {
     if (!e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
     const side = sideOf(e.code);
-    // the board's keys are quiet while typing, in quick capture and in setup, which have their own
+    // the board's keys are quiet while typing and in quick capture, which have their own
     if (!side || isTyping(e.target) || closestTo(e.target, 'select') || onProto()) return;
-    if ($('capture').classList.contains('on') || $('onboard').classList.contains('on')) return;
+    if ($('capture').classList.contains('on')) return;
     e.preventDefault();
     toggleRail(side);
   });

@@ -9,6 +9,7 @@ import { centerWorld } from '../panels/zoomMenu.ts';
 import { screenTip } from '../repo/start.ts';
 import { selCards } from '../selbar/selected.ts';
 import { snapTo } from '../settings/licenses.ts';
+import { onBoard } from '../ui/cover.ts';
 import { closestTo, htmlIn, isTyping } from '../ui/dom.ts';
 import { screenOf } from '../wireframe/screenScope.ts';
 import { DEVICES, type Device, isDevice } from '../wireframe/wireframes.ts';
@@ -167,7 +168,7 @@ export function initScreenTool() {
     if (isDevice(d)) hold(d);
     if (tool === 'box' || tool === 'text') startPlacing(tool);
   };
-  addEventListener('keydown', e => {
+  onBoard('keydown', e => {
     const t = wfTool();
     if (!t || appState.drag || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || isTyping(e.target)) return;
     const d = order()[Number(e.key) - 1];

@@ -10,6 +10,7 @@ import { save } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
 import { hold } from '../myra/status.ts';
+import { onBoard } from '../ui/cover.ts';
 import { cardEl, child, closestTo, elementById, htmlIn, isTyping } from '../ui/dom.ts';
 import { dragLoop } from '../ui/dragLoop.ts';
 import { setSlider, sliderHtml } from '../ui/slider.ts';
@@ -259,7 +260,7 @@ export function initPen() {
   }
 
   // [ and ] while drawing: smaller / bigger, with the bubble flashing up so you can see it
-  addEventListener('keydown', e => {
+  onBoard('keydown', e => {
     if (!drawOn || e.metaKey || e.ctrlKey || isTyping(e.target)) return;
     const d = e.key === ']' ? 1 : e.key === '[' ? -1 : 0;
     if (!d) return;

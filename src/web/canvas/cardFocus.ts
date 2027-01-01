@@ -7,6 +7,7 @@ import { cardsEl } from '../core/dom.ts';
 import { byId, session } from '../core/state.ts';
 import { onEditEnd, startEdit } from '../edit/editing.ts';
 import { revealCards } from '../panels/zoomMenu.ts';
+import { onBoard } from '../ui/cover.ts';
 import { cardEl } from '../ui/dom.ts';
 import { nameCard } from './render.ts';
 import { selectOnly } from './selection.ts';
@@ -49,7 +50,7 @@ function menuAt(el: HTMLElement) {
 
 /** After the board's own shortcuts, which take Enter first while a path, the pen or a crop is being edited. */
 export function initCardKeys() {
-  addEventListener('keydown', e => {
+  onBoard('keydown', e => {
     const el = e.target;
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     if (!(el instanceof HTMLElement) || el.parentElement !== cardsEl) return;

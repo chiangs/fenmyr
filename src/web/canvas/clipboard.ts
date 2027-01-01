@@ -13,6 +13,7 @@ import { chirp } from '../myra/say.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
 import { calledAs, clipboardHtmlOf, plainWordsOf } from '../richtext/render.ts';
 import { selCards } from '../selbar/selected.ts';
+import { onBoard } from '../ui/cover.ts';
 import { closestTo, copiesText, isTyping } from '../ui/dom.ts';
 import { onScreen } from '../wireframe/tilt.ts';
 import { renderCard } from './render.ts';
@@ -197,13 +198,13 @@ export function initClipboard() {
     { capture: true },
   );
 
-  addEventListener('copy', e => {
+  onBoard('copy', e => {
     if (copiesText(e.target) || !session.sel.size || homeAt) return;
     const r = copyCards();
     if (r) putClip(e, r);
   });
 
-  addEventListener('cut', e => {
+  onBoard('cut', e => {
     if (copiesText(e.target) || !session.sel.size || homeAt) return;
     const r = copyCards();
     if (!r) return;
