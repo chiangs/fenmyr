@@ -52,9 +52,12 @@ type DocChain = { [K in ChainCommand]: (...args: unknown[]) => DocChain } & { ru
 type Coords = { left: number; right: number; top: number; bottom: number };
 type DocNode = { type: { name: string }; attrs: Record<string, unknown> };
 type Transaction = {
+  /** Where a place in the doc before this change is after it. `side`: which way it goes when words are put in right there. */
+  mapping: { map(pos: number, side?: -1 | 1): number };
   setNodeAttribute(pos: number, name: string, value: unknown): Transaction;
   setMeta(key: string, value: unknown): Transaction;
 };
+type EditorPlugin = { key: string };
 type ResolvedPos = { depth: number; after(depth: number): number };
 
 export type DocEditor = {
@@ -84,6 +87,7 @@ export type DocEditor = {
       descendants(visit: (node: DocNode, pos: number) => void): void;
     };
     tr: Transaction;
+    plugins: readonly EditorPlugin[];
   };
   view: {
     dispatch(tr: Transaction): void;
@@ -91,6 +95,10 @@ export type DocEditor = {
     posAtCoords(at: { left: number; top: number }): { pos: number } | null;
   };
   storage: { characterCount: { words(): number } };
+  registerPlugin(plugin: EditorPlugin): void;
+  unregisterPlugin(name: string): void;
+  on(event: 'transaction', heard: (change: { transaction: Transaction }) => void): DocEditor;
+  off(event: 'transaction', heard: (change: { transaction: Transaction }) => void): DocEditor;
 };
 
 type EditorView = { posAtCoords(at: { left: number; top: number }): { pos: number } | null };

@@ -9,12 +9,13 @@ import path from 'node:path';
 import { _electron as electron } from 'playwright';
 import { HEADLESS, launch, ROOT } from './support/launch.ts';
 import { noOllama } from './support/noOllama.ts';
+import { NO_REAL_CLAUDE } from './support/noRealClaude.ts';
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-hooks-'));
 noOllama(data);
 const plain = await electron.launch({
   args: [ROOT, '--no-sandbox', ...HEADLESS],
-  env: { ...process.env, XDG_DATA_HOME: data, HOME: data },
+  env: { ...process.env, ...NO_REAL_CLAUDE, XDG_DATA_HOME: data, HOME: data },
 });
 try {
   const page = await plain.firstWindow(),

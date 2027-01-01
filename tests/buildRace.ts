@@ -41,7 +41,7 @@ const WAITING = 'Waiting for the build before it';
 const l = await launch({
   boards: [replyBoard('one', 'One')],
   open: 'one',
-  env: { PATH: `${bin}:${process.env.PATH ?? ''}` },
+  claude: path.join(bin, 'claude'),
 });
 const { page } = l;
 const lines = () => page.$$eval('#mcList .mc-msg', ms => ms.map(m => m.textContent ?? ''));

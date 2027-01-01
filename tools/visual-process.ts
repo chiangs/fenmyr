@@ -1,6 +1,6 @@
 import { still } from '../tests/support/settled.ts';
 import type { Group, Step } from './visual-myra.ts';
-import { withStandIn } from './visual-proto.ts';
+import { claudeStandIn } from './visual-proto.ts';
 
 // The New prototype dialog, then with A process chosen: its Code row put away and its note about a process. A checkout
 // from before the choice has no What row, so it shows the dialog as it was, and the second state is the same screen.
@@ -23,7 +23,7 @@ const chooseProcess: Step = async page => {
 export const PROCESS_GROUPS: Record<string, Group> = {
   'new-prototype': {
     proto: true,
-    env: withStandIn,
+    claude: claudeStandIn,
     states: [
       ['screens', dialog],
       ['process', chooseProcess],

@@ -56,8 +56,6 @@ async function start({ claude = true, model = LOCAL, open = 'one', settings = {}
     boards: [replyBoard('one', 'One'), replyBoard('two', 'Two'), scattered, papers],
     open,
     claude,
-    // without this the app asks the person's own shell, which finds the real Claude Code of the computer the test is on
-    env: claude ? {} : { SHELL: '/bin/false' },
     ollama: server.address,
     settings: { chatKeep: 'board', ...(model === null ? {} : { myraModel: model }), ...settings },
   });

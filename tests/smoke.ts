@@ -20,6 +20,7 @@ import { system } from './smoke/system.ts';
 import { zipOps } from './smoke/zipOps.ts';
 import { HEADLESS, MOUSE, TEST_RUN } from './support/launch.ts';
 import { noOllama } from './support/noOllama.ts';
+import { NO_REAL_CLAUDE } from './support/noRealClaude.ts';
 
 (async () => {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-smoke-')),
@@ -45,6 +46,7 @@ import { noOllama } from './support/noOllama.ts';
     args: [dir, '--no-sandbox', TEST_RUN, ...HEADLESS, MOUSE],
     env: {
       ...process.env,
+      ...NO_REAL_CLAUDE,
       TMPDIR: tmp,
       XDG_DATA_HOME: data,
       HOME: data,

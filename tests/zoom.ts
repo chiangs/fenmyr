@@ -12,6 +12,7 @@ import { checks } from './support/checks.ts';
 import { eventually } from './support/eventually.ts';
 import { collectPolicyViolations, HEADLESS, TEST_RUN } from './support/launch.ts';
 import { noOllama } from './support/noOllama.ts';
+import { NO_REAL_CLAUDE } from './support/noRealClaude.ts';
 import { still } from './support/settled.ts';
 
 const size = { w: 100, h: 100 },
@@ -26,7 +27,7 @@ assert.deepStrictEqual(nearestEmptySpot(size, { x: 0, y: 90 }, [block]), { x: -5
   noOllama(data);
   const app = await electron.launch({
     args: [path.join(import.meta.dirname, '..'), '--no-sandbox', TEST_RUN, ...HEADLESS],
-    env: { ...process.env, XDG_DATA_HOME: data, HOME: data },
+    env: { ...process.env, ...NO_REAL_CLAUDE, XDG_DATA_HOME: data, HOME: data },
   });
   const page = await app.firstWindow(),
     errors: string[] = [];

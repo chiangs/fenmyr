@@ -56,8 +56,8 @@ case "$*" in
 esac
 `,
 );
-// first on PATH, and there before Fenmyr starts, since Fenmyr remembers where it found Claude Code
-const l = await launch({ env: { PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}` } });
+// there before Fenmyr starts, since Fenmyr remembers where it found Claude Code
+const l = await launch({ claude: path.join(bin, 'claude') });
 const { page } = l;
 const lastMyra = () =>
   page.evaluate(() => [...document.querySelectorAll('#mcList .mc-msg.myra')].map(m => m.textContent ?? '').join(' | '));

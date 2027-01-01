@@ -1,6 +1,6 @@
 import type { Page } from 'playwright';
 import type { Group, Step } from './visual-myra.ts';
-import { withStandIn } from './visual-proto.ts';
+import { claudeStandIn } from './visual-proto.ts';
 
 // A new prototype board with its rules and design cards, and the doc view of its rules. A checkout from before the
 // cards makes a new prototype with Myra's notes only, so each step that needs a card leaves the screen as it is there.
@@ -56,6 +56,6 @@ const states: [string, Step][] = [
 ];
 
 export const GUIDES_GROUPS: Record<string, Group> = {
-  guides: { proto: true, env: withStandIn, states },
-  'guides-dark': { proto: true, env: withStandIn, settings: { theme: 'dark' }, states },
+  guides: { proto: true, claude: claudeStandIn, states },
+  'guides-dark': { proto: true, claude: claudeStandIn, settings: { theme: 'dark' }, states },
 };

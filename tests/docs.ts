@@ -1,7 +1,5 @@
 // The docs editor: a doc keeps every kind of formatting through save and reload, the toolbar and bubble menu work,
 // markdown shortcuts work, and a doc downloads as Word and as PDF-ready HTML.
-//   node tests/docs.ts
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,6 +7,7 @@ import { _electron as electron } from 'playwright';
 import { contrast, hexOf } from '../src/web/ui/color.ts';
 import { HEADLESS, TEST_RUN } from './support/launch.ts';
 import { noOllama } from './support/noOllama.ts';
+import { NO_REAL_CLAUDE } from './support/noRealClaude.ts';
 import { installPaint } from './support/paint.ts';
 
 type Node = { type: string; text?: string; marks?: Node[]; attrs?: Record<string, unknown>; content?: Node[] };
@@ -90,9 +89,10 @@ const DOC: Node = {
     out = path.join(data, 'out');
   fs.mkdirSync(out);
   noOllama(data);
+  const own = { XDG_DATA_HOME: data, HOME: data, XDG_STATE_HOME: path.join(data, 'state') };
   const app = await electron.launch({
     args: [path.join(import.meta.dirname, '..'), '--no-sandbox', TEST_RUN, ...HEADLESS],
-    env: { ...process.env, XDG_DATA_HOME: data, HOME: data, XDG_STATE_HOME: path.join(data, 'state') },
+    env: { ...process.env, ...NO_REAL_CLAUDE, ...own },
   });
   const page = await app.firstWindow();
   const errors: string[] = [];
