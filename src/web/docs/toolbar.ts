@@ -17,8 +17,8 @@ const ASK = {
 };
 function myraButton(attrs: string, { tip, name }: { tip: string; name: string }, rest: string) {
   const icon = DICON.myra;
-  return `<button type="button" ${attrs} data-pop="myra" data-tip="${tip}" aria-label="${name}"><span 
-    class="ms-pair" aria-hidden="true"><span class="ms-go">${icon}</span><span class="ms-stop"></span></span>${rest}</button>`;
+  return `<button type="button" ${attrs} data-pop="myra" data-tip="${tip}" aria-label="${name}">
+    ${icon}<span class="ms-stop" aria-hidden="true"></span>${rest}</button>`;
 }
 
 /** Shows that she is rewriting: her buttons are Stop, and they ask her again once she has ended. */

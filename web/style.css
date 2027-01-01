@@ -1208,12 +1208,13 @@ body.dark .mc-msg .m-acts button.m-quiet { background: none; color: var(--hilite
 /* While she works the arrow turns into a filled square and the button stops her; both glyphs sit in one cell, and the one
    that isn't shown is small and clear */
 .mc-send { display: grid; place-items: center; padding: 0; }
-:is(.mc-send, .ms-pair) > span { grid-area: 1 / 1; transition: opacity .18s ease, transform .18s cubic-bezier(.2, .9, .3, 1.2); }
+.mc-send > span { grid-area: 1 / 1; }
+.mc-send > span, .dt-myra > :is(svg, .ms-stop) { transition: opacity .18s ease, transform .18s cubic-bezier(.2, .9, .3, 1.2); }
 .ms-stop { width: 12px; height: 12px; border-radius: 3px; background: currentcolor; opacity: 0; transform: scale(.3); }
-.stop .ms-go { opacity: 0; transform: scale(.3); }
+:is(.mc-send.stop .ms-go, .dt-myra.stop > svg) { opacity: 0; transform: scale(.3); }
 .stop .ms-stop { opacity: 1; transform: none; }
-body:is(.calm, .myra-calm) :is(.mc-send, .ms-pair) > span { transition: none; }
-@media (prefers-reduced-motion: reduce) { :is(.mc-send, .ms-pair) > span { transition: none; } }
+body:is(.calm, .myra-calm) :is(.mc-send > span, .dt-myra > svg, .dt-myra > .ms-stop) { transition: none; }
+@media (prefers-reduced-motion: reduce) { :is(.mc-send > span, .dt-myra > svg, .dt-myra > .ms-stop) { transition: none; } }
 /* what a stopped question says under its words: the bubble's own ink, softened */
 .mc-stopped { display: block; margin-top: 3px; font: 500 11px/1.2 var(--font); color: color-mix(in oklab, currentcolor 78%, transparent); }
 /* under the last message sent, at its right edge, for as long as it can be edited */
@@ -2081,8 +2082,10 @@ html.native .side { top: calc(18px + var(--frame-in, 0px)); }
 .dt-a i { width: 15px; height: 3px; border-radius: 2px; background: var(--m-dt-a-bg); }
 
 .dt-myra { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-left: auto; padding: 0 12px 0 10px; border: 0; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--action-paint); color: var(--action-ink); font: 700 12.5px/1 var(--font); cursor: pointer; }
-.dt-myra svg { display: block; width: 16px; height: 16px; }
-.ms-pair { display: grid; place-items: center; }
+.dt-myra svg { width: 16px; height: 16px; }
+/* While she rewrites it is Stop, and the chat's square lies over the middle of her icon, which keeps its place */
+.dt-myra { position: relative; }
+.dt-myra > .ms-stop { position: absolute; top: calc(50% - 6px); left: 12px; }
 .dt-myra:hover, .dt-myra.open { background: var(--pink-deep); color: var(--on-accent); }
 
 /* the floating bar over selected words */
@@ -2139,7 +2142,7 @@ html.native .side { top: calc(18px + var(--frame-in, 0px)); }
   .docview .dv-page { padding: 12px 10px 120px; }
   .dv-sheet { padding: 34px 22px 60px; min-height: 0; border-radius: 4px; }
   .dv-tools { margin: 0 10px 8px; }
-  .dt-myra .dt-name { display: none; } .dt-myra { padding: 0 9px; }
+  .dt-myra .dt-name { display: none; } .dt-myra { padding: 0 9px; } .dt-myra > .ms-stop { left: 11px; }
 }
 /* the toolbar wraps onto a second row when the doc is beside the board, so nothing hides off the edge */
 .dv-tools { flex-wrap: wrap; row-gap: 4px; overflow: visible; }
@@ -2149,6 +2152,7 @@ body.phone:has(.stage.doc-open) .dock { display: none; }   /* a doc takes the wh
 /* the toolbar's Myra: a round sparkle button that says "Myra" when you hover, so the whole toolbar fits on one row */
 .dt-myra.dt-round { position: relative; width: 32px; height: 32px; padding: 0; justify-content: center; margin-left: 4px; }
 .dt-myra.dt-round svg { width: 17px; height: 17px; }
+.dt-myra.dt-round > .ms-stop { left: calc(50% - 6px); }
 .dt-myra.dt-round { --tip-bg: var(--action-bg); }
 .dt-myra.dt-round.open { --tip-off: 1; }   /* her popover is open, so the name has done its job */
 /* a little tighter, so it all fits beside the board */

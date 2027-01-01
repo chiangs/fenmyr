@@ -25,7 +25,7 @@ const foot = (t: App) => t.page.locator('#dvBusy').innerText();
 const button = (t: App, where = '#dvTools') =>
   t.page.locator(`${where} .dt-myra`).evaluate(b => ({
     name: b.getAttribute('aria-label'),
-    icon: Number(getComputedStyle(b.querySelector('.ms-go') ?? b).opacity),
+    icon: Number(getComputedStyle(b.querySelector('svg') ?? b).opacity),
     square: Number(getComputedStyle(b.querySelector('.ms-stop') ?? b).opacity),
   }));
 const ASKS = { name: 'Ask Myra about your selection', icon: 1, square: 0 };
