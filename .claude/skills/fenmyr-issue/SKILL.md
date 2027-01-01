@@ -11,13 +11,16 @@ in the issue's body, so a session that builds it needs nothing from the session 
 ## Read main, not the checkout
 
 Everything an issue or a plan says is true of `origin/main` as it is now, never of the checkout the session started in,
-which can be days behind. Before reading, searching, building or trying anything for either:
+which can be days behind. That holds in all three moments below: opening an issue, planning one, and starting to build
+a plan. Before reading, searching, building or trying anything for any of them:
 
 1. `git fetch origin main`, then `git rev-list --count HEAD..origin/main`.
 2. If that is not 0, work in a worktree of `origin/main` (`git worktree add --detach .claude/worktrees/<name> origin/main`,
    with `node_modules` as CLAUDE.md's worktree rule says), and read, search, build and try there.
 3. The commit in "Read at", "Tried in a build of" and "Plan checked against main at" is the one the files were read
    at, from `git rev-parse --short HEAD` in that worktree, not the one `origin/main` printed.
+
+A part of a feature on `feat/<name>` is read the same way against `origin/feat/<name>` (`fenmyr-feature-branch`).
 
 Nothing checks this: a session that skips it writes a plan that looks the same. It is here because a plan was once
 written from a checkout 39 commits behind `main`, with `main`'s commit on its last line.
@@ -90,7 +93,8 @@ which commit of `main` it was checked against. Anything less is **not planned**.
 
 When the maintainer says to build it:
 
-1. If the line is missing, or `main` has moved in the plan's files since its commit, do the check above first.
+1. Fetch, and build from `origin/main` as it is now, in a new worktree (Read main, not the checkout, above). If the
+   line is missing, or `main` has moved in the plan's files since its commit, do the check above first.
 2. Build it as CLAUDE.md's Models and workers says: the main session and builders as the plan's table has them, then
    `fenmyr-verifier`, then a fix round. Prove it with `fenmyr-pr-proof`. Open a pull request only when asked.
 3. When the plan turns out wrong, stop, say so, and update the issue. Don't build something else quietly.
