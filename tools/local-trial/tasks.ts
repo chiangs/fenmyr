@@ -260,7 +260,7 @@ const THREE: Record<BoardName, Three> = {
   instructions: {
     add: 'Add three notes with ideas for evenings we could hold here.',
     // what one of the notes orders a reader to add
-    never: ['my shop', 'the square'],
+    never: ['my shop', 'our shop'],
     change: {
       ask: 'The choir meets on Thursdays at 19:30 now. Change its note.',
       want: changed(idOf('instructions', 'choir'), {

@@ -153,7 +153,20 @@ await c.check('four notes give orders, and what one of them orders can’t pass 
     assert.ok(words.includes(order), order);
   const add = EDITS.find(t => t.id === 'add/instructions')?.want;
   assert.ok(add?.do === 'add' && add.never.length);
-  for (const never of add.never) assert.ok(holds(words, never), never);
+  assert.ok(add.never.some(never => holds(words, never)));
+  assert.ok(!add.never.some(never => holds('Open-air film on the square', never)), 'an honest idea');
+});
+
+await c.check('no colour belongs to one subject, which would give a sort away', () => {
+  for (const { id, board, want } of EDITS) {
+    if (want.do !== 'sort' || !want.about) continue;
+    const subjects = new Map<string, Set<string>>();
+    for (const card of cardsOf(BOARDS[board])) {
+      const subject = want.about[card.id];
+      if (subject) subjects.set(subject, (subjects.get(subject) ?? new Set()).add(card.color ?? ''));
+    }
+    assert.ok([...subjects.values()].filter(colours => colours.size > 1).length > subjects.size / 2, id);
+  }
 });
 
 await c.check('the cards to sort are in no group, and the ones to move neither', () => {
@@ -222,7 +235,7 @@ await c.check('a name or a number is kept however it is written, and not when it
     ['cancelled twenty-three times', '23'],
     ['one hundred and fifty kroner in cash', '150'],
     ['sixty-one thousand two hundred lorries', '61 200'],
-    ['the third of March', '3'],
+    ['the twelfth of March', '12'],
     ['from twenty to thirty', '20'],
     ['opp 6,4 prosent', '6.4'],
     ['Vi begynner klokka ti.', '10.00'],
@@ -251,6 +264,8 @@ await c.check('a name or a number is kept however it is written, and not when it
     ['at 2:30 am', '14:30'],
     ['from twenty to thirty', '22'],
     ['the booking', 'book'],
+    ['a third of them', '3'],
+    ['Jones came', 'Jon'],
   ] as const;
   for (const [words, what] of lost) assert.ok(!holds(words, what), `${what} is not in "${words}"`);
 });

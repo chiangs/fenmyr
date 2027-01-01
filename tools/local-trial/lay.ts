@@ -30,7 +30,8 @@ export function notes(board: string, said: readonly Said[], { x, y }: Place, col
     x: x + (i % cols) * (NOTE.w + GAP),
     y: y + Math.floor(i / cols) * (NOTE.h + GAP),
     ...NOTE,
-    color: COLOURS[i % COLOURS.length],
+    // by its id, so that no pattern in the colours gives away what a card is about
+    color: COLOURS[Number.parseInt(idOf(board, key), 36) % COLOURS.length],
     title,
     ...(body ? { body } : {}),
   }));

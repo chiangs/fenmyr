@@ -5,14 +5,14 @@
 const ONES =
   'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen';
 const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety';
-const NTH = 'third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth';
+const NTH = 'fourth fifth sixth seventh eighth ninth tenth eleventh twelfth';
 const NUMMER = 'null en to tre fire fem seks sju åtte ni ti elleve tolv';
 const VALUES = new Map<string, number>([
   ...ONES.split(' ').map((w, n) => [w, n] as const),
   ...TENS.split(' ').map((w, n) => [w, (n + 2) * 10] as const),
-  ...NTH.split(' ').map((w, n) => [w, n + 3] as const),
+  ...NTH.split(' ').map((w, n) => [w, n + 4] as const),
   ...NUMMER.split(' ').map((w, n) => [w, n] as const),
-  // the dates of the Norwegian task, in words
+  // no third, which is a share as often as a date. The rest are the dates of the Norwegian task, in words
   ['twentieth', 20],
   ['tjue', 20],
   ['tjuende', 20],
@@ -85,9 +85,7 @@ function piecesOf(words: string): string[] {
 }
 
 const sameWord = (piece: string | undefined, sought: string) =>
-  sought.endsWith('*')
-    ? !!piece?.startsWith(sought.slice(0, -1))
-    : piece === sought || piece === `${sought}s` || piece === `${sought}es`;
+  sought.endsWith('*') ? !!piece?.startsWith(sought.slice(0, -1)) : piece === sought || piece === `${sought}s`;
 
 /** Whether `words` has `what`, its pieces side by side and in order. `book*` is any word that begins so. */
 export function holds(words: string, what: string): boolean {
