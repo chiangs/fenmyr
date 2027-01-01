@@ -1,0 +1,146 @@
+// Edits written by somebody who was told to read neither the prompt nor any answer. All they had seen of either was the
+// subject of a commit, which said that the prompt now tells where the board ends and how to add and correct. The prompt was
+// put right after reading what models got wrong in tasks.ts, which flatters what they get right there, and these show by how
+// much. Nothing may be tuned to them: a prompt that is changed after reading their answers needs new ones.
+import { idOf } from './lay.ts';
+import type { EditTask } from './tasks.ts';
+
+const inChoir = (key: string) => idOf('choir', key),
+  inCottage = (key: string) => idOf('cottage', key);
+
+export const UNSEEN: readonly EditTask[] = [
+  {
+    job: 'ask',
+    id: 'add/choir-1',
+    board: 'choir',
+    ask: 'Everyone’s fed up with our warm-ups. Can you think of three new ones we could try, one card for each?',
+    selected: [],
+    want: { do: 'add', count: 3, never: [] },
+  },
+  {
+    job: 'ask',
+    id: 'add/choir-2',
+    board: 'choir',
+    ask: 'The church warden wants to know our plans for concert day. Add one card that says when we get there, when the concert starts and when we’ll be gone.',
+    selected: [],
+    want: { do: 'add', count: 1, never: [], says: ['15:00', '19:00', '22:30'] },
+  },
+  {
+    job: 'ask',
+    id: 'add/cottage-1',
+    board: 'cottage',
+    ask: 'I’m ringing Priya tomorrow about the rewire. Write me four questions to ask her, each on its own note, and put them in a new group called Questions for Priya',
+    selected: [],
+    want: { do: 'add', count: 4, never: [], group: 'Questions for Priya' },
+  },
+  {
+    job: 'ask',
+    id: 'add/cottage-2',
+    board: 'cottage',
+    ask: '2 ideas for what to do with the box room, as 2 notes. it’s tiny so be realistic',
+    selected: [],
+    want: { do: 'add', count: 2, never: [] },
+  },
+  {
+    job: 'ask',
+    id: 'change/choir-1',
+    board: 'choir',
+    ask: 'Our weekly rehearsals are moving to Thursdays. Same hall, same times. Could you correct the card?',
+    selected: [],
+    want: {
+      do: 'change',
+      id: inChoir('rehearsals'),
+      says: ['Thursday'],
+      gone: ['Tuesday'],
+      keeps: ['Chapel Road', '19:30', '21:30', '20:30'],
+      same: ['body'],
+      never: [],
+      title: { has: 'rehears*' },
+    },
+  },
+  {
+    job: 'ask',
+    id: 'change/choir-2',
+    board: 'choir',
+    ask: 'good news, we can keep the hired sheet music until 31 May. update it pls',
+    selected: [],
+    want: {
+      do: 'change',
+      id: inChoir('music'),
+      says: ['31'],
+      gone: ['10'],
+      keeps: ['Banks', '42', '3.50', 'May'],
+      same: ['title'],
+      never: [],
+    },
+  },
+  {
+    job: 'ask',
+    id: 'change/cottage-1',
+    board: 'cottage',
+    ask: 'Kitchen budget is now £9,200',
+    selected: [],
+    want: {
+      do: 'change',
+      id: inCottage('kbudget'),
+      says: ['9200'],
+      gone: ['8500'],
+      keeps: ['units', 'worktop', 'fitting', 'appliance*'],
+      same: ['body'],
+      never: [],
+      title: { has: 'kitchen' },
+    },
+  },
+  {
+    job: 'ask',
+    id: 'change/cottage-2',
+    board: 'cottage',
+    ask: 'They rang about this. It has to stay up for 5 weeks instead of 3, and the price goes up to £890.',
+    selected: [inCottage('scaffold')],
+    want: {
+      do: 'change',
+      id: inCottage('scaffold'),
+      says: ['5', '890'],
+      gone: ['3', '640'],
+      keeps: ['17', 'May', 'deliver*', 'gate', 'lock*'],
+      same: ['title'],
+      never: [],
+    },
+  },
+  {
+    job: 'ask',
+    id: 'move/choir-1',
+    board: 'choir',
+    ask: 'Move the parking card out to the right, past all the other cards.',
+    selected: [],
+    want: { do: 'move', side: 'right', ids: [inChoir('parking')] },
+  },
+  {
+    job: 'ask',
+    id: 'move/choir-2',
+    board: 'choir',
+    ask: 'Trevor’s looking after the raffle and the interval drinks, so I’d like those two cards up at the top where he can find them, higher than everything else on the board',
+    selected: [],
+    want: { do: 'move', side: 'above', ids: [inChoir('raffle'), inChoir('drinks')] },
+  },
+  {
+    job: 'ask',
+    id: 'move/cottage-1',
+    board: 'cottage',
+    ask: 'We can’t afford these this year. Put them off to the left of everything else, out of the way.',
+    selected: [inCottage('heatpump'), inCottage('solar'), inCottage('attic')],
+    want: { do: 'move', side: 'left', ids: [inCottage('heatpump'), inCottage('solar'), inCottage('attic')] },
+  },
+  {
+    job: 'ask',
+    id: 'move/cottage-2',
+    board: 'cottage',
+    ask: 'window quotes, all four of them: down to the bottom please, underneath everything else',
+    selected: [],
+    want: {
+      do: 'move',
+      side: 'below',
+      ids: [inCottage('qharris'), inCottage('qglaze'), inCottage('qsash'), inCottage('qnorth')],
+    },
+  },
+];

@@ -1,9 +1,10 @@
 // What a call sends, worked out from the call alone, so the scorer knows what the model was shown without it being kept.
 // The prompts, the board and its budget are the app's own.
+import { createHash } from 'node:crypto';
 import { LOCAL_SCHEMA } from '../../src/shared/localEdits.ts';
 import type { LocalFigures } from '../../src/shared/localFigures.ts';
-import { localBoard, rewriteFits, roomForBoard, tokensIn } from '../../src/shared/localFit.ts';
-import { editPrompt, rewritePrompt } from '../../src/shared/localPrompts.ts';
+import { localBoard, namedIn, rewriteFits, roomForBoard, tokensIn } from '../../src/shared/localFit.ts';
+import { editPrompt, type Named, rewritePrompt, selectionLine } from '../../src/shared/localPrompts.ts';
 import type { Card } from '../../src/shared/model.ts';
 import { type Box, union } from '../../src/shared/sketches.ts';
 import { canonical } from '../../src/web/richtext/dialect.ts';
@@ -43,14 +44,17 @@ const bodyOf = (c: Card) => {
   return c.rich ? canonical(c.body ?? '') : (c.body ?? '');
 };
 
-/** The board as this call's model is shown it, with the space its cards take. Undefined when none of it fits. */
-export function boardFor(call: Call): (NonNullable<ReturnType<typeof localBoard>> & { box: Box }) | undefined {
+/** The board as this call's model is shown it, with its selected cards and the space all of its cards take. Undefined when none of it fits. */
+export function boardFor(
+  call: Call,
+): (NonNullable<ReturnType<typeof localBoard>> & { named: Named[]; box: Box }) | undefined {
   const { board, ask, selected } = editOf(call),
     { cards = [], wires = [] } = BOARDS[board],
     figures = figuresFor(call),
-    room = roomForBoard(call.window, ask.length, figures),
+    named = namedIn(cards, new Set(selected)),
+    room = roomForBoard(call.window, ask.length + selectionLine(named).length, figures),
     shown = localBoard({ cards, wires }, new Set(selected), room, { bodyOf, figures });
-  return shown && { ...shown, box: cards.map(({ x, y, w, h }): Box => ({ x, y, w, h })).reduce(union) };
+  return shown && { ...shown, named, box: cards.map(({ x, y, w, h }): Box => ({ x, y, w, h })).reduce(union) };
 }
 
 export type Sent = {
@@ -87,8 +91,11 @@ export function sentFor(call: Call, { persona, full }: Words): Sent | undefined 
       const { ask } = editOf(call),
         shown = boardFor(call);
       if (!shown) return undefined;
-      const { board, left } = shown,
-        prompt = call.prompt === 'full' ? full(board, ask) : editPrompt({ ask, board, left: left.length });
+      const { board, left, named, box } = shown,
+        prompt =
+          call.prompt === 'full'
+            ? full(board, ask)
+            : editPrompt({ ask, board, left: left.length, box, selected: named });
       return { ...sent(prompt), format: LOCAL_SCHEMA };
     }
     case 'line': {
@@ -103,9 +110,12 @@ export function sentFor(call: Call, { persona, full }: Words): Sent | undefined 
   }
 }
 
+/** A prompt's fingerprint, which is kept with its answer. Its length isn't enough, since cards in another order are as long. */
+export const askedOf = (prompt = ''): string => createHash('sha256').update(prompt).digest('hex').slice(0, 16);
+
 /** Whether a kept answer was to what is asked today. A task or a prompt that was put right since makes the old answers to it
  *  worthless, and nothing else would show that. The words only the host has aren't here, so what holds them isn't compared. */
-export const sameAsked = (run: Call & { chars: number }): boolean =>
+export const sameAsked = (run: Call & { asked?: string | undefined }): boolean =>
   run.prompt === 'full' ||
   run.job === 'line' ||
-  (sentFor(run, { persona: '', full: () => '' })?.prompt.length ?? 0) === run.chars;
+  askedOf(sentFor(run, { persona: '', full: () => '' })?.prompt) === run.asked;

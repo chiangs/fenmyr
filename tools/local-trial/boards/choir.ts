@@ -1,0 +1,41 @@
+import { notes, type Said, stored } from '../lay.ts';
+
+const CHOIR: readonly Said[] = [
+  [
+    'concert',
+    'Spring concert',
+    'Saturday 24 April at 19:00 in St Olave’s church. About an hour and a half with the interval.',
+  ],
+  ['rehearsals', 'Rehearsals on Tuesdays', 'Chapel Road hall, 19:30 to 21:30. Tea at 20:30.'],
+  ['dress', 'Dress rehearsal', 'Friday 23 April in the church itself. The organ is free from 18:00.'],
+  ['sectionals', 'Sectionals', 'Sunday 11 April. Altos and basses in the morning, sopranos and tenors after lunch.'],
+  ['warmups', 'Warm-ups', 'We have used the same two for a year, lip trills and sirens. People are bored of them.'],
+  ['tenors', 'Only three tenors', 'Graham is away until March. Two of the altos can sing tenor in the Rutter.'],
+  ['faure', 'Fauré Requiem', 'The main piece, 35 minutes. Sung in Latin.'],
+  ['rutter', 'Rutter: For the Beauty of the Earth', 'Most of us know it already. Good opener.'],
+  ['folk', 'Folk songs', 'Two or three short ones after the interval. Bethan has arrangements of Welsh ones.'],
+  ['encore', 'Encore', 'Nothing chosen. It was Shenandoah last year and people liked it.'],
+  ['soprano', 'Pie Jesu solo', 'Lucy sings it. Her first solo with us.'],
+  ['baritone', 'Baritone for the Libera me', 'Owen Pugh, a student at the music college. £120 plus his train fare.'],
+  ['organist', 'Organist is Margaret', 'She can do both dates but not the Sunday sectionals.'],
+  ['music', 'Sheet music', 'Hired from Banks, 42 copies at £3.50 each. Due back by 10 May.'],
+  ['folders', 'Black folders', 'Eleven people have lost theirs. New ones are £4.'],
+  ['clothes', 'What we wear', 'All black, with a bit of green. Scarf, tie or brooch, whatever people have.'],
+  ['getin', 'Getting into the church', 'Unlocked for us from 15:00 on the day. The heating takes two hours.'],
+  ['clearing', 'Clearing up', 'The chairs go back in the vestry and we are out by 22:30.'],
+  ['staging', 'Staging', 'The school lends us six blocks. The back row cannot see Helen without them.'],
+  ['parking', 'Parking', 'Room for nine cars behind the church. The pub does not mind if we use theirs after six.'],
+  ['tickets', 'Tickets £12', 'Under 16s free. Online, or cash at the door.'],
+  ['seats', 'The church seats 180', 'We sold 134 at Christmas.'],
+  ['posters', 'Posters', 'Dilys is drawing one. Library, bakery and both schools have said yes.'],
+  ['programme', 'Programme', 'Eight pages with the Latin and the English side by side. The printer needs four days.'],
+  ['drinks', 'Interval drinks', 'Wine and elderflower, by donation. Trevor still has 60 glasses from last time.'],
+  ['raffle', 'Raffle', 'Hamper from the farm shop, a haircut and a signed book so far.'],
+  ['recording', 'Recording', 'Sam has two good microphones. Everyone in it has to be happy with it going online.'],
+  ['subs', 'Subs', '£45 a term. Seven people have not paid since January.'],
+  ['newcomers', 'New members', 'Four came to the open evening and three stayed.'],
+  ['helen', 'Helen’s thank-you present', 'Ten years as our conductor this spring. She likes gin and hates flowers.'],
+  ['summer', 'Singing in the park in July?'],
+];
+
+export const choir = stored('choir', 'Choir spring concert', notes('choir', CHOIR, { x: 0, y: 0 }, 6));

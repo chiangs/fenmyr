@@ -1,0 +1,111 @@
+import { checklist, group, notes, type Said, stored } from '../lay.ts';
+
+const KITCHEN: readonly Said[] = [
+  ['kbudget', 'Kitchen budget £8,500', 'Covers units, worktop and fitting. The appliances come out of another pot.'],
+  ['kunits', 'Units', 'Plain birch fronts from the joiner in Ludlow. Ten weeks to make.'],
+  ['kworktop', 'Worktop', 'Oak looks best but marks round the sink. The laminate sample is surprisingly good.'],
+  ['ksink', 'Belfast sink', 'Found one at the salvage yard for £90. A small chip at the back.'],
+  ['kcooker', 'Induction or gas', 'No mains gas in the lane, so gas means bottles. Leaning to induction.'],
+  ['kfridge', 'Fridge', 'Has to be under 178 cm to fit below the beam.'],
+  ['kfloor', 'Quarry tiles under the lino', 'About two thirds are sound. The corner by the door is concrete.'],
+  ['kpantry', 'Pantry', 'Stays as it is. The marble shelf is original.'],
+  ['klight', 'Light over the table', 'The low beam means a wall lamp, not a pendant.'],
+];
+
+const BATHROOM: readonly Said[] = [
+  ['bbath', 'Bath or shower', 'Room for one of them, not both. Nell wants a bath.'],
+  ['bfan', 'Extractor fan', 'The outside wall is 60 cm of stone. Going up through the roof is easier.'],
+  ['btiles', 'Green tiles', '£32 a square metre, and we need seven. Same green as the front door.'],
+  ['bloo', 'Loo', 'Moving it to the other wall adds about £700 for the soil pipe.'],
+  ['bradiator', 'Towel radiator', 'Runs off the hot water, so it works in summer too.'],
+  ['bwindow', 'Frosted glass', 'The lane looks straight in. Film on the pane would do.'],
+  ['bfloor', 'Floor slopes', '3 cm from the door to the window. The joists are fine.'],
+];
+
+const GARDEN: readonly Said[] = [
+  ['gshed', 'Shed', 'The roof leaks but the frame is good. Full of the last owner’s paint.'],
+  ['gapple', 'Two old apple trees', 'One is a Bramley. The other has canker.'],
+  ['gwall', 'Back wall', 'Leaning by the gate. It is ours, not the farm’s.'],
+  ['gpond', 'Pond', 'Newts, so it stays. Nothing heavy near it between February and October.'],
+  ['gpatio', 'Slabs by the back door', 'They sit higher than the floor inside, which is why the hall is damp.'],
+  ['gveg', 'Vegetable beds', 'Sunniest by the south hedge. Next year, not this one.'],
+];
+
+const LOOSE: readonly Said[] = [
+  ['keys', 'We got the keys on 29 January', 'Three for the front door and none for the back.'],
+  ['movein', 'In by the end of September', 'The flat is let from 1 October, so that is the real limit.'],
+  ['money', 'Savings for the house', '£46,000 in all. A tenth of it is kept back for surprises.'],
+  ['survey', 'Survey', 'Damp in the hall, slipped slates and old wiring. No movement in the walls.'],
+  ['listed', 'Grade II listed', 'Front windows, staircase and fireplace are all named in the listing.'],
+  ['consent', 'Listed building consent', 'Eight weeks from when they have the drawings. Free, but slow.'],
+  ['officer', 'Conservation officer', 'Mrs Aldridge. Friendly on the phone, in on Mondays and Wednesdays.'],
+  ['builder', 'Builder: Tom Weaver', 'Did the barn next door. Starts in April and brings one other man.'],
+  ['roofer', 'Roofer', 'Needs dry weather and about eight days. Reclaimed slates to match.'],
+  ['scaffold', 'Scaffolding', 'Goes up 17 May for 3 weeks. £640 with delivery, and the gate is locked at night.'],
+  ['chimney', 'Chimney', 'The pot is cracked. Jackdaws nested in it last year.'],
+  ['gutters', 'Gutters', 'Cast iron at the front, plastic at the back.'],
+  ['loft', 'Loft insulation', 'Ten centimetres of old wool, flat in places. Bats have been checked for, none found.'],
+  ['electrician', 'Electrician: Priya Nair', 'Full rewire, about £5,200. Free from the middle of June.'],
+  ['fusebox', 'Fuse box', 'Still has fuse wire in it. Behind the coats in the hall.'],
+  ['sockets', 'Sockets', 'One in each bedroom today. We want four, and two by the desk.'],
+  ['internet', 'Internet', 'Fibre reaches the pole at the end of the lane. The mobile signal is hopeless indoors.'],
+  ['plumber', 'Plumber', 'Dai, through Tom. Cannot start before the joists are seen to.'],
+  ['boiler', 'Oil boiler', 'From 1998 and still going. The tank is single skinned.'],
+  ['heatpump', 'Heat pump', 'Grant of £7,500. The house loses too much heat for one as it is.'],
+  ['solar', 'Solar panels', 'Only the back roof would be allowed. Faces east.'],
+  ['attic', 'Bedroom in the attic', 'Head height is 1.9 m in the middle. Would need a proper stair.'],
+  ['water', 'Water pressure', 'Fine downstairs, a dribble upstairs.'],
+  ['septic', 'Septic tank', 'Shared with number 3. Emptied every other year, £180 split in two.'],
+  ['damp', 'Damp in the hall', 'Gypsum plaster over stone. It wants lime so the wall can dry.'],
+  ['plaster', 'Lime plaster', 'Three coats, and a fortnight or so between them.'],
+  ['plasterer', 'Plasterer', 'Ruth Keane is the only one near here who does lime. Booked up until July.'],
+  ['floors', 'Floorboards', 'Elm upstairs, wide ones. Two have woodworm, old and dry.'],
+  ['stairs', 'Staircase', 'Creaks on the fourth step. We rather like it.'],
+  ['fireplace', 'Fireplace', 'Boarded up in the seventies. There seems to be a bread oven behind it.'],
+  ['stove', 'Wood stove', '5 kW is enough for the front room. £1,400 with the liner.'],
+  ['qharris', 'Window quote: Harris & Son', '£6,900 for all seven, in oak. Twelve weeks.'],
+  ['qglaze', 'Window quote: Marches Joinery', '£5,750 in painted pine. Fitting is extra.'],
+  ['qsash', 'Window quote: The Sash Man', '£3,100 to mend what is there. Ten year guarantee.'],
+  ['qnorth', 'Window quote: Northgate', '£4,400, but in plastic, so the council would say no.'],
+  ['doors', 'Inside doors', 'Four are old plank doors under the hardboard. The other two are from a shop.'],
+  ['locks', 'Back door lock', 'Rusted solid. A bolt does for the moment.'],
+  ['boxroom', 'Box room', '2.1 by 1.8 metres, with a small window to the east. No use for it decided yet.'],
+  ['nell', 'Nell’s room', 'She has asked for dark blue and a shelf all the way round.'],
+  ['bedroom', 'Our bedroom', 'The one at the back is quieter. No room for the big wardrobe.'],
+  ['study', 'Desk under the stairs', 'Deep enough for a laptop and a lamp.'],
+  ['paint', 'Paint', 'Breathable on the old walls. Ordinary emulsion anywhere with plasterboard.'],
+  ['frontdoor', 'Front door stays green'],
+  ['skip', 'Skip', '£260 for two weeks. Fits on the verge if the post van can still pass.'],
+  ['asbestos', 'Asbestos', 'The garage roof, tested in February. Harmless as long as nobody breaks it.'],
+  [
+    'insurance',
+    'House insurance',
+    'The normal one stops if the house is empty for 60 days. The building work policy is £410.',
+  ],
+  ['neighbours', 'Neighbours', 'Jean and Alf at number 3. He works nights, so mornings are bad for noise.'],
+  ['deliveries', 'Deliveries', 'Big lorries cannot turn in the lane. The farm lets them use the yard.'],
+  ['caravan', 'Borrowed caravan', 'Liz has one we can sleep in from May. It needs a flat spot.'],
+  ['photos', 'Before photos', 'All the rooms are done apart from the cellar.'],
+  ['cellar', 'Cellar', 'A puddle in the corner after heavy rain. Dry by the next day.'],
+  ['party', 'Housewarming in October?'],
+];
+
+const AT = { x: -1900, y: 740 };
+
+export const cottage = stored('cottage', 'Mill Lane cottage', [
+  ...notes('cottage', LOOSE, AT, 9),
+  ...group('cottage', { key: 'kitchen', name: 'Kitchen', notes: KITCHEN, cols: 3 }, { x: AT.x, y: AT.y + 1080 }),
+  ...group(
+    'cottage',
+    { key: 'bathroom', name: 'Bathroom', notes: BATHROOM, cols: 3 },
+    { x: AT.x + 760, y: AT.y + 1080 },
+  ),
+  ...group('cottage', { key: 'garden', name: 'Garden', notes: GARDEN, cols: 2 }, { x: AT.x + 1520, y: AT.y + 1080 }),
+  checklist(
+    'cottage',
+    'week',
+    'Before Tom starts',
+    ['Water off at the road', 'Carpets up', 'Spare key at Jean’s', 'Skip on the verge', 'Cellar cleared'],
+    { x: AT.x + 2300, y: AT.y },
+  ),
+]);

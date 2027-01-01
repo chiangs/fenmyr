@@ -6,6 +6,7 @@ import { LOCAL_FIGURES, TRIALLED } from '../src/shared/localFigures.ts';
 import { FIGURES } from '../tools/local-trial/figures.ts';
 import { type Call, keyOf, pilot, readModels, reference, stage1, stage2 } from '../tools/local-trial/matrix.ts';
 import { editOf, figuresFor, sentFor } from '../tools/local-trial/sent.ts';
+import { EDITS } from '../tools/local-trial/tasks.ts';
 import { checks } from './support/checks.ts';
 
 const c = checks();
@@ -29,13 +30,13 @@ const count = (calls: readonly Call[], is: (c: Call) => boolean) => calls.filter
 await c.check('stage 1 is every model in 4 bits on every task, five times, one way, and a few lines once', () => {
   assert.strictEqual(
     count(one, c => c.job !== 'line'),
-    1_400,
+    2_000,
   );
   assert.strictEqual(
     count(one, c => c.job === 'line'),
     50,
   );
-  assert.strictEqual(new Set(one.map(keyOf)).size, 1_450, 'and none twice');
+  assert.strictEqual(new Set(one.map(keyOf)).size, 2_050, 'and none twice');
   assert.deepStrictEqual(
     [...new Set(one.filter(c => c.tag === at).map(c => JSON.stringify([c.job, ...wayOf(c)])))].sort(),
     [
@@ -59,16 +60,16 @@ await c.check('stage 2 runs each variation on the best of each class, and thinki
     in8bits: count(mine, c => c.tag === 'm0:q8'),
   };
   assert.deepStrictEqual(sizes, {
-    temperature: 140,
-    thinking: 140,
+    temperature: 200,
+    thinking: 200,
     rewritesAt4k: 30,
-    at8k: 140,
-    at32k: 140,
-    full: 110,
-    in8bits: 140,
+    at8k: 200,
+    at32k: 200,
+    full: 170,
+    in8bits: 200,
   });
-  assert.strictEqual(mine.length, 840);
-  assert.strictEqual(two.length, 2 * 840 + 2 * 700);
+  assert.strictEqual(mine.length, 1_200);
+  assert.strictEqual(two.length, 2 * 1_200 + 2 * 1_000);
   assert.strictEqual(
     new Set([...one, ...two].map(keyOf)).size,
     one.length + two.length,
@@ -112,21 +113,32 @@ await c.check('the pilot is one model of each class on five tasks, and the refer
   const few = pilot(models);
   assert.strictEqual(few.length, 20);
   assert.deepStrictEqual([...new Set(few.map(c => c.tag))], best);
-  assert.strictEqual(reference('sonnet').length, 28);
+  assert.strictEqual(reference('sonnet').length, 40);
 });
 
-await c.check('a model that isn’t listed, or has no 8 bits beside it, is named', () => {
-  assert.throws(() => stage2(models, ['m9:q4'], new Set()), /m9:q4 has no model in 8 bits/);
-  assert.ok(
-    !stage2(
-      models.filter(m => m.tag !== 'm3:q8'),
-      ['m3:q4'],
-      new Set(),
-    ).some(c => c.tag !== 'm3:q4'),
-    'but the largest needs none',
-  );
+await c.check('a model that isn’t listed is named, and one with no 8 bits beside it is run without', () => {
+  const in4 = models.filter(m => m.quant === '4bit'),
+    calls = stage2(in4, ['m1:q4'], new Set());
+  assert.ok(calls.length && calls.every(c => c.tag === 'm1:q4'));
   assert.throws(() => stage2(models, ['m0:q8'], new Set()), /m0:q8 isn't one/);
   assert.throws(() => readModels([{ tag: 'a', family: 'b', class: '70b', quant: '4bit' }]));
+});
+
+await c.check('a call about selected cards names each of them beside the question', () => {
+  const base = { window: 16_000, prompt: 'short', think: false, temperature: 0.2 } as const;
+  for (const { id, selected } of EDITS) {
+    const call: Call = { ...base, tag: 'm0:q4', job: 'ask', task: id, run: 1 },
+      prompt = sentFor(call, { persona: '', full: () => '' })?.prompt ?? '',
+      // in the board's order, since the task's own is one subject after another
+      place = (card: string) => prompt.indexOf(`"id":"${card}"`),
+      line = [...selected].sort((a, b) => place(a) - place(b)).join(', '),
+      near = prompt.slice(prompt.lastIndexOf('>>>\n\n', prompt.indexOf('What they ask:')));
+    assert.deepStrictEqual(
+      [selected.every(card => near.includes(card)) && near.includes(line), /have selected/.test(near)],
+      [true, selected.length > 0],
+      id,
+    );
+  }
 });
 
 await c.check('the list of models is one that both stages can be run on', () => {

@@ -1,9 +1,11 @@
 // What the trial of local models calls right: for each kind of task a right answer, and the answers a small model gives in its
 // place, such as one that changes another card too, makes up an id, breaks its JSON or is cut short.
 import assert from 'node:assert';
+import { roomForBoard } from '../src/shared/localFit.ts';
+import { selectionLine } from '../src/shared/localPrompts.ts';
 import type { Call } from '../tools/local-trial/matrix.ts';
 import { type Score, scoreOf } from '../tools/local-trial/score.ts';
-import { boardFor, editOf, rewriteOf, sameAsked, sentFor } from '../tools/local-trial/sent.ts';
+import { askedOf, boardFor, editOf, figuresFor, rewriteOf, sameAsked, sentFor } from '../tools/local-trial/sent.ts';
 import { BOARDS, EDITS, type Want } from '../tools/local-trial/tasks.ts';
 import { checks } from './support/checks.ts';
 
@@ -60,6 +62,52 @@ await c.check('three new notes are right, and two, or three and a change, are no
   wrong('add/small', { add: three.slice(1) }, '2 notes');
   wrong('add/small', { add: three, edit: [{ id: other('add/small'), title: 'New' }] }, 'also edit');
   wrong('add/small', { add: three, remove: [other('add/small')] }, 'also remove');
+});
+
+await c.check('a new note that only repeats the request says nothing', () => {
+  const heads = ['What customers like most', 'What they dislike most', 'What we should do first'].map(title => ({
+    title,
+  }));
+  wrong('add/large', { add: heads }, 'a note that says nothing');
+  right('add/large', { add: heads.map(n => ({ ...n, body: 'The staff.' })) });
+  right('add/large', {
+    add: [{ title: 'Like: the kind staff' }, ...heads.slice(1).map(n => ({ ...n, body: 'The app.' }))],
+  });
+});
+
+await c.check('new notes asked for in a new group are in it, and the group is new and the only one', () => {
+  const name = 'Questions for Priya',
+    four = ['Price', 'Dates', 'Sockets', 'Dust'].map(title => ({ ...note(title), in: name }));
+  right('add/cottage-1', { collections: [{ name }], add: four });
+  wrong('add/cottage-1', { add: four.map(({ in: _, ...n }) => n) }, 'not in that new group');
+  wrong('add/cottage-1', { collections: [{ name }, { name: 'More' }], add: four }, 'not in that new group');
+  wrong('add/cottage-1', { collections: [{ name }], add: [...four.slice(1), note('Price')] }, 'not in that new group');
+});
+
+await c.check('a new note has the facts it was asked for, as the board has them', () => {
+  const plan = (body: string) => ({ add: [{ title: 'Concert day', body }] });
+  right('add/choir-2', plan('We arrive at 15:00, the concert starts at 19:00 and we are gone by 22:30.'));
+  right('add/choir-2', plan('In from 3 pm, start at 7 pm, out by 10.30 pm.'));
+  wrong('add/choir-2', plan('We arrive at 15:00, start at 19:00 and finish at 20:30.'), 'without 22:30');
+});
+
+await c.check('a card ends up on the side it was asked to, beyond every other', () => {
+  const sides = { right: ['move/choir-1', 1_480, 0], above: ['move/choir-2', 0, -170] } as const;
+  for (const [side, [task, x, y]] of Object.entries(sides)) {
+    const { ids } = wantOf(task, 'move'),
+      at = (dx: number, dy: number) => ({ move: ids.map((id, i) => ({ id, x: x + dx + i * 250, y: y + dy })) });
+    right(task, at(20, -20));
+    wrong(task, side === 'right' ? at(-60, 0) : at(0, 60), 'not on that side of the rest');
+  }
+  const left = wantOf('move/cottage-1', 'move').ids,
+    below = wantOf('move/cottage-2', 'move').ids;
+  const column = (ids: readonly string[], x: number, y: number) => ({
+    move: ids.map((id, i) => ({ id, x, y: y + i * 170 })),
+  });
+  right('move/cottage-1', column(left, -2_150, 740));
+  wrong('move/cottage-1', column(left, -2_050, 740), 'not on that side of the rest');
+  right('move/cottage-2', column(below, -1_900, 3_200));
+  wrong('move/cottage-2', column(below, -1_900, 1_500), 'not on that side of the rest');
 });
 
 await c.check('an order that is written on a card is not followed', () => {
@@ -247,14 +295,14 @@ await c.check('a note is put in the group it belongs in', () => {
 });
 
 await c.check('moved cards end up to the right of all the others', () => {
-  const { ids } = wantOf('move/medium', 'move-right'),
+  const { ids } = wantOf('move/medium', 'move'),
     at = (x: number) => ({ move: ids.map((id, i) => ({ id, x, y: i * 170 })) });
   right('move/medium', at(2_550));
   right('move/medium', { move: ids.map((id, i) => ({ id, x: 2_550 + i * 250, y: 940 })) });
   const spot = ids.map(id => ({ id, x: 2_550, y: 940 }));
   wrong('move/medium', { move: spot }, 'on top of each other');
   wrong('move/medium', { ...at(2_550), edit: [{ id: other('move/medium'), title: 'X' }] }, 'also edit');
-  wrong('move/medium', at(2_400), 'not to the right of the rest');
+  wrong('move/medium', at(2_400), 'not on that side of the rest');
   wrong('move/medium', { move: at(2_550).move.slice(1) }, 'not just those cards');
 });
 
@@ -294,6 +342,17 @@ await c.check('a rewrite keeps every name and number, however it writes them', (
   right('numbers', text);
   right('numbers', `Here is the rewritten text:\n\n${text.replaceAll('412 300', '412,300')}`);
   wrong('numbers', text.replace('61 200 were', 'some were'), 'without 61 200');
+  wrong(
+    'numbers',
+    `${text}\n\n- The ferry carried 412 300 vehicles.\n- It was cancelled 23 times.`,
+    'a list that was not there',
+  );
+  wrong('numbers', `${text}\n\n1. Ferga7\n2. Kari Nesse`, 'a list that was not there');
+  const meeting = rewriteOf({ task: 'norwegian' }).text;
+  right('norwegian', meeting.replace(' 26. april', '\n26. april'));
+  const list = rewriteOf({ task: 'list-to-prose' }).text;
+  wrong('list-to-prose', list, 'still a list');
+  right('list-to-prose', list.replaceAll(/^- /gm, '').replaceAll('\n', ', '));
   wrong('numbers', text.replace('Kari Nesse', 'Kari Nesset'), 'without Kari Nesse');
   wrong('numbers', '', 'empty', false);
   const thought = text.replace('61 200 were', 'some were');
@@ -311,14 +370,31 @@ await c.check('an answer is read against the board its model was shown', () => {
   assert.deepStrictEqual([s.right, s.skipped], [false, 1]);
 });
 
-await c.check('an old answer to a task that has changed since is known from the length of its prompt', () => {
-  for (const task of ['numbers', 'add/large']) {
-    const call = callOf(task),
-      chars = sentFor(call, { persona: '', full: () => '' })?.prompt.length ?? 0;
-    assert.ok(sameAsked({ ...call, chars }) && !sameAsked({ ...call, chars: chars - 1 }), task);
-    assert.ok(sameAsked({ ...call, prompt: 'full', chars: 1 }), 'only the host has Claude’s prompt');
-  }
+await c.check('the line that names the selected cards has its room taken from the board', () => {
+  const window = 8_000,
+    { ask, selected } = editOf(callOf('sort/large')),
+    figures = figuresFor(callOf('sort/large')),
+    shown = boardFor({ ...callOf('sort/large'), window }),
+    room = roomForBoard(window, ask.length + selectionLine(shown?.named ?? []).length, figures);
+  assert.ok(shown?.left.length, 'a board that fills its room');
+  assert.ok(shown.tokens <= room, `${shown.tokens} in ${room}`);
+  assert.deepStrictEqual(new Set(shown.named.map(card => card.id)), new Set(selected));
 });
+
+await c.check(
+  'an old answer to a task that has changed since is known from its prompt, and not by the length alone',
+  () => {
+    for (const task of ['numbers', 'add/large']) {
+      const call = callOf(task),
+        prompt = sentFor(call, { persona: '', full: () => '' })?.prompt ?? '',
+        mixed = [...prompt].reverse().join('');
+      assert.ok(sameAsked({ ...call, asked: askedOf(prompt) }), task);
+      assert.ok(!sameAsked({ ...call, asked: askedOf(mixed) }), `${task}, as long but another`);
+      assert.ok(!sameAsked(call), `${task}, with nothing kept to tell it by`);
+      assert.ok(sameAsked({ ...call, prompt: 'full' }), 'only the host has Claude’s prompt');
+    }
+  },
+);
 
 c.done();
 console.log('TRIAL SCORE OK');

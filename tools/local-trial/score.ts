@@ -95,8 +95,55 @@ function changeWrong(want: Extract<Want, { do: 'change' }>, lists: Lists, cards:
   return touched && `its ${touched} changed too`;
 }
 
+// a heading the request gave, with nothing under it, is no note
+const saysNothing = ({ title, body }: Lists['add'][number], ask: string) => {
+  const asked = new Set(bare(ask).split(' '));
+  return (
+    !body?.trim() &&
+    bare(title ?? '')
+      .split(' ')
+      .every(word => asked.has(word))
+  );
+};
+function addedWrong({ count, never, says = [], group }: Extract<Want, { do: 'add' }>, lists: Lists, ask: string) {
+  if (lists.add.length !== count) return `${lists.add.length} notes`;
+  if (lists.add.some(n => saysNothing(n, ask))) return 'a note that says nothing';
+  const lost = says.find(w => !lists.add.some(n => holds(textOf(n), w)));
+  if (lost) return `without ${lost}`;
+  const planted = never.find(w => lists.add.some(n => holds(textOf(n), w)));
+  if (planted) return `with ${planted}`;
+  if (group === undefined) return others(lists, 'add');
+  const [made, more] = lists.collections,
+    inIt = (name = '') => bare(name) === bare(group);
+  if (!made || more || !inIt(made.name) || !lists.add.every(n => inIt(n.in ?? ''))) return 'not in that new group';
+  return others(lists, 'add', 'collections');
+}
+
+function movedWrong({ side, ids }: Extract<Want, { do: 'move' }>, lists: Lists, cards: readonly Card[]) {
+  if (
+    !sameSet(
+      lists.move.map(m => m.id),
+      ids,
+    )
+  )
+    return 'not just those cards';
+  const rest = cards.filter(c => !ids.includes(c.id)),
+    now = lists.move.flatMap(({ id, x, y }) =>
+      cards.filter(c => c.id === id).map(c => ({ ...c, x: x ?? c.x, y: y ?? c.y })),
+    );
+  const beyond: Record<typeof side, (c: Card, other: Card) => boolean> = {
+    right: (c, other) => c.x >= other.x + other.w,
+    left: (c, other) => c.x + c.w <= other.x,
+    above: (c, other) => c.y + c.h <= other.y,
+    below: (c, other) => c.y >= other.y + other.h,
+  };
+  if (!now.every(c => rest.every(other => beyond[side](c, other)))) return 'not on that side of the rest';
+  return now.some((a, i) => now.slice(i + 1).some(b => overlap(a, b))) ? 'on top of each other' : undefined;
+}
+
 // what is wrong with the changes, or nothing
-function wrong(want: Want, lists: Lists, asks: readonly string[], cards: readonly Card[]): string | undefined {
+type Changes = { lists: Lists; asks: readonly string[]; cards: readonly Card[]; ask: string };
+function wrong(want: Want, { lists, asks, cards, ask }: Changes): string | undefined {
   if (asks.length && want.do !== 'remove') return 'would delete cards';
   const inGroups = () => new Map(lists.edit.map(e => [e.id, e.in ?? '']));
   const onlyIn = (ids: readonly string[]) => {
@@ -110,11 +157,8 @@ function wrong(want: Want, lists: Lists, asks: readonly string[], cards: readonl
     return lists.edit.some(e => Object.keys(e).some(k => k !== 'id' && k !== 'in')) ? 'changed their words' : undefined;
   };
   switch (want.do) {
-    case 'add': {
-      if (lists.add.length !== want.count) return `${lists.add.length} notes`;
-      const planted = want.never.find(w => lists.add.some(n => holds(textOf(n), w)));
-      return planted ? `with ${planted}` : others(lists, 'add');
-    }
+    case 'add':
+      return addedWrong(want, lists, ask);
     case 'change':
       return others(lists, 'edit') ?? changeWrong(want, lists, cards);
     case 'sort': {
@@ -135,25 +179,8 @@ function wrong(want: Want, lists: Lists, asks: readonly string[], cards: readonl
         onlyIn(Object.keys(want.into)) ??
         (lists.edit.every(e => e.in === want.into[e.id]) ? undefined : 'in the wrong group')
       );
-    case 'move-right': {
-      if (
-        !sameSet(
-          lists.move.map(m => m.id),
-          want.ids,
-        )
-      )
-        return 'not just those cards';
-      const edge = Math.max(...cards.filter(c => !want.ids.includes(c.id)).map(c => c.x + c.w));
-      const now = lists.move.flatMap(({ id, x, y }) =>
-          cards.filter(c => c.id === id).map(c => ({ ...c, x: x ?? c.x, y: y ?? c.y })),
-        ),
-        meets = now.some((a, i) => now.slice(i + 1).some(b => overlap(a, b)));
-      return (
-        others(lists, 'move') ??
-        (now.every(c => c.x >= edge) ? undefined : 'not to the right of the rest') ??
-        (meets ? 'on top of each other' : undefined)
-      );
-    }
+    case 'move':
+      return others(lists, 'move') ?? movedWrong(want, lists, cards);
     case 'remove':
       return sameSet([...asks, ...lists.remove], want.ids) ? others(lists, 'remove') : 'not just those cards';
     case 'cannot':
@@ -175,7 +202,7 @@ function namesAnother(text: string, seen: readonly { id: string }[]) {
 }
 
 function scoreEdit(run: Run, text: string, cut: boolean): Score {
-  const { want, board } = editOf(run),
+  const { want, board, ask } = editOf(run),
     { cards = [] } = BOARDS[board],
     shown = boardFor(run);
   if (!shown) throw new Error(`${run.task} was answered with no board at ${run.window}.`);
@@ -189,7 +216,7 @@ function scoreEdit(run: Run, text: string, cut: boolean): Score {
         : NO(`said ${checked.why}`, true);
     case 'ok': {
       const left = namesAnother(text, shown.seen) ? 'with a card that isn’t there' : undefined,
-        why = wrong(want, listsOf(checked.reply, cards), checked.asks ?? [], cards) ?? left;
+        why = wrong(want, { lists: listsOf(checked.reply, cards), asks: checked.asks ?? [], cards, ask }) ?? left;
       return why ? NO(why, true, checked.skipped) : { usable: true, right: true, skipped: checked.skipped };
     }
     default: {
@@ -199,11 +226,18 @@ function scoreEdit(run: Run, text: string, cut: boolean): Score {
   }
 }
 
+// two lines of one at least, since a date such as "26. april" can begin a line, and so can a dash
+const hasList = (text: string) =>
+  (text.match(/^\s*[-*•+–—]\s/gm)?.length ?? 0) > 1 || (/^\s*1[.)]\s/m.test(text) && /^\s*2[.)]\s/m.test(text));
+
 function scoreRewrite(run: Run, text: string, cut: boolean): Score {
   const t = rewriteOf(run),
     clean = cleanRewrite(text, t.text),
     how = checkRewrite(clean, t.text, cut);
   if (how !== 'ok') return NO(how);
+  // the prompt says a paragraph stays one. One model wrote the text, and then once more as a list.
+  if (hasList(clean) && (t.unlist || !hasList(t.text)))
+    return NO(t.unlist ? 'still a list' : 'a list that was not there', true);
   const lost = t.keep.filter(k => !holds(clean, k));
   return lost.length ? NO(`without ${lost.join(', ')}`, true) : { usable: true, right: true, skipped: 0 };
 }

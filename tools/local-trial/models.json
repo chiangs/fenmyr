@@ -58,54 +58,5 @@
     "family": "muse",
     "class": "32b",
     "quant": "4bit"
-  },
-  {
-    "tag": "gemma4:e4b-it-q8_0",
-    "family": "gemma",
-    "class": "4b",
-    "quant": "8bit",
-    "of": "gemma4:e4b"
-  },
-  {
-    "tag": "ministral-3:3b-instruct-2512-q8_0",
-    "family": "ministral",
-    "class": "4b",
-    "quant": "8bit",
-    "of": "ministral-3:3b"
-  },
-  {
-    "tag": "granite4.2:3b-q8_0",
-    "family": "granite",
-    "class": "4b",
-    "quant": "8bit",
-    "of": "granite4.2:3b"
-  },
-  {
-    "tag": "ministral-3:8b-instruct-2512-q8_0",
-    "family": "ministral",
-    "class": "8b",
-    "quant": "8bit",
-    "of": "ministral-3:8b"
-  },
-  {
-    "tag": "granite4.2:8b-q8_0",
-    "family": "granite",
-    "class": "8b",
-    "quant": "8bit",
-    "of": "granite4.2:8b"
-  },
-  {
-    "tag": "gemma4:12b-it-q8_0",
-    "family": "gemma",
-    "class": "14b",
-    "quant": "8bit",
-    "of": "gemma4:12b"
-  },
-  {
-    "tag": "ministral-3:14b-instruct-2512-q8_0",
-    "family": "ministral",
-    "class": "14b",
-    "quant": "8bit",
-    "of": "ministral-3:14b"
   }
 ]

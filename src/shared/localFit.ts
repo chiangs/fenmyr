@@ -10,7 +10,8 @@ import type { Card } from './model.ts';
 
 const tokens = (chars: number, { charsPerToken }: LocalFigures) => Math.ceil(chars / charsPerToken);
 
-/** The tokens left for the board in a window of so many. `said`: the characters of the person's own words. */
+/** The tokens left for the board in a window of so many. `said`: the characters of the person's own words, and of the line that
+ *  names the selected cards. */
 export function roomForBoard(window: number, said: number, figures: LocalFigures): number {
   const { prompt, answer } = figures.jobs.ask;
   return Math.max(0, Math.floor(window * (1 - figures.margin)) - prompt - answer - tokens(said, figures));
@@ -121,9 +122,25 @@ function keepRanked(ranked: readonly Card[], chars: number, o: Omit<Shown, 'ther
   return kept;
 }
 
+/** The selected cards as the prompt names them. A pen stroke is never shown to a model, so it isn't one of them, and a note
+ *  in a vault keeps its title to itself, as it does on the board. */
+export const namedIn = (
+  cards: readonly Card[],
+  selected: ReadonlySet<string>,
+): { id: string; title?: string | undefined }[] =>
+  cards
+    .filter(c => isShown(c) && selected.has(c.id))
+    .map(c => ({ id: c.id, title: c.type === 'vaultNote' ? undefined : titleIn(c) }));
+
 /** `seen`: the cards as the model was shown them, which is what its answer is checked against. `left`: the ids of the
  *  cards left out to fit, and `shortened` of the ones whose words were cut. */
-type LocalBoard = { board: string; seen: SeenCard[]; left: string[]; shortened: string[]; tokens: number };
+type LocalBoard = {
+  board: string;
+  seen: SeenCard[];
+  left: string[];
+  shortened: string[];
+  tokens: number;
+};
 
 /** The board for a local model, in `room` tokens: whole, or with the long cards' words cut short, or with cards left out as
  *  well, the lowest ranked first. A selected card is what the question is about, so it goes whole, with its group.

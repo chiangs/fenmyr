@@ -7,7 +7,7 @@ import { type Host, wordsOf } from './host.ts';
 import type { OnCard } from './machine.ts';
 import type { Call } from './matrix.ts';
 import { isKept, type Raw, RELOADED, type Run } from './raw.ts';
-import { sentFor } from './sent.ts';
+import { askedOf, sentFor } from './sent.ts';
 
 /** The longest to wait, in seconds. Far longer than the app waits for an answer, since a slow one is a figure too, and one that
  *  runs over this has failed. */
@@ -132,11 +132,11 @@ export async function runCalls(
     while (await there()) await pause(100, undefined, { signal: late });
   }
 
-  async function answerTo(call: Call): Promise<Pick<Run, 'chars' | 'outcome'>> {
+  async function answerTo(call: Call): Promise<Pick<Run, 'chars' | 'asked' | 'outcome'>> {
     const sent = sentFor(call, words);
-    if (!sent) return { chars: 0, outcome: { kind: 'refused', by: 'app' } };
+    if (!sent) return { chars: 0, asked: askedOf(), outcome: { kind: 'refused', by: 'app' } };
     const { prompt, format, cap, estimate } = sent,
-      chars = prompt.length,
+      about = { chars: prompt.length, asked: askedOf(prompt) },
       { tag, window, job, think, temperature } = call;
     try {
       const said = await host.chat(
@@ -155,14 +155,14 @@ export async function runCalls(
           finish: waits[think ? 'thinking' : 'plain'],
         },
       );
-      return { chars, outcome: { kind: 'answered', ...said } };
+      return { ...about, outcome: { kind: 'answered', ...said } };
     } catch (e) {
       // what the one who stopped it says, and not the client
       signal?.throwIfAborted();
       if (!(e instanceof HostError)) throw e;
-      if (e.code === 'not-sent') return { chars, outcome: { kind: 'refused', by: 'server' } };
+      if (e.code === 'not-sent') return { ...about, outcome: { kind: 'refused', by: 'server' } };
       await alive();
-      return { chars, outcome: { kind: 'failed', code: e.code, why: e.message } };
+      return { ...about, outcome: { kind: 'failed', code: e.code, why: e.message } };
     }
   }
 
@@ -210,7 +210,8 @@ export async function runCalls(
       }
       await forget(call.tag, call.window);
       signal?.throwIfAborted();
-      const { chars, outcome } = await answerTo(call);
+      const said = await answerTo(call),
+        { outcome } = said;
       if (!warned && outcome.kind === 'answered' && isKept(outcome)) {
         warned = true;
         say(
@@ -243,7 +244,7 @@ export async function runCalls(
         now = undefined;
         continue;
       }
-      raw.add({ ...call, at: new Date().toISOString(), chars, loaded: on.loaded, outcome });
+      raw.add({ ...call, at: new Date().toISOString(), loaded: on.loaded, ...said });
       const how = outcome.kind === 'answered' ? `${(outcome.ms.total / 1000).toFixed(1)} s` : outcome.kind;
       say(`${todo.length - queue.length} of ${todo.length}: ${call.task}, ${how}`);
     }

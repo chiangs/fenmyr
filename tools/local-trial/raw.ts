@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod/mini';
 import { callSchema, keyOf } from './matrix.ts';
+import { sameAsked } from './sent.ts';
 
 /** Whether the server still had half of a prompt or more, and so read it in next to no time. */
 export const isKept = ({ cached, read }: { cached: number; read: number }) => cached > 0 && cached * 2 >= read;
@@ -18,6 +19,8 @@ const runSchema = z.object({
   at: z.string(),
   /** How long the prompt was, in characters, to set beside the tokens the server read. */
   chars: z.number(),
+  /** The prompt's fingerprint, by which `sameAsked` knows an answer to another one. */
+  asked: z.optional(z.string()),
   /** How long the model took to load before this call and the ones around it, and the memory it then took, in all and of the
    *  graphics card's, by the server's count. `card` is the card's own, which is the one to go by. */
   loaded: z.optional(z.object({ ms: z.number(), bytes: z.number(), onCard: z.number(), card: z.optional(z.number()) })),
@@ -77,11 +80,15 @@ export function openRaw(dir: string) {
     whole = text.slice(0, text.lastIndexOf('\n') + 1);
   // shortened in place: a kill while the whole of it is written again could lose a night's answers
   if (whole !== text) fs.truncateSync(file, Buffer.byteLength(whole));
-  const runs = whole.split('\n').flatMap(line => (line ? [parsed(runSchema, line)] : [])),
+  const every = whole.split('\n').flatMap(line => (line ? [parsed(runSchema, line)] : [])),
+    // one to a prompt that has changed since says nothing of today's, and its call is made again
+    runs = every.filter(sameAsked),
     done = new Set(runs.map(keyOf));
   return {
     dir,
     runs,
+    /** The tasks with answers to what was asked before, and none to what is asked today. */
+    outdated: () => [...new Set(every.filter(run => !done.has(keyOf(run))).map(run => run.task))],
     has: (call: Parameters<typeof keyOf>[0]) => done.has(keyOf(call)),
     add(run: Run) {
       fs.appendFileSync(file, `${JSON.stringify(run)}\n`);

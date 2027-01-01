@@ -7,7 +7,7 @@ import { wordsOf } from './host.ts';
 import type { Call } from './matrix.ts';
 import type { Run } from './raw.ts';
 import type { Running } from './runner.ts';
-import { sentFor } from './sent.ts';
+import { askedOf, sentFor } from './sent.ts';
 
 const SECONDS = 300;
 // a few at once: none of them uses this computer's graphics card, and their times count for nothing
@@ -38,7 +38,13 @@ export async function runReference(calls: readonly Call[], { host, raw, signal, 
         spent: { reading: 0, writing: 0 },
       };
     }
-    raw.add({ ...call, at: new Date().toISOString(), chars: sent?.prompt.length ?? 0, outcome });
+    raw.add({
+      ...call,
+      at: new Date().toISOString(),
+      chars: sent?.prompt.length ?? 0,
+      asked: askedOf(sent?.prompt),
+      outcome,
+    });
     say(`${call.task}: ${outcome.kind}`);
   };
 

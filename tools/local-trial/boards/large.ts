@@ -68,7 +68,6 @@ const ABOUT: Readonly<Record<string, readonly [string, string, string, string]>>
 const WHO = ['First visit.', 'Comes every week.', 'Shops for two.', 'Has shopped here for ten years.', 'Comes by bus.'];
 
 const SUBJECTS = Object.entries(ABOUT);
-// one subject after another, so no two notes side by side are about the same thing
 const SAID: readonly Said[] = WHO.flatMap((who, w) =>
   [0, 1, 2, 3].flatMap(i => SUBJECTS.map(([subject, lines]): Said => [`${subject}-${i}-${w}`, lines[i] ?? '', who])),
 );

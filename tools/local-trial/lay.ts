@@ -23,8 +23,11 @@ export const idOf = (board: string, key: string) =>
     .toString(36)
     .slice(-8);
 
+/** Notes in rows, in the order of their ids, which is no order at all. The lists are written one subject after another, and a
+ *  model told to sort them by what they are about would otherwise only have to cut the board into pieces. */
 export function notes(board: string, said: readonly Said[], { x, y }: Place, cols: number): Card[] {
-  return said.map(([key, title, body], i) => ({
+  const mixed = [...said].sort(([a], [b]) => (idOf(board, a) < idOf(board, b) ? -1 : 1));
+  return mixed.map(([key, title, body], i) => ({
     id: idOf(board, key),
     type: 'note',
     x: x + (i % cols) * (NOTE.w + GAP),

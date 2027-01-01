@@ -10,6 +10,7 @@ import { type OnCard, takenBy } from '../tools/local-trial/machine.ts';
 import type { Call } from '../tools/local-trial/matrix.ts';
 import { openRaw, type Raw } from '../tools/local-trial/raw.ts';
 import { installed, runCalls } from '../tools/local-trial/runner.ts';
+import { askedOf } from '../tools/local-trial/sent.ts';
 import { checks } from './support/checks.ts';
 import { ollamaStandIn, type StandInModel } from './support/ollamaStandIn.ts';
 
@@ -125,7 +126,8 @@ await c.check('a call is sent as the app sends it, and everything about its answ
   assert.strictEqual(ms.load, 121);
   assert.ok(ms.total - ms.first >= 70, `${ms.first} to ${ms.total}`);
   assert.ok(kept.loaded.ms >= 60, `loaded in ${kept.loaded.ms}`);
-  assert.ok(kept.chars === String(sentText(edit)).length);
+  assert.strictEqual(kept.chars, String(sentText(edit)).length);
+  assert.strictEqual(kept.asked, askedOf(String(sentText(edit))));
   assert.deepStrictEqual([kept.loaded.bytes, kept.loaded.onCard], [1_000_000_000, 600_000_000]);
 });
 
@@ -159,6 +161,22 @@ await c.check('a run that is started again makes only the calls it hasn’t made
   const last = run(openRaw(raw.dir), calls);
   await last.done;
   assert.strictEqual(last.bodies().length, 0, 'not even a model is loaded');
+});
+
+await c.check('a call whose prompt has changed since is made again, and only that one', async () => {
+  const raw = fresh(),
+    calls = [call('tone'), call('grammar')],
+    file = path.join(raw.dir, 'runs.jsonl');
+  await run(raw, calls).done;
+  const [first = '', ...rest] = fs.readFileSync(file, 'utf8').split('\n');
+  fs.writeFileSync(file, [first.replace(/"asked":"\w+"/, '"asked":"another"'), ...rest].join('\n'));
+  const again = openRaw(raw.dir);
+  assert.deepStrictEqual(again.outdated(), ['tone']);
+  const r = run(again, calls);
+  await r.done;
+  assert.strictEqual(r.bodies().filter(isWork).length, 1);
+  const last = openRaw(raw.dir);
+  assert.deepStrictEqual([last.outdated(), last.runs.map(k => k.task)], [[], ['grammar', 'tone']]);
 });
 
 await c.check('an answer that fails is kept as that, and the run goes on', async () => {
