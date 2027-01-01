@@ -2,7 +2,7 @@
 // begin with the same board, which a server would read from memory.
 import assert from 'node:assert';
 import { type Call, keyOf, pilot, readModels, reference, stage1, stage2 } from '../tools/local-trial/matrix.ts';
-import { figuresFor, sentFor } from '../tools/local-trial/sent.ts';
+import { editOf, figuresFor, sentFor } from '../tools/local-trial/sent.ts';
 import { checks } from './support/checks.ts';
 
 const c = checks();
@@ -23,13 +23,21 @@ const at = 'm0:q4';
 const wayOf = ({ tag, window, prompt, think, temperature }: Call) => [tag, window, prompt, think, temperature];
 const count = (calls: readonly Call[], is: (c: Call) => boolean) => calls.filter(is).length;
 
-await c.check('stage 1 is every model in 4 bits on every task, five times, one way', () => {
-  assert.strictEqual(one.length, 1_400);
-  assert.strictEqual(new Set(one.map(keyOf)).size, 1_400, 'and none twice');
+await c.check('stage 1 is every model in 4 bits on every task, five times, one way, and a few lines once', () => {
+  assert.strictEqual(
+    count(one, c => c.job !== 'line'),
+    1_400,
+  );
+  assert.strictEqual(
+    count(one, c => c.job === 'line'),
+    50,
+  );
+  assert.strictEqual(new Set(one.map(keyOf)).size, 1_450, 'and none twice');
   assert.deepStrictEqual(
     [...new Set(one.filter(c => c.tag === at).map(c => JSON.stringify([c.job, ...wayOf(c)])))].sort(),
     [
       JSON.stringify(['ask', at, 16_000, 'short', false, 0.2]),
+      JSON.stringify(['line', at, 16_000, 'short', false, 0.5]),
       JSON.stringify(['rewrite', at, 16_000, 'short', false, 0.5]),
     ],
   );
@@ -84,7 +92,7 @@ await c.check('a variation differs from the base case in one thing', () => {
 
 await c.check('no two calls in a row begin with the same board', () => {
   const boardOf = (c: Call) => c.task.split('/')[1];
-  for (const calls of [one, two, pilot(models).filter(c => c.job === 'rewrite')])
+  for (const calls of [one, two, one.filter(c => c.tag === 'm1:q4')])
     for (const [i, c] of calls.entries()) {
       const before = calls[i - 1];
       if (!before || JSON.stringify(wayOf(before)) !== JSON.stringify(wayOf(c)) || !boardOf(c)) continue;
@@ -111,12 +119,19 @@ await c.check('a model that isn’t listed, or has no 8 bits beside it, is named
 });
 
 await c.check('each call sends the app’s prompt, and one that thinks is given room to', () => {
-  const full = (board: string, ask: string) => `FULL ${ask} ${board}`;
+  const words = { persona: 'MYRA', full: (board: string, ask: string) => `FULL ${ask} ${board}` };
   for (const c of [...one.filter(c => c.tag === at && c.run === 1), ...two.filter(c => c.tag === at && c.run === 1)]) {
-    const sent = sentFor(c, full);
+    const sent = sentFor(c, words);
     assert.ok(sent, `${c.task} at ${c.window} is sent`);
     assert.strictEqual(sent.format !== undefined, c.job === 'ask');
     assert.strictEqual(sent.prompt.startsWith('FULL '), c.prompt === 'full');
+    if (c.job === 'line') {
+      assert.ok(sent.prompt.startsWith('MYRA'));
+      continue;
+    }
+    // a card the request calls "this" is always shown
+    if (c.job === 'ask')
+      for (const id of editOf(c).selected) assert.ok(sent.prompt.includes(id), `${c.task} at ${c.window}`);
     assert.strictEqual(sent.cap, figuresFor({ think: false }).jobs[c.job].answer + (c.think ? 4_000 : 0));
     assert.ok(sent.estimate + sent.cap <= c.window, `${c.task} at ${c.window}`);
   }

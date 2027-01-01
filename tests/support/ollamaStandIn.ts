@@ -1,5 +1,6 @@
 import assert from 'node:assert';
 import http from 'node:http';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 export type StandInModel = {
   tag: string;
@@ -12,12 +13,21 @@ export type StandInModel = {
   can?: string[];
   /** One that Ollama runs on its own servers, and lists beside the others. */
   cloud?: true;
+  /** How much of it is on the graphics card, when that isn't all of it. */
+  onCard?: number;
+  /** One this computer has too little memory for. */
+  heavy?: true;
+  /** How long it takes to load, and is still listed after it was let go, in milliseconds. */
+  loads?: number;
+  leaves?: number;
 };
 
 export type Mode =
   | 'ok'
   | 'off'
   | 'hang'
+  /** It answers everything but what a model is asked. */
+  | 'stuck'
   | 'slow'
   | 'drop'
   | 'cut-clean'
@@ -29,7 +39,8 @@ export type Mode =
   | 'redirect'
   | 'huge';
 
-type Reply = { text: string; cut: boolean; read: number; wrote: number };
+/** `pause`: how long it waits after its first words, in milliseconds. */
+type Reply = { text: string; cut: boolean; read: number; wrote: number; cached?: number; pause?: number };
 type Chat = { res: http.ServerResponse; ours: boolean };
 
 const VERSION = '0.40.26';
@@ -169,7 +180,7 @@ export async function ollamaStandIn() {
           digest: DIGEST,
           details: detailsOf(m),
           expires_at: '2099-01-01T00:00:00Z',
-          size_vram: bytesOf(m),
+          size_vram: m.onCard ?? bytesOf(m),
           // one asked for a larger window than it can have gets its own, without a word
           context_length: Math.min(asked ?? m.window ?? 4096, m.window ?? Number.POSITIVE_INFINITY),
         },
@@ -180,18 +191,22 @@ export async function ollamaStandIn() {
     const { res } = one;
     const tag = askedModel(body);
     // one with nothing to say only loads the model, or lets it go
-    if (emptyHanded(body) && as === 'ok' && list.some(m => m.tag === tag)) {
+    const model = list.find(m => m.tag === tag);
+    if (emptyHanded(body) && (as === 'ok' || as === 'stuck') && model && !model.heavy) {
       const goes = typeof body === 'object' && body !== null && 'keep_alive' in body && body.keep_alive === 0;
-      if (goes) loaded.delete(tag);
-      else loaded.set(tag, askedWindow(body));
+      if (!goes) {
+        await sleep(model.loads ?? 0);
+        loaded.set(tag, askedWindow(body));
+      } else if (model.leaves) setTimeout(() => loaded.delete(tag), model.leaves);
+      else loaded.delete(tag);
       open.delete(one);
       return json(res, 200, { model: tag, done: true, done_reason: goes ? 'unload' : 'load' });
     }
     // decided here, so a reply() or mode() made while this chat is held doesn't change it
-    const { text, cut, read, wrote } = first.shift() ?? answer;
-    if (as === 'lost-model' || !list.some(m => m.tag === tag))
-      return json(res, 404, { error: `model '${tag}' not found` });
-    if (as === 'no-memory')
+    const { text, cut, read, wrote, cached = 0, pause = 0 } = first.shift() ?? answer;
+    if (as === 'stuck') return;
+    if (as === 'lost-model' || !model) return json(res, 404, { error: `model '${tag}' not found` });
+    if (as === 'no-memory' || model.heavy)
       return json(res, 500, { error: 'model requires more system memory (18.2 GiB) than is available (9.1 GiB)' });
     if (as === 'too-long')
       return json(res, 400, {
@@ -199,6 +214,7 @@ export async function ollamaStandIn() {
       });
     if (as === 'loading') await hold();
     if (res.destroyed) return;
+    const cold = !loaded.has(tag);
     loaded.set(tag, askedWindow(body));
 
     const letters = Array.from(text);
@@ -224,6 +240,7 @@ export async function ollamaStandIn() {
       as === 'late-error' ? pieces.slice(0, 1) : pieces.slice(0, short ? Math.ceil(pieces.length / 2) : undefined);
     for (const piece of sending) {
       await send(line(said(piece, false)));
+      if (piece === sending[0]) await sleep(pause);
       if (res.destroyed) return;
     }
     if (as === 'drop') {
@@ -239,9 +256,9 @@ export async function ollamaStandIn() {
           ...said('', true),
           done_reason: cut ? 'length' : 'stop',
           total_duration: 7_999_822_216,
-          load_duration: 7_774_654_316,
+          load_duration: cold ? 7_774_654_316 : 121_000_000,
           prompt_eval_count: read,
-          prompt_eval_cached_count: 0,
+          prompt_eval_cached_count: cached,
           prompt_eval_duration: 189_848_000,
           eval_count: wrote,
           eval_duration: 34_107_000,
@@ -325,11 +342,11 @@ export async function ollamaStandIn() {
     models(next: StandInModel[]) {
       list = next;
     },
-    reply(text: string, { cut = false, read = 18, wrote = 2 }: { cut?: boolean; read?: number; wrote?: number } = {}) {
-      answer = { text, cut, read, wrote };
+    reply(text: string, { cut = false, read = 18, wrote = 2, ...more }: Partial<Omit<Reply, 'text'>> = {}) {
+      answer = { text, cut, read, wrote, ...more };
     },
     /** What the next chats are answered with, one each, before the answer above. */
-    replies(...next: { text: string; cut?: boolean }[]) {
+    replies(...next: (Partial<Reply> & { text: string })[]) {
       first = next.map(r => ({ cut: false, read: 18, wrote: 2, ...r }));
     },
     async mode(next: Mode) {

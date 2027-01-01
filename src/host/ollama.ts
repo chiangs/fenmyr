@@ -143,7 +143,7 @@ export type ChatOptions = {
   tell?: (state: HostEvents['localModel']) => void;
 };
 /** `cut`: it stopped at the cap. `read` and `wrote` are the server's own count of tokens, and `cached` the ones of `read` that it
- *  still had from the call before. */
+ *  still had from the call before. `spent`: the milliseconds the server itself counts for reading and for writing. */
 type Answer = {
   text: string;
   cut: boolean;
@@ -151,6 +151,7 @@ type Answer = {
   cached: number;
   wrote: number;
   ms: { load: number; first: number; total: number };
+  spent: { reading: number; writing: number };
 };
 
 const NO_SERVER = "The local model's server isn't answering.";
@@ -273,8 +274,14 @@ async function chatNow(at: URL, model: ModelEntry, messages: readonly Message[],
         ms: { load: Math.round(number(line.load_duration) / 1e6), first: first ?? since(), total: since() },
       };
       noteLocal({ provider: 'ollama', model: model.id, estimate, ...counts });
-      const cached = number(line.prompt_eval_cached_count);
-      return { text: said, cut: line.done_reason === 'length', cached, ...counts };
+      const ms = (nanoseconds: unknown) => Math.round(number(nanoseconds) / 1e6);
+      return {
+        text: said,
+        cut: line.done_reason === 'length',
+        cached: number(line.prompt_eval_cached_count),
+        spent: { reading: ms(line.prompt_eval_duration), writing: ms(line.eval_duration) },
+        ...counts,
+      };
     }
     throw failed('The local model stopped before it had finished.');
   } catch (e) {

@@ -8,7 +8,7 @@ import type { Card } from '../../src/shared/model.ts';
 import { type Box, union } from '../../src/shared/sketches.ts';
 import { canonical } from '../../src/web/richtext/dialect.ts';
 import type { Call } from './matrix.ts';
-import { BOARDS, EDITS, type EditTask, REWRITES, type RewriteTask } from './tasks.ts';
+import { BOARDS, EDITS, type EditTask, LINES, REWRITES, type RewriteTask } from './tasks.ts';
 
 // what a model that thinks first is given on top of its answer, since its thoughts count as a part of it
 const THOUGHTS = 4_000;
@@ -26,7 +26,7 @@ export function figuresFor({ think }: Pick<Call, 'think'>): LocalFigures {
   };
 }
 
-function editOf({ task }: Pick<Call, 'task'>): EditTask {
+export function editOf({ task }: Pick<Call, 'task'>): EditTask {
   const t = EDITS.find(t => t.id === task);
   if (!t) throw new Error(`There is no edit called ${task}.`);
   return t;
@@ -61,10 +61,20 @@ export type Sent = {
   estimate: number;
 };
 
-/** `full`: today's prompt for Claude, given the board and the request. Undefined when the app would send nothing. */
-export function sentFor(call: Call, full: (board: string, ask: string) => string): Sent | undefined {
+/** What only the host has: who Myra is, and today's prompt for Claude, given the board and the request. */
+export type Words = { persona: string; full: (board: string, ask: string) => string };
+
+const LINE = 200;
+const linePrompt = (persona: string, moment: string) => `${persona}
+
+You speak in the first person, in plain British English, warmly and in few words. Say one line to the person, of at most 25 words. Answer with the line and nothing else: no quotes around it.
+
+The moment: ${moment}`;
+
+/** Undefined when the app would send nothing. */
+export function sentFor(call: Call, { persona, full }: Words): Sent | undefined {
   const figures = figuresFor(call),
-    cap = figures.jobs[call.job].answer,
+    cap = call.job === 'line' ? LINE : figures.jobs[call.job].answer,
     sent = (prompt: string) => ({ prompt, cap, estimate: tokensIn(prompt, figures) });
   switch (call.job) {
     case 'rewrite': {
@@ -79,6 +89,11 @@ export function sentFor(call: Call, full: (board: string, ask: string) => string
       const { board, left } = shown,
         prompt = call.prompt === 'full' ? full(board, ask) : editPrompt({ ask, board, left: left.length });
       return { ...sent(prompt), format: LOCAL_SCHEMA };
+    }
+    case 'line': {
+      const t = LINES.find(t => t.id === call.task);
+      if (!t) throw new Error(`There is no line called ${call.task}.`);
+      return sent(linePrompt(persona, t.moment));
     }
     default: {
       const never: never = call.job;

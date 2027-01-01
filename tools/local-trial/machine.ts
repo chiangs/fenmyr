@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import { isRecord } from '../../src/shared/model.ts';
 import type { Host } from './host.ts';
-import type { About } from './raw.ts';
+import type { Start } from './raw.ts';
 
 function said(program: string, ...args: string[]) {
   try {
@@ -11,13 +11,15 @@ function said(program: string, ...args: string[]) {
       encoding: 'utf8',
       timeout: 10_000,
       stdio: ['ignore', 'pipe', 'ignore'],
+      // the commit is this checkout's, wherever the tool is started from
+      cwd: import.meta.dirname,
     }).trim();
   } catch {
     return '';
   }
 }
 
-export async function aboutRun(stage: string, host: Host): Promise<About> {
+export async function startOf(host: Host): Promise<Start> {
   const [card = '', inUse = ''] = said(
       'nvidia-smi',
       '--query-gpu=name,memory.used',
@@ -26,9 +28,7 @@ export async function aboutRun(stage: string, host: Host): Promise<About> {
     late = AbortSignal.timeout(5_000),
     version = await host.get(host.serverAddress(), '/api/version', late).catch(() => undefined);
   return {
-    v: 1,
-    stage,
-    started: new Date().toISOString(),
+    at: new Date().toISOString(),
     commit: said('git', 'rev-parse', '--short', 'HEAD') + (said('git', 'status', '--porcelain') ? ', changed' : ''),
     machine: {
       card: card || 'not known',

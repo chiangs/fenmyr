@@ -16,11 +16,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadHost } from './local-trial/host.ts';
-import { aboutRun } from './local-trial/machine.ts';
+import { startOf } from './local-trial/machine.ts';
 import { type Call, pilot, readModels, reference, stage1, stage2 } from './local-trial/matrix.ts';
 import { openRaw } from './local-trial/raw.ts';
 import { runReference } from './local-trial/reference.ts';
-import { runCalls } from './local-trial/runner.ts';
+import { installed, runCalls } from './local-trial/runner.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const RUNS = path.join(ROOT, 'local-trial-runs');
@@ -63,9 +63,14 @@ async function make(stage: string, callsOf: (host: Awaited<ReturnType<typeof loa
   process.once('SIGINT', () => stop.abort(new Error('Stopped. Start it again to go on from here.')));
   const calls = await callsOf(host),
     raw = openRaw(dir);
-  raw.begin(await aboutRun(stage, host));
   say(`Into ${path.relative(process.cwd(), dir)}`);
-  await (stage === 'reference' ? runReference : runCalls)(calls, { host, raw, signal: stop.signal, say });
+  await (stage === 'reference' ? runReference : runCalls)(calls, {
+    host,
+    raw,
+    signal: stop.signal,
+    say,
+    begin: async () => raw.begin(stage, await startOf(host)),
+  });
   say('Done.');
 }
 
@@ -81,7 +86,7 @@ async function main() {
   if (command === 'run' && o.stage === '1') return make('stage-1', async () => stage1(models()));
   if (command === 'run' && o.stage === '2')
     return make('stage-2', async host => {
-      const thinks = (await host.listLocal()).filter(m => m.thinks).map(m => m.id),
+      const thinks = (await installed(host)).filter(m => m.thinks).map(m => m.id),
         best = o.best.split(',').filter(Boolean);
       if (!best.length) throw new Error('Name the best model of each class: --best <tag>,<tag>');
       return stage2(models(), best, new Set(thinks));

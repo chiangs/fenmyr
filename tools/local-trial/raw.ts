@@ -24,7 +24,10 @@ const runSchema = z.object({
       read: z.number(),
       cached: z.number(),
       wrote: z.number(),
-      ms: z.object({ first: z.number(), total: z.number() }),
+      /** `load` is next to nothing, since the model is loaded before it is asked. */
+      ms: z.object({ load: z.number(), first: z.number(), total: z.number() }),
+      /** What the server counts for reading the prompt and for writing the answer, in milliseconds. */
+      spent: z.object({ reading: z.number(), writing: z.number() }),
     }),
     /** Too long: for the app, which then sends nothing, or for the server. */
     z.object({ kind: z.literal('refused'), by: z.enum(['app', 'server']) }),
@@ -33,10 +36,8 @@ const runSchema = z.object({
 });
 export type Run = z.infer<typeof runSchema>;
 
-const aboutSchema = z.object({
-  v: z.literal(1),
-  stage: z.string(),
-  started: z.string(),
+const startSchema = z.object({
+  at: z.string(),
   /** The commit the tool was run from. */
   commit: z.string(),
   machine: z.object({
@@ -49,7 +50,9 @@ const aboutSchema = z.object({
     server: z.string(),
   }),
 });
-export type About = z.infer<typeof aboutSchema>;
+export type Start = z.infer<typeof startSchema>;
+const aboutSchema = z.object({ v: z.literal(1), stage: z.string(), starts: z.array(startSchema) });
+type About = z.infer<typeof aboutSchema>;
 
 const parsed = <T>(schema: z.ZodMiniType<T>, text: string): T => {
   const json: unknown = JSON.parse(text);
@@ -63,7 +66,8 @@ export function openRaw(dir: string) {
   // the power can go in the middle of a line, and the next one must not be joined to it
   const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '',
     whole = text.slice(0, text.lastIndexOf('\n') + 1);
-  if (whole !== text) fs.writeFileSync(file, whole);
+  // shortened in place: a kill while the whole of it is written again could lose a night's answers
+  if (whole !== text) fs.truncateSync(file, Buffer.byteLength(whole));
   const runs = whole.split('\n').flatMap(line => (line ? [parsed(runSchema, line)] : [])),
     done = new Set(runs.map(keyOf));
   return {
@@ -76,9 +80,10 @@ export function openRaw(dir: string) {
       done.add(keyOf(run));
     },
     about: () => (fs.existsSync(about) ? parsed(aboutSchema, fs.readFileSync(about, 'utf8')) : undefined),
-    /** Kept from the first start, so a run that is picked up still says when it began. */
-    begin(a: About) {
-      if (!fs.existsSync(about)) fs.writeFileSync(about, `${JSON.stringify(a, null, 2)}\n`);
+    /** Each start is kept, since a run may be picked up on another commit or beside another program. */
+    begin(stage: string, start: Start) {
+      const starts = [...(this.about()?.starts ?? []), start];
+      fs.writeFileSync(about, `${JSON.stringify({ v: 1, stage, starts } satisfies About, null, 2)}\n`);
     },
   };
 }

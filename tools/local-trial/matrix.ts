@@ -2,7 +2,7 @@
 // time from the base case, so a difference has one cause.
 import { z } from 'zod/mini';
 import { LOCAL_FIGURES } from '../../src/shared/localFigures.ts';
-import { EDITS, type EditTask, REWRITES, type RewriteTask } from './tasks.ts';
+import { EDITS, type EditTask, LINES, type LineTask, REWRITES, type RewriteTask } from './tasks.ts';
 
 const CLASSES = ['4b', '8b', '14b', '32b'] as const;
 
@@ -26,7 +26,7 @@ export const callSchema = z.object({
   prompt: z.enum(['short', 'full']),
   think: z.boolean(),
   temperature: z.number(),
-  job: z.enum(['rewrite', 'ask']),
+  job: z.enum(['rewrite', 'ask', 'line']),
   task: z.string(),
   run: z.number(),
 });
@@ -43,10 +43,10 @@ const BASE: Way = {
   window: 16_000,
   prompt: 'short',
   think: false,
-  temperatures: { rewrite: rewrite.temperature, ask: ask.temperature },
+  temperatures: { rewrite: rewrite.temperature, ask: ask.temperature, line: rewrite.temperature },
 };
 
-type Task = RewriteTask | EditTask;
+type Task = RewriteTask | EditTask | LineTask;
 /** What a prompt begins with after the app's own words: its board, which other tasks have too, or words of its own. */
 const startOf = (t: Task) => (t.job === 'ask' ? t.board : t.id);
 
@@ -75,9 +75,11 @@ const callsFor = (tag: string, { temperatures, ...way }: Way, tasks: readonly Ta
 };
 const ALL: readonly Task[] = [...REWRITES, ...EDITS];
 
-/** Every model in 4 bits, in the base case. */
+/** Every model in 4 bits, in the base case, and a few lines in Myra's voice. */
 export const stage1 = (models: readonly TrialModel[]): Call[] =>
-  models.filter(m => m.quant === '4bit').flatMap(m => callsFor(m.tag, BASE, ALL));
+  models
+    .filter(m => m.quant === '4bit')
+    .flatMap(m => [...callsFor(m.tag, BASE, ALL), ...callsFor(m.tag, BASE, LINES, 1)]);
 
 /** The ways the chosen model of each class is run besides the base case, each with the tasks it is for. What needs the same
  *  window stands together, so the model is loaded once for it. */
@@ -85,7 +87,7 @@ function variations(m: TrialModel, models: readonly TrialModel[], thinks: boolea
   const in8 = models.find(o => o.of === m.tag);
   if (!in8) throw new Error(`${m.tag} has no model in 8 bits beside it.`);
   return [
-    ...callsFor(m.tag, { ...BASE, temperatures: { rewrite: 0.2, ask: 0 } }, ALL),
+    ...callsFor(m.tag, { ...BASE, temperatures: { ...BASE.temperatures, rewrite: 0.2, ask: 0 } }, ALL),
     ...(thinks ? callsFor(m.tag, { ...BASE, think: true }, ALL) : []),
     // at 4k there is room for about four notes, so no edits
     ...callsFor(m.tag, { ...BASE, window: 4_000 }, REWRITES),
