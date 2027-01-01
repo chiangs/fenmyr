@@ -116,16 +116,10 @@ await c.check('the pilot is one model of each class on five tasks, and the refer
   assert.strictEqual(reference('sonnet').length, 28);
 });
 
-await c.check('a model that isn’t listed, or has no 8 bits beside it, is named', () => {
-  assert.throws(() => stage2(models, ['m9:q4'], new Set()), /m9:q4 has no model in 8 bits/);
-  assert.ok(
-    !stage2(
-      models.filter(m => m.tag !== 'm3:q8'),
-      ['m3:q4'],
-      new Set(),
-    ).some(c => c.tag !== 'm3:q4'),
-    'but the largest needs none',
-  );
+await c.check('a model that isn’t listed is named, and one with no 8 bits beside it is run without', () => {
+  const in4 = models.filter(m => m.quant === '4bit'),
+    calls = stage2(in4, ['m1:q4'], new Set());
+  assert.ok(calls.length && calls.every(c => c.tag === 'm1:q4'));
   assert.throws(() => stage2(models, ['m0:q8'], new Set()), /m0:q8 isn't one/);
   assert.throws(() => readModels([{ tag: 'a', family: 'b', class: '70b', quant: '4bit' }]));
 });
