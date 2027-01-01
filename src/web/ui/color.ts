@@ -183,7 +183,7 @@ export function vividShade(hex: string, boost: number, against: string[], target
 export const bestInk = (fill: string, inks: string[]) =>
   inks.reduce((a, b) => (contrast(b, fill) > contrast(a, fill) ? b : a));
 
-// Calmest: a colour softened toward a gentle grey, kept light so it still reads as itself. Anything but #rrggbb is left as it is.
+// Calmest and hidden: a colour softened toward a gentle grey, kept light so it still reads as itself. Anything but #rrggbb is left as it is.
 export function muteHex(hex: string) {
   if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
   const [r, g, b] = rgbOf(hex),

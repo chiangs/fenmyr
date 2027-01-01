@@ -216,7 +216,7 @@ export const osNotify = (title: string, body: string) => {
 
 const CONFETTI = ['#f2a339', '#e07a5f', '#ffdcd8', '#e0edd3', '#d9e7f3', '#ebe1f2'];
 
-// when it's up: she hops, her pill wiggles and berry confetti bursts out (calmer if she is set to calm, nothing at all if calmest)
+// when it's up: she hops, her pill wiggles and berry confetti bursts out (calmer if she is set to calm, nothing at all if calmest or hidden)
 export function partyMyra(force?: boolean) {
   if (window.myraMuted && !force) return;
   hopMyra();

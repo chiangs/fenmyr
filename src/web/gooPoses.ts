@@ -2,7 +2,7 @@ import type { Pose } from './goo.ts';
 
 // The little extras each of Myra's poses draws around her face, and her party hat, in pixels.
 
-// t: seconds; ox and oy: the top left of her grid; px: one of its cells; mute: her colours softened for calmest
+// t: seconds; ox and oy: the top left of her grid; px: one of its cells; mute: her colours softened for calmest and hidden
 export type PosePaint = {
   g: CanvasRenderingContext2D;
   t: number;

@@ -250,7 +250,7 @@ Open Settings with **Ctrl+,** or the ⚙ in the Boards panel. **Ctrl+F** there s
 | **Appearance** | Light or dark and a theme for each, Follow Caelestia, panels raised or glass, your own colours, icon style, window buttons and the matte finish; the default font, card style and grid; your cursor; and the Accessibility switches, with a theme that offers them |
 | **Layout** | The widgets, the shortcut hints, and the tools panel (icon size, which tools show, their order) |
 | **Board** | Snapping to the grid, the new note colour, double-click for a new note, tilted cards, moving stamps and wiggles, and every keyboard shortcut |
-| **Myra** | Her thinking on or off, plans and web search; how chatty she is, emojis and whether she says hi when you open the app; how chats are kept; and her name, colour, character and how lively she is |
+| **Myra** | Her thinking on or off, plans and web search; how chatty she is, emojis and whether she says hi when you open the app; how chats are kept; and her name, colour and how lively she is, down to hidden |
 | **Connections** | Claude usage, Myra's helpers, Git and GitHub, Obsidian vaults, and whisper.cpp |
 | **About** | The version and **Copy details**, updates and the channel, the tour and the demo project, feedback and **Copy diagnostics**, and licences |
 

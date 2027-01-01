@@ -141,7 +141,7 @@ for (const [name, settings] of [
 
 // with her character off the pill is as it was before the circle: no circle, and the same height and place for its words as in the looks
 // that are not raised
-const off = { myraChar: false };
+const off = { myraCalm: 'hidden' };
 const bare: Record<string, Measured> = {};
 for (const [name, settings] of [
   ['Default light', { theme: 'light', ...off }],

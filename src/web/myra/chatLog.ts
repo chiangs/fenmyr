@@ -36,9 +36,9 @@ export const chatKeep = (): string => (session.board?.kind === 'prototype' ? 'bo
 
 const keepsHistory = () => chatKeep() === 'board' && !!session.board;
 
-// A prototype's one chat is the record of every build, so it keeps its last 500 whatever the setting says
-const PROTO_KEPT = 500;
-const keptOf = (b: Board) => (b.kind === 'prototype' ? PROTO_KEPT : Number(settings.chatMax) || 60);
+// How many messages a board keeps. A prototype's one chat is the record of every build, so it keeps more. Both are for the
+// size of the board's file: Myra is sent only the last few
+const keptOf = (b: Board) => (b.kind === 'prototype' ? 500 : 200);
 
 // The earlier chat a prototype has open to read. It can outlive its board, so it counts only while the board has it.
 let reading: SavedChat | undefined;

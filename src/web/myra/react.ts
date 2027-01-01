@@ -1,6 +1,5 @@
 import { $ } from '../core/dom.ts';
 import { timerPose } from '../features/timer.ts';
-import { settings } from '../settings/settings.ts';
 import { animating, lastAnim, playAnim, stopAnim } from './anim.ts';
 
 /** Something that just happened, which she may answer with a face. */
@@ -39,9 +38,8 @@ let dozing = false;
 /** The latest reaction she played and when, which tests read. */
 export let lastReaction = { name: '', at: 0 };
 
-// calm and calmest keep her still apart from blinking, and the system's reduce-motion setting turns reactions off
-const still = () =>
-  !!window.myraCalm || settings.myraChar === false || matchMedia('(prefers-reduced-motion: reduce)').matches;
+// calm, calmest and hidden keep her still apart from blinking, and the system's reduce-motion setting turns reactions off
+const still = () => !!window.myraCalm || matchMedia('(prefers-reduced-motion: reduce)').matches;
 // one at a time, never over a timer's face, and never while she is answering
 const busy = () => animating() || !!timerPose() || $('myra').classList.contains('thinking');
 

@@ -17,7 +17,7 @@ import { applyCardStyle } from './cardStyleChoice.ts';
 import { applyColors, following } from './colors.ts';
 import { applyMatteFinish } from './matteFinish.ts';
 import { nameOwnPanels } from './panelsChoice.ts';
-import { choiceOf, flagOn, MYRA_COLORS, myraColors, settings } from './settings.ts';
+import { choiceOf, flagOn, MYRA_COLORS, myraColors, myraHidden, myraMuted, settings } from './settings.ts';
 import { paintThemeNote, paintThemePicker, SETUP_THEMES } from './themePicker.ts';
 import { GLASS_ON, RING_OFF } from './themes.ts';
 
@@ -277,7 +277,7 @@ export function applySettings() {
     `<button data-nc="random" class="rand ${randomOn}" ` +
     'data-tip="A random colour" aria-label="A random colour"></button>' +
     COLOR_NAMES.map(noteColor).join('');
-  // Myra's name, how lively she is, and whether her character shows
+  // Myra's name, and how lively she is, down to hidden
   const mn = (settings.myraName || '').trim() || 'Myra';
   window.myraName = mn;
   for (const id of ['mName', 'mcHeadName', 'coachName']) {
@@ -292,13 +292,13 @@ export function applySettings() {
   if (nameIn instanceof HTMLInputElement && document.activeElement !== nameIn) nameIn.value = settings.myraName || '';
   window.myraCalm = settings.myraCalm !== 'lively';
   document.body.classList.toggle('myra-calm', window.myraCalm);
-  window.myraMuted = settings.myraCalm === 'calmest';
+  window.myraMuted = myraMuted();
   goos.forEach(gg => {
     gg.draw();
   });
   // a Myra at rest wakes now to move or rest as her new setting says, wherever she is, in the chat's header too
   pokeGoos();
-  document.body.classList.toggle('myra-hidden', settings.myraChar === false);
+  document.body.classList.toggle('myra-hidden', myraHidden());
   document.body.classList.toggle('calm', !settings.motion);
   $('keys').classList.toggle('hide', !settings.keys);
   document.documentElement.classList.toggle('no-win-buttons', settings.winButtons === false); // tiling compositors place the window themselves
