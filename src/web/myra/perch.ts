@@ -73,7 +73,7 @@ const landed = () => {
 const fades = () => !!window.myraCalm || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const boxHidden = () => document.body.classList.contains('phone') || getComputedStyle($('mPill')).display === 'none';
 
-// Calm, calmest and reduced motion: she fades out of one place and into the other, with no hop
+// Calm, calmest, hidden and reduced motion: she fades out of one place and into the other, with no hop
 function fadeGoo() {
   // animates in JS: a fade that must end before she is moved, and stop() has to cancel it; CSS would need a class and a transitionend for the same order
   const out = gooSlot.animate({ opacity: [1, 0] }, { duration: 120, fill: 'forwards' });

@@ -14,6 +14,7 @@
   "channel-beta-ready": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
   "channel-beta-stable": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
   "settings-about": "the Mochiboard box is gone from About, so the tab is shorter and its scrollbar longer",
+  "settings-myra": "Settings → Myra has no How many messages to keep and no Show her character, so the tab is shorter and its scrollbar longer (#1417)",
   "whisper-found-settings": "with the Mochiboard box gone, an empty 16 px under the last section of every tab is gone too, so the tab scrolls 16 px less",
   "whisper-missing-settings": "with the Mochiboard box gone, an empty 16 px under the last section of every tab is gone too, so the tab scrolls 16 px less"
 }

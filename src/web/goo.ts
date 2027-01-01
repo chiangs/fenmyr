@@ -83,7 +83,7 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
   // every pose keeps something moving (a question mark bobs, hearts rise, a puff of air comes and goes) and the
   // painting look changes its brush colour every 1.2 s.
   const isStill = () => calmNow() && !pose && busy !== 'painting';
-  // Calmest: her colors softened toward a gentle gray (kept light so she still reads as her color)
+  // Calmest and hidden: her colors softened toward a gentle gray (kept light so she still reads as her color)
   const mutedCache = new Map<string, string>();
   const mute = (hex: string) => {
     if (!window.myraMuted) return hex;
