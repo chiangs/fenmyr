@@ -1,0 +1,85 @@
+// What the runs of a trial leave behind, in a folder of its own that git ignores: `about.json` says when and on what it was
+// run, and `runs.jsonl` has a line for each call, written as the call ends. A run that is stopped loses at most the call it
+// was in, and is picked up from here.
+import fs from 'node:fs';
+import path from 'node:path';
+import { z } from 'zod/mini';
+import { callSchema, keyOf } from './matrix.ts';
+
+const runSchema = z.object({
+  ...callSchema.shape,
+  at: z.string(),
+  /** What Fenmyr took the prompt to be, in tokens. */
+  estimate: z.number(),
+  /** How long the model took to load before this call and the ones around it, and the memory it then took, in all and of the
+   *  graphics card's. */
+  loaded: z.optional(z.object({ ms: z.number(), bytes: z.number(), onCard: z.number() })),
+  outcome: z.discriminatedUnion('kind', [
+    z.object({
+      kind: z.literal('answered'),
+      text: z.string(),
+      /** It stopped at the most it may answer with. */
+      cut: z.boolean(),
+      /** The server's own count of tokens. `cached`: the ones of `read` it still had from the call before. */
+      read: z.number(),
+      cached: z.number(),
+      wrote: z.number(),
+      ms: z.object({ first: z.number(), total: z.number() }),
+    }),
+    /** Too long: for the app, which then sends nothing, or for the server. */
+    z.object({ kind: z.literal('refused'), by: z.enum(['app', 'server']) }),
+    z.object({ kind: z.literal('failed'), code: z.string(), why: z.string() }),
+  ]),
+});
+export type Run = z.infer<typeof runSchema>;
+
+const aboutSchema = z.object({
+  v: z.literal(1),
+  stage: z.string(),
+  started: z.string(),
+  /** The commit the tool was run from. */
+  commit: z.string(),
+  machine: z.object({
+    card: z.string(),
+    /** What was in use on the graphics card before any model was loaded, in MB. */
+    cardInUse: z.optional(z.number()),
+    processor: z.string(),
+    memoryGB: z.number(),
+    system: z.string(),
+    server: z.string(),
+  }),
+});
+export type About = z.infer<typeof aboutSchema>;
+
+const parsed = <T>(schema: z.ZodMiniType<T>, text: string): T => {
+  const json: unknown = JSON.parse(text);
+  return z.parse(schema, json);
+};
+
+export function openRaw(dir: string) {
+  const file = path.join(dir, 'runs.jsonl'),
+    about = path.join(dir, 'about.json');
+  fs.mkdirSync(dir, { recursive: true });
+  // the power can go in the middle of a line, and the next one must not be joined to it
+  const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '',
+    whole = text.slice(0, text.lastIndexOf('\n') + 1);
+  if (whole !== text) fs.writeFileSync(file, whole);
+  const runs = whole.split('\n').flatMap(line => (line ? [parsed(runSchema, line)] : [])),
+    done = new Set(runs.map(keyOf));
+  return {
+    dir,
+    runs,
+    has: (call: Parameters<typeof keyOf>[0]) => done.has(keyOf(call)),
+    add(run: Run) {
+      fs.appendFileSync(file, `${JSON.stringify(run)}\n`);
+      runs.push(run);
+      done.add(keyOf(run));
+    },
+    about: () => (fs.existsSync(about) ? parsed(aboutSchema, fs.readFileSync(about, 'utf8')) : undefined),
+    /** Kept from the first start, so a run that is picked up still says when it began. */
+    begin(a: About) {
+      if (!fs.existsSync(about)) fs.writeFileSync(about, `${JSON.stringify(a, null, 2)}\n`);
+    },
+  };
+}
+export type Raw = ReturnType<typeof openRaw>;

@@ -77,6 +77,13 @@ const showOf = (m: StandInModel) => ({
 const askedModel = (body: unknown) =>
   typeof body === 'object' && body !== null && 'model' in body && typeof body.model === 'string' ? body.model : '';
 
+const emptyHanded = (body: unknown) =>
+  typeof body === 'object' &&
+  body !== null &&
+  'messages' in body &&
+  Array.isArray(body.messages) &&
+  !body.messages.length;
+
 const askedWindow = (body: unknown) =>
   typeof body === 'object' &&
   body !== null &&
@@ -163,7 +170,8 @@ export async function ollamaStandIn() {
           details: detailsOf(m),
           expires_at: '2099-01-01T00:00:00Z',
           size_vram: bytesOf(m),
-          context_length: asked ?? m.window ?? 4096,
+          // one asked for a larger window than it can have gets its own, without a word
+          context_length: Math.min(asked ?? m.window ?? 4096, m.window ?? Number.POSITIVE_INFINITY),
         },
       ];
     });
@@ -171,6 +179,14 @@ export async function ollamaStandIn() {
   async function chat(one: Chat, body: unknown, as: Mode) {
     const { res } = one;
     const tag = askedModel(body);
+    // one with nothing to say only loads the model, or lets it go
+    if (emptyHanded(body) && as === 'ok' && list.some(m => m.tag === tag)) {
+      const goes = typeof body === 'object' && body !== null && 'keep_alive' in body && body.keep_alive === 0;
+      if (goes) loaded.delete(tag);
+      else loaded.set(tag, askedWindow(body));
+      open.delete(one);
+      return json(res, 200, { model: tag, done: true, done_reason: goes ? 'unload' : 'load' });
+    }
     // decided here, so a reply() or mode() made while this chat is held doesn't change it
     const { text, cut, read, wrote } = first.shift() ?? answer;
     if (as === 'lost-model' || !list.some(m => m.tag === tag))
@@ -325,6 +341,13 @@ export async function ollamaStandIn() {
       const now = held;
       held = [];
       for (const go of now) go();
+    },
+    /** As if somebody else had a model loaded, or had let it go. */
+    hold(tag: string) {
+      loaded.set(tag, undefined);
+    },
+    free(tag: string) {
+      loaded.delete(tag);
     },
     sent: () => [...log],
     atOnce: () => most,
