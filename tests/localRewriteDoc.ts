@@ -10,6 +10,7 @@ import {
   c,
   LOCAL,
   type Opts,
+  OTHER,
   runOnClaude,
   SHORTER,
   server,
@@ -59,11 +60,12 @@ const loading = (name: string, run: (t: App) => Promise<void>) =>
       await quiet(t.page);
       assert.deepStrictEqual(await button(t), STOPS);
       await run(t);
+      // the stand-in answers only once it has seen the host hang up, which a slow host does late
+      if ((await words(t)) !== SHORTER)
+        await eventually(() => server.stopped(), from + 1, { label: 'the server was hung up on' });
       server.letGo();
       await quiet(t.page);
       assert.deepStrictEqual([await foot(t), await button(t)], ['', ASKS], 'as it was before');
-      if ((await words(t)) !== SHORTER)
-        await eventually(() => server.stopped(), from + 1, { label: 'the server was hung up on' });
       assert.ok(t.chats().length <= 1, 'asked for once');
       assert.deepStrictEqual(t.started(), []);
     },
@@ -107,6 +109,8 @@ await loading('Stop in the chat ends it, and she says so there', async t => {
   await t.page.evaluate(() => document.getElementById('mPill')?.click());
   await t.page.locator('#myra.chat').waitFor();
   await quiet(t.page);
+  await t.page.evaluate(() => window.__fenmyrEvent?.('localModel', { state: 'ready', model: 'small:4b' }));
+  assert.strictEqual(await t.page.locator('#dvBusy').getAttribute('aria-live'), 'off', 'heard once, from the chat');
   await t.page.click('#mcForm .mc-send');
   await t.lines.filter({ hasText: 'Okay, I’ve stopped.' }).waitFor();
   assert.strictEqual(await words(t), WORDS);
@@ -122,6 +126,31 @@ await loading('closing the doc ends it, and she says the doc was left', async t 
   await t.page.locator('#cards [data-id="d1"]').dblclick();
   await t.page.locator('#docview.on .ProseMirror').waitFor();
 });
+
+await loading('another doc opened in its place ends it, and neither doc changes', async t => {
+  await t.page.locator('#cards [data-id="d2"]').dblclick();
+  await eventually(() => words(t), OTHER, { label: 'the other doc' });
+  assert.strictEqual((await t.bubble()).words, 'That doc was closed before I finished, so I left it as it was.');
+  const bodies = await t.page.evaluate(() =>
+    window.__fenmyr.curBoard().cards.map(k => (k.type === 'doc' ? k.body : undefined)),
+  );
+  assert.deepStrictEqual(bodies, [WORDS, OTHER]);
+});
+await withApp(
+  'Stop while she looks for a local model to offer: she says nothing more',
+  { claude: false, model: null, open: 'papers', settings: { lastLocal: LOCAL } },
+  async t => {
+    await t.rewrite();
+    await t.page.waitForFunction(() => {
+      const waits = window.__fenmyr.pendingOps();
+      return waits.includes('models') && !waits.includes('rewrite');
+    });
+    await t.page.click('#dvTools .dt-myra');
+    await quiet(t.page);
+    await unchanged(t);
+  },
+  () => server.mode('hang'),
+);
 
 await withApp('Stop ends Claude Code too', { model: null, open: 'papers' }, async t => {
   const hold = t.stand?.hold ?? '';

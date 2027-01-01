@@ -134,6 +134,17 @@ await c.check(
     assert.ok(!askStop('r1'), 'and then there is none');
   },
 );
+await c.check('a stop during the second try ends it, and there is no third', async () => {
+  await server.mode('loading');
+  server.replies({ text: '' });
+  const ends = assert.rejects(run({ id: 'r4' }), coded('failed'));
+  await eventually(() => chats().length, 1, { label: 'the first chat' });
+  server.letGo();
+  await eventually(() => chats().length, 2, { label: 'the second chat' });
+  assert.ok(askStop('r4'));
+  await ends;
+  assert.strictEqual(chats().length, 2);
+});
 await c.check('a stop before the server has said what models it has sends no chat', async () => {
   const ends = assert.rejects(run({ id: 'r2' }), coded('failed'));
   assert.ok(askStop('r2'), 'it is there from the start');

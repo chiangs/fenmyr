@@ -19,6 +19,8 @@ export const CAN = 'I can do this on small:4b, on this computer.';
 export const COULD = 'A local model could do this: pick one from my model menu.';
 export const Q = 'what is on this board?';
 export const WORDS = 'The quick brown fox jumps over the lazy dog.';
+/** What the second doc says, which nothing asks her to rewrite. */
+export const OTHER = 'Words of another doc.';
 /** What the local model answers a rewrite with, unless a test says otherwise. */
 export const SHORTER = 'A fox jumps.';
 
@@ -49,7 +51,10 @@ const scattered = {
 const papers = {
   id: 'papers',
   name: 'Papers',
-  cards: [{ id: 'd1', type: 'doc', x: 0, y: 0, w: 220, h: 80, title: 'Report', body: WORDS }],
+  cards: [
+    { id: 'd1', type: 'doc', x: 0, y: 0, w: 220, h: 80, title: 'Report', body: WORDS },
+    { id: 'd2', type: 'doc', x: -500, y: 0, w: 220, h: 80, title: 'Other', body: OTHER },
+  ],
   wires: [],
   tray: [],
 };

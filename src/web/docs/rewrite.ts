@@ -71,12 +71,15 @@ export function stopKey(e: KeyboardEvent) {
 // Shows her at work, and says when a local model has to load first, which can take a minute. Gives back what ends it.
 function showWork(board: string, stop: () => void) {
   const foot = $('dvBusy'),
+    tell = (words: string) => {
+      // the chat's own line says it too, so beside an open chat a screen reader hears that one alone
+      foot.setAttribute('aria-live', $('myra').classList.contains('chat') ? 'off' : 'polite');
+      foot.textContent = words;
+    },
     job = startJob({ kind: 'rewriting' }),
     off = addStoppable({ board, stop }),
-    quiet = onLoading(model => {
-      foot.textContent = model ? `Loading ${model}…` : 'Myra is rewriting…';
-    });
-  foot.textContent = 'Myra is rewriting…';
+    quiet = onLoading(model => tell(model ? `Loading ${model}…` : 'Myra is rewriting…'));
+  tell('Myra is rewriting…');
   showRewriting(true);
   return () => {
     off();
@@ -104,6 +107,8 @@ export async function rewrite(how: string, on?: RunOn) {
     around = e.state.doc.textBetween(start, end, '\n'),
     before = e.state.doc.textBetween(start, from, '\n'),
     after = e.state.doc.textBetween(to, end, '\n');
+  // stopped or ended, and then she says and changes nothing more
+  let over = false;
   // read once, since the person can pick another model while this runs
   const local = localFor(on);
   // what an offer's button does: the same words again, if they are still there
@@ -118,12 +123,12 @@ export async function rewrite(how: string, on?: RunOn) {
   const connect = (label: string): SayAction => ({ label, run: () => Fenmyr.openURL(GUIDE) });
   const noClaude = async (why: string, button: SayAction) => {
     const or = await orLocal('rewrite', again);
+    if (over) return;
     say(or ? `${why} ${or.words}` : why, 0, [...(or?.acts ?? []), { ...button, quiet: !!or?.other }]);
   };
   stopRewrite();
   const words = follow(e, { from, to }, text),
     id = crypto.randomUUID();
-  let over = false;
   const finish = () => {
     if (over) return;
     over = true;
