@@ -106,7 +106,7 @@ const other = { id: 'other', name: 'Other', cards: [note('here', 'here')], links
 const l = await launch({
   boards: [board, other],
   open: 'together',
-  env: { PATH: `${bin}:${process.env.PATH ?? ''}` },
+  claude: path.join(bin, 'claude'),
 });
 const { page } = l;
 

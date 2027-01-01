@@ -14,7 +14,8 @@ try {
     const version = await Fenmyr.version();
     return { ms: performance.now() - start, version };
   });
-  assert.ok(took.ms >= 400, `a call took ${took.ms.toFixed(0)} ms, not the 400 the host was told to wait`);
+  // the host's timer counts whole milliseconds, so it can end up to one early by the page's finer clock
+  assert.ok(took.ms >= 399, `a call took ${took.ms.toFixed(1)} ms, not the 400 the host was told to wait`);
   assert.strictEqual(typeof took.version, 'string', 'and the host still answered it');
 } finally {
   await l.close();

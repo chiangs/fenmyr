@@ -214,7 +214,7 @@ async function pointShot(mode: (typeof MODES)[number]) {
   const group = PROTO_GROUPS['proto-build'];
   const built = group?.states.find(([name]) => name === 'built')?.[1];
   if (!group || !built) throw new Error('tools/visual-proto.ts has no built state to start from');
-  const l = await opened({ theme: mode }, { env: group.env, size: [1440, 800] });
+  const l = await opened({ theme: mode }, { claude: group.claude, size: [1440, 800] });
   try {
     await openPrototype(l.page);
     await built(l.page);

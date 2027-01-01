@@ -25,11 +25,6 @@ const check = async (name: string, f: () => Promise<void>) => {
   }
 };
 
-// Claude Code nowhere the app looks: not on PATH, and no login shell to find it
-const PATH = (process.env.PATH ?? '')
-  .split(':')
-  .filter(p => !p.includes('.local/bin') && !p.includes('.claude') && !p.includes('nvm'))
-  .join(':');
 const SET_UP = ['Set it up', 'Not now'];
 const offer = (page: Page, label: string) => page.locator('#mActs button', { hasText: label }).click();
 const tabOn = (page: Page) =>
@@ -61,7 +56,7 @@ await check('thinking off: Set it up opens Settings → Myra and draws out its t
 });
 
 await check('Claude Code missing: Set it up opens Settings → Connections; Not now ends with her line', async () => {
-  await using(await launchApp({ settings: { ai: true, name: 'Sam' }, env: { PATH, SHELL: '/bin/sh' } }), async page => {
+  await using(await launchApp({ settings: { ai: true, name: 'Sam' } }), async page => {
     await status(page, ['Needs Claude Code']);
     const end = await ending(page);
     // her thinking is on, so she points at Connections, not at the switch in Settings → Myra

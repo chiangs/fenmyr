@@ -10,6 +10,7 @@ import { caelestiaTokens } from '../src/web/settings/caelestia.ts';
 import { THEMES } from '../src/web/settings/themes.ts';
 import { collectPolicyViolations, HEADLESS } from './support/launch.ts';
 import { noOllama } from './support/noOllama.ts';
+import { NO_REAL_CLAUDE } from './support/noRealClaude.ts';
 import { still } from './support/settled.ts';
 
 const scheme = (mode: string, surface: string, primary: string) => ({
@@ -52,7 +53,7 @@ async function open(env: Record<string, string>) {
   noOllama(data);
   const app = await electron.launch({
     args: [path.join(import.meta.dirname, '..'), '--no-sandbox', ...HEADLESS],
-    env: { ...process.env, XDG_DATA_HOME: data, HOME: data, ...env },
+    env: { ...process.env, ...NO_REAL_CLAUDE, XDG_DATA_HOME: data, HOME: data, ...env },
   });
   const page = await app.firstWindow(),
     errors: string[] = [];

@@ -26,11 +26,6 @@ const PROCESS_STEPS = ['process-board', 'process-chat', 'process-preview', 'proc
 const OFFER = 'Want a quick look around? It takes half a minute ✦';
 const ASKED =
   'Ask for one thing at a time, like “build the sign-in screen from my wireframe”. The strip above shows what I’ll read. My note on the board says what I see and what I don’t.';
-// Claude Code nowhere the app looks: not on PATH, and no login shell to find it
-const PATH = (process.env.PATH ?? '')
-  .split(':')
-  .filter(p => !p.includes('.local/bin') && !p.includes('.claude') && !p.includes('nvm'))
-  .join(':');
 
 const begun = async (page: Page) => {
   await page.waitForFunction(() => !!document.getElementById('coachCard')?.dataset.step);
@@ -353,17 +348,16 @@ await check('/tour and Take the tour ✦ start the tour that fits the board; it 
   });
 });
 
-for (const [lacks, settings, env, line] of [
-  ['thinking off', { ai: false }, {}, `${ASKED} My thinking is off, so turn it on in Settings → Myra before you ask.`],
+for (const [lacks, settings, line] of [
+  ['thinking off', { ai: false }, `${ASKED} My thinking is off, so turn it on in Settings → Myra before you ask.`],
   [
     'Claude Code missing',
     { ai: true },
-    { PATH, SHELL: '/bin/sh' },
     `${ASKED} I can’t find Claude Code yet, so connect it in Settings → Connections before you ask.`,
   ],
 ] as const)
   await check(`${lacks}: the chat step says what's missing, and the rest of the tour shows`, async () => {
-    await using(await launch({ settings, env }), async (page, app) => {
+    await using(await launch({ settings }), async (page, app) => {
       await size(app, page, 1440, 900);
       await openPrototype(page, freshRepo('fenmyr-ptour-').repo);
       await page.frameLocator('#pr-preview iframe').locator('h1').waitFor({ timeout: 30000 });
