@@ -186,8 +186,18 @@ function addDocImage(file: File, pos?: number) {
 }
 export let imgPick: HTMLInputElement;
 
+// Every doc is shown in the one editor, and putting its words there is a step that Undo would take back, to the doc before.
+// The plugin that holds the steps starts with none when it is put in again.
+function forgetSteps(e: DocEditor) {
+  const steps = e.state.plugins.find(p => p.key === 'history$');
+  if (!steps) return;
+  e.unregisterPlugin('history');
+  e.registerPlugin(steps);
+}
+
 export function openDoc(c: DocCard) {
-  if (docCard && docCard !== c) syncDoc();
+  const other = docCard !== c;
+  if (docCard && other) syncDoc();
   docCard = c;
   titleField().value = c.title || '';
   $('dvWhere').textContent = `${session.board.name} › ${c.title || 'Untitled'}`;
@@ -198,6 +208,7 @@ export function openDoc(c: DocCard) {
   const e = ensureEditor();
   if (e) {
     e.commands.setContent(docHTML(c), { emitUpdate: false });
+    if (other) forgetSteps(e);
     if (c.doc) fontsIn(c.doc).forEach(useFont);
     e.commands.setTextSelection(0);
     paintTools();
