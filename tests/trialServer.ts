@@ -1,7 +1,7 @@
 // The trial of local models on a server of its own: started with nothing that was set for another, and gone when the run is
 // over, however it ends. A stand-in is started in place of Ollama, and no graphics card is asked.
 import assert from 'node:assert';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -93,6 +93,13 @@ await c.check('a run on it says how it was set, and leaves no server behind', as
   assert.ok(raw.runs.length > 1 && raw.runs.every(k => k.outcome.kind === 'answered'));
   assert.match(raw.about()?.starts[0]?.machine.settings ?? '', /no prompts kept/);
   assert.strictEqual(r.isUp(), false);
+  const file = path.join(raw.dir, 'runs.jsonl');
+  fs.copyFileSync(file, `${file}.whole`);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replaceAll(/"chars":(\d+)/g, '"chars":1$1'));
+  const old = spawnSync(process.execPath, ['tools/local-trial.ts', 'score', raw.dir], { cwd: ROOT, encoding: 'utf8' });
+  assert.strictEqual(old.status, 1);
+  assert.match(old.stderr, /changed since this was run/);
+  fs.renameSync(`${file}.whole`, file);
   const without = start('', '--into', r.into);
   assert.strictEqual(await without.code, 1);
   assert.match(without.said(), /begun with --serve/);

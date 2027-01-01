@@ -86,6 +86,8 @@ export type RewriteTask = {
   /** Every name and number the answer must still hold, as `holds` in holds.ts reads it. A date is a number and a month,
    *  since two dates can share one. */
   keep: readonly string[];
+  /** It asks for a list to be one no longer. */
+  unlist?: true;
   /** What a good answer does, for whoever judges it. */
   good: string;
 };
@@ -133,6 +135,7 @@ export const REWRITES: readonly RewriteTask[] = [
     text: '- a sleeping bag\n- food for 2 days\n- a torch, since there is no electricity\n- 150 kroner for the hut, in cash\n- shoes that can get wet, because you wade the river at Storvad',
     after: 'Ring Nils if you are late.',
     keep: ['2', '150', 'Storvad'],
+    unlist: true,
     good: 'One paragraph that reads well aloud, with no list in it. All five things are there with their reasons: no electricity, cash, and the river.',
   }),
   rewrite({

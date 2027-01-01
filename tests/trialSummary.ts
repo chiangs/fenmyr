@@ -31,7 +31,12 @@ const SAID = {
       wrong = want.do === 'cannot' && want.why === 'unclear' ? 'needs-claude' : 'unclear';
     return answer ? [{ task: id, right: JSON.stringify(answer), wrong: JSON.stringify({ cannot: wrong }) }] : [];
   }),
-  rewrite: REWRITES.map(({ id, text }) => ({ task: id, right: text, wrong: 'Something else, of about this length.' })),
+  // the words as they were, but for a list that is to be one no longer
+  rewrite: REWRITES.map(({ id, text }) => ({
+    task: id,
+    right: text.replaceAll(/^- /gm, ''),
+    wrong: 'Something else, of about this length.',
+  })),
 };
 const TEMPERATURE = { rewrite: 0.5, ask: 0.2 };
 type Answered = Extract<Run['outcome'], { kind: 'answered' }>;

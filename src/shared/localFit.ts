@@ -123,8 +123,16 @@ function keepRanked(ranked: readonly Card[], chars: number, o: Omit<Shown, 'ther
 }
 
 /** `seen`: the cards as the model was shown them, which is what its answer is checked against. `left`: the ids of the
- *  cards left out to fit, and `shortened` of the ones whose words were cut. */
-type LocalBoard = { board: string; seen: SeenCard[]; left: string[]; shortened: string[]; tokens: number };
+ *  cards left out to fit, `shortened` of the ones whose words were cut, and `selected` of the selected ones that are shown,
+ *  which a pen stroke never is. */
+type LocalBoard = {
+  board: string;
+  seen: SeenCard[];
+  left: string[];
+  shortened: string[];
+  selected: string[];
+  tokens: number;
+};
 
 /** The board for a local model, in `room` tokens: whole, or with the long cards' words cut short, or with cards left out as
  *  well, the lowest ranked first. A selected card is what the question is about, so it goes whole, with its group.
@@ -147,6 +155,7 @@ export function localBoard(
       seen,
       left: shown.filter(c => !there.has(c.id)).map(c => c.id),
       shortened: some.filter(c => cut.has(c.id)).map(c => c.id),
+      selected: some.filter(c => selected.has(c.id)).map(c => c.id),
       tokens: tokens(board.length, figures),
     };
   };

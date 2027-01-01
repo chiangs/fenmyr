@@ -349,6 +349,7 @@ await c.check('when no card fits, there is no board, and not an empty one', () =
 
 await c.check('a board with nothing to show is an empty list', () => {
   const drawing: Card = { ...at('d'), type: 'drawing', pts: [], ow: 1, oh: 1 };
+  assert.deepStrictEqual(fit([drawing, note('n')], HUGE, bodies(), ['d', 'n']).selected, ['n'], 'nor a stroke named');
   for (const cards of [[], [drawing]]) {
     const got = fit(cards, 100);
     assert.deepStrictEqual([got.board, got.left, got.shortened, got.tokens], ['[]', [], [], 2]);

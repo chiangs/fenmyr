@@ -84,10 +84,10 @@ export function sentFor(call: Call, { persona, full }: Words): Sent | undefined 
       return rewriteFits(prompt, t.text, call.window, figures) ? sent(prompt) : undefined;
     }
     case 'ask': {
-      const { ask, selected } = editOf(call),
+      const { ask } = editOf(call),
         shown = boardFor(call);
       if (!shown) return undefined;
-      const { board, left } = shown,
+      const { board, left, selected } = shown,
         prompt = call.prompt === 'full' ? full(board, ask) : editPrompt({ ask, board, left: left.length, selected });
       return { ...sent(prompt), format: LOCAL_SCHEMA };
     }

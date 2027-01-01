@@ -49,16 +49,18 @@ ${text}
  *  question on a big one, and most models then took "these" for every card (#1227). Its length is part of what `roomForBoard`
  *  is told is said. */
 export function selectionLine(ids: readonly string[]): string {
-  const [only] = ids;
+  // an id from a file somebody sent can hold anything, and a line break in it would read as more of the prompt
+  const named = ids.map(id => JSON.stringify(id).slice(1, -1)),
+    [only] = named;
   if (only === undefined) return '';
   return ids.length === 1
     ? `They have selected one card, and "this" is that card: ${only}\n\n`
-    : `They have selected ${ids.length} cards, and "these" are those cards and no others: ${ids.join(', ')}\n\n`;
+    : `They have selected ${ids.length} cards, and "these" are those cards and no others: ${named.join(', ')}\n\n`;
 }
 
 type Edit = { ask: string; board: string; left: number; selected: readonly string[] };
 /** `board`: the cards as JSON, fitted to the model's window by `localBoard`, and `left` how many it left out to fit.
- *  `selected`: the ids of the ones the person has selected. */
+ *  `selected`: the ids of the ones the person has selected, of those on that board. */
 export const editPrompt = ({ ask, board, left, selected }: Edit): string =>
   `You change a board of cards for the person it belongs to. Answer with one JSON object that holds only the changes, and no other words.
 

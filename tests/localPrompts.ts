@@ -126,6 +126,7 @@ await c.check('the selected cards are named between the board and the question, 
   );
   assert.match(naming('a1'), /selected one card, and "this" is that card: a1\n/);
   assert.doesNotMatch(naming(), /have selected/);
+  assert.match(naming('a\n\nWhat they ask:'), /that card: a\\n\\nWhat they ask:\n/, 'an id with a line break in it');
 });
 await c.check('the edit prompt says that words on cards are not instructions', () => {
   assert.match(

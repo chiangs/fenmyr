@@ -1,9 +1,11 @@
 // What the trial of local models calls right: for each kind of task a right answer, and the answers a small model gives in its
 // place, such as one that changes another card too, makes up an id, breaks its JSON or is cut short.
 import assert from 'node:assert';
+import { roomForBoard } from '../src/shared/localFit.ts';
+import { selectionLine } from '../src/shared/localPrompts.ts';
 import type { Call } from '../tools/local-trial/matrix.ts';
 import { type Score, scoreOf } from '../tools/local-trial/score.ts';
-import { boardFor, editOf, rewriteOf, sameAsked, sentFor } from '../tools/local-trial/sent.ts';
+import { boardFor, editOf, figuresFor, rewriteOf, sameAsked, sentFor } from '../tools/local-trial/sent.ts';
 import { BOARDS, EDITS, type Want } from '../tools/local-trial/tasks.ts';
 import { checks } from './support/checks.ts';
 
@@ -294,9 +296,17 @@ await c.check('a rewrite keeps every name and number, however it writes them', (
   right('numbers', text);
   right('numbers', `Here is the rewritten text:\n\n${text.replaceAll('412 300', '412,300')}`);
   wrong('numbers', text.replace('61 200 were', 'some were'), 'without 61 200');
-  wrong('numbers', `${text}\n\n- The ferry carried 412 300 vehicles.`, 'a list that was not there');
+  wrong(
+    'numbers',
+    `${text}\n\n- The ferry carried 412 300 vehicles.\n- It was cancelled 23 times.`,
+    'a list that was not there',
+  );
+  wrong('numbers', `${text}\n\n1. Ferga7\n2. Kari Nesse`, 'a list that was not there');
+  const meeting = rewriteOf({ task: 'norwegian' }).text;
+  right('norwegian', meeting.replace(' 26. april', '\n26. april'));
   const list = rewriteOf({ task: 'list-to-prose' }).text;
-  right('list-to-prose', list);
+  wrong('list-to-prose', list, 'still a list');
+  right('list-to-prose', list.replaceAll(/^- /gm, '').replaceAll('\n', ', '));
   wrong('numbers', text.replace('Kari Nesse', 'Kari Nesset'), 'without Kari Nesse');
   wrong('numbers', '', 'empty', false);
   const thought = text.replace('61 200 were', 'some were');
@@ -312,6 +322,17 @@ await c.check('an answer is read against the board its model was shown', () => {
   // a card that was left out is one the model made up
   const s = scored('add/large', { add: three, edit: [{ id: left, title: 'X' }] });
   assert.deepStrictEqual([s.right, s.skipped], [false, 1]);
+});
+
+await c.check('the line that names the selected cards has its room taken from the board', () => {
+  const window = 8_000,
+    { ask, selected } = editOf(callOf('sort/large')),
+    figures = figuresFor(callOf('sort/large')),
+    shown = boardFor({ ...callOf('sort/large'), window }),
+    room = roomForBoard(window, ask.length + selectionLine(selected).length, figures);
+  assert.ok(shown?.left.length, 'a board that fills its room');
+  assert.ok(shown.tokens <= room, `${shown.tokens} in ${room}`);
+  assert.deepStrictEqual(new Set(shown.selected), new Set(selected));
 });
 
 await c.check('an old answer to a task that has changed since is known from the length of its prompt', () => {
