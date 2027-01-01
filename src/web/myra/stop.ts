@@ -29,9 +29,11 @@ export function stopAll(board: string): number {
   return these.length;
 }
 
+/** What a button is called while pressing it stops her. */
+export const STOP = { name: 'Stop', tip: 'Stop (⌘.)' };
 const LABEL = {
   send: { name: 'Send', tip: 'Send (⌘↩)', told: 'Stop is now Send' },
-  stop: { name: 'Stop', tip: 'Stop (⌘.)', told: 'Send is now Stop' },
+  stop: { ...STOP, told: 'Send is now Stop' },
 };
 
 // What a screen reader hears of the change, from a live region of its own beside the button: the status line's holds

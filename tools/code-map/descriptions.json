@@ -1369,6 +1369,7 @@
     "tests/localEditCards.ts": "Tests that what a local model's edit may change follows the card: its kind, its group and whether all its words were seen.",
     "tests/localEdits.ts": "Tests what a local model's answer about a board may change: made-up ids, far positions, too many changes, removals, and broken or cut answers.",
     "tests/localPrompts.ts": "Tests that a local model's prompts stay under their limits and hold the person's words whole.",
+    "tests/localRewriteDoc.ts": "A rewrite in a doc on a local model in the real app: the words replaced, the model named, Undo, the loading words, Stop from each place and with Claude too, the doc closed halfway, and a bad answer.",
     "tests/localRewriteRun.ts": "Tests with no window a rewrite on a local model beside a stand-in Ollama: what is sent, one more try, words too long, a stop at each moment, and that Claude Code never starts.",
     "tests/localRewrite.ts": "Tests that a local model's rewritten words lose their wrapping and keep their own quotes, and that an empty, long or cut one is refused.",
     "tests/localNeverClaude.ts": "Tests that a local choice, whole or damaged, never starts Claude Code on any call that carries Myra's model, and fails with its code.",

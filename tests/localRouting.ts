@@ -85,20 +85,25 @@ for (const state of STATES) {
   );
 }
 
-await withApp('an offer left in her bubble starts nothing from another board', { open: 'papers' }, async t => {
-  await t.rewrite();
-  const offer = t.page.locator('#mActs button', { hasText: 'Run on Claude' });
-  await offer.waitFor();
-  await t.page.click('#dvBack');
-  await t.page.locator('#docview:not(.on)').waitFor({ state: 'attached' });
-  await t.page.evaluate(() => window.__fenmyr.openBoard('two'));
-  await quiet(t.page);
-  assert.strictEqual(await offer.isVisible(), true, 'the offer still shows');
-  await offer.click();
-  await t.page.locator('#mSay', { hasText: 'I offered that on another board.' }).waitFor();
-  await quiet(t.page);
-  assert.deepStrictEqual(t.started(), []);
-});
+await withApp(
+  'an offer left in her bubble starts nothing from another board',
+  { open: 'papers' },
+  async t => {
+    await t.rewrite();
+    const offer = t.page.locator('#mActs button', { hasText: 'Run on Claude' });
+    await offer.waitFor();
+    await t.page.click('#dvBack');
+    await t.page.locator('#docview:not(.on)').waitFor({ state: 'attached' });
+    await t.page.evaluate(() => window.__fenmyr.openBoard('two'));
+    await quiet(t.page);
+    assert.strictEqual(await offer.isVisible(), true, 'the offer still shows');
+    await offer.click();
+    await t.page.locator('#mSay', { hasText: 'I offered that on another board.' }).waitFor();
+    await quiet(t.page);
+    assert.deepStrictEqual(t.started(), []);
+  },
+  () => server.mode('off'),
+);
 
 const places = (t: App) =>
   t.page.evaluate(() => window.__fenmyr.curBoard().cards.map(k => `${k.id} ${Math.round(k.x)} ${Math.round(k.y)}`));

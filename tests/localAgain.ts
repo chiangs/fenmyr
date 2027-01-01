@@ -157,15 +157,20 @@ await withApp('a message asked again while it is edited doesn’t come back when
   assert.strictEqual(await t.input(), '');
 });
 
-await withApp('a doc closed before the press is said to be closed', { open: 'papers' }, async t => {
-  await t.rewrite();
-  await t.page.locator('#mActs button', { hasText: 'Run on Claude' }).waitFor();
-  await t.page.click('#dvBack');
-  await t.page.locator('#docview:not(.on)').waitFor({ state: 'attached' });
-  await runOnClaude(t, '#mActs');
-  await t.page.locator('#mSay', { hasText: 'That doc is closed now.' }).waitFor();
-  assert.deepStrictEqual(t.started(), []);
-});
+await withApp(
+  'a doc closed before the press is said to be closed',
+  { open: 'papers' },
+  async t => {
+    await t.rewrite();
+    await t.page.locator('#mActs button', { hasText: 'Run on Claude' }).waitFor();
+    await t.page.click('#dvBack');
+    await t.page.locator('#docview:not(.on)').waitFor({ state: 'attached' });
+    await runOnClaude(t, '#mActs');
+    await t.page.locator('#mSay', { hasText: 'That doc is closed now.' }).waitFor();
+    assert.deepStrictEqual(t.started(), []);
+  },
+  () => server.mode('off'),
+);
 
 await withApp('the line about a model loading ends with the work it was for', {}, async t => {
   await t.openChat();

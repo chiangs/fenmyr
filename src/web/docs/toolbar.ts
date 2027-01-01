@@ -1,12 +1,41 @@
 import { clamp } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
+import { STOP } from '../myra/stop.ts';
 import { closestTo, elementById, htmlIn } from '../ui/dom.ts';
 import { CARET } from '../ui/dropdown.ts';
 import { BLOCKS, DOC_FONT, docDefault, fontName, SIZES } from './docText.ts';
 import { bubbleEl, DICON, docCard, ed, imgPick, liveEditor } from './editor.ts';
 import { showPop } from './menus.ts';
+import { stopRewrite } from './rewrite.ts';
 
 const sizeField = () => elementById('dtSize', HTMLInputElement);
+
+// Myra's button in the toolbar and in the bar over selected words. Each is Stop while she rewrites.
+const ASK = {
+  tools: { tip: 'Myra', name: 'Ask Myra about your selection' },
+  bubble: { tip: 'Ask Myra to rewrite this', name: 'Myra' },
+};
+function myraButton(attrs: string, { tip, name }: { tip: string; name: string }, rest: string) {
+  const icon = DICON.myra;
+  return `<button type="button" ${attrs} data-pop="myra" data-tip="${tip}" aria-label="${name}"><span 
+    class="ms-pair" aria-hidden="true"><span class="ms-go">${icon}</span><span class="ms-stop"></span></span>${rest}</button>`;
+}
+
+/** Shows that she is rewriting: her buttons are Stop, and they ask her again once she has ended. */
+export function showRewriting(on: boolean) {
+  $('docview').classList.toggle('myra-busy', on);
+  for (const [bar, ask] of [
+    [$('dvTools'), ASK.tools],
+    [bubbleEl, ASK.bubble],
+  ] as const)
+    for (const b of htmlIn(bar, '.dt-myra')) {
+      const now = on ? STOP : ask;
+      b.classList.toggle('stop', on);
+      b.dataset.tip = now.tip;
+      b.setAttribute('aria-label', now.name);
+      for (const word of htmlIn(b, '.dt-name')) word.textContent = now.name;
+    }
+}
 
 // ---------- the toolbar ----------
 export function buildTools() {
@@ -37,7 +66,7 @@ export function buildTools() {
     pop('link', DICON.link, 'Link · ⌘K', 'dt-fold f2'),
     tb('image', DICON.image, 'Add an image', 'dt-fold f1'),
     pop('more', DICON.more, 'More: line spacing, tables, dividers…'),
-    `<button type="button" class="dt-myra dt-round" data-pop="myra" data-tip="Myra" data-tip-at="below-end" aria-label="Ask Myra about your selection">${DICON.myra}</button>`,
+    myraButton('class="dt-myra dt-round" data-tip-at="below-end"', ASK.tools, ''),
   ].join('');
   bubbleEl.innerHTML = [
     tb('bold', '<b>B</b>', 'Bold', 'dt-t'),
@@ -47,7 +76,7 @@ export function buildTools() {
     pop('color', '<span class="dt-a">A<i class="dtBar"></i></span>', 'Text colour'),
     pop('hl', DICON.hl, 'Highlight', 'dt-hl'),
     pop('link', DICON.link, 'Link'),
-    `<button type="button" class="dt-myra" data-pop="myra" data-tip="Ask Myra to rewrite this" aria-label="Myra">${DICON.myra}<span>Myra</span></button>`,
+    myraButton('class="dt-myra"', ASK.bubble, '<span class="dt-name">Myra</span>'),
   ].join('');
   [$('dvTools'), bubbleEl].forEach(bar => {
     bar.addEventListener('mousedown', e => {
@@ -56,6 +85,7 @@ export function buildTools() {
     bar.addEventListener('click', e => {
       const b = closestTo(e.target, '[data-c], [data-pop]');
       if (!b) return;
+      if (b.classList.contains('stop')) return stopRewrite();
       if (b.dataset.pop) return showPop(b.dataset.pop, b);
       run(b.dataset.c ?? '');
     });

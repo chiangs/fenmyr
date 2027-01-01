@@ -12,13 +12,15 @@ export const server = await ollamaStandIn();
 export const LOCAL = { provider: 'ollama', id: 'small:4b' } as const;
 const listed = () => server.models([{ tag: 'small:4b', window: 32_000 }]);
 export const NOT_LOCAL = 'I can’t do that on small:4b. It needs Claude.';
-const NO_SERVER = 'small:4b isn’t answering. Is Ollama running?';
+export const NO_SERVER = 'small:4b isn’t answering. Is Ollama running?';
 const NO_MODEL = 'Ollama no longer has small:4b. Pick another from my model menu.';
 export const CHANGED = 'Those words have changed since. Select them and ask me again.';
 export const CAN = 'I can do this on small:4b, on this computer.';
 export const COULD = 'A local model could do this: pick one from my model menu.';
 export const Q = 'what is on this board?';
 export const WORDS = 'The quick brown fox jumps over the lazy dog.';
+/** What the local model answers a rewrite with, unless a test says otherwise. */
+export const SHORTER = 'A fox jumps.';
 
 export const STATES = [
   {
@@ -31,6 +33,8 @@ export const STATES = [
 ];
 async function fine() {
   await server.mode('ok');
+  server.replies();
+  server.reply(SHORTER);
   listed();
 }
 
@@ -50,7 +54,14 @@ const papers = {
   tray: [],
 };
 
-export type Opts = { claude?: boolean; model?: unknown; open?: string; settings?: Record<string, unknown> };
+// `answers`: the local server may be asked, since the test is of a job that runs on it
+export type Opts = {
+  answers?: boolean;
+  claude?: boolean;
+  model?: unknown;
+  open?: string;
+  settings?: Record<string, unknown>;
+};
 async function start({ claude = true, model = LOCAL, open = 'one', settings = {} }: Opts = {}) {
   const l = await launch({
     boards: [replyBoard('one', 'One'), replyBoard('two', 'Two'), scattered, papers],
@@ -100,15 +111,17 @@ async function start({ claude = true, model = LOCAL, open = 'one', settings = {}
       return typeof raw === 'object' && raw !== null ? (Reflect.get(raw, k) ?? null) : null;
     }, key);
   const status = () => page.evaluate(() => document.getElementById('mcStatusSay')?.firstChild?.textContent ?? '');
-  // selects the doc's words and asks for them shorter
-  const rewrite = async () => {
+  // selects the doc's words and asks for them shorter, or as `how` says
+  const rewrite = async (how?: string) => {
     await page.locator('#cards [data-id="d1"]').dblclick();
     await page.locator('#docview.on .ProseMirror').waitFor();
     await quiet(page);
     await page.keyboard.press('Control+Home');
     await page.keyboard.press('Shift+End');
     await page.locator('#dvTools .dt-myra').click();
-    await page.locator('#dvPop [data-how]').first().click();
+    if (how === undefined) return page.locator('#dvPop [data-how]').first().click();
+    await page.fill('#dpAskIn', how);
+    await page.press('#dpAskIn', 'Enter');
   };
   const docWords = () => page.locator('#dvBody .ProseMirror').innerText();
   return {
@@ -142,7 +155,7 @@ export async function withApp(name: string, opts: Opts, run: (t: App) => Promise
     const t = await start(opts);
     try {
       await run(t);
-      assert.deepStrictEqual(t.chats(), [], 'the local server was asked no chat');
+      if (!opts.answers) assert.deepStrictEqual(t.chats(), [], 'the local server was asked no chat');
     } finally {
       await t.close();
     }

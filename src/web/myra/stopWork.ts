@@ -10,8 +10,8 @@ function stopWork() {
   if (stopAll(session.board.id)) reply(STOPPED);
 }
 
-// Ctrl+. (⌘. on a Mac), the key Stop names in its tip
-const isStopKey = (e: KeyboardEvent) =>
+/** Ctrl+. (⌘. on a Mac), the key Stop names in its tip. */
+export const isStopKey = (e: KeyboardEvent) =>
   (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === '.' || e.code === 'Period');
 
 export function initStop() {

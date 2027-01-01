@@ -24,6 +24,22 @@ const look = (settings: Record<string, unknown>): Group => ({
   states: [['menu', openMenu]],
 });
 
+// Myra at work on the words picked in a doc: her two buttons are Stop, and the foot says what she is doing
+const rewriting: Step = async (page: Page) => {
+  await page.evaluate(() => {
+    window.Fenmyr.rewrite = () => new Promise(() => {});
+  });
+  await openMenu(page);
+  await page.locator('#dvPop [data-how]').first().click();
+  await page.locator('.dv-prose').focus();
+  await page.waitForFunction(() => document.querySelector('.dv-bubble')?.checkVisibility() === true);
+};
+const atWork = (settings: Record<string, unknown>): Group => ({
+  board: longDocBoard,
+  settings,
+  states: [['stop', rewriting]],
+});
+
 // Docs with no tag, one tag and three, and a note with one, for the chips that hang from a Doc's bottom edge
 const doc = (id: string, x: number, title: string, tags?: string[]): Card => ({
   id,
@@ -82,6 +98,8 @@ const taggedDocs = (settings: Record<string, unknown>): Group => ({
 export const DOC_GROUPS: Record<string, Group> = {
   'doc-tags': taggedDocs({ theme: 'light' }),
   'doc-tags-dark': taggedDocs({ theme: 'dark' }),
+  'doc-rewriting': atWork({ theme: 'light' }),
+  'doc-rewriting-dark': atWork({ theme: 'dark' }),
   'doc-midsummer': look({ theme: 'light', lightTheme: 'midsummer' }),
   'doc-polar-night': look({ theme: 'dark', darkTheme: 'polar-night' }),
   // Lantern's panels are solid until Panels is set to Glass, which is how they are here

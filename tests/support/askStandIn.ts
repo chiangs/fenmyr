@@ -6,9 +6,9 @@ import { MODELS, OPUS, versionOf } from './modelNames.ts';
 import { standIn } from './standIn.ts';
 
 // A stand-in Claude Code that keeps each request's question, prompt, arguments and the bytes of each file, sketch and
-// card picture it lists, so a test can see what Myra was given. A question containing "slow" waits while the `hold` file
-// exists. `started` lists the questions it began, with the process of each, even one that was killed before it answered;
-// `reply` is what it answers from then on, as Myra's JSON, and `reportWindow` the context window it says it ran with, as a
+// card picture it lists, so a test can see what Myra was given. A question, or a rewrite, containing "slow" waits while
+// the `hold` file exists. `started` lists the questions it began, with the process of each, even one that was killed
+// before it answered; `reply` is what it answers from then on, as Myra's JSON, and `reportWindow` the context window it says it ran with, as a
 // version of the model it was asked for, or of Opus when it was asked for none.
 type Sent = {
   q: string;
@@ -54,7 +54,7 @@ const cards = [...prompt.matchAll(/^\\d+\\. (\\S+) \\(card "([^"]*)", (.*)\\)$/g
 }));
 (async () => {
   fs.appendFileSync(${JSON.stringify(begun)}, JSON.stringify({ q, pid: process.pid }) + '\\n');
-  while (q.includes('slow') && fs.existsSync(${JSON.stringify(hold)})) await new Promise(r => setTimeout(r, 50));
+  while ((q || prompt).includes('slow') && fs.existsSync(${JSON.stringify(hold)})) await new Promise(r => setTimeout(r, 50));
   fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ q, prompt, args: process.argv.slice(3), cwd: process.cwd(), files, sketches, cards }) + '\\n');
   const reply = fs.existsSync(${JSON.stringify(told)}) ? fs.readFileSync(${JSON.stringify(told)}, 'utf8') : JSON.stringify({ say: 'ok' });
   const at = process.argv.indexOf('--model');
