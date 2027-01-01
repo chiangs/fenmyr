@@ -20,7 +20,7 @@ declare global {
     // Only a launch with --fenmyr-test has it (testHooks.ts). Typed as always there because only the tests read it,
     // and they always launch with the flag; the app's own code must not read it.
     __fenmyr: TestHooks;
-    // set from the Myra setting: calm keeps her still, muted (calmest) also softens her colours
+    // set from the Myra setting: calm keeps her still, muted (calmest or hidden) also softens her colours
     myraCalm?: boolean;
     myraMuted?: boolean;
     // what Myra is called, if someone renamed her

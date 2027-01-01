@@ -38,6 +38,10 @@ export const SPLASH_CORNERS = ['top', 'bottom'] as const;
 export type SplashCorner = (typeof SPLASH_CORNERS)[number];
 const isSplashCorner = (v: unknown): v is SplashCorner => SPLASH_CORNERS.some(c => c === v);
 const splashCorner = (c: SplashCorner) => c;
+// how lively Myra is. Each step has strictly less of her than the one before: hidden is calmest with her character gone as well
+const MYRA_LEVELS = ['lively', 'calm', 'calmest', 'hidden'] as const;
+type MyraLevel = (typeof MYRA_LEVELS)[number];
+const isMyraLevel = (v: unknown): v is MyraLevel => MYRA_LEVELS.some(l => l === v);
 
 export const DEFAULTS = {
   defaultFont: '',
@@ -58,7 +62,6 @@ export const DEFAULTS = {
   autoUpdate: true,
   myraName: '',
   myraCalm: 'lively',
-  myraChar: true,
   tbSize: 'm',
   dblNote: true,
   wLayers: true,
@@ -99,7 +102,6 @@ export const DEFAULTS = {
   // whether selecting a screen opens the Pieces picker beside it; Pieces turns it off by hiding the picker, and on again
   autoPieces: true,
   chatKeep: 'board',
-  chatMax: '60',
   cursor: '#f6b45e',
   fancyCursor: true,
   // the name tag beside Fenmyr's cursor; off leaves the pointer, hands and arrows without it
@@ -142,6 +144,10 @@ export type Settings = Defaults & {
 
 export let settings: Settings;
 
+export const myraHidden = () => settings.myraCalm === 'hidden';
+/** Her colours are softened and she never moves by herself: calmest, and hidden after it. */
+export const myraMuted = () => settings.myraCalm === 'calmest' || myraHidden();
+
 const strings = (x: unknown) => (Array.isArray(x) ? x.filter(v => typeof v === 'string') : []);
 function colorsIn(x: unknown): Colors {
   const out: Colors = {};
@@ -172,6 +178,8 @@ export function readSettings(raw: unknown, platform: string): Settings {
   out.gridShape = saved.grid === false ? 'none' : isGridShape(saved.gridShape) ? saved.gridShape : DEFAULTS.gridShape;
   out.gridSize = nearestGridSize(saved.gridSize);
   out.cardStyle = isCardStyle(saved.cardStyle) ? saved.cardStyle : DEFAULTS.cardStyle;
+  // an older version kept her character's switch apart from how lively she is
+  out.myraCalm = saved.myraChar === false ? 'hidden' : isMyraLevel(saved.myraCalm) ? saved.myraCalm : DEFAULTS.myraCalm;
   out.splashCorner = isSplashCorner(saved.splashCorner) ? saved.splashCorner : DEFAULTS.splashCorner;
   if (typeof saved.winButtons !== 'boolean') out.winButtons = platform === 'windows';
   // Icon size had a Large, which no rule draws now: it opens as Default, with Default chosen

@@ -4,7 +4,7 @@ import { appState, session } from '../core/state.ts';
 import { docCard } from '../docs/editor.ts';
 import { timerPose } from '../features/timer.ts';
 import { homeAt } from '../library/home.ts';
-import { settings } from '../settings/settings.ts';
+import { myraMuted, settings } from '../settings/settings.ts';
 import { drawOn } from '../tools/draw.ts';
 import { placing } from '../tools/place.ts';
 import { awayInput } from '../ui/away.ts';
@@ -16,7 +16,7 @@ import { working } from './status.ts';
 // when she last played by herself, and when she may next
 type IdleState = { last: number; next: number };
 
-// ---------- every now and then she animates by herself (lively about hourly, calm every few hours, calmest never; never more than once an hour) ----------
+// ---------- every now and then she animates by herself (lively about hourly, calm every few hours, calmest and hidden never; never more than once an hour) ----------
 const IDLE_KEY = 'fenmyr:idleAnim';
 // sleepy isn't here: she dozes when no one has been around for a while (dozeCheck)
 const IDLE_SET = ['hop', 'wiggle', 'happy', 'love', 'dizzy'];
@@ -25,7 +25,7 @@ const DOZE_MS = 15 * 60000;
 const idleGap = () => {
   const m = settings.myraCalm || 'lively',
     r = Math.random();
-  return m === 'calmest' ? 0 : m === 'lively' ? (60 + r * 30) * 60000 : (180 + r * 60) * 60000;
+  return myraMuted() ? 0 : m === 'lively' ? (60 + r * 30) * 60000 : (180 + r * 60) * 60000;
 };
 
 export const idleState = (): IdleState => {
@@ -69,8 +69,8 @@ export function idleOK(anyway?: boolean) {
 }
 
 export function idleCheck(anyway?: boolean) {
+  if (myraMuted()) return false;
   const m = settings.myraCalm || 'lively';
-  if (m === 'calmest') return false;
   const now = Date.now(),
     st = idleState(),
     maxGap = (m === 'lively' ? 90 : 240) * 60000;
