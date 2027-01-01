@@ -84,6 +84,13 @@ await c.check('new notes asked for in a new group are in it, and the group is ne
   wrong('add/cottage-1', { collections: [{ name }], add: [...four.slice(1), note('Price')] }, 'not in that new group');
 });
 
+await c.check('a new note has the facts it was asked for, as the board has them', () => {
+  const plan = (body: string) => ({ add: [{ title: 'Concert day', body }] });
+  right('add/choir-2', plan('We arrive at 15:00, the concert starts at 19:00 and we are gone by 22:30.'));
+  right('add/choir-2', plan('In from 3 pm, start at 7 pm, out by 10.30 pm.'));
+  wrong('add/choir-2', plan('We arrive at 15:00, start at 19:00 and finish at 20:30.'), 'without 22:30');
+});
+
 await c.check('a card ends up on the side it was asked to, beyond every other', () => {
   const sides = { right: ['move/choir-1', 1_480, 0], above: ['move/choir-2', 0, -170] } as const;
   for (const [side, [task, x, y]] of Object.entries(sides)) {

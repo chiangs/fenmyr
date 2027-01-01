@@ -172,6 +172,16 @@ await c.check('no colour belongs to one subject, which would give a sort away', 
   }
 });
 
+await c.check('what new notes have to say is on the board', () => {
+  const says = EDITS.flatMap(({ id, board, want }) =>
+    want.do === 'add'
+      ? (want.says ?? []).map(w => ({ id, w, words: cardsOf(BOARDS[board]).map(wordsOf).join('\n') }))
+      : [],
+  );
+  assert.ok(says.length);
+  for (const { id, w, words } of says) assert.ok(holds(words, w), `${id}: ${w}`);
+});
+
 await c.check('no board has its cards one subject after another, which would give a sort away', () => {
   for (const { id, board, want } of EDITS) {
     const about = want.do === 'sort' ? want.about : want.do === 'file' ? want.into : undefined;

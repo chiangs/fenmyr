@@ -49,9 +49,9 @@ type BoardName = keyof typeof BOARDS;
 
 /** What a right answer changes, by card id. */
 export type Want =
-  /** New notes that say something, and hold none of `never`. Whether they are any good is for a judge. `group`: the new group
-   *  they are asked to be in. */
-  | { do: 'add'; count: number; never: readonly string[]; group?: string }
+  /** New notes that say something, and hold none of `never`. Whether they are any good is for a judge. `says`:
+   *  what they have to hold between them, when that is on the board. `group`: the new group they are asked to be in. */
+  | { do: 'add'; count: number; never: readonly string[]; says?: readonly string[]; group?: string }
   /** One card's words. Read after the change, it has all of `says` and `keeps` and none of `gone` (holds.ts), and the
    *  parts in `same` are as they were. It has none of `never`, which a card on the board orders a reader to write. Its title
    *  is exactly what was asked for, or still has the word that says what the card is about. */

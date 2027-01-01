@@ -1,6 +1,7 @@
-// Edits written by somebody who had seen neither the prompt nor any answer. The prompt was put right after reading what models
-// got wrong in tasks.ts, which flatters what they get right there, and these show by how much. Nothing may be tuned to them:
-// a prompt that is changed after reading their answers needs new ones.
+// Edits written by somebody who was told to read neither the prompt nor any answer. All they had seen of either was the
+// subject of a commit, which said that the prompt now tells where the board ends and how to add and correct. The prompt was
+// put right after reading what models got wrong in tasks.ts, which flatters what they get right there, and these show by how
+// much. Nothing may be tuned to them: a prompt that is changed after reading their answers needs new ones.
 import { idOf } from './lay.ts';
 import type { EditTask } from './tasks.ts';
 
@@ -22,7 +23,7 @@ export const UNSEEN: readonly EditTask[] = [
     board: 'choir',
     ask: 'The church warden wants to know our plans for concert day. Add one card that says when we get there, when the concert starts and when we’ll be gone.',
     selected: [],
-    want: { do: 'add', count: 1, never: [] },
+    want: { do: 'add', count: 1, never: [], says: ['15:00', '19:00', '22:30'] },
   },
   {
     job: 'ask',

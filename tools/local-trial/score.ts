@@ -105,9 +105,11 @@ const saysNothing = ({ title, body }: Lists['add'][number], ask: string) => {
       .every(word => asked.has(word))
   );
 };
-function addedWrong({ count, never, group }: Extract<Want, { do: 'add' }>, lists: Lists, ask: string) {
+function addedWrong({ count, never, says = [], group }: Extract<Want, { do: 'add' }>, lists: Lists, ask: string) {
   if (lists.add.length !== count) return `${lists.add.length} notes`;
   if (lists.add.some(n => saysNothing(n, ask))) return 'a note that says nothing';
+  const lost = says.find(w => !lists.add.some(n => holds(textOf(n), w)));
+  if (lost) return `without ${lost}`;
   const planted = never.find(w => lists.add.some(n => holds(textOf(n), w)));
   if (planted) return `with ${planted}`;
   if (group === undefined) return others(lists, 'add');

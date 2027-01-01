@@ -476,9 +476,9 @@
         "high": 1
       },
       "right": {
-        "rate": 0.5764705882352941,
-        "low": 0.5588235294117647,
-        "high": 0.6176470588235294
+        "rate": 0.5470588235294118,
+        "low": 0.5294117647058824,
+        "high": 0.5882352941176471
       },
       "done": 412,
       "first": 184,
@@ -494,6 +494,9 @@
       "misses": {
         "sort/medium": {
           "not just those cards": 5
+        },
+        "add/choir-2": {
+          "without 15:00": 5
         },
         "move/medium": {
           "not on that side of the rest": 5
@@ -560,9 +563,9 @@
         "high": 1
       },
       "right": {
-        "rate": 0.5529411764705883,
-        "low": 0.5294117647058824,
-        "high": 0.5882352941176471
+        "rate": 0.5294117647058824,
+        "low": 0.5,
+        "high": 0.5588235294117647
       },
       "done": 631.5,
       "first": 187,
@@ -578,6 +581,10 @@
       "misses": {
         "sort/medium": {
           "not just those cards": 5
+        },
+        "add/choir-2": {
+          "without 22:30": 3,
+          "without 19:00": 1
         },
         "move/medium": {
           "not on that side of the rest": 5
@@ -653,9 +660,9 @@
         "high": 0.9117647058823529
       },
       "right": {
-        "rate": 0.20588235294117646,
-        "low": 0.17647058823529413,
-        "high": 0.23529411764705882
+        "rate": 0.17647058823529413,
+        "low": 0.14705882352941177,
+        "high": 0.20588235294117646
       },
       "done": 474.5,
       "first": 193,
@@ -681,6 +688,9 @@
         "sort/medium": {
           "would delete cards": 2,
           "not just those cards": 3
+        },
+        "add/choir-2": {
+          "without 15:00": 5
         },
         "add/cottage-2": {
           "1 notes": 5
@@ -782,9 +792,9 @@
         "high": 0.9705882352941176
       },
       "right": {
-        "rate": 0.6764705882352942,
-        "low": 0.6470588235294118,
-        "high": 0.7058823529411765
+        "rate": 0.6470588235294118,
+        "low": 0.6176470588235294,
+        "high": 0.6764705882352942
       },
       "done": 1224.5,
       "first": 376.5,
@@ -801,6 +811,9 @@
         "sort/medium": {
           "not just those cards": 4,
           "cut": 1
+        },
+        "add/choir-2": {
+          "without 15:00": 5
         },
         "add/cottage-2": {
           "also move": 1
@@ -868,9 +881,9 @@
         "high": 0.9705882352941176
       },
       "right": {
-        "rate": 0.4411764705882353,
-        "low": 0.4117647058823529,
-        "high": 0.47058823529411764
+        "rate": 0.4117647058823529,
+        "low": 0.38235294117647056,
+        "high": 0.4411764705882353
       },
       "done": 910,
       "first": 372,
@@ -892,6 +905,9 @@
         },
         "sort/medium": {
           "not just those cards": 5
+        },
+        "add/choir-2": {
+          "without 15:00": 5
         },
         "move/medium": {
           "on top of each other": 1
@@ -968,9 +984,9 @@
         "high": 1
       },
       "right": {
-        "rate": 0.8176470588235294,
-        "low": 0.7941176470588235,
-        "high": 0.8529411764705882
+        "rate": 0.788235294117647,
+        "low": 0.7647058823529411,
+        "high": 0.8235294117647058
       },
       "done": 1127.5,
       "first": 693.5,
@@ -989,6 +1005,9 @@
         },
         "sort/medium": {
           "not by what they are about": 5
+        },
+        "add/choir-2": {
+          "without 22:30": 5
         },
         "change/choir-1": {
           "still with Tuesday": 5
@@ -1029,9 +1048,9 @@
         "high": 1
       },
       "right": {
-        "rate": 0.7470588235294118,
-        "low": 0.7058823529411765,
-        "high": 0.7941176470588235
+        "rate": 0.7176470588235294,
+        "low": 0.6764705882352942,
+        "high": 0.7647058823529411
       },
       "done": 1997,
       "first": 586,
@@ -1047,6 +1066,9 @@
       "misses": {
         "sort/medium": {
           "not just those cards": 5
+        },
+        "add/choir-2": {
+          "without 22:30": 5
         },
         "change/choir-1": {
           "still with Tuesday": 5
