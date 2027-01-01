@@ -1,8 +1,8 @@
 // What the trial of local models makes of its answers, from made-up runs whose figures can be worked out by hand: how often a
 // model is right and how long it takes, whether that reaches the bar, and which model is then recommended.
 import assert from 'node:assert';
-import { decide, differ, fits, memoryClass, shortOf } from '../tools/local-trial/bar.ts';
 import { readModels, stage1 } from '../tools/local-trial/matrix.ts';
+import { decide, differ, fits, memoryClass, shortOf } from '../tools/local-trial/passMark.ts';
 import type { About, Run } from '../tools/local-trial/raw.ts';
 import { rowsOf, summaryOf } from '../tools/local-trial/summary.ts';
 import { EDITS, REWRITES, type Want } from '../tools/local-trial/tasks.ts';

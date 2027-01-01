@@ -1,5 +1,7 @@
 // The figures of a trial, from every answer it kept: how often each model is right in each way it was run, how long it takes,
 // and what that says about which model to use. Pure, so it is worked out again whenever a rule changes.
+
+import { type Call, isBase, keyOf, stage1, type TrialModel } from './matrix.ts';
 import {
   type Decision,
   decide,
@@ -10,8 +12,7 @@ import {
   memoryClass,
   type Rate,
   shortOf,
-} from './bar.ts';
-import { type Call, isBase, keyOf, stage1, type TrialModel } from './matrix.ts';
+} from './passMark.ts';
 import { type About, RELOADED, type Run } from './raw.ts';
 import { type Score, scoreOf } from './score.ts';
 
