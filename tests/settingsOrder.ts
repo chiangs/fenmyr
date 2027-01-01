@@ -80,8 +80,8 @@ const ORDER: [tab: string, sections: Section[]][] = [
     [
       ['What she can do', ["Myra's thinking (AI)", 'Skip plans', 'Let Myra search the web']],
       ['How she talks', ['How chatty she is', 'Emojis in her replies', 'Say hi when I open the app']],
-      ['Her chats', ['Remember chats', 'How many messages to keep', 'Saved chats']],
-      ['How she looks', ['Her name', 'Her colour', 'Show her character', 'How lively she is']],
+      ['Her chats', ['Remember chats', 'Saved chats']],
+      ['How she looks', ['Her name', 'Her colour', 'How lively she is']],
     ],
   ],
   [
