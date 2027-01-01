@@ -29,6 +29,18 @@ const button = (t: App, where = '#dvTools') =>
     icon: Number(getComputedStyle(b.querySelector('svg') ?? b).opacity),
     square: Number(getComputedStyle(b.querySelector('.ms-stop') ?? b).opacity),
   }));
+// how far the middle of the square is from the middle of the icon it stands for
+const offCentre = (t: App, where: string) =>
+  t.page.locator(`${where} .dt-myra`).evaluate(b => {
+    const middle = (sel: string) => {
+      const r = b.querySelector(sel)?.getBoundingClientRect();
+      return r ? [r.x + r.width / 2, r.y + r.height / 2] : [0, 0];
+    };
+    // the icon is drawn small while it is hidden, and about its own middle
+    const [ix = 0, iy = 0] = middle('svg'),
+      [sx = 0, sy = 0] = middle('.ms-stop');
+    return Math.max(Math.abs(ix - sx), Math.abs(iy - sy));
+  });
 const ASKS = { name: 'Ask Myra about your selection', icon: 1, square: 0 };
 const STOPS = { name: 'Stop', icon: 0, square: 1 };
 
@@ -90,6 +102,7 @@ await loading('the button over the selected words is Stop too', async t => {
   await t.page.locator('#dvBody .ProseMirror').focus();
   await quiet(t.page);
   assert.deepStrictEqual(await button(t, '#dvBubble'), STOPS);
+  for (const bar of ['#dvBubble', '#dvTools']) assert.ok((await offCentre(t, bar)) < 0.3, `centred in ${bar}`);
   assert.strictEqual((await t.page.locator('#dvBubble .dt-name').innerText()).trim(), 'Stop');
   await t.page.click('#dvBubble .dt-myra');
   await unchanged(t);
@@ -109,8 +122,17 @@ await loading('Stop in the chat ends it, and she says so there', async t => {
   await t.page.evaluate(() => document.getElementById('mPill')?.click());
   await t.page.locator('#myra.chat').waitFor();
   await quiet(t.page);
-  await t.page.evaluate(() => window.__fenmyrEvent?.('localModel', { state: 'ready', model: 'small:4b' }));
-  assert.strictEqual(await t.page.locator('#dvBusy').getAttribute('aria-live'), 'off', 'heard once, from the chat');
+  const heardFrom = async (state: string) => {
+    await t.page.evaluate(x => window.__fenmyrEvent?.('localModel', { state: x, model: 'small:4b' }), state);
+    return (await t.page.locator('#dvBusy').getAttribute('aria-live')) === 'off' ? 'the chat' : 'the doc';
+  };
+  assert.strictEqual(await heardFrom('ready'), 'the chat', 'and not twice');
+  // a doc takes the whole of a narrow window, and the open chat is hidden behind it
+  await t.page.setViewportSize({ width: 390, height: 800 });
+  await quiet(t.page);
+  assert.strictEqual(await heardFrom('loading'), 'the doc');
+  await t.page.setViewportSize({ width: 1440, height: 900 });
+  await quiet(t.page);
   await t.page.click('#mcForm .mc-send');
   await t.lines.filter({ hasText: 'Okay, I’ve stopped.' }).waitFor();
   assert.strictEqual(await words(t), WORDS);

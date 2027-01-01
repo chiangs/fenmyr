@@ -2085,7 +2085,7 @@ html.native .side { top: calc(18px + var(--frame-in, 0px)); }
 .dt-myra svg { width: 16px; height: 16px; }
 /* While she rewrites it is Stop, and the chat's square lies over the middle of her icon, which keeps its place */
 .dt-myra { position: relative; }
-.dt-myra > .ms-stop { position: absolute; top: calc(50% - 6px); left: 12px; }
+.dt-myra > .ms-stop { position: absolute; top: calc(50% - 6px); left: calc(10px + .5em - 6px); }
 .dt-myra:hover, .dt-myra.open { background: var(--pink-deep); color: var(--on-accent); }
 
 /* the floating bar over selected words */
@@ -2142,7 +2142,7 @@ html.native .side { top: calc(18px + var(--frame-in, 0px)); }
   .docview .dv-page { padding: 12px 10px 120px; }
   .dv-sheet { padding: 34px 22px 60px; min-height: 0; border-radius: 4px; }
   .dv-tools { margin: 0 10px 8px; }
-  .dt-myra .dt-name { display: none; } .dt-myra { padding: 0 9px; } .dt-myra > .ms-stop { left: 11px; }
+  .dt-myra .dt-name { display: none; } .dt-myra { padding: 0 9px; } .dt-myra > .ms-stop { left: calc(9px + .5em - 6px); }
 }
 /* the toolbar wraps onto a second row when the doc is beside the board, so nothing hides off the edge */
 .dv-tools { flex-wrap: wrap; row-gap: 4px; overflow: visible; }

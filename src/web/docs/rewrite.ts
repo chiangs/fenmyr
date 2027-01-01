@@ -72,8 +72,9 @@ export function stopKey(e: KeyboardEvent) {
 function showWork(board: string, stop: () => void) {
   const foot = $('dvBusy'),
     tell = (words: string) => {
-      // the chat's own line says it too, so beside an open chat a screen reader hears that one alone
-      foot.setAttribute('aria-live', $('myra').classList.contains('chat') ? 'off' : 'polite');
+      // the chat's own line says it too, so where that shows a screen reader hears it alone
+      const inChat = $('mcStatusSay').checkVisibility({ visibilityProperty: true });
+      foot.setAttribute('aria-live', inChat ? 'off' : 'polite');
       foot.textContent = words;
     },
     job = startJob({ kind: 'rewriting' }),
