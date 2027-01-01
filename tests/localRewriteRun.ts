@@ -140,6 +140,18 @@ await c.check('a stop before the server has said what models it has sends no cha
   await ends;
   assert.strictEqual(chats().length, 0);
 });
+await c.check('a stop that gets here before what it stops is kept for it, and nothing is run', async () => {
+  for (const [id, myraModel] of [
+    ['soon', LOCAL],
+    ['sooner', undefined],
+  ] as const) {
+    assert.ok(!askStop(id), 'there is none yet');
+    await assert.rejects(run({ id, myraModel }));
+  }
+  assert.strictEqual(chats().length, 0);
+  assert.ok(!claudeRan());
+  assert.strictEqual(await run({ id: 'soon' }), 'The Halden ferry leaves at 14:30 on Tuesday.', 'it was for one call');
+});
 await c.check('a stop ends the one it names and no other', async () => {
   await server.mode('loading');
   const ends = assert.rejects(run({ id: 'one' }), coded('failed')),

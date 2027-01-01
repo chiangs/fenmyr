@@ -178,13 +178,17 @@ const asking = new Map<string, AbortController>();
  *  one it stopped. */
 export function askStop(id: string): boolean {
   const stop = asking.get(id);
+  if (!stop) early.add(id);
   stop?.abort();
   return stop !== undefined;
 }
+// The page can hold a call back while it looks at the models, so a stop can get here first. Its call then begins stopped.
+const early = new Set<string>();
 // one that gave no id can't be stopped
 function listed(id: string): AbortController {
   const stop = new AbortController();
   if (id) asking.set(id, stop);
+  if (early.delete(id)) stop.abort();
   return stop;
 }
 export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
