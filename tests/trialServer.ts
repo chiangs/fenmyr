@@ -95,7 +95,7 @@ await c.check('a run on it says how it was set, and leaves no server behind', as
   assert.strictEqual(r.isUp(), false);
   const file = path.join(raw.dir, 'runs.jsonl');
   fs.copyFileSync(file, `${file}.whole`);
-  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replaceAll(/"chars":(\d+)/g, '"chars":1$1'));
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replaceAll(/"asked":"\w+"/g, '"asked":"another"'));
   const old = spawnSync(process.execPath, ['tools/local-trial.ts', 'score', raw.dir], { cwd: ROOT, encoding: 'utf8' });
   assert.strictEqual(old.status, 1);
   assert.match(old.stderr, /changed since this was run/);

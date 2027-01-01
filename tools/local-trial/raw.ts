@@ -19,6 +19,8 @@ const runSchema = z.object({
   at: z.string(),
   /** How long the prompt was, in characters, to set beside the tokens the server read. */
   chars: z.number(),
+  /** The prompt's fingerprint, by which `sameAsked` knows an answer to another one. */
+  asked: z.optional(z.string()),
   /** How long the model took to load before this call and the ones around it, and the memory it then took, in all and of the
    *  graphics card's, by the server's count. `card` is the card's own, which is the one to go by. */
   loaded: z.optional(z.object({ ms: z.number(), bytes: z.number(), onCard: z.number(), card: z.optional(z.number()) })),

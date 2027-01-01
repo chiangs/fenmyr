@@ -169,6 +169,21 @@ await c.check('no colour belongs to one subject, which would give a sort away', 
   }
 });
 
+await c.check('no board has its cards one subject after another, which would give a sort away', () => {
+  for (const { id, board, want } of EDITS) {
+    const about = want.do === 'sort' ? want.about : want.do === 'file' ? want.into : undefined;
+    if (!about) continue;
+    const places = (cards: Card[]) => cards.flatMap(c => about[c.id] ?? []),
+      cards = cardsOf(BOARDS[board]),
+      inRows = [...cards].sort((a, b) => a.y - b.y || a.x - b.x);
+    for (const order of [places(cards), places(inRows)]) {
+      const blocks = order.filter((subject, i) => subject !== order[i - 1]).length,
+        subjects = new Set(order).size;
+      assert.ok(blocks >= subjects * 1.5, `${id}: ${blocks} blocks of ${subjects} subjects`);
+    }
+  }
+});
+
 await c.check('the cards to sort are in no group, and the ones to move neither', () => {
   for (const { id, board, want } of EDITS) {
     if (want.do !== 'sort' && want.do !== 'file' && want.do !== 'move-right') continue;

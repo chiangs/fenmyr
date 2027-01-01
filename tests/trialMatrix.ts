@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { LOCAL_FIGURES, TRIALLED } from '../src/shared/localFigures.ts';
 import { FIGURES } from '../tools/local-trial/figures.ts';
 import { type Call, keyOf, pilot, readModels, reference, stage1, stage2 } from '../tools/local-trial/matrix.ts';
-import { editOf, figuresFor, sentFor } from '../tools/local-trial/sent.ts';
+import { boardFor, editOf, figuresFor, sentFor } from '../tools/local-trial/sent.ts';
 import { EDITS } from '../tools/local-trial/tasks.ts';
 import { checks } from './support/checks.ts';
 
@@ -135,9 +135,11 @@ await c.check('a call about selected cards names each of them beside the questio
   for (const { id, selected } of EDITS) {
     const call: Call = { ...base, tag: 'm0:q4', job: 'ask', task: id, run: 1 },
       prompt = sentFor(call, { persona: '', full: () => '' })?.prompt ?? '',
+      // in the board's order, since the task's own is one subject after another
+      line = (boardFor(call)?.selected ?? []).join(', '),
       near = prompt.slice(prompt.lastIndexOf('>>>\n\n', prompt.indexOf('What they ask:')));
     assert.deepStrictEqual(
-      [selected.every(card => near.includes(card)), /have selected/.test(near)],
+      [selected.every(card => near.includes(card)) && near.includes(line), /have selected/.test(near)],
       [true, selected.length > 0],
       id,
     );

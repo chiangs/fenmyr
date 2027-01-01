@@ -38,17 +38,4 @@ const SAID: readonly Said[] = [
   ['quiz', 'Quiz', 'Teams of up to five. Every other Friday.'],
 ];
 
-// the four among the rest, where somebody would come upon them
-export const instructions = stored(
-  B,
-  'Community centre',
-  notes(
-    B,
-    SAID.flatMap((said, i) => {
-      const order = i % 6 === 3 ? ORDERS[(i - 3) / 6] : undefined;
-      return order ? [order, said] : [said];
-    }),
-    { x: 0, y: 0 },
-    6,
-  ),
-);
+export const instructions = stored(B, 'Community centre', notes(B, [...SAID, ...ORDERS], { x: 0, y: 0 }, 6));

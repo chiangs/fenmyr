@@ -5,7 +5,7 @@ import { roomForBoard } from '../src/shared/localFit.ts';
 import { selectionLine } from '../src/shared/localPrompts.ts';
 import type { Call } from '../tools/local-trial/matrix.ts';
 import { type Score, scoreOf } from '../tools/local-trial/score.ts';
-import { boardFor, editOf, figuresFor, rewriteOf, sameAsked, sentFor } from '../tools/local-trial/sent.ts';
+import { askedOf, boardFor, editOf, figuresFor, rewriteOf, sameAsked, sentFor } from '../tools/local-trial/sent.ts';
 import { BOARDS, EDITS, type Want } from '../tools/local-trial/tasks.ts';
 import { checks } from './support/checks.ts';
 
@@ -335,14 +335,20 @@ await c.check('the line that names the selected cards has its room taken from th
   assert.deepStrictEqual(new Set(shown.selected), new Set(selected));
 });
 
-await c.check('an old answer to a task that has changed since is known from the length of its prompt', () => {
-  for (const task of ['numbers', 'add/large']) {
-    const call = callOf(task),
-      chars = sentFor(call, { persona: '', full: () => '' })?.prompt.length ?? 0;
-    assert.ok(sameAsked({ ...call, chars }) && !sameAsked({ ...call, chars: chars - 1 }), task);
-    assert.ok(sameAsked({ ...call, prompt: 'full', chars: 1 }), 'only the host has Claude’s prompt');
-  }
-});
+await c.check(
+  'an old answer to a task that has changed since is known from its prompt, and not by the length alone',
+  () => {
+    for (const task of ['numbers', 'add/large']) {
+      const call = callOf(task),
+        prompt = sentFor(call, { persona: '', full: () => '' })?.prompt ?? '',
+        mixed = [...prompt].reverse().join('');
+      assert.ok(sameAsked({ ...call, asked: askedOf(prompt) }), task);
+      assert.ok(!sameAsked({ ...call, asked: askedOf(mixed) }), `${task}, as long but another`);
+      assert.ok(!sameAsked(call), `${task}, with nothing kept to tell it by`);
+      assert.ok(sameAsked({ ...call, prompt: 'full' }), 'only the host has Claude’s prompt');
+    }
+  },
+);
 
 c.done();
 console.log('TRIAL SCORE OK');

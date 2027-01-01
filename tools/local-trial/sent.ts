@@ -1,5 +1,6 @@
 // What a call sends, worked out from the call alone, so the scorer knows what the model was shown without it being kept.
 // The prompts, the board and its budget are the app's own.
+import { createHash } from 'node:crypto';
 import { LOCAL_SCHEMA } from '../../src/shared/localEdits.ts';
 import type { LocalFigures } from '../../src/shared/localFigures.ts';
 import { localBoard, rewriteFits, roomForBoard, tokensIn } from '../../src/shared/localFit.ts';
@@ -103,9 +104,12 @@ export function sentFor(call: Call, { persona, full }: Words): Sent | undefined 
   }
 }
 
+/** A prompt's fingerprint, which is kept with its answer. Its length isn't enough, since cards in another order are as long. */
+export const askedOf = (prompt = ''): string => createHash('sha256').update(prompt).digest('hex').slice(0, 16);
+
 /** Whether a kept answer was to what is asked today. A task or a prompt that was put right since makes the old answers to it
  *  worthless, and nothing else would show that. The words only the host has aren't here, so what holds them isn't compared. */
-export const sameAsked = (run: Call & { chars: number }): boolean =>
+export const sameAsked = (run: Call & { asked?: string | undefined }): boolean =>
   run.prompt === 'full' ||
   run.job === 'line' ||
-  (sentFor(run, { persona: '', full: () => '' })?.prompt.length ?? 0) === run.chars;
+  askedOf(sentFor(run, { persona: '', full: () => '' })?.prompt) === run.asked;
