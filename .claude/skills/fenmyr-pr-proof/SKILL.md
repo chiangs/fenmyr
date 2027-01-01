@@ -120,7 +120,7 @@ the same on the pull request, and a test that passes once on this machine can st
   rule reaches its element: the probe above and `tests/away.ts` do.
 - **Budget.** `npm run budget` prints each count beside its limit in `tools/budget.json`, and fails when one rises.
   `casts`, `darkRules` and `fixedSleeps` are being paid down. The others stay 0: `uncheckedFiles`, `anys`, `longFiles`
-  (a file over 400 lines by the budget's count), `markupLogic`, `rawColours`, `sliders`, `segs`, `unexplainedSleeps`,
+  (a file over 400 lines, or 500 in `tests/`, by the budget's count), `markupLogic`, `rawColours`, `sliders`, `segs`, `unexplainedSleeps`,
   `asyncWaits`, `jsMotion`, `silentCatches` and `unexplainedCatches`. After paying a count down, run `node tools/budget.ts --write` to lower its limit.
 - **Paying down `fixedSleeps`.** `node tools/sleep-migrate.ts --top 20` swaps the fixed sleeps in the 20 test files with
   the most for a wait on the page's state: `page.waitForTimeout(ms)` becomes `quiet(page, { motion: false })` (no short

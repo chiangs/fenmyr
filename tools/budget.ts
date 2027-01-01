@@ -52,6 +52,8 @@ type Finding = { file: string; line: number; kind: Kind };
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUDGET = path.join(ROOT, 'tools', 'budget.json');
 const MAX_LINES = 400;
+// a test is read from top to bottom, so it can be longer than a module and still be followed
+const MAX_TEST_LINES = 500;
 // Myra's prompts are text for a model; their <angle> words are not markup
 const NOT_MARKUP = new Set(['src/host/prompts.ts', 'src/host/buildPrompt.ts', 'src/host/processPrompt.ts']);
 const MARKUP = /<\/?[a-zA-Z][\w-]*[\s>/]|<!doctype/i;
@@ -89,7 +91,8 @@ function inspect(file: string): Finding[] {
     found.push({ file, line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, kind });
   if (/^\s*\/\/\s*@ts-nocheck/m.test(source)) found.push({ file, line: 1, kind: 'uncheckedFiles' });
   const lines = source.split('\n').length;
-  if (lines > MAX_LINES) found.push({ file, line: lines, kind: 'longFiles' });
+  const most = file.startsWith('tests/') ? MAX_TEST_LINES : MAX_LINES;
+  if (lines > most) found.push({ file, line: lines, kind: 'longFiles' });
   if (file.startsWith('src/') || file.startsWith('tools/'))
     for (const line of findLongLines(sf, NOT_MARKUP.has(file))) found.push({ file, line, kind: 'longLines' });
   const visit = (node: ts.Node) => {
