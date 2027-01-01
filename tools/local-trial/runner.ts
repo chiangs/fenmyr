@@ -51,7 +51,6 @@ export async function runCalls(
   };
 
   async function load(tag: string, window: number): Promise<Loaded> {
-    await nothingElse();
     const from = performance.now(),
       body = { model: tag, messages: [], stream: false, options: { num_ctx: window }, keep_alive: LOADED_FOR };
     await host.post(at, '/api/chat', body, within(LOAD_SECONDS, signal));
