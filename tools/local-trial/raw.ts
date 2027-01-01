@@ -6,6 +6,9 @@ import path from 'node:path';
 import { z } from 'zod/mini';
 import { callSchema, keyOf } from './matrix.ts';
 
+/** Whether the server still had half of a prompt or more, and so read it in next to no time. */
+export const isKept = ({ cached, read }: { cached: number; read: number }) => cached > 0 && cached * 2 >= read;
+
 /** A model that is loaded says it took a few tenths of this to load, in milliseconds. One that says more was loaded again
  *  inside the answer's time, after the server or its runner came down, and that time is no figure. */
 export const RELOADED = 1_000;
@@ -16,8 +19,8 @@ const runSchema = z.object({
   /** How long the prompt was, in characters, to set beside the tokens the server read. */
   chars: z.number(),
   /** How long the model took to load before this call and the ones around it, and the memory it then took, in all and of the
-   *  graphics card's. */
-  loaded: z.optional(z.object({ ms: z.number(), bytes: z.number(), onCard: z.number() })),
+   *  graphics card's, by the server's count. `card` is the card's own, which is the one to go by. */
+  loaded: z.optional(z.object({ ms: z.number(), bytes: z.number(), onCard: z.number(), card: z.optional(z.number()) })),
   outcome: z.discriminatedUnion('kind', [
     z.object({
       kind: z.literal('answered'),
@@ -52,6 +55,8 @@ const startSchema = z.object({
     memoryGB: z.number(),
     system: z.string(),
     server: z.string(),
+    /** How the server was set, when the trial started it. */
+    settings: z.optional(z.string()),
   }),
 });
 export type Start = z.infer<typeof startSchema>;

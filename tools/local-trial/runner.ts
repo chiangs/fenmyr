@@ -5,7 +5,7 @@ import { HostError } from '../../src/shared/hostError.ts';
 import { isRecord } from '../../src/shared/model.ts';
 import { type Host, wordsOf } from './host.ts';
 import type { Call } from './matrix.ts';
-import { type Raw, RELOADED, type Run } from './raw.ts';
+import { isKept, type Raw, RELOADED, type Run } from './raw.ts';
 import { sentFor } from './sent.ts';
 
 /** The longest to wait, in seconds. Far longer than the app waits for an answer, since a slow one is a figure too, and one that
@@ -38,10 +38,15 @@ export type Running = {
   say: (line: string) => void;
   /** Called once nothing stands in the way of the run, before anything is loaded. */
   begin: () => Promise<void>;
+  /** What every model that is loaded takes of the graphics card, on any server. Undefined where that can't be known. */
+  onTheCard: () => number | undefined;
   waits?: typeof WAITS;
 };
 
-export async function runCalls(calls: readonly Call[], { host, raw, signal, say, begin, waits = WAITS }: Running) {
+export async function runCalls(
+  calls: readonly Call[],
+  { host, raw, signal, say, begin, onTheCard, waits = WAITS }: Running,
+) {
   const at = host.serverAddress(),
     words = wordsOf(host),
     todo = calls.filter(call => !raw.has(call));
@@ -81,8 +86,37 @@ export async function runCalls(calls: readonly Call[], { host, raw, signal, say,
     if (!m) throw new Error(`${tag} was asked for and isn't loaded.`);
     // a model that can't have so large a window gets a smaller one without a word
     if (m.window !== window) throw new Error(`${tag} was loaded with a window of ${m.window}, not ${window}.`);
-    return { ms, bytes: m.bytes, onCard: m.onCard };
+    const card = onTheCard();
+    return { ms, bytes: m.bytes, onCard: m.onCard, ...(card ? { card } : {}) };
   }
+  // the card gives the memory back a moment after the server says the model is gone
+  async function cardIsFree() {
+    for (let tries = 0; onTheCard(); tries++) {
+      if (tries === 20)
+        throw new Error(
+          'Another Ollama has a model on the graphics card, which would spoil the figures. Stop it first.',
+        );
+      await pause(250, undefined, { signal });
+    }
+  }
+  // A question of no matter, which takes the place of the prompt before it. Each task is asked several times, and a prompt the
+  // server still has is read in no time.
+  const forget = (tag: string, window: number) =>
+    host
+      .post(
+        at,
+        '/api/chat',
+        {
+          model: tag,
+          messages: [{ role: 'user', content: 'Hi' }],
+          stream: false,
+          options: { num_ctx: window, num_predict: 1 },
+          keep_alive: LOADED_FOR,
+        },
+        within(waits.load, signal),
+      )
+      // ignores on purpose: what is wrong with the model or the server is wrong with the call after it too, which says so
+      .catch(() => {});
   async function letGo(tag: string) {
     // also after a stop, so none of this listens to the run's own signal
     const late = AbortSignal.timeout(waits.unload * 1000),
@@ -142,11 +176,13 @@ export async function runCalls(calls: readonly Call[], { host, raw, signal, say,
     unfit.set(nameOf(call), why);
     say(`${nameOf(call)} can't be run, and its calls are left out: ${why}`);
   };
-  let now: { tag: string; window: number; loaded: Loaded } | undefined;
+  let now: { tag: string; window: number; loaded: Loaded } | undefined,
+    warned = false;
   const ready = async (call: Call) => {
     if (now?.tag === call.tag && now.window === call.window) return now;
     if (now) await letGo(now.tag);
     now = undefined;
+    await cardIsFree();
     try {
       now = { tag: call.tag, window: call.window, loaded: await load(call.tag, call.window) };
       say(`${nameOf(call)}, loaded in ${Math.round(now.loaded.ms / 1000)} s`);
@@ -167,7 +203,13 @@ export async function runCalls(calls: readonly Call[], { host, raw, signal, say,
         queue.shift();
         continue;
       }
+      await forget(call.tag, call.window);
+      signal?.throwIfAborted();
       const { chars, outcome } = await answerTo(call);
+      if (!warned && outcome.kind === 'answered' && isKept(outcome)) {
+        warned = true;
+        say('This server keeps the prompts it has read, so this has no time of its own. Run it with --serve instead.');
+      }
       // one that was asked for by somebody else meanwhile may have slowed this call
       const still = await nothingElse(call.tag);
       if (still?.window !== call.window) now = undefined;

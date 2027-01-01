@@ -14,14 +14,19 @@
 // local-trial-runs/, which git ignores, in a folder named for its day and stage. A run that is stopped goes on where it was
 // when it is started again, and --fresh starts a new one. Stage 2 takes the best models from the summary of stage 1 when none
 // are named. Nothing is downloaded: a model that isn't there is named.
+//
+// Add --serve <folder> to every run that counts, with the folder Ollama keeps its models in (/var/lib/ollama, or
+// ~/.ollama/models). It starts a server for the run with the settings Ollama comes with, whatever the one on this computer is
+// set to, and stops it afterwards. --server <address> uses one that is running.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { isRecord } from '../src/shared/model.ts';
 import { loadHost } from './local-trial/host.ts';
-import { startOf } from './local-trial/machine.ts';
+import { onTheCard, startOf } from './local-trial/machine.ts';
 import { type Call, pilot, readModels, reference, stage1, stage2 } from './local-trial/matrix.ts';
+import { SETTINGS, serve } from './local-trial/plainServer.ts';
 import { openRaw } from './local-trial/raw.ts';
 import { runReference } from './local-trial/reference.ts';
 import { installed, runCalls } from './local-trial/runner.ts';
@@ -41,6 +46,7 @@ const { values: o, positionals } = parseArgs({
     best: { type: 'string', default: '' },
     models: { type: 'string', default: path.join(import.meta.dirname, 'local-trial', 'models.json') },
     server: { type: 'string', default: '' },
+    serve: { type: 'string', default: '' },
     fresh: { type: 'boolean', default: false },
   },
 });
@@ -65,19 +71,29 @@ async function make(stage: string, callsOf: (host: Awaited<ReturnType<typeof loa
   const dir = folderFor(stage),
     host = await loadHost(path.join(dir, 'app-data')),
     stop = new AbortController();
-  if (o.server) await host.setServer(o.server);
+  if (o.serve && o.server)
+    throw new Error('Name a server with --server, or a folder of models with --serve, not both.');
+  const own =
+      o.serve && stage !== 'reference' ? await serve(path.resolve(o.serve), path.join(dir, 'server')) : undefined,
+    address = own?.address ?? o.server;
+  if (address) await host.setServer(address);
   // the call under way is lost, and the model is let go
   process.once('SIGINT', () => stop.abort(new Error('Stopped. Start it again to go on from here.')));
-  const calls = await callsOf(host),
-    raw = openRaw(dir);
-  say(`Into ${path.relative(process.cwd(), dir)}`);
-  await (stage === 'reference' ? runReference : runCalls)(calls, {
-    host,
-    raw,
-    signal: stop.signal,
-    say,
-    begin: async () => raw.begin(stage, await startOf(host)),
-  });
+  try {
+    const calls = await callsOf(host),
+      raw = openRaw(dir);
+    say(`Into ${path.relative(process.cwd(), dir)}`);
+    await (stage === 'reference' ? runReference : runCalls)(calls, {
+      host,
+      raw,
+      signal: stop.signal,
+      say,
+      begin: async () => raw.begin(stage, await startOf(host, own && SETTINGS)),
+      onTheCard,
+    });
+  } finally {
+    own?.stop();
+  }
   say('Done.');
 }
 
@@ -151,7 +167,15 @@ async function main() {
   if (command === 'pack' && folder) {
     const dir = path.resolve(folder),
       out = `${dir}.tar.gz`;
-    execFileSync('tar', ['-czf', out, '--exclude=app-data', '-C', path.dirname(dir), path.basename(dir)]);
+    execFileSync('tar', [
+      '-czf',
+      out,
+      '--exclude=app-data',
+      '--exclude=server',
+      '-C',
+      path.dirname(dir),
+      path.basename(dir),
+    ]);
     return say(`${path.relative(process.cwd(), out)}, ${(fs.statSync(out).size / 1e6).toFixed(1)} MB`);
   }
   throw new Error(

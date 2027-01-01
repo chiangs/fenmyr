@@ -13,12 +13,12 @@ import {
   type Rate,
   shortOf,
 } from './passMark.ts';
-import { type About, RELOADED, type Run } from './raw.ts';
+import { type About, isKept, RELOADED, type Run } from './raw.ts';
 import { type Score, scoreOf } from './score.ts';
 
 type Job = Exclude<Run['job'], 'line'>;
-/** One model, run one way, at one job. Times are the middle of its answers, in milliseconds, without the ones a
- *  model was loaded in. */
+/** One model, run one way, at one job. Times are the middle of its answers, in milliseconds, without the ones a model was
+ *  loaded in, and without the ones whose prompt the server still had: a person's first question is never one of those. */
 export type Row = Figures & {
   tag: string;
   job: Job;
@@ -78,15 +78,14 @@ function missesOf(list: readonly Scored[]) {
 
 function rowOf(list: readonly Scored[], first: Judged): Row {
   const runs = list.map(({ run }) => run),
-    answers = answersIn(runs).filter(a => a.ms.load <= RELOADED),
+    answers = answersIn(runs).filter(a => a.ms.load <= RELOADED && !isKept(a)),
     { tag, job, window, prompt, think, temperature, loaded } = first,
-    gb = loaded && loaded.bytes / 1e9;
+    gb = loaded && (loaded.card ?? loaded.bytes) / 1e9;
   const figures: Figures = {
     usable: rateOf(list, s => s.usable),
     right: rateOf(list, s => s.right),
     done: median(answers.map(a => a.ms.total)),
-    // most of a prompt the server still had is read in no time, and a person's first question is never one of those
-    first: median(answers.filter(a => a.cached * 2 < a.read || !a.cached).map(a => a.ms.first)),
+    first: median(answers.map(a => a.ms.first)),
   };
   return {
     tag,

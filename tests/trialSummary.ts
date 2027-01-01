@@ -105,7 +105,7 @@ await c.check('a rate has the lowest and the highest of its runs beside it', () 
   });
 });
 
-await c.check('times are the middle ones, and the first word is not timed on a prompt the server still had', () => {
+await c.check('times are the middle ones, and none is of a prompt the server still had', () => {
   const times = [1_000, 2_000, 9_000].map((first, i) =>
     runOf('small', i, true, { answer: { ms: { load: 0, first, total: first + 1_000 } } }),
   );
@@ -123,10 +123,18 @@ await c.check('times are the middle ones, and the first word is not timed on a p
   const partly = [1, 2].map(i => runOf('small', i, true, { answer: { cached: 300 } }));
   assert.strictEqual(rowOf(partly).first, 500, 'a few words that every prompt begins with are no matter');
   assert.strictEqual(row.first, 2_000);
-  assert.strictEqual(row.done, 1_010);
-  // 1,000 tokens read in 400 ms three times, and the 400 that were new four times; 100 written in 2 s
-  assert.deepStrictEqual([row.reads, row.writes], [1_000, 50]);
+  assert.strictEqual(row.done, 3_000);
+  // 1,000 tokens read in 400 ms; 100 written in 2 s
+  assert.deepStrictEqual([row.reads, row.writes], [2_500, 50]);
+  assert.deepStrictEqual(rowOf(kept).short, ['done', 'first'], 'and with no other it has no time');
   assert.strictEqual(row.load, 5_000);
+});
+
+await c.check('a model takes the memory the card says, where the card was asked', () => {
+  const loaded = { ms: 5_000, bytes: GB, onCard: GB };
+  const { gb, memory } = rowOf([runOf('small', 1, true, { loaded: { ...loaded, card: 12 * GB } })]);
+  assert.deepStrictEqual([gb, memory], [12, '24gb']);
+  assert.strictEqual(rowOf([runOf('small', 1, true, { loaded })]).gb, 1);
 });
 
 await c.check('a call that failed or was too long counts against the model, and has no time', () => {

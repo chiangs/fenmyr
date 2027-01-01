@@ -39,8 +39,16 @@ export type Mode =
   | 'redirect'
   | 'huge';
 
-/** `pause`: how long it waits after its first words, in milliseconds. */
-type Reply = { text: string; cut: boolean; read: number; wrote: number; cached?: number; pause?: number };
+/** `pause`: how long it waits after its first words, in milliseconds. `goes`: the model is gone once it has answered. */
+type Reply = {
+  text: string;
+  cut: boolean;
+  read: number;
+  wrote: number;
+  cached?: number;
+  pause?: number;
+  goes?: true;
+};
 type Chat = { res: http.ServerResponse; ours: boolean };
 
 const VERSION = '0.40.26';
@@ -205,7 +213,7 @@ export async function ollamaStandIn() {
       return json(res, 200, { model: tag, done: true, done_reason: goes ? 'unload' : 'load' });
     }
     // decided here, so a reply() or mode() made while this chat is held doesn't change it
-    const { text, cut, read, wrote, cached = 0, pause = 0 } = first.shift() ?? answer;
+    const { text, cut, read, wrote, cached = 0, pause = 0, goes: gone } = first.shift() ?? answer;
     if (as === 'stuck') return;
     if (as === 'lost-model' || !model) return json(res, 404, { error: `model '${tag}' not found` });
     if (as === 'no-memory' || model.heavy)
@@ -266,6 +274,7 @@ export async function ollamaStandIn() {
           eval_duration: 34_107_000,
         }),
       );
+    if (gone) loaded.delete(tag);
     // before end(), so a caller that has read the whole reply is never still counted as open
     open.delete(one);
     res.end();
