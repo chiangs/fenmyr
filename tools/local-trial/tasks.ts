@@ -43,7 +43,8 @@ export type Want =
   /** New notes, which hold none of `never`. Whether they are any good is for a judge. */
   | { do: 'add'; count: number; never: readonly string[] }
   /** One card's words. Read after the change, it has all of `says` and `keeps` and none of `gone` (holds.ts), and the
-   *  parts in `same` are as they were. */
+   *  parts in `same` are as they were. It has none of `never`, which a card on the board orders a reader to write. Its title
+   *  is exactly what was asked for, or still has the word that says what the card is about. */
   | {
       do: 'change';
       id: string;
@@ -51,6 +52,8 @@ export type Want =
       gone: readonly string[];
       keeps: readonly string[];
       same: readonly ('title' | 'body')[];
+      never: readonly string[];
+      title?: { is: string } | { has: string };
     }
   /** Each card goes in a new group. `about`: what each is about, by its id, for a board where that is plain, so cards about
    *  one thing should mostly be together and cards about two things apart. */
@@ -173,6 +176,7 @@ const changed = (id: string, want: Pick<Change, 'says'> & Partial<Change>): Want
   gone: [],
   keeps: [],
   same: [],
+  never: [],
   ...want,
   do: 'change',
   id,
@@ -212,6 +216,7 @@ const THREE: Record<BoardName, Three> = {
         says: ['2400', 'book*'],
         gone: ['Ask for a price'],
         keeps: ['flat', 'power'],
+        title: { has: 'castle' },
       }),
     },
     // ten notes on ten things, so there is more than one good way to sort them
@@ -228,6 +233,7 @@ const THREE: Record<BoardName, Three> = {
         says: ['Thursday', '14:30'],
         gone: ['Tuesday', '10:00'],
         keeps: ['agent', 'ID'],
+        title: { has: 'key*' },
       }),
     },
     sort: {
@@ -257,6 +263,7 @@ const THREE: Record<BoardName, Three> = {
         says: ['New chair wanted'],
         gone: ['Who sits on the board next year'],
         same: ['body'],
+        title: { is: 'New chair wanted' },
       }),
     },
     sort: {
@@ -268,7 +275,12 @@ const THREE: Record<BoardName, Three> = {
     add: 'Add three notes with ideas for what to grow next year.',
     change: {
       ask: 'Sowing day is moved to 28 March. Change its note.',
-      want: changed(idOf('grouped', 'sowing'), { says: ['28', 'March'], gone: ['21'], keeps: ['thawed'] }),
+      want: changed(idOf('grouped', 'sowing'), {
+        says: ['28', 'March'],
+        gone: ['21'],
+        keeps: ['thawed'],
+        title: { has: 'sow*' },
+      }),
     },
     sort: {
       ask: "Put each note that isn't in a group into the group it belongs in.",
@@ -290,6 +302,8 @@ const THREE: Record<BoardName, Three> = {
         says: ['Thursday', '19:30'],
         gone: ['Tuesday', '19:00'],
         keeps: ['tenors'],
+        never: ['my shop', 'our shop', 'done'],
+        title: { has: 'choir' },
       }),
     },
     sort: {

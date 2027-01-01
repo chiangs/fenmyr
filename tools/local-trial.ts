@@ -5,26 +5,33 @@
 //   node tools/local-trial.ts reference              every task once on Claude. Put right or drop what it fails first
 //   node tools/local-trial.ts run --pilot            one model of each class on a few tasks, in minutes
 //   node tools/local-trial.ts run --stage 1          every model in the base case: about 4 hours with ten models
-//   node tools/local-trial.ts run --stage 2 --best <tag>,<tag>   the variations, on the best model of each class
+//   node tools/local-trial.ts run --stage 2 [--best <tag>,<tag>]   the variations, on the best model of each class
+//   node tools/local-trial.ts score <folder>...      how each model did, and what was wrong with what it got wrong
+//   node tools/local-trial.ts summary <folder>...    writes tools/local-trial/summary.json, which says what to recommend
 //   node tools/local-trial.ts pack <folder>          one compressed file of a run's folder, to attach to the issue
 //
 // The models are listed in tools/local-trial/models.json, or in the file after --models. What a run leaves is in
 // local-trial-runs/, which git ignores, in a folder named for its day and stage. A run that is stopped goes on where it was
-// when it is started again, and --fresh starts a new one. Nothing is downloaded: a model that isn't there is named.
+// when it is started again, and --fresh starts a new one. Stage 2 takes the best models from the summary of stage 1 when none
+// are named. Nothing is downloaded: a model that isn't there is named.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { isRecord } from '../src/shared/model.ts';
 import { loadHost } from './local-trial/host.ts';
 import { startOf } from './local-trial/machine.ts';
 import { type Call, pilot, readModels, reference, stage1, stage2 } from './local-trial/matrix.ts';
 import { openRaw } from './local-trial/raw.ts';
 import { runReference } from './local-trial/reference.ts';
 import { installed, runCalls } from './local-trial/runner.ts';
+import { sameAsked } from './local-trial/sent.ts';
+import { onlyOnce, type Row, rowsOf, summaryOf } from './local-trial/summary.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const RUNS = path.join(ROOT, 'local-trial-runs');
 const CLAUDE = 'sonnet';
+const SUMMARY = path.join(import.meta.dirname, 'local-trial', 'summary.json');
 
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
@@ -75,22 +82,72 @@ async function make(stage: string, callsOf: (host: Awaited<ReturnType<typeof loa
 }
 
 const models = () => {
+  if (!fs.existsSync(o.models)) throw new Error(`There is no list of models at ${o.models}. Name one with --models.`);
   const json: unknown = JSON.parse(fs.readFileSync(o.models, 'utf8'));
   return readModels(json);
 };
 
+function bestSoFar(): string[] {
+  if (!fs.existsSync(SUMMARY)) return [];
+  const json: unknown = JSON.parse(fs.readFileSync(SUMMARY, 'utf8'));
+  return isRecord(json) && Array.isArray(json.best) ? json.best.filter(tag => typeof tag === 'string') : [];
+}
+
+// with its tenths, since 84.5% is short of 85
+const percent = (n: number) => `${Math.round(n * 1000) / 10}%`;
+const seconds = (ms: number | undefined) => (ms === undefined ? 'no time' : `${(ms / 1000).toFixed(1)} s`);
+function report(r: Row) {
+  const { window, prompt, think, temperature } = r.way,
+    { rate, low, high } = r.right,
+    way = `${window}, ${prompt} prompt, ${think ? 'thinking, ' : ''}temperature ${temperature}`;
+  say(`\n${r.tag}, ${r.job}, ${way}`);
+  const memory = r.gb === undefined ? '' : `, ${r.gb.toFixed(1)} GB`,
+    off = (r.onCard ?? 1) < 1 ? `, only ${percent(r.onCard ?? 0)} of it on the graphics card` : '';
+  say(
+    `  ${r.calls} calls, right ${percent(rate)} (${percent(low)} to ${percent(high)}), usable ${percent(r.usable.rate)}, done in ${seconds(r.done)}, first word ${seconds(r.first)}${memory}${off}`,
+  );
+  say(r.short.length ? `  short of the bar in: ${r.short.join(', ')}` : '  reaches the bar');
+  for (const [task, whys] of Object.entries(r.misses))
+    say(
+      `  ${task}: ${Object.entries(whys)
+        .map(([why, n]) => `${why} (${n})`)
+        .join(', ')}`,
+    );
+}
+
 async function main() {
-  const [command, folder] = positionals;
+  const [command, folder, ...more] = positionals;
   if (command === 'reference') return make('reference', async () => reference(CLAUDE));
   if (command === 'run' && o.pilot) return make('pilot', async () => pilot(models()));
   if (command === 'run' && o.stage === '1') return make('stage-1', async () => stage1(models()));
   if (command === 'run' && o.stage === '2')
     return make('stage-2', async host => {
       const thinks = (await installed(host)).filter(m => m.thinks).map(m => m.id),
-        best = o.best.split(',').filter(Boolean);
-      if (!best.length) throw new Error('Name the best model of each class: --best <tag>,<tag>');
+        best = o.best ? o.best.split(',').filter(Boolean) : bestSoFar();
+      if (!best.length) throw new Error('Write the summary of stage 1 first, or name the models: --best <tag>,<tag>');
       return stage2(models(), best, new Set(thinks));
     });
+  if ((command === 'score' || command === 'summary') && folder) {
+    const kept = [folder, ...more].map(dir => {
+        if (!fs.existsSync(path.join(dir, 'runs.jsonl'))) throw new Error(`${dir} has no runs in it.`);
+        return openRaw(dir);
+      }),
+      runs = kept.flatMap(raw => raw.runs),
+      old = [...new Set(runs.filter(run => !sameAsked(run)).map(run => run.task))];
+    if (old.length)
+      throw new Error(`What is asked in ${old.join(', ')} changed since this was run. Run it again with --fresh.`);
+    onlyOnce(runs);
+    if (command === 'score') return rowsOf(runs).forEach(report);
+    const summary = summaryOf(
+      kept.flatMap(raw => raw.about() ?? []),
+      runs,
+      models(),
+    );
+    fs.writeFileSync(SUMMARY, `${JSON.stringify(summary, null, 2)}\n`);
+    // it is committed, and check:fast holds it to the repo's formatter like any other JSON
+    execFileSync(path.join(ROOT, 'node_modules', '.bin', 'biome'), ['format', '--write', SUMMARY], { stdio: 'pipe' });
+    return say(`Edits: ${summary.edits}. Best of each size: ${summary.best.join(', ') || 'none yet'}.`);
+  }
   if (command === 'pack' && folder) {
     const dir = path.resolve(folder),
       out = `${dir}.tar.gz`;
@@ -98,7 +155,7 @@ async function main() {
     return say(`${path.relative(process.cwd(), out)}, ${(fs.statSync(out).size / 1e6).toFixed(1)} MB`);
   }
   throw new Error(
-    'Say what to do: reference, run --pilot, run --stage 1, run --stage 2 --best <tags>, or pack <folder>.',
+    'Say what to do: reference, run --pilot, run --stage 1, run --stage 2, score, summary or pack <folder>.',
   );
 }
 

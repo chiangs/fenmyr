@@ -57,7 +57,7 @@ type Checked =
   | { kind: 'cannot'; why: 'needs-claude' | 'unclear' }
   | { kind: 'failed'; why: Failure };
 
-function read(raw: string): Record<string, unknown> | undefined {
+export function readAnswer(raw: string): Record<string, unknown> | undefined {
   const s = withoutThoughts(raw),
     from = s.indexOf('{');
   // a list of answers is not one
@@ -124,7 +124,7 @@ function near<T extends Placed>(o: T, box: Box): T {
  *  left out and counted, and when most are such the whole answer failed. */
 export function checkEdits(raw: string, board: SeenBoard, cut: boolean): Checked {
   if (cut) return { kind: 'failed', why: 'cut' };
-  const json = read(raw);
+  const json = readAnswer(raw);
   if (!json) return { kind: 'failed', why: 'not-json' };
   const { cards, box } = board,
     byId = new Map(cards.map(c => [c.id, c])),

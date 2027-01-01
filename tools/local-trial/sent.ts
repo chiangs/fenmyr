@@ -1,24 +1,25 @@
 // What a call sends, worked out from the call alone, so the scorer knows what the model was shown without it being kept.
 // The prompts, the board and its budget are the app's own.
 import { LOCAL_SCHEMA } from '../../src/shared/localEdits.ts';
-import { LOCAL_FIGURES, type LocalFigures } from '../../src/shared/localFigures.ts';
+import type { LocalFigures } from '../../src/shared/localFigures.ts';
 import { localBoard, rewriteFits, roomForBoard, tokensIn } from '../../src/shared/localFit.ts';
 import { editPrompt, rewritePrompt } from '../../src/shared/localPrompts.ts';
 import type { Card } from '../../src/shared/model.ts';
 import { type Box, union } from '../../src/shared/sketches.ts';
 import { canonical } from '../../src/web/richtext/dialect.ts';
+import { FIGURES } from './figures.ts';
 import type { Call } from './matrix.ts';
 import { BOARDS, EDITS, type EditTask, LINES, REWRITES, type RewriteTask } from './tasks.ts';
 
 // what a model that thinks first is given on top of its answer, since its thoughts count as a part of it
 const THOUGHTS = 4_000;
 
-/** The app's figures, with room to think for a call that thinks. */
+/** The figures of the trial, with room to think for a call that thinks. */
 export function figuresFor({ think }: Pick<Call, 'think'>): LocalFigures {
-  if (!think) return LOCAL_FIGURES;
-  const { rewrite, ask } = LOCAL_FIGURES.jobs;
+  if (!think) return FIGURES;
+  const { rewrite, ask } = FIGURES.jobs;
   return {
-    ...LOCAL_FIGURES,
+    ...FIGURES,
     jobs: {
       rewrite: { ...rewrite, answer: rewrite.answer + THOUGHTS },
       ask: { ...ask, answer: ask.answer + THOUGHTS },
@@ -31,7 +32,7 @@ export function editOf({ task }: Pick<Call, 'task'>): EditTask {
   if (!t) throw new Error(`There is no edit called ${task}.`);
   return t;
 }
-function rewriteOf({ task }: Pick<Call, 'task'>): RewriteTask {
+export function rewriteOf({ task }: Pick<Call, 'task'>): RewriteTask {
   const t = REWRITES.find(t => t.id === task);
   if (!t) throw new Error(`There is no rewrite called ${task}.`);
   return t;
@@ -43,7 +44,7 @@ const bodyOf = (c: Card) => {
 };
 
 /** The board as this call's model is shown it, with the space its cards take. Undefined when none of it fits. */
-function boardFor(call: Call): (NonNullable<ReturnType<typeof localBoard>> & { box: Box }) | undefined {
+export function boardFor(call: Call): (NonNullable<ReturnType<typeof localBoard>> & { box: Box }) | undefined {
   const { board, ask, selected } = editOf(call),
     { cards = [], wires = [] } = BOARDS[board],
     figures = figuresFor(call),
@@ -101,3 +102,10 @@ export function sentFor(call: Call, { persona, full }: Words): Sent | undefined 
     }
   }
 }
+
+/** Whether a kept answer was to what is asked today. A task or a prompt that was put right since makes the old answers to it
+ *  worthless, and nothing else would show that. The words only the host has aren't here, so what holds them isn't compared. */
+export const sameAsked = (run: Call & { chars: number }): boolean =>
+  run.prompt === 'full' ||
+  run.job === 'line' ||
+  (sentFor(run, { persona: '', full: () => '' })?.prompt.length ?? 0) === run.chars;

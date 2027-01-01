@@ -1,7 +1,7 @@
 // Which calls the trial makes: each is one model, run one way, on one task, for the nth time. Stage 2 changes one thing at a
 // time from the base case, so a difference has one cause.
 import { z } from 'zod/mini';
-import { LOCAL_FIGURES } from '../../src/shared/localFigures.ts';
+import { FIGURES } from './figures.ts';
 import { EDITS, type EditTask, LINES, type LineTask, REWRITES, type RewriteTask } from './tasks.ts';
 
 const CLASSES = ['4b', '8b', '14b', '32b'] as const;
@@ -38,13 +38,16 @@ export const keyOf = ({ tag, window, prompt, think, temperature, job, task, run 
   JSON.stringify([tag, window, prompt, think, temperature, job, task, run]);
 
 const RUNS = 5;
-const { rewrite, ask } = LOCAL_FIGURES.jobs;
+const { rewrite, ask } = FIGURES.jobs;
 const BASE: Way = {
   window: 16_000,
   prompt: 'short',
   think: false,
   temperatures: { rewrite: rewrite.temperature, ask: ask.temperature, line: rewrite.temperature },
 };
+
+export const isBase = ({ window, prompt, think, temperature, job }: Omit<Call, 'tag' | 'task' | 'run'>) =>
+  window === BASE.window && prompt === BASE.prompt && think === BASE.think && temperature === BASE.temperatures[job];
 
 type Task = RewriteTask | EditTask | LineTask;
 /** What a prompt begins with after the app's own words: its board, which other tasks have too, or words of its own. */
