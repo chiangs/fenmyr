@@ -332,6 +332,7 @@ await c.check(
     const { ms } = await chat(new URL(s.address), model, [{ role: 'user', content: 'THE QUESTION' }], {
       job: 'rewrite',
       cap: 100,
+      estimate: 400,
     });
     const written = (textIfThere(file) ?? '').slice(before),
       line: unknown = JSON.parse(written);
@@ -345,6 +346,7 @@ await c.check(
       load: ms.load,
       first: ms.first,
       ms: ms.total,
+      estimate: 400,
       read: 321,
       wrote: 45,
     });

@@ -142,7 +142,7 @@ export async function parseChoice(x: unknown, job: MyraJob): Promise<ClaudeChoic
   refuseLocal(x, job);
   if (namesOther(x)) {
     await localRun(x, job);
-    // the local jobs are run on it by #1230 and #1231, before they ask for Claude's
+    // a job that can run on it has done so before it asks for Claude's: a rewrite does, and a question will (#1231)
     throw new HostError('not-local', NOT_LOCAL);
   }
   const choice = readClaudeChoice(x);

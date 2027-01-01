@@ -4,6 +4,7 @@ import { listModels } from '../models.ts';
 import * as speech from '../speech.ts';
 import { resetUsage, usageSummary } from '../usage.ts';
 import { need } from '../util.ts';
+import { send } from '../windowState.ts';
 import type { Handlers } from './types.ts';
 
 export const myraHandlers = {
@@ -11,7 +12,7 @@ export const myraHandlers = {
   resetUsage: () => resetUsage(),
   ask: a => claude.ask(a),
   askStop: a => claude.askStop(need.id(a.id, 'ask id')),
-  rewrite: a => claude.rewrite(a),
+  rewrite: a => claude.rewrite(a, state => send('localModel', state)),
   connections: () => claude.connections(),
   models: a => listModels(a.provider),
   localServer: () => serverState(),

@@ -45,7 +45,7 @@ export async function rewrite(how: string, on?: RunOn) {
   const job = startJob({ kind: 'rewriting' });
   $('dvSaved').textContent = 'Myra is rewriting…';
   try {
-    const out = ((await Fenmyr.rewrite(text, how, doc.title || '', around, local ?? on)) || '').trim();
+    const out = ((await Fenmyr.rewrite(text, how, doc.title || '', around, {}, local ?? on)) || '').trim();
     if (!out) throw new Error('Myra came back empty-handed');
     // the editor is shared by every doc, so once this one is closed its words would land in another, or nowhere
     if (docCard !== doc || !stillOn(boardId)) {

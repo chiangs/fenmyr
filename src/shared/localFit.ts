@@ -25,6 +25,13 @@ export function rewriteFits(prompt: string, text: string, window: number, figure
   );
 }
 
+/** The tokens some words come to, as near as can be told without the model. */
+export const tokensIn = (words: string, figures: LocalFigures) => tokens(words.length, figures);
+
+/** How long a rewrite of these words may take once it has begun, which grows with them. */
+export const rewriteSeconds = (text: string, figures: LocalFigures) =>
+  figures.jobs.rewrite.seconds.done + tokensIn(text, figures) / figures.slowest;
+
 // how far a card's words are cut when the board is too big, and how long they have to be for that to save anything
 const CUT = 300;
 const LONG = 350;

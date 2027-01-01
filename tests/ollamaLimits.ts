@@ -119,6 +119,18 @@ await c.check('a first word and then silence past done is failed', () =>
     assert.ok(took > 600 && took < 2_500, `${took} ms`);
   }),
 );
+await c.check('a call that may take longer than its job usually does is waited for', () =>
+  short(async () => {
+    onChat = res => {
+      head(res);
+      res.write(line('Hel', false));
+      // sleeps on purpose: the answer has to end after the job's own limit
+      setTimeout(() => res.end(line('lo', true)), 1_200);
+    };
+    const { text } = await within(ask({ finish: 5 }), 8_000);
+    assert.strictEqual(text, 'Hello');
+  }),
+);
 await c.check('an answer of 200 that isn’t JSON is failed', async () => {
   onChat = res => {
     head(res);

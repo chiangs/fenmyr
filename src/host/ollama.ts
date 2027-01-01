@@ -124,12 +124,16 @@ export const inCloud = (tag: string, said: Readonly<Record<string, unknown>> = {
   /[:-]cloud\s*$/i.test(tag) || !!said.remote_host || !!said.remote_model;
 
 export type Message = { role: 'system' | 'user' | 'assistant'; content: string };
-type ChatOptions = {
+export type ChatOptions = {
   job: LocalJob;
   /** A JSON schema the answer is held to. */
   format?: unknown;
   /** The most it may answer with, in tokens. */
   cap: number;
+  /** The longest it may take once it has begun, in seconds, when that isn't what its job is usually held to. */
+  finish?: number;
+  /** The tokens what it is sent was taken to be, for the log to set beside what the server read. */
+  estimate?: number;
   signal?: AbortSignal;
   /** Told when the model has to be loaded first, and when it has been. */
   tell?: (state: HostEvents['localModel']) => void;
@@ -209,8 +213,9 @@ export function chat(at: URL, model: ModelEntry, messages: readonly Message[], o
 }
 
 async function chatNow(at: URL, model: ModelEntry, messages: readonly Message[], opts: ChatOptions): Promise<Answer> {
-  const { job, format, cap, signal, tell } = opts,
-    { seconds, temperature } = LOCAL_FIGURES.jobs[job];
+  const { job, format, cap, estimate, signal, tell } = opts,
+    { seconds, temperature } = LOCAL_FIGURES.jobs[job],
+    finish = opts.finish ?? seconds.done;
   if (signal?.aborted) throw failed(STOPPED);
   if (inCloud(model.id)) throw new HostError('no-model', NO_MODEL);
   const late = new AbortController(),
@@ -225,7 +230,7 @@ async function chatNow(at: URL, model: ModelEntry, messages: readonly Message[],
   const begun = () => {
     first = since();
     clearTimeout(timer);
-    timer = setTimeout(() => late.abort(), seconds.done * 1000);
+    timer = setTimeout(() => late.abort(), finish * 1000);
     if (loading) tell?.({ state: 'ready', model: model.id });
   };
   try {
@@ -260,7 +265,7 @@ async function chatNow(at: URL, model: ModelEntry, messages: readonly Message[],
         wrote: number(line.eval_count),
         ms: { load: Math.round(number(line.load_duration) / 1e6), first: first ?? since(), total: since() },
       };
-      noteLocal({ provider: 'ollama', model: model.id, ...counts });
+      noteLocal({ provider: 'ollama', model: model.id, estimate, ...counts });
       return { text: said, cut: line.done_reason === 'length', ...counts };
     }
     throw failed('The local model stopped before it had finished.');

@@ -15,8 +15,14 @@ const isPretendCard = (c: unknown): c is PretendCard =>
 export const myraOps = {
   usage: () => call('usage'),
   resetUsage: () => call('resetUsage'),
-  rewrite: (text: string, how: string, title: string, around: string, on?: RunOn) =>
-    call('rewrite', { text, how, title, around }, on),
+  rewrite: (
+    text: string,
+    how: string,
+    title: string,
+    around: string,
+    { before = '', after = '', id }: Partial<Pick<Ops['rewrite']['args'], 'before' | 'after' | 'id'>> = {},
+    on?: RunOn,
+  ) => call('rewrite', { text, how, title, around, before, after, id }, on),
   ask: (
     prompt: string,
     board: Ops['ask']['args']['board'],
