@@ -160,7 +160,8 @@ function shut(server: http.Server) {
   });
 }
 
-export async function ollamaStandIn() {
+/** On a port of its own, or on the one that is named. */
+export async function ollamaStandIn(named = 0) {
   let mode: Mode = 'ok';
   let list: StandInModel[] = [];
   let answer: Reply = { text: 'Hello there', cut: false, read: 18, wrote: 2 };
@@ -340,7 +341,7 @@ export async function ollamaStandIn() {
     receive(req, res, body => void respond({ res, ours: false }, path, body, 'ok'));
   });
 
-  const port = await listen(server, 0);
+  const port = await listen(server, named);
   const elsewhere = `http://127.0.0.1:${await listen(other, 0)}`;
 
   const stop = () => {

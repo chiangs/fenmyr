@@ -11,7 +11,7 @@
 //   node tools/local-trial.ts pack <folder>          one compressed file of a run's folder, to attach to the issue
 //
 // The models are listed in tools/local-trial/models.json, or in the file after --models. What a run leaves is in
-// local-trial-runs/, which git ignores, in a folder named for its day and stage. A run that is stopped goes on where it was
+// local-trial-runs/, which git ignores, or in the folder after --into, in one named for its day and stage. A run that is stopped goes on where it was
 // when it is started again, and --fresh starts a new one. Stage 2 takes the best models from the summary of stage 1 when none
 // are named. Nothing is downloaded: a model that isn't there is named.
 //
@@ -34,7 +34,6 @@ import { sameAsked } from './local-trial/sent.ts';
 import { onlyOnce, type Row, rowsOf, summaryOf } from './local-trial/summary.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const RUNS = path.join(ROOT, 'local-trial-runs');
 const CLAUDE = 'sonnet';
 const SUMMARY = path.join(import.meta.dirname, 'local-trial', 'summary.json');
 
@@ -48,8 +47,10 @@ const { values: o, positionals } = parseArgs({
     server: { type: 'string', default: '' },
     serve: { type: 'string', default: '' },
     fresh: { type: 'boolean', default: false },
+    into: { type: 'string', default: path.join(ROOT, 'local-trial-runs') },
   },
 });
+const RUNS = path.resolve(o.into);
 const say = (line: string) => console.log(line);
 
 // the newest folder of a stage, or a new one
@@ -68,20 +69,22 @@ function folderFor(stage: string) {
 }
 
 async function make(stage: string, callsOf: (host: Awaited<ReturnType<typeof loadHost>>) => Promise<Call[]>) {
-  const dir = folderFor(stage),
-    host = await loadHost(path.join(dir, 'app-data')),
-    stop = new AbortController();
   if (o.serve && o.server)
     throw new Error('Name a server with --server, or a folder of models with --serve, not both.');
-  const own =
-      o.serve && stage !== 'reference' ? await serve(path.resolve(o.serve), path.join(dir, 'server')) : undefined,
+  const dir = folderFor(stage),
+    raw = openRaw(dir),
+    onOwn = raw.about()?.starts.some(s => s.machine.settings);
+  if (onOwn && !o.serve) throw new Error('This run was begun with --serve. Add it to go on, or --fresh to start anew.');
+  const host = await loadHost(path.join(dir, 'app-data')),
+    stop = new AbortController();
+  // the call under way is lost, and the model is let go. However often it is told, since it is on its way already.
+  for (const how of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
+    process.on(how, () => stop.abort(new Error('Stopped. Start it again to go on from here.')));
+  const own = o.serve ? await serve(path.resolve(o.serve), path.join(dir, 'server'), stop.signal) : undefined,
     address = own?.address ?? o.server;
-  if (address) await host.setServer(address);
-  // the call under way is lost, and the model is let go
-  process.once('SIGINT', () => stop.abort(new Error('Stopped. Start it again to go on from here.')));
   try {
-    const calls = await callsOf(host),
-      raw = openRaw(dir);
+    if (address) await host.setServer(address);
+    const calls = await callsOf(host);
     say(`Into ${path.relative(process.cwd(), dir)}`);
     await (stage === 'reference' ? runReference : runCalls)(calls, {
       host,
@@ -90,9 +93,10 @@ async function make(stage: string, callsOf: (host: Awaited<ReturnType<typeof loa
       say,
       begin: async () => raw.begin(stage, await startOf(host, own && SETTINGS)),
       onTheCard,
+      spilled: own?.spilled,
     });
   } finally {
-    own?.stop();
+    await own?.stop();
   }
   say('Done.');
 }
@@ -133,6 +137,7 @@ function report(r: Row) {
 
 async function main() {
   const [command, folder, ...more] = positionals;
+  if (command === 'reference' && o.serve) throw new Error('The reference runs on Claude, and needs no server.');
   if (command === 'reference') return make('reference', async () => reference(CLAUDE));
   if (command === 'run' && o.pilot) return make('pilot', async () => pilot(models()));
   if (command === 'run' && o.stage === '1') return make('stage-1', async () => stage1(models()));

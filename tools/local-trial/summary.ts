@@ -31,7 +31,8 @@ export type Row = Figures & {
   /** Tokens read and written in a second, as the server counts them. */
   reads?: number;
   writes?: number;
-  /** In GB once loaded, and the share of it on the graphics card. Claude has none of the three. */
+  /** In GB once loaded, by the card's own count where it was asked, and the share on the card by Ollama's. Claude has none of
+   *  the three. */
   gb: number | undefined;
   onCard: number | undefined;
   memory: MemoryClass | undefined;
@@ -79,7 +80,8 @@ function missesOf(list: readonly Scored[]) {
 function rowOf(list: readonly Scored[], first: Judged): Row {
   const runs = list.map(({ run }) => run),
     answers = answersIn(runs).filter(a => a.ms.load <= RELOADED && !isKept(a)),
-    { tag, job, window, prompt, think, temperature, loaded } = first,
+    { tag, job, window, prompt, think, temperature } = first,
+    loaded = (runs.find(r => r.loaded?.card) ?? first).loaded,
     gb = loaded && (loaded.card ?? loaded.bytes) / 1e9;
   const figures: Figures = {
     usable: rateOf(list, s => s.usable),

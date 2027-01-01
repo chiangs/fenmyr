@@ -12,6 +12,8 @@ import { sentFor } from './sent.ts';
  *  runs over this has failed. */
 const WAITS = { plain: 120, thinking: 300, load: 600, unload: 30, other: 10 };
 const LOADED_FOR = '30m';
+/** How much more of the card a model may take once it is asked something, in bytes. In the pilot it was 40 MB. */
+const GROWS = 500e6;
 
 type Loaded = NonNullable<Run['loaded']>;
 type Going = { tag: string; window: number; bytes: number; onCard: number };
@@ -40,12 +42,14 @@ export type Running = {
   begin: () => Promise<void>;
   /** What every model that is loaded takes of the graphics card, on any server. Undefined where that can't be known. */
   onTheCard: () => number | undefined;
+  /** Whether the model loaded last didn't fit on it, for a server that says so. */
+  spilled?: () => boolean;
   waits?: typeof WAITS;
 };
 
 export async function runCalls(
   calls: readonly Call[],
-  { host, raw, signal, say, begin, onTheCard, waits = WAITS }: Running,
+  { host, raw, signal, say, begin, onTheCard, spilled, waits = WAITS }: Running,
 ) {
   const at = host.serverAddress(),
     words = wordsOf(host),
@@ -67,14 +71,14 @@ export async function runCalls(
       others = all.filter(m => m.tag !== ours).map(m => m.tag);
     if (others.length)
       throw new Error(
-        `Ollama has ${others.join(', ')} loaded, which would spoil the figures. Stop it with "ollama stop" and run this again.`,
+        `Ollama has ${others.join(', ')} loaded, which would spoil the figures. Stop it and run this again.`,
       );
     return all.find(m => m.tag === ours);
   };
   // a server that has gone would make every call after this one look like the model's fault
   const alive = () =>
     host.get(at, '/api/version', within(waits.other, signal)).catch(() => {
-      throw new Error("Ollama doesn't answer any more. Start it and run this again, to go on from here.");
+      throw new Error("Ollama doesn't answer any more. Once it can, run this again to go on from here.");
     });
 
   async function load(tag: string, window: number): Promise<Loaded> {
@@ -86,7 +90,9 @@ export async function runCalls(
     if (!m) throw new Error(`${tag} was asked for and isn't loaded.`);
     // a model that can't have so large a window gets a smaller one without a word
     if (m.window !== window) throw new Error(`${tag} was loaded with a window of ${m.window}, not ${window}.`);
+    if (spilled?.()) throw new Error(`${tag} doesn't fit on the graphics card beside what else is on it.`);
     const card = onTheCard();
+    if (card === 0) say(`${tag} isn't on the graphics card at all, so its memory is what Ollama says it is.`);
     return { ms, bytes: m.bytes, onCard: m.onCard, ...(card ? { card } : {}) };
   }
   // the card gives the memory back a moment after the server says the model is gone
@@ -113,7 +119,7 @@ export async function runCalls(
           options: { num_ctx: window, num_predict: 1 },
           keep_alive: LOADED_FOR,
         },
-        within(waits.load, signal),
+        within(waits.plain, signal),
       )
       // ignores on purpose: what is wrong with the model or the server is wrong with the call after it too, which says so
       .catch(() => {});
@@ -208,11 +214,18 @@ export async function runCalls(
       const { chars, outcome } = await answerTo(call);
       if (!warned && outcome.kind === 'answered' && isKept(outcome)) {
         warned = true;
-        say('This server keeps the prompts it has read, so this has no time of its own. Run it with --serve instead.');
+        say(
+          'This server keeps the prompts it has read, so this has no time of its own. One that --serve starts keeps none.',
+        );
       }
       // one that was asked for by somebody else meanwhile may have slowed this call
       const still = await nothingElse(call.tag);
       if (still?.window !== call.window) now = undefined;
+      // and so may one on another server, which only the card knows of
+      if (on.loaded.card && (onTheCard() ?? 0) > on.loaded.card + GROWS)
+        throw new Error(
+          'Another Ollama has loaded a model on the graphics card, which would spoil the figures. Stop it and run this again.',
+        );
       if (outcome.kind === 'answered' && outcome.ms.load > RELOADED && !again.has(call)) {
         again.add(call);
         say(`${call.tag} was loaded again in the middle of ${call.task}, which is asked again.`);

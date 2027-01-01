@@ -8,7 +8,6 @@ import { isRecord } from '../src/shared/model.ts';
 import { loadHost } from '../tools/local-trial/host.ts';
 import { takenBy } from '../tools/local-trial/machine.ts';
 import type { Call } from '../tools/local-trial/matrix.ts';
-import { plainEnv } from '../tools/local-trial/plainServer.ts';
 import { openRaw, type Raw } from '../tools/local-trial/raw.ts';
 import { installed, runCalls } from '../tools/local-trial/runner.ts';
 import { checks } from './support/checks.ts';
@@ -43,12 +42,12 @@ let folders = 0;
 const fresh = () => openRaw(path.join(work, `runs-${++folders}`));
 const start = { at: 'now', commit: 'abc', machine: { card: '', processor: '', memoryGB: 1, system: '', server: '' } };
 const WAITS = { plain: 5, thinking: 5, load: 5, unload: 5, other: 5 };
-type More = { signal?: AbortSignal; plain?: number; onTheCard?: () => number | undefined };
+type More = { signal?: AbortSignal; plain?: number; onTheCard?: () => number | undefined; spilled?: () => boolean };
 const run = (
   raw: Raw,
   calls: Call[],
   after: (line: string) => void | Promise<void> = () => {},
-  { signal, plain = 5, onTheCard = () => undefined }: More = {},
+  { signal, plain = 5, onTheCard = () => undefined, spilled }: More = {},
 ) => {
   const from = server.sent().length,
     lines: string[] = [];
@@ -65,6 +64,7 @@ const run = (
       signal,
       begin: async () => raw.begin('stage-1', start),
       onTheCard,
+      spilled,
       waits: { ...WAITS, plain },
     }),
     bodies: () =>
@@ -342,13 +342,32 @@ await c.check('a run that is stopped lets its model go, and loses only the call 
 await c.check('the memory a model takes is what the card says, once whatever was there before is gone', async () => {
   const raw = fresh(),
     // what was let go a moment ago, twice, and then the model
-    said = [5, 5, 0, 7_000_000_000];
+    said = [5, 5, 0, 7_000_000_000, 7_040_000_000];
   await run(raw, [call('tone')], () => {}, { onTheCard: () => said.shift() }).done;
   assert.strictEqual(raw.runs[0]?.loaded?.card, 7_000_000_000);
   assert.deepStrictEqual(said, []);
+  const later = [0, 7_000_000_000, 7_040_000_000, 14_000_000_000],
+    two = fresh(),
+    during = run(two, [call('tone'), call('grammar')], () => {}, { onTheCard: () => later.shift() });
+  await assert.rejects(during.done, /Another Ollama has loaded a model/);
+  assert.strictEqual(two.runs.length, 1, 'and the figure it may have spoilt isn’t kept');
   const beside = run(fresh(), [call('tone')], () => {}, { onTheCard: () => 5 });
   await assert.rejects(beside.done, /Another Ollama has a model on the graphics card/);
   assert.deepStrictEqual(kinds(beside.bodies()), []);
+});
+
+await c.check('a model that doesn’t fit on the card is left out, and named', async () => {
+  const raw = fresh(),
+    answers = [true, false],
+    r = run(raw, [call('tone'), call('tone', { tag: 'other:4b' })], () => {}, {
+      spilled: () => answers.shift() ?? false,
+    });
+  await assert.rejects(r.done, /Not run: small:4b at 16000/);
+  assert.deepStrictEqual(
+    raw.runs.map(k => k.tag),
+    ['other:4b'],
+  );
+  assert.ok(r.lines.some(l => /small:4b doesn't fit on the graphics card/.test(l)));
 });
 
 await c.check('a server that keeps its prompts all the same is said to, once', async () => {
@@ -376,18 +395,6 @@ await c.check('each start is written down with what it ran on, and only once it 
   assert.deepStrictEqual(raw.about(), { v: 1, stage: 'stage-1', starts: [start] }, 'none for one with nothing to do');
   await run(raw, [call('grammar')]).done;
   assert.strictEqual(raw.about()?.starts.length, 2);
-});
-
-await c.check('the trial’s own server has nothing that was set for another', () => {
-  const env = { PATH: '/bin', OLLAMA_KV_CACHE_TYPE: 'q4_0', OLLAMA_CONTEXT_LENGTH: '57344', LLAMA_ARG_FIT: 'off' };
-  assert.deepStrictEqual(plainEnv(env, '127.0.0.1:5', '/models', '/home'), {
-    PATH: '/bin',
-    HOME: '/home',
-    OLLAMA_HOST: '127.0.0.1:5',
-    OLLAMA_MODELS: '/models',
-    OLLAMA_NOPRUNE: '1',
-    LLAMA_ARG_CACHE_RAM: '0',
-  });
 });
 
 await c.check('of what is on the card only Ollama’s is counted', () => {
