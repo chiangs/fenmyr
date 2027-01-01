@@ -54,6 +54,8 @@ const run = (raw: Raw, calls: Call[], after: (line: string) => void | Promise<vo
         .flatMap(s => (s.path === '/api/chat' && isRecord(s.body) ? [s.body] : [])),
   };
 };
+const sentText = (b: Record<string, unknown>) =>
+  Array.isArray(b.messages) && isRecord(b.messages[0]) ? b.messages[0].content : undefined;
 const isWork = (b: Record<string, unknown>) => Array.isArray(b.messages) && b.messages.length > 0;
 
 const c = checks({
@@ -88,7 +90,7 @@ await c.check('a call is sent as the app sends it, and everything about its answ
     cached: 0,
     wrote: 7,
   });
-  assert.ok(ms.total >= ms.first && ms.first >= 0 && kept.estimate > 500);
+  assert.ok(ms.total >= ms.first && ms.first >= 0 && kept.chars === String(sentText(edit)).length);
   assert.deepStrictEqual([kept.loaded.bytes, kept.loaded.onCard], [1_000_000_000, 1_000_000_000]);
 });
 

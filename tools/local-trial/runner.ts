@@ -68,10 +68,11 @@ export async function runCalls(
       await pause(100, undefined, { signal: late });
   }
 
-  async function answerTo(call: Call): Promise<Pick<Run, 'estimate' | 'outcome'>> {
+  async function answerTo(call: Call): Promise<Pick<Run, 'chars' | 'outcome'>> {
     const sent = sentFor(call, full);
-    if (!sent) return { estimate: 0, outcome: { kind: 'refused', by: 'app' } };
+    if (!sent) return { chars: 0, outcome: { kind: 'refused', by: 'app' } };
     const { prompt, format, cap, estimate } = sent,
+      chars = prompt.length,
       { tag, window, job, think, temperature } = call;
     try {
       const { ms, ...said } = await host.chat(
@@ -89,15 +90,15 @@ export async function runCalls(
           finish: FINISH[think ? 'thinking' : 'plain'],
         },
       );
-      return { estimate, outcome: { kind: 'answered', ...said, ms: { first: ms.first, total: ms.total } } };
+      return { chars, outcome: { kind: 'answered', ...said, ms: { first: ms.first, total: ms.total } } };
     } catch (e) {
       if (signal?.aborted || !(e instanceof HostError)) throw e;
-      if (e.code === 'not-sent') return { estimate, outcome: { kind: 'refused', by: 'server' } };
+      if (e.code === 'not-sent') return { chars, outcome: { kind: 'refused', by: 'server' } };
       // a server that has gone would make every call after this one look like the model's fault
       await host.get(at, '/api/version', within(ASK_SECONDS, signal)).catch(() => {
         throw new Error("Ollama doesn't answer any more. Start it and run this again, to go on from here.");
       });
-      return { estimate, outcome: { kind: 'failed', code: e.code, why: e.message } };
+      return { chars, outcome: { kind: 'failed', code: e.code, why: e.message } };
     }
   }
 
@@ -117,10 +118,10 @@ export async function runCalls(
         now = { tag: call.tag, window: call.window, loaded: await load(call.tag, call.window) };
         say(`${call.tag} at ${call.window}, loaded in ${Math.round(now.loaded.ms / 1000)} s`);
       }
-      const { estimate, outcome } = await answerTo(call);
+      const { chars, outcome } = await answerTo(call);
       // one that was asked for by somebody else meanwhile may have slowed this call
       await nothingElse(call.tag);
-      raw.add({ ...call, at: new Date().toISOString(), estimate, loaded: now.loaded, outcome });
+      raw.add({ ...call, at: new Date().toISOString(), chars, loaded: now.loaded, outcome });
       const how = outcome.kind === 'answered' ? `${(outcome.ms.total / 1000).toFixed(1)} s` : outcome.kind;
       say(`${i + 1} of ${todo.length}: ${call.task}, ${how}`);
     }

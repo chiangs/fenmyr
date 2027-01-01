@@ -9,8 +9,8 @@ import { callSchema, keyOf } from './matrix.ts';
 const runSchema = z.object({
   ...callSchema.shape,
   at: z.string(),
-  /** What Fenmyr took the prompt to be, in tokens. */
-  estimate: z.number(),
+  /** How long the prompt was, in characters, to set beside the tokens the server read. */
+  chars: z.number(),
   /** How long the model took to load before this call and the ones around it, and the memory it then took, in all and of the
    *  graphics card's. */
   loaded: z.optional(z.object({ ms: z.number(), bytes: z.number(), onCard: z.number() })),

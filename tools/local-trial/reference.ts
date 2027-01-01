@@ -31,7 +31,7 @@ export async function runReference(
         total = Math.round(performance.now() - from);
       outcome = { kind: 'answered', text, cut: false, read: 0, cached: 0, wrote: 0, ms: { first: total, total } };
     }
-    raw.add({ ...call, at: new Date().toISOString(), estimate: sent?.estimate ?? 0, outcome });
+    raw.add({ ...call, at: new Date().toISOString(), chars: sent?.prompt.length ?? 0, outcome });
     say(`${call.task}: ${outcome.kind}`);
   };
 
