@@ -1744,6 +1744,7 @@
     "tests/trayThumb.ts": "A picture in the Unsorted list is a thumbnail: a tall one is cut off at a set height, and a short one keeps its own.",
     "tests/toolPanel.ts": "The tools as a panel at the top right and the bottom bar centred: where each sits, popups opening left of the panel, tucking by rows, group rows, and Just the board.",
     "tests/toolKeyColumn.ts": "Settings → Layout: each tool's key in a right-aligned keycap left of its switch, spelled as its tooltip spells it, in one column that ends at one edge, empty for a tool with none, never wrapping.",
+    "tests/coverKeys.ts": "With Settings, a dialog, setup or the What’s new card over the board, presses every shortcut and pastes, cuts and drops: the board stays as it was, and the keys a cover keeps still work.",
     "tests/keymap.ts": "The shortcut list in Settings → Board: a check that presses every shortcut's keys, the handler and tables agreeing on tool letters, and the list shown in groups with R and X under Wireframe.",
     "tests/toolbarTable.ts": "The toolbar table: line order, groups, mistakes named, tuck order and rows from small tables; in the app a button, Settings row and ··· name per row, and a saved Large opening as Default.",
     "tests/tour.ts": "The tour on today's layouts: each step rings a seen element, its card in the window and clear of the ring, at three sizes, on a phone and a prototype board, with moved or hidden panels, try-its done.",
