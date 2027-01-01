@@ -10,7 +10,7 @@ Sofie has taken pictures of the hall and the lamp. She would like to know who pa
 
 We asked four roofers and had an answer from three. All of them have been up there, and all of them say the same thing: the felt on the north side can be patched, and the south side has five years left at the most.
 
-Lund & Son want 48 000 for the patch and can start in the second week of May. They need the yard for their lift for four days, so nobody can park there. Fjell Roofing want 61 000, but that includes new metal around both chimneys, which the others say we should do sooner or later. They cannot come before August. The third, Nordtak, want 395 000 to do the whole roof at once, with a promise of thirty years.
+Ladder & Son want 48 000 for the patch and can start in the second week of May. They need the yard for their lift for four days, so nobody can park there. High Up Roofing want 61 000, but that includes new metal around both chimneys, which the others say we should do sooner or later. They cannot come before August. The third, Three Crows, want 395 000 to do the whole roof at once, with a promise of thirty years.
 
 Peder thinks we should patch now and save for the whole roof. Ragnhild thinks we will pay for the same scaffolding twice. Both are right in their way. Nobody has asked the bank yet what a loan for the whole roof would cost each flat in a month, and we cannot choose before we know.
 
@@ -18,7 +18,7 @@ Peder thinks we should patch now and save for the whole roof. Ragnhild thinks we
 
 The gutters on the street side are full. There is a small birch growing by the corner drainpipe, and it was already there in the pictures from the summer before last. When it rains hard, the water goes over the edge and down the wall, which is why the plaster by the bakery's window is green.
 
-Cleaning them costs 6 500 with a lift, and it ought to be done twice a year, in May and in November. We have paid for it once in four years. Lund & Son would do it for 2 000 if they are here with their lift anyway, so it makes sense to do it together with the patch on the roof.
+Cleaning them costs 6 500 with a lift, and it ought to be done twice a year, in May and in November. We have paid for it once in four years. Ladder & Son would do it for 2 000 if they are here with their lift anyway, so it makes sense to do it together with the patch on the roof.
 
 The drainpipe at the corner has come loose from its two lowest brackets. The caretaker has tied it up with wire. It has to be mended properly before the winter, since ice in a loose pipe is heavy, and it hangs right over the pavement where people wait for the bus. Peder asks about that at the same time.
 

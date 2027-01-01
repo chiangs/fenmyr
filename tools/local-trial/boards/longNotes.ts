@@ -11,7 +11,7 @@ const SAID = text.split(/^# /m).flatMap((part): Said[] => {
   return key && title && body ? [[key, title, body.trim()]] : [];
 });
 
-/** The long notes' keys, in fives by what they are about. */
-export const LONG_NOTES = SAID.map(([key]) => key);
+/** The long notes, by key, and what each is about, which its key begins with. */
+export const LONG_NOTES = Object.fromEntries(SAID.map(([key]) => [key, key.split('-')[0] ?? '']));
 
 export const longNotes = stored(B, 'The house this year', notes(B, SAID, { x: 0, y: 0 }, 5));

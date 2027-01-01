@@ -53,8 +53,8 @@ const PAPERS: readonly Said[] = [
 ];
 // in no group: four subjects, three notes each
 const LOOSE: readonly Said[] = [
-  ['quote-bergs', 'Quote: Berg’s Removals', '14 900, with packing. Free on 28 August.'],
-  ['quote-van', 'Quote: City Van', '8 200, and we pack it ourselves.'],
+  ['quote-blue', 'Quote: Big Blue Boxes', '14 900, with packing. Free on 28 August.'],
+  ['quote-van', 'Quote: Van With a Bell', '8 200, and we pack it ourselves.'],
   ['quote-two', 'Quote: Two Strong People', '11 500, with insurance.'],
   ['letter', 'Letter to regulars', 'With a map, and a voucher for the first week.'],
   ['notice', 'Notice on the door', 'We are moving 400 metres, not closing.'],
@@ -67,8 +67,10 @@ const LOOSE: readonly Said[] = [
   ['training', 'Learn the new till', 'One evening, with pizza.'],
 ];
 
-/** The loose notes' keys, in threes by what they are about. */
-export const MEDIUM_LOOSE = LOOSE.map(([key]) => key);
+/** The loose notes, by key, and what each is about. */
+export const MEDIUM_LOOSE = Object.fromEntries(
+  LOOSE.map(([key], i) => [key, ['removal', 'telling', 'opening', 'staff'][Math.floor(i / 3)] ?? '']),
+);
 
 export const medium = stored(B, 'Moving the shop', [
   ...group(B, { key: 'old', name: 'Old shop', notes: OLD, cols: 3 }, { x: 0, y: 0 }),
