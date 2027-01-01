@@ -1,7 +1,5 @@
 // The docs editor: a doc keeps every kind of formatting through save and reload, the toolbar and bubble menu work,
 // markdown shortcuts work, and a doc downloads as Word and as PDF-ready HTML.
-//   node tests/docs.ts
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
