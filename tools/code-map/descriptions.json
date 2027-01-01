@@ -2287,6 +2287,12 @@
     "tools/local-trial/reference.ts": "Runs every task of the trial of local models once on Claude Code, with the prompts a local model is sent.",
     "tools/local-trial/machine.ts": "What the trial of local models was run on: the graphics card, the processor, the memory, the system, the server and the commit.",
     "tests/trialMatrix.ts": "Tests with no app which calls the trial of local models makes: how many, one change at a time, no board twice in a row, and the app's prompt in each.",
-    "tests/trialRunner.ts": "Tests with no app the trial of local models against a stand-in server: what each call sends and keeps, going on after a stop, and not running beside another model."
+    "tests/trialRunner.ts": "Tests with no app the trial of local models against a stand-in server: what each call sends and keeps, going on after a stop, and not running beside another model.",
+    "tools/local-trial/score.ts": "Says whether an answer of the trial of local models is right, by rule: what the app makes of it through the app's own checks, then what the task says should have changed and nothing else.",
+    "tools/local-trial/bar.ts": "What a local model has to reach in the trial to be offered, fixed before the first run: how often it is right, how fast, the memory it may take, and what ships when which ones reach it.",
+    "tools/local-trial/summary.ts": "Works out the trial's figures from every answer it kept: rates with their spread, times and memory for each way a model was run, and the models to recommend.",
+    "tests/trialScore.ts": "Tests with no app what the trial of local models calls right: for each kind of task a right answer, and the wrong ones a small model gives in its place.",
+    "tests/trialSummary.ts": "Tests with no app the trial's figures, from made-up runs worked out by hand: rates and times, the bar, and which model is then picked.",
+    "tools/local-trial/figures.ts": "The app's figures for local models as they were when the trial was made, so the answers it kept are always read against the board their model was shown."
   }
 }

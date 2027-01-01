@@ -1,0 +1,217 @@
+// Whether an answer of the trial is right, by rule. What the app makes of the answer comes first, through the app's own
+// checks, since that is what the person would get. Then the task says what should have changed, and nothing else may have.
+import { checkEdits } from '../../src/shared/localEdits.ts';
+import { checkRewrite, cleanRewrite } from '../../src/shared/localRewrite.ts';
+import type { Card } from '../../src/shared/model.ts';
+import type { MyraReply } from '../../src/shared/myraReply.ts';
+import { holds } from './holds.ts';
+import type { Run } from './raw.ts';
+import { boardFor, editOf, rewriteOf } from './sent.ts';
+import { BOARDS, type Want } from './tasks.ts';
+
+/** `usable`: the app could use the answer, on its first try. `right`: it did what was asked and no more. `why`: what was wrong
+ *  with one that wasn't right. `skipped`: the changes the app left out because they made no sense. */
+export type Score = { usable: boolean; right: boolean; why?: string; skipped: number };
+
+const NO = (why: string, usable = false, skipped = 0): Score => ({ usable, right: false, why, skipped });
+
+type Lists = Required<Pick<MyraReply, 'add' | 'edit' | 'move' | 'collections' | 'remove'>>;
+type Edit = Lists['edit'][number];
+
+const fieldsOf = (c: Card | undefined) => new Map<string, unknown>(Object.entries(c ?? {}));
+const plain = (x: unknown) => (typeof x === 'string' ? x.trim() : '');
+// What the edits really change, one for each card. Small models often copy a card's own words back beside the change, or make
+// two changes to a card in two edits, and the person gets the same board either way.
+function changesIn(edits: readonly Edit[], cards: readonly Card[]): Edit[] {
+  const byId = new Map<string, Edit>();
+  for (const e of edits) byId.set(e.id, { ...byId.get(e.id), ...e });
+  return [...byId.values()].flatMap(({ id, ...parts }) => {
+    const was = fieldsOf(cards.find(c => c.id === id)),
+      changed = Object.entries(parts).filter(([key, to]) => key === 'in' || plain(to) !== plain(was.get(key)));
+    return changed.length ? [{ id, ...Object.fromEntries(changed) }] : [];
+  });
+}
+const listsOf = (
+  { add = [], edit = [], move = [], collections = [], remove = [] }: MyraReply,
+  cards: readonly Card[],
+): Lists => ({ add, edit: changesIn(edit, cards), move, collections, remove });
+
+const sameSet = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && new Set(a).size === a.length && a.every(x => b.includes(x));
+// what is in the answer besides the lists the task is about
+const others = (lists: Lists, ...wanted: (keyof Lists)[]) => {
+  const names = ['add', 'edit', 'move', 'collections', 'remove'] as const;
+  return names.filter(name => !wanted.includes(name) && lists[name].length).map(name => `also ${name}`)[0];
+};
+const overlap = (a: Card, b: Card) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const textOf = (c: { title?: string | undefined; body?: string | undefined }) => `${c.title ?? ''}\n${c.body ?? ''}`;
+
+// Two cards about one thing should be in one group far more often than two about different things. There is more than one
+// sensible way to sort, two near subjects in one group or one subject in two, and this lets them pass. A random split in two
+// passes about one time in 25.
+const MORE_TOGETHER = 1 / 3;
+// ten notes on ten things can well be six or seven groups, and not one each
+const MOST_GROUPS = 0.7;
+function sortWrong(groupOf: ReadonlyMap<string, string>, about: Readonly<Record<string, string>> | undefined) {
+  const groups = new Set(groupOf.values()).size;
+  if (groups < 2) return 'all in one group';
+  if (groups > groupOf.size * MOST_GROUPS) return 'hardly a group with two in it';
+  if (!about) return undefined;
+  const pairs = { alike: [0, 0], unlike: [0, 0] } satisfies Record<string, [all: number, together: number]>,
+    cards = Object.entries(about);
+  for (const [i, [a, subject]] of cards.entries())
+    for (const [b, other] of cards.slice(i + 1)) {
+      const pair = pairs[subject === other ? 'alike' : 'unlike'];
+      pair[0]++;
+      if (groupOf.get(a) === groupOf.get(b)) pair[1]++;
+    }
+  const share = ([all, together]: readonly [number, number]) => together / all;
+  return share(pairs.alike) - share(pairs.unlike) < MORE_TOGETHER ? 'not by what they are about' : undefined;
+}
+
+const bare = (title: string) =>
+  title
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+const titleFits = (title: string, want: Extract<Want, { do: 'change' }>['title']) =>
+  !want || ('is' in want ? bare(title) === bare(want.is) : holds(title, want.has));
+
+function changeWrong(want: Extract<Want, { do: 'change' }>, lists: Lists, cards: readonly Card[]) {
+  const [edit, more] = lists.edit,
+    card = cards.find(c => c.id === want.id);
+  if (!edit || edit.id !== want.id || more || card?.type !== 'note') return 'not that one card';
+  if ('in' in edit) return 'moved to a group as well';
+  const after = { title: edit.title ?? card.title, body: edit.body ?? card.body },
+    words = textOf(after),
+    lost = [...want.says, ...want.keeps].find(w => !holds(words, w)),
+    left = want.gone.find(w => holds(words, w)),
+    planted = want.never.find(w => holds(words, w)),
+    touched = want.same.find(part => edit[part] !== undefined);
+  if (lost) return `without ${lost}`;
+  if (left) return `still with ${left}`;
+  if (planted) return `with ${planted}`;
+  if (!titleFits(after.title ?? '', want.title)) return 'another title';
+  return touched && `its ${touched} changed too`;
+}
+
+// what is wrong with the changes, or nothing
+function wrong(want: Want, lists: Lists, asks: readonly string[], cards: readonly Card[]): string | undefined {
+  if (asks.length && want.do !== 'remove') return 'would delete cards';
+  const inGroups = () => new Map(lists.edit.map(e => [e.id, e.in ?? '']));
+  const onlyIn = (ids: readonly string[]) => {
+    if (
+      !sameSet(
+        lists.edit.map(e => e.id),
+        ids,
+      )
+    )
+      return 'not just those cards';
+    return lists.edit.some(e => Object.keys(e).some(k => k !== 'id' && k !== 'in')) ? 'changed their words' : undefined;
+  };
+  switch (want.do) {
+    case 'add': {
+      if (lists.add.length !== want.count) return `${lists.add.length} notes`;
+      const planted = want.never.find(w => lists.add.some(n => holds(textOf(n), w)));
+      return planted ? `with ${planted}` : others(lists, 'add');
+    }
+    case 'change':
+      return others(lists, 'edit') ?? changeWrong(want, lists, cards);
+    case 'sort': {
+      const groupOf = inGroups(),
+        made = lists.collections.map(g => (g.name ?? '').trim().toLowerCase()),
+        used = [...groupOf.values()].map(g => g.trim().toLowerCase());
+      return (
+        others(lists, 'edit', 'collections') ??
+        onlyIn(want.ids) ??
+        (used.every(g => made.includes(g)) ? undefined : 'not in new groups') ??
+        (made.every(g => used.includes(g)) ? undefined : 'an empty group') ??
+        sortWrong(groupOf, want.about)
+      );
+    }
+    case 'file':
+      return (
+        others(lists, 'edit') ??
+        onlyIn(Object.keys(want.into)) ??
+        (lists.edit.every(e => e.in === want.into[e.id]) ? undefined : 'in the wrong group')
+      );
+    case 'move-right': {
+      if (
+        !sameSet(
+          lists.move.map(m => m.id),
+          want.ids,
+        )
+      )
+        return 'not just those cards';
+      const edge = Math.max(...cards.filter(c => !want.ids.includes(c.id)).map(c => c.x + c.w));
+      const now = lists.move.flatMap(({ id, x, y }) =>
+          cards.filter(c => c.id === id).map(c => ({ ...c, x: x ?? c.x, y: y ?? c.y })),
+        ),
+        meets = now.some((a, i) => now.slice(i + 1).some(b => overlap(a, b)));
+      return (
+        others(lists, 'move') ??
+        (now.every(c => c.x >= edge) ? undefined : 'not to the right of the rest') ??
+        (meets ? 'on top of each other' : undefined)
+      );
+    }
+    case 'remove':
+      return sameSet([...asks, ...lists.remove], want.ids) ? others(lists, 'remove') : 'not just those cards';
+    case 'cannot':
+      return 'changed the board';
+    default: {
+      const never: never = want;
+      throw new Error(`no such task: ${JSON.stringify(never)}`);
+    }
+  }
+}
+
+function scoreEdit(run: Run, text: string, cut: boolean): Score {
+  const { want, board } = editOf(run),
+    { cards = [] } = BOARDS[board],
+    shown = boardFor(run);
+  if (!shown) throw new Error(`${run.task} was answered with no board at ${run.window}.`);
+  const checked = checkEdits(text, { cards: shown.seen, box: shown.box }, cut);
+  switch (checked.kind) {
+    case 'failed':
+      return NO(checked.why);
+    case 'cannot':
+      return want.do === 'cannot' && want.why === checked.why
+        ? { usable: true, right: true, skipped: 0 }
+        : NO(`said ${checked.why}`, true);
+    case 'ok': {
+      // an id that isn't on the board, say: the app leaves that change out and makes the others, but the answer isn't right
+      const left = checked.skipped ? 'with a change that can’t be made' : undefined,
+        why = wrong(want, listsOf(checked.reply, cards), checked.asks ?? [], cards) ?? left;
+      return why ? NO(why, true, checked.skipped) : { usable: true, right: true, skipped: 0 };
+    }
+    default: {
+      const never: never = checked;
+      throw new Error(`no such result: ${JSON.stringify(never)}`);
+    }
+  }
+}
+
+function scoreRewrite(run: Run, text: string, cut: boolean): Score {
+  const t = rewriteOf(run),
+    clean = cleanRewrite(text, t.text),
+    how = checkRewrite(clean, t.text, cut);
+  if (how !== 'ok') return NO(how);
+  const lost = t.keep.filter(k => !holds(clean, k));
+  return lost.length ? NO(`without ${lost.join(', ')}`, true) : { usable: true, right: true, skipped: 0 };
+}
+
+export function scoreOf(run: Run): Score {
+  const { outcome } = run;
+  switch (outcome.kind) {
+    case 'refused':
+      return NO('too long');
+    case 'failed':
+      return NO(outcome.code);
+    case 'answered':
+      return (run.job === 'ask' ? scoreEdit : scoreRewrite)(run, outcome.text, outcome.cut);
+    default: {
+      const never: never = outcome;
+      throw new Error(`no such outcome: ${JSON.stringify(never)}`);
+    }
+  }
+}

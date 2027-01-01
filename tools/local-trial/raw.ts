@@ -52,7 +52,7 @@ const startSchema = z.object({
 });
 export type Start = z.infer<typeof startSchema>;
 const aboutSchema = z.object({ v: z.literal(1), stage: z.string(), starts: z.array(startSchema) });
-type About = z.infer<typeof aboutSchema>;
+export type About = z.infer<typeof aboutSchema>;
 
 const parsed = <T>(schema: z.ZodMiniType<T>, text: string): T => {
   const json: unknown = JSON.parse(text);

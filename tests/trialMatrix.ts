@@ -1,6 +1,8 @@
 // The calls the trial of local models makes: how many, that stage 2 changes one thing at a time, and that no two in a row
 // begin with the same board, which a server would read from memory.
 import assert from 'node:assert';
+import { LOCAL_FIGURES, TRIALLED } from '../src/shared/localFigures.ts';
+import { FIGURES } from '../tools/local-trial/figures.ts';
 import { type Call, keyOf, pilot, readModels, reference, stage1, stage2 } from '../tools/local-trial/matrix.ts';
 import { editOf, figuresFor, sentFor } from '../tools/local-trial/sent.ts';
 import { checks } from './support/checks.ts';
@@ -136,6 +138,10 @@ await c.check('each call sends the app’s prompt, and one that thinks is given 
     assert.ok(sent.estimate + sent.cap <= c.window, `${c.task} at ${c.window}`);
   }
 });
+
+// until its result is in, and then the app's figures are the trial's and not the other way round
+if (!TRIALLED)
+  await c.check('the trial is run with the figures the app has', () => assert.deepStrictEqual(FIGURES, LOCAL_FIGURES));
 
 c.done();
 console.log('TRIAL MATRIX OK');
