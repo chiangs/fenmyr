@@ -26,12 +26,12 @@ export function figuresFor({ think }: Pick<Call, 'think'>): LocalFigures {
   };
 }
 
-export function editOf({ task }: Pick<Call, 'task'>): EditTask {
+function editOf({ task }: Pick<Call, 'task'>): EditTask {
   const t = EDITS.find(t => t.id === task);
   if (!t) throw new Error(`There is no edit called ${task}.`);
   return t;
 }
-export function rewriteOf({ task }: Pick<Call, 'task'>): RewriteTask {
+function rewriteOf({ task }: Pick<Call, 'task'>): RewriteTask {
   const t = REWRITES.find(t => t.id === task);
   if (!t) throw new Error(`There is no rewrite called ${task}.`);
   return t;
@@ -43,7 +43,7 @@ const bodyOf = (c: Card) => {
 };
 
 /** The board as this call's model is shown it, with the space its cards take. Undefined when none of it fits. */
-export function boardFor(call: Call): (NonNullable<ReturnType<typeof localBoard>> & { box: Box }) | undefined {
+function boardFor(call: Call): (NonNullable<ReturnType<typeof localBoard>> & { box: Box }) | undefined {
   const { board, ask, selected } = editOf(call),
     { cards = [], wires = [] } = BOARDS[board],
     figures = figuresFor(call),
