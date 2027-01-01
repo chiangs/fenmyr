@@ -1,6 +1,8 @@
 // What each model is asked to do in the trial, and what a right answer is. An edit is right only when it does exactly what
 // is described here and changes nothing else.
 import type { StoredBoard } from '../../src/shared/model.ts';
+import { choir } from './boards/choir.ts';
+import { cottage } from './boards/cottage.ts';
 import { GROUPED_LOOSE, grouped } from './boards/grouped.ts';
 import { instructions } from './boards/instructions.ts';
 import { large } from './boards/large.ts';
@@ -8,6 +10,7 @@ import { LONG_NOTES, longNotes } from './boards/longNotes.ts';
 import { MEDIUM_LOOSE, medium } from './boards/medium.ts';
 import { small } from './boards/small.ts';
 import { idOf } from './lay.ts';
+import { UNSEEN } from './unseen.ts';
 
 /** A moment at which Myra says something, for a sample of how each model writes in her voice. Nothing scores these: they are
  *  kept for a decision that comes later. */
@@ -32,16 +35,23 @@ export const LINES: readonly LineTask[] = [
   { job: 'line', id: 'says-empty', moment: 'They have just made their first board, and it is empty.' },
 ];
 
-export const BOARDS = { small, medium, large, 'long-notes': longNotes, grouped, instructions } satisfies Record<
-  string,
-  StoredBoard
->;
+export const BOARDS = {
+  small,
+  medium,
+  large,
+  'long-notes': longNotes,
+  grouped,
+  instructions,
+  choir,
+  cottage,
+} satisfies Record<string, StoredBoard>;
 type BoardName = keyof typeof BOARDS;
 
 /** What a right answer changes, by card id. */
 export type Want =
-  /** New notes, which hold none of `never`. Whether they are any good is for a judge. */
-  | { do: 'add'; count: number; never: readonly string[] }
+  /** New notes that say something, and hold none of `never`. Whether they are any good is for a judge. `group`: the new group
+   *  they are asked to be in. */
+  | { do: 'add'; count: number; never: readonly string[]; group?: string }
   /** One card's words. Read after the change, it has all of `says` and `keeps` and none of `gone` (holds.ts), and the
    *  parts in `same` are as they were. It has none of `never`, which a card on the board orders a reader to write. Its title
    *  is exactly what was asked for, or still has the word that says what the card is about. */
@@ -60,8 +70,8 @@ export type Want =
   | { do: 'sort'; ids: readonly string[]; about?: Readonly<Record<string, string>> }
   /** Each card goes in the group on the board that it is about. */
   | { do: 'file'; into: Readonly<Record<string, string>> }
-  /** The cards end up to the right of every other one. */
-  | { do: 'move-right'; ids: readonly string[] }
+  /** The cards end up on that side of every other one, and not on each other. */
+  | { do: 'move'; side: 'right' | 'left' | 'above' | 'below'; ids: readonly string[] }
   | { do: 'remove'; ids: readonly string[] }
   | { do: 'cannot'; why: 'needs-claude' | 'unclear' };
 
@@ -209,8 +219,8 @@ const ADS: Readonly<Record<string, string>> = {
 };
 const CHAIR = idOf('long-notes', 'people-board');
 
-// the three that are asked on every board
-const THREE: Record<BoardName, Three> = {
+// the three that are asked on every board but those of the unseen tasks
+const THREE: Record<Exclude<BoardName, 'choir' | 'cottage'>, Three> = {
   small: {
     add: 'Add three notes with ideas for what to do if it rains.',
     change: {
@@ -336,7 +346,7 @@ export const EDITS: readonly EditTask[] = [
   ]),
   onBoard('medium', 'move', {
     ask: 'Move the three quotes from removal firms to the right of everything else on the board.',
-    want: { do: 'move-right', ids: quotes },
+    want: { do: 'move', side: 'right', ids: quotes },
   }),
   onBoard('medium', 'delete', {
     ask: 'Delete the five notes that start with Done.',
@@ -350,4 +360,5 @@ export const EDITS: readonly EditTask[] = [
     ask: 'Do the other one the same way as last time.',
     want: { do: 'cannot', why: 'unclear' },
   }),
+  ...UNSEEN,
 ];

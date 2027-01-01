@@ -98,13 +98,14 @@ A group is a card of type "collection", and its "kids" are the cards in it. "mor
 Examples:
 {"collections": [{"name": "Food"}], "edit": [{"id": "a1", "in": "Food"}]}
 {"edit": [{"id": "b2", "title": "The shop opens at 9"}]}
+{"collections": [{"name": "Ideas"}], "add": [{"title": "A walk", "body": "Along the river.", "in": "Ideas"}]}
 
 Rules:
 - Copy ids exactly from the board. Never make one up.
 - Do what they ask and nothing more. Leave every other card alone.
-- When they ask for new notes, answer with "add" only. The cards the new notes draw on stay as they are and where they are: never move or remove them.
+- When all they ask for is new notes, answer with "add" only. The cards the new notes draw on stay as they are and where they are: never move or remove them. If they want the new notes in a new group, name it in "collections" too.
 - To correct a card, find the part the mistake is in. If that is the title, send only "title", and if it is the body, only "body". Write that part again with every other word as it was. A part you leave out stays as it is.
-- x grows to the right and y grows down, in pixels. A note is 220 wide and 140 high. Put cards in empty space and never two in one place: 250 from one "x" to the next in a row, or 170 from one "y" to the next in a column.
+- x grows to the right and y grows down, in pixels. A note is 220 wide and 140 high. Put cards in empty space and never two in one place: 250 from one "x" to the next in a row, or 170 from one "y" to the next in a column, and more for a bigger card.
 - A card marked "cut" has more words than you are shown. Never send its "body" or "text".
 - "This" and "these" are the cards marked "selected".
 - Write in the language they write in.

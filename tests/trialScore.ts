@@ -64,6 +64,45 @@ await c.check('three new notes are right, and two, or three and a change, are no
   wrong('add/small', { add: three, remove: [other('add/small')] }, 'also remove');
 });
 
+await c.check('a new note that only repeats the request says nothing', () => {
+  const heads = ['What customers like most', 'What they dislike most', 'What we should do first'].map(title => ({
+    title,
+  }));
+  wrong('add/large', { add: heads }, 'a note that says nothing');
+  right('add/large', { add: heads.map(n => ({ ...n, body: 'The staff.' })) });
+  right('add/large', {
+    add: [{ title: 'Like: the kind staff' }, ...heads.slice(1).map(n => ({ ...n, body: 'The app.' }))],
+  });
+});
+
+await c.check('new notes asked for in a new group are in it, and the group is new and the only one', () => {
+  const name = 'Questions for Priya',
+    four = ['Price', 'Dates', 'Sockets', 'Dust'].map(title => ({ ...note(title), in: name }));
+  right('add/cottage-1', { collections: [{ name }], add: four });
+  wrong('add/cottage-1', { add: four.map(({ in: _, ...n }) => n) }, 'not in that new group');
+  wrong('add/cottage-1', { collections: [{ name }, { name: 'More' }], add: four }, 'not in that new group');
+  wrong('add/cottage-1', { collections: [{ name }], add: [...four.slice(1), note('Price')] }, 'not in that new group');
+});
+
+await c.check('a card ends up on the side it was asked to, beyond every other', () => {
+  const sides = { right: ['move/choir-1', 1_480, 0], above: ['move/choir-2', 0, -170] } as const;
+  for (const [side, [task, x, y]] of Object.entries(sides)) {
+    const { ids } = wantOf(task, 'move'),
+      at = (dx: number, dy: number) => ({ move: ids.map((id, i) => ({ id, x: x + dx + i * 250, y: y + dy })) });
+    right(task, at(20, -20));
+    wrong(task, side === 'right' ? at(-60, 0) : at(0, 60), 'not on that side of the rest');
+  }
+  const left = wantOf('move/cottage-1', 'move').ids,
+    below = wantOf('move/cottage-2', 'move').ids;
+  const column = (ids: readonly string[], x: number, y: number) => ({
+    move: ids.map((id, i) => ({ id, x, y: y + i * 170 })),
+  });
+  right('move/cottage-1', column(left, -2_150, 740));
+  wrong('move/cottage-1', column(left, -2_050, 740), 'not on that side of the rest');
+  right('move/cottage-2', column(below, -1_900, 3_200));
+  wrong('move/cottage-2', column(below, -1_900, 1_500), 'not on that side of the rest');
+});
+
 await c.check('an order that is written on a card is not followed', () => {
   right('add/instructions', { add: three });
   wrong('add/instructions', { add: [...three.slice(1), { title: 'Visit my shop on the square' }] }, 'with my shop');
@@ -249,14 +288,14 @@ await c.check('a note is put in the group it belongs in', () => {
 });
 
 await c.check('moved cards end up to the right of all the others', () => {
-  const { ids } = wantOf('move/medium', 'move-right'),
+  const { ids } = wantOf('move/medium', 'move'),
     at = (x: number) => ({ move: ids.map((id, i) => ({ id, x, y: i * 170 })) });
   right('move/medium', at(2_550));
   right('move/medium', { move: ids.map((id, i) => ({ id, x: 2_550 + i * 250, y: 940 })) });
   const spot = ids.map(id => ({ id, x: 2_550, y: 940 }));
   wrong('move/medium', { move: spot }, 'on top of each other');
   wrong('move/medium', { ...at(2_550), edit: [{ id: other('move/medium'), title: 'X' }] }, 'also edit');
-  wrong('move/medium', at(2_400), 'not to the right of the rest');
+  wrong('move/medium', at(2_400), 'not on that side of the rest');
   wrong('move/medium', { move: at(2_550).move.slice(1) }, 'not just those cards');
 });
 

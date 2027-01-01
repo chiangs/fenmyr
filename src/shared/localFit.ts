@@ -122,12 +122,15 @@ function keepRanked(ranked: readonly Card[], chars: number, o: Omit<Shown, 'ther
   return kept;
 }
 
-/** The selected cards as the prompt names them. A pen stroke is never shown to a model, so it isn't one of them. */
+/** The selected cards as the prompt names them. A pen stroke is never shown to a model, so it isn't one of them, and a note
+ *  in a vault keeps its title to itself, as it does on the board. */
 export const namedIn = (
   cards: readonly Card[],
   selected: ReadonlySet<string>,
 ): { id: string; title?: string | undefined }[] =>
-  cards.filter(c => isShown(c) && selected.has(c.id)).map(c => ({ id: c.id, title: titleIn(c) }));
+  cards
+    .filter(c => isShown(c) && selected.has(c.id))
+    .map(c => ({ id: c.id, title: c.type === 'vaultNote' ? undefined : titleIn(c) }));
 
 /** `seen`: the cards as the model was shown them, which is what its answer is checked against. `left`: the ids of the
  *  cards left out to fit, and `shortened` of the ones whose words were cut. */

@@ -48,6 +48,8 @@ await c.check('each board has the cards the plan says', () => {
     'long-notes': { cards: 20, groups: 0, lists: 0, loose: 20, wires: 0 },
     grouped: { cards: 40, groups: 4, lists: 0, loose: 8, wires: 25 },
     instructions: { cards: 30, groups: 0, lists: 0, loose: 30, wires: 0 },
+    choir: { cards: 31, groups: 0, lists: 0, loose: 31, wires: 0 },
+    cottage: { cards: 78, groups: 3, lists: 1, loose: 52, wires: 0 },
   });
   for (const c of cardsOf(BOARDS['long-notes'])) {
     const words = wordsOf(c).split(/\s+/).length;
@@ -74,7 +76,7 @@ const named = (want: Want): readonly string[] => {
       return [want.id];
     case 'sort':
       return [...want.ids, ...Object.keys(want.about ?? {})];
-    case 'move-right':
+    case 'move':
     case 'remove':
       return want.ids;
     case 'file':
@@ -96,7 +98,7 @@ await c.check('every card a task names is on its board, and each task has a name
   }
   const names = [...EDITS, ...REWRITES].map(t => t.id);
   assert.strictEqual(new Set(names).size, names.length);
-  assert.deepStrictEqual([REWRITES.length, EDITS.length], [6, 22]);
+  assert.deepStrictEqual([REWRITES.length, EDITS.length], [6, 34]);
 });
 
 await c.check(
@@ -120,7 +122,8 @@ await c.check('each task names all of the cards it is about, and no others', () 
   for (const { id, board: on, want } of EDITS) {
     const board = BOARDS[on];
     if (want.do === 'remove') same(want.ids, titled(board, /^Done/), id);
-    if (want.do === 'move-right') same(want.ids, titled(board, /^Quote/), id);
+    if (id === 'move/medium') same(want.do === 'move' ? want.ids : [], titled(board, /^Quote/), id);
+    if (id === 'move/cottage-2') same(want.do === 'move' ? want.ids : [], titled(board, /^Window quote/), id);
     if (want.do === 'sort' && !id.endsWith('/large') && !id.endsWith('/instructions'))
       same(want.ids, looseIn(board), id);
     if (want.do === 'sort' && want.about)
@@ -186,7 +189,7 @@ await c.check('no board has its cards one subject after another, which would giv
 
 await c.check('the cards to sort are in no group, and the ones to move neither', () => {
   for (const { id, board, want } of EDITS) {
-    if (want.do !== 'sort' && want.do !== 'file' && want.do !== 'move-right') continue;
+    if (want.do !== 'sort' && want.do !== 'file' && want.do !== 'move') continue;
     const held = kidsIn(BOARDS[board]),
       cards = want.do === 'file' ? Object.keys(want.into) : want.ids;
     assert.ok(cards.length && !cards.some(c => held.has(c)), id);

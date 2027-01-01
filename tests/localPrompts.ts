@@ -90,6 +90,7 @@ await c.check('the edit prompt says what the check would refuse', () => {
     /move the group and not a card/,
     /marked "cut", answer/,
     /new notes, answer with "add" only/,
+    /new notes in a new group, name it in "collections" too/,
     /If that is the title, send only "title"/,
     /stays as it is, where it is\.$/,
   ])

@@ -350,6 +350,12 @@ await c.check('when no card fits, there is no board, and not an empty one', () =
 await c.check('a board with nothing to show is an empty list', () => {
   const drawing: Card = { ...at('d'), type: 'drawing', pts: [], ow: 1, oh: 1 };
   assert.deepStrictEqual(namedIn([drawing, note('n'), note('o')], new Set(['d', 'n'])), [{ id: 'n', title: 'Tn' }]);
+  const own: Card = { ...at('v'), type: 'vaultNote', title: 'Salary', path: 'Salary.md' };
+  assert.deepStrictEqual(
+    namedIn([own], new Set(['v'])),
+    [{ id: 'v', title: undefined }],
+    'nor a vault note’s title said',
+  );
   for (const cards of [[], [drawing]]) {
     const got = fit(cards, 100);
     assert.deepStrictEqual([got.board, got.left, got.shortened, got.tokens], ['[]', [], [], 2]);

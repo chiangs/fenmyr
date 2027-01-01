@@ -19,7 +19,7 @@ function rightTo(want: Want): object | undefined {
       return { remove: want.ids };
     case 'cannot':
       return { cannot: want.why };
-    case 'move-right':
+    case 'move':
       return { move: want.ids.map((id, i) => ({ id, x: 2_550, y: i * 170 })) };
     default:
       return undefined;
@@ -210,7 +210,7 @@ await c.check('nothing is decided from a stage that isn’t finished, or from a 
     all = stage1(list).map(call => ({ ...runOf('small', 1, true), ...call }));
   assert.strictEqual(summaryOf([about], all, list).rows.length, 2, 'and none for the lines in Myra’s voice');
   assert.throws(() => summaryOf([about], all.slice(0, -3), list), /isn't finished.*small \(3\)/);
-  assert.throws(() => summaryOf([about], all, models), /other \(145\)/, 'a model that was never run');
+  assert.throws(() => summaryOf([about], all, models), /other \(205\)/, 'a model that was never run');
   assert.throws(() => summaryOf([about], [...all, ...all.slice(0, 1)], list), /more than one of these folders/);
 });
 
