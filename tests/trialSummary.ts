@@ -113,6 +113,13 @@ await c.check('times are the middle ones, and the first word is not timed on a p
     runOf('small', i, true, { answer: { cached: 600, ms: { load: 0, first: 10, total: 1_010 } } }),
   );
   const row = rowOf([...times, ...kept]);
+  const reloaded = runOf('small', 9, true, { answer: { ms: { load: 9_000, first: 9_500, total: 11_500 } } });
+  const two = rowOf([runOf('small', 1, true), reloaded]);
+  assert.deepStrictEqual(
+    [two.done, two.first, two.calls, two.right.rate],
+    [2_500, 500, 2, 1],
+    'nor one it was loaded in',
+  );
   const partly = [1, 2].map(i => runOf('small', i, true, { answer: { cached: 300 } }));
   assert.strictEqual(rowOf(partly).first, 500, 'a few words that every prompt begins with are no matter');
   assert.strictEqual(row.first, 2_000);

@@ -196,6 +196,8 @@ export async function ollamaStandIn() {
       const goes = typeof body === 'object' && body !== null && 'keep_alive' in body && body.keep_alive === 0;
       if (!goes) {
         await sleep(model.loads ?? 0);
+        // one nobody waits for any more is not loaded after all, as Ollama does it
+        if (res.destroyed) return;
         loaded.set(tag, askedWindow(body));
       } else if (model.leaves) setTimeout(() => loaded.delete(tag), model.leaves);
       else loaded.delete(tag);

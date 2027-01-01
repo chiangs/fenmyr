@@ -6,6 +6,10 @@ import path from 'node:path';
 import { z } from 'zod/mini';
 import { callSchema, keyOf } from './matrix.ts';
 
+/** A model that is loaded says it took a few tenths of this to load, in milliseconds. One that says more was loaded again
+ *  inside the answer's time, after the server or its runner came down, and that time is no figure. */
+export const RELOADED = 1_000;
+
 const runSchema = z.object({
   ...callSchema.shape,
   at: z.string(),
@@ -24,7 +28,7 @@ const runSchema = z.object({
       read: z.number(),
       cached: z.number(),
       wrote: z.number(),
-      /** `load` is next to nothing, since the model is loaded before it is asked. */
+      /** `load` is next to nothing, since the model is loaded before it is asked, unless it was loaded again meanwhile. */
       ms: z.object({ load: z.number(), first: z.number(), total: z.number() }),
       /** What the server counts for reading the prompt and for writing the answer, in milliseconds. */
       spent: z.object({ reading: z.number(), writing: z.number() }),
@@ -83,7 +87,9 @@ export function openRaw(dir: string) {
     /** Each start is kept, since a run may be picked up on another commit or beside another program. */
     begin(stage: string, start: Start) {
       const starts = [...(this.about()?.starts ?? []), start];
-      fs.writeFileSync(about, `${JSON.stringify({ v: 1, stage, starts } satisfies About, null, 2)}\n`);
+      // whole or not at all, since half of one would stop the next start
+      fs.writeFileSync(`${about}.new`, `${JSON.stringify({ v: 1, stage, starts } satisfies About, null, 2)}\n`);
+      fs.renameSync(`${about}.new`, about);
     },
   };
 }

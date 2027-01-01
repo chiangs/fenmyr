@@ -269,7 +269,10 @@ await c.check('a model that was loaded again inside a call is loaded apart, and 
     });
   await r.done;
   assert.ok(r.lines.some(l => /loaded again in the middle of grammar/.test(l)));
-  assert.strictEqual(r.bodies().filter(isWork).length, 3);
+  assert.deepStrictEqual(
+    r.bodies().map(b => (isWork(b) ? 'ask' : b.keep_alive === 0 ? 'let go' : 'load')),
+    ['load', 'ask', 'ask', 'let go', 'load', 'ask', 'let go'],
+  );
   assert.deepStrictEqual(
     raw.runs.map(k => k.outcome.kind === 'answered' && k.outcome.ms.load),
     [121, 121],
@@ -277,18 +280,10 @@ await c.check('a model that was loaded again inside a call is loaded apart, and 
 });
 
 await c.check('an answer that never comes is kept as a failure, and the run goes on', async () => {
-  const raw = fresh(),
-    say = (line: string) => server.mode(line.startsWith('1 of') ? 'stuck' : 'ok');
+  const raw = fresh();
   // its first words come at once, and then nothing
   server.replies({ text: 'Hello' }, { text: 'Hello there', pause: 5_000 });
-  await run(
-    raw,
-    [call('tone'), call('grammar'), call('numbers')],
-    line => void (line.startsWith('2 of') && say(line)),
-    {
-      plain: 0.3,
-    },
-  ).done;
+  await run(raw, [call('tone'), call('grammar'), call('numbers')], () => {}, { plain: 0.3 }).done;
   assert.deepStrictEqual(
     raw.runs.map(k => k.outcome.kind),
     ['answered', 'failed', 'answered'],
@@ -320,6 +315,12 @@ await c.check('a run that is stopped lets its model go, and loses only the call 
     });
   await assert.rejects(b.done, /^Error: Stopped\.$/);
   assert.strictEqual(b.bodies().filter(isWork).length, 1);
+  server.models([{ tag: 'small:4b', window: 40_000, loads: 400 }]);
+  const loading = new AbortController(),
+    l = run(fresh(), calls, () => {}, { signal: loading.signal });
+  setTimeout(() => loading.abort(new Error('Stopped.')), 150);
+  await assert.rejects(l.done, /^Error: Stopped\.$/, 'also while a model is loading');
+  server.models(MODELS);
 });
 
 await c.check('a server that is slow to list its models is asked again, and one that is off is named', async () => {

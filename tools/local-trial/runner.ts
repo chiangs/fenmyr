@@ -5,16 +5,13 @@ import { HostError } from '../../src/shared/hostError.ts';
 import { isRecord } from '../../src/shared/model.ts';
 import { type Host, wordsOf } from './host.ts';
 import type { Call } from './matrix.ts';
-import type { Raw, Run } from './raw.ts';
+import { type Raw, RELOADED, type Run } from './raw.ts';
 import { sentFor } from './sent.ts';
 
 /** The longest to wait, in seconds. Far longer than the app waits for an answer, since a slow one is a figure too, and one that
  *  runs over this has failed. */
 const WAITS = { plain: 120, thinking: 300, load: 600, unload: 30, other: 10 };
 const LOADED_FOR = '30m';
-// A model that is loaded says it took a few tenths of this to load. One that says more was loaded again inside the answer's
-// time, after the server or its runner came down.
-const RELOADED = 1_000;
 
 type Loaded = NonNullable<Run['loaded']>;
 type Going = { tag: string; window: number; bytes: number; onCard: number };
@@ -154,7 +151,7 @@ export async function runCalls(calls: readonly Call[], { host, raw, signal, say,
       now = { tag: call.tag, window: call.window, loaded: await load(call.tag, call.window) };
       say(`${nameOf(call)}, loaded in ${Math.round(now.loaded.ms / 1000)} s`);
     } catch (e) {
-      if (signal?.aborted) throw e;
+      signal?.throwIfAborted();
       await alive();
       await letGo(call.tag);
       leaveOut(call, e instanceof Error ? e.message : String(e));
@@ -185,6 +182,7 @@ export async function runCalls(calls: readonly Call[], { host, raw, signal, say,
       // one that was deleted meanwhile says nothing of how well it does
       if (outcome.kind === 'failed' && outcome.code === 'no-model') {
         leaveOut(call, outcome.why);
+        await letGo(call.tag);
         now = undefined;
         continue;
       }

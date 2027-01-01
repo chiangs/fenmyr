@@ -12,11 +12,12 @@ import {
   shortOf,
 } from './bar.ts';
 import { type Call, isBase, keyOf, stage1, type TrialModel } from './matrix.ts';
-import type { About, Run } from './raw.ts';
+import { type About, RELOADED, type Run } from './raw.ts';
 import { type Score, scoreOf } from './score.ts';
 
 type Job = Exclude<Run['job'], 'line'>;
-/** One model, run one way, at one job. Times are the middle of its answers, in milliseconds. */
+/** One model, run one way, at one job. Times are the middle of its answers, in milliseconds, without the ones a
+ *  model was loaded in. */
 export type Row = Figures & {
   tag: string;
   job: Job;
@@ -76,7 +77,7 @@ function missesOf(list: readonly Scored[]) {
 
 function rowOf(list: readonly Scored[], first: Judged): Row {
   const runs = list.map(({ run }) => run),
-    answers = answersIn(runs),
+    answers = answersIn(runs).filter(a => a.ms.load <= RELOADED),
     { tag, job, window, prompt, think, temperature, loaded } = first,
     gb = loaded && loaded.bytes / 1e9;
   const figures: Figures = {
