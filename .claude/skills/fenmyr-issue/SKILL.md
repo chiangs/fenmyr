@@ -8,6 +8,20 @@ description: Take a Fenmyr issue from an idea to a plan that can be built. Use w
 There are three moments, and each one ends by itself. The next starts when the maintainer asks for it. The plan lives
 in the issue's body, so a session that builds it needs nothing from the session that wrote it.
 
+## Read main, not the checkout
+
+Everything an issue or a plan says is true of `origin/main` as it is now, never of the checkout the session started in,
+which can be days behind. Before reading, searching, building or trying anything for either:
+
+1. `git fetch origin main`, then `git rev-list --count HEAD..origin/main`.
+2. If that is not 0, work in a worktree of `origin/main` (`git worktree add --detach .claude/worktrees/<name> origin/main`,
+   with `node_modules` as CLAUDE.md's worktree rule says), and read, search, build and try there.
+3. The commit in "Read at", "Tried in a build of" and "Plan checked against main at" is the one the files were read
+   at, from `git rev-parse --short HEAD` in that worktree, not the one `origin/main` printed.
+
+Nothing checks this: a session that skips it writes a plan that looks the same. It is here because a plan was once
+written from a checkout 39 commits behind `main`, with `main`'s commit on its last line.
+
 ## 1. An idea becomes an issue
 
 Write enough to pick it up later, and no more. It is not a plan yet.
