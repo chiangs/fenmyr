@@ -4,6 +4,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { HostError } from '../../src/shared/hostError.ts';
 import { isRecord } from '../../src/shared/model.ts';
 import { type Host, wordsOf } from './host.ts';
+import type { OnCard } from './machine.ts';
 import type { Call } from './matrix.ts';
 import { isKept, type Raw, RELOADED, type Run } from './raw.ts';
 import { sentFor } from './sent.ts';
@@ -12,8 +13,6 @@ import { sentFor } from './sent.ts';
  *  runs over this has failed. */
 const WAITS = { plain: 120, thinking: 300, load: 600, unload: 30, other: 10 };
 const LOADED_FOR = '30m';
-/** How much more of the card a model may take once it is asked something, in bytes. In the pilot it was 40 MB. */
-const GROWS = 500e6;
 
 type Loaded = NonNullable<Run['loaded']>;
 type Going = { tag: string; window: number; bytes: number; onCard: number };
@@ -41,7 +40,7 @@ export type Running = {
   /** Called once nothing stands in the way of the run, before anything is loaded. */
   begin: () => Promise<void>;
   /** What every model that is loaded takes of the graphics card, on any server. Undefined where that can't be known. */
-  onTheCard: () => number | undefined;
+  onTheCard: () => OnCard | undefined;
   /** Whether the model loaded last didn't fit on it, for a server that says so. */
   spilled?: () => boolean;
   waits?: typeof WAITS;
@@ -91,13 +90,13 @@ export async function runCalls(
     // a model that can't have so large a window gets a smaller one without a word
     if (m.window !== window) throw new Error(`${tag} was loaded with a window of ${m.window}, not ${window}.`);
     if (spilled?.()) throw new Error(`${tag} doesn't fit on the graphics card beside what else is on it.`);
-    const card = onTheCard();
+    const card = onTheCard()?.bytes;
     if (card === 0) say(`${tag} isn't on the graphics card at all, so its memory is what Ollama says it is.`);
     return { ms, bytes: m.bytes, onCard: m.onCard, ...(card ? { card } : {}) };
   }
   // the card gives the memory back a moment after the server says the model is gone
   async function cardIsFree() {
-    for (let tries = 0; onTheCard(); tries++) {
+    for (let tries = 0; onTheCard()?.models; tries++) {
       if (tries === 20)
         throw new Error(
           'Another Ollama has a model on the graphics card, which would spoil the figures. Stop it first.',
@@ -222,10 +221,13 @@ export async function runCalls(
       const still = await nothingElse(call.tag);
       if (still?.window !== call.window) now = undefined;
       // and so may one on another server, which only the card knows of
-      if (on.loaded.card && (onTheCard() ?? 0) > on.loaded.card + GROWS)
+      const card = onTheCard();
+      if (card && card.models > 1)
         throw new Error(
           'Another Ollama has loaded a model on the graphics card, which would spoil the figures. Stop it and run this again.',
         );
+      // it may take more of it once it has been asked something long
+      if (card && on.loaded.card) on.loaded = { ...on.loaded, card: Math.max(on.loaded.card, card.bytes) };
       if (outcome.kind === 'answered' && outcome.ms.load > RELOADED && !again.has(call)) {
         again.add(call);
         say(`${call.tag} was loaded again in the middle of ${call.task}, which is asked again.`);

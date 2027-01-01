@@ -11,9 +11,9 @@
 //   node tools/local-trial.ts pack <folder>          one compressed file of a run's folder, to attach to the issue
 //
 // The models are listed in tools/local-trial/models.json, or in the file after --models. What a run leaves is in
-// local-trial-runs/, which git ignores, or in the folder after --into, in one named for its day and stage. A run that is stopped goes on where it was
-// when it is started again, and --fresh starts a new one. Stage 2 takes the best models from the summary of stage 1 when none
-// are named. Nothing is downloaded: a model that isn't there is named.
+// local-trial-runs/, which git ignores, or in the folder after --into, in one named for its day and stage. A run that is
+// stopped goes on where it was when it is started again, and --fresh starts a new one. Stage 2 takes the best models from the
+// summary of stage 1 when none are named. Nothing is downloaded: a model that isn't there is named.
 //
 // Add --serve <folder> to every run that counts, with the folder Ollama keeps its models in (/var/lib/ollama, or
 // ~/.ollama/models). It starts a server for the run with the settings Ollama comes with, whatever the one on this computer is
@@ -73,8 +73,11 @@ async function make(stage: string, callsOf: (host: Awaited<ReturnType<typeof loa
     throw new Error('Name a server with --server, or a folder of models with --serve, not both.');
   const dir = folderFor(stage),
     raw = openRaw(dir),
-    onOwn = raw.about()?.starts.some(s => s.machine.settings);
-  if (onOwn && !o.serve) throw new Error('This run was begun with --serve. Add it to go on, or --fresh to start anew.');
+    last = raw.about()?.starts.at(-1);
+  if (last && !!last.machine.settings !== !!o.serve)
+    throw new Error(
+      `This run was begun ${o.serve ? 'without' : 'with'} --serve, and its figures can't be mixed. Go on as it was begun, or add --fresh to start anew.`,
+    );
   const host = await loadHost(path.join(dir, 'app-data')),
     stop = new AbortController();
   // the call under way is lost, and the model is let go. However often it is told, since it is on its way already.

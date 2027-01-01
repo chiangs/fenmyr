@@ -135,6 +135,10 @@ await c.check('a model takes the memory the card says, where the card was asked'
   const { gb, memory } = rowOf([runOf('small', 1, true, { loaded: { ...loaded, card: 12 * GB } })]);
   assert.deepStrictEqual([gb, memory], [12, '24gb']);
   assert.strictEqual(rowOf([runOf('small', 1, true, { loaded })]).gb, 1);
+  const grew = [undefined, 9 * GB, 11 * GB, 10 * GB].map((card, i) =>
+    runOf('small', i, true, { loaded: card ? { ...loaded, card } : loaded }),
+  );
+  assert.strictEqual(rowOf(grew).gb, 11, 'the most it took');
 });
 
 await c.check('a call that failed or was too long counts against the model, and has no time', () => {

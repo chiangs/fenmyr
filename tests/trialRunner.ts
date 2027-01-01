@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { isRecord } from '../src/shared/model.ts';
 import { loadHost } from '../tools/local-trial/host.ts';
-import { takenBy } from '../tools/local-trial/machine.ts';
+import { type OnCard, takenBy } from '../tools/local-trial/machine.ts';
 import type { Call } from '../tools/local-trial/matrix.ts';
 import { openRaw, type Raw } from '../tools/local-trial/raw.ts';
 import { installed, runCalls } from '../tools/local-trial/runner.ts';
@@ -42,7 +42,7 @@ let folders = 0;
 const fresh = () => openRaw(path.join(work, `runs-${++folders}`));
 const start = { at: 'now', commit: 'abc', machine: { card: '', processor: '', memoryGB: 1, system: '', server: '' } };
 const WAITS = { plain: 5, thinking: 5, load: 5, unload: 5, other: 5 };
-type More = { signal?: AbortSignal; plain?: number; onTheCard?: () => number | undefined; spilled?: () => boolean };
+type More = { signal?: AbortSignal; plain?: number; onTheCard?: () => OnCard | undefined; spilled?: () => boolean };
 const run = (
   raw: Raw,
   calls: Call[],
@@ -341,17 +341,19 @@ await c.check('a run that is stopped lets its model go, and loses only the call 
 
 await c.check('the memory a model takes is what the card says, once whatever was there before is gone', async () => {
   const raw = fresh(),
-    // what was let go a moment ago, twice, and then the model
-    said = [5, 5, 0, 7_000_000_000, 7_040_000_000];
+    none = { models: 0, bytes: 0 },
+    one = (bytes: number) => ({ models: 1, bytes }),
+    // what was let go a moment ago, twice, and then the model, which takes more once it is asked
+    said = [one(5), one(5), none, one(7_000_000_000), one(8_000_000_000)];
   await run(raw, [call('tone')], () => {}, { onTheCard: () => said.shift() }).done;
-  assert.strictEqual(raw.runs[0]?.loaded?.card, 7_000_000_000);
+  assert.strictEqual(raw.runs[0]?.loaded?.card, 8_000_000_000);
   assert.deepStrictEqual(said, []);
-  const later = [0, 7_000_000_000, 7_040_000_000, 14_000_000_000],
+  const later = [none, one(7_000_000_000), one(7_000_000_000), { models: 2, bytes: 7_300_000_000 }],
     two = fresh(),
     during = run(two, [call('tone'), call('grammar')], () => {}, { onTheCard: () => later.shift() });
   await assert.rejects(during.done, /Another Ollama has loaded a model/);
   assert.strictEqual(two.runs.length, 1, 'and the figure it may have spoilt isn’t kept');
-  const beside = run(fresh(), [call('tone')], () => {}, { onTheCard: () => 5 });
+  const beside = run(fresh(), [call('tone')], () => {}, { onTheCard: () => one(5) });
   await assert.rejects(beside.done, /Another Ollama has a model on the graphics card/);
   assert.deepStrictEqual(kinds(beside.bodies()), []);
 });
@@ -399,8 +401,8 @@ await c.check('each start is written down with what it ran on, and only once it 
 
 await c.check('of what is on the card only Ollama’s is counted', () => {
   const list = '/usr/bin/shell, 1748\n/usr/lib/ollama/llama-server --model /a,b, 5226\n/opt/editor --type=gpu, 136';
-  assert.strictEqual(takenBy(list), 5226 * 1024 * 1024);
-  assert.strictEqual(takenBy('/usr/bin/shell, 1748'), 0);
+  assert.deepStrictEqual(takenBy(list), { models: 1, bytes: 5226 * 1024 * 1024 });
+  assert.deepStrictEqual(takenBy('/usr/bin/shell, 1748'), { models: 0, bytes: 0 });
 });
 
 await c.check('the calls are counted in the trial’s folder, and the host is loaded from no other', async () => {

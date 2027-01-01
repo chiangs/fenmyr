@@ -26,6 +26,8 @@ program(
   `const fs = require('node:fs');
 fs.writeFileSync(process.env.STAND_IN_PID, String(process.pid));
 if (process.env.STAND_IN === 'deaf') process.on('SIGTERM', () => {});
+if (process.env.STAND_IN === 'spills')
+  console.log('starting llama-server\\nprojected to use 30 MiB\\ncannot meet free memory target of 1 MiB');
 if (process.env.STAND_IN === 'silent') setInterval(() => {}, 1000);
 else import(${JSON.stringify(path.join(ROOT, 'tests/support/ollamaStandIn.ts'))}).then(async m => {
   const s = await m.ollamaStandIn(Number(process.env.OLLAMA_HOST.split(':')[1]));
@@ -94,6 +96,13 @@ await c.check('a run on it says how it was set, and leaves no server behind', as
   const without = start('', '--into', r.into);
   assert.strictEqual(await without.code, 1);
   assert.match(without.said(), /begun with --serve/);
+});
+
+await c.check('a model that doesn’t fit on the card is left out of a run on it', async () => {
+  const r = start('spills', '--serve', models);
+  assert.strictEqual(await r.code, 1);
+  assert.match(r.said(), /small:4b doesn't fit on the graphics card.*Not run: small:4b at 16000/s);
+  assert.deepStrictEqual(openRaw(folderIn(r.into)).runs, []);
 });
 
 await c.check('it is gone too when the run is stopped, however that is done', async () => {

@@ -61,13 +61,13 @@ export async function serve(models: string, home: string, signal?: AbortSignal) 
   child.once('exit', code => {
     ended ??= `it ended with ${code}`;
   });
-  // with the program it runs the model in
+  // with the program it runs the model in, which may be there still when the server isn't
   const end = (how: NodeJS.Signals) => {
-    if (child.pid === undefined || ended !== undefined) return;
+    if (child.pid === undefined) return;
     try {
       process.kill(-child.pid, how);
     } catch {
-      // ignores on purpose: it has ended by itself meanwhile
+      // ignores on purpose: nothing of it is left
     }
   };
   const atOnce = () => end('SIGKILL');

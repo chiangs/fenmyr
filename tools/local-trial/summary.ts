@@ -81,7 +81,8 @@ function rowOf(list: readonly Scored[], first: Judged): Row {
   const runs = list.map(({ run }) => run),
     answers = answersIn(runs).filter(a => a.ms.load <= RELOADED && !isKept(a)),
     { tag, job, window, prompt, think, temperature } = first,
-    loaded = (runs.find(r => r.loaded?.card) ?? first).loaded,
+    most = Math.max(...runs.map(r => r.loaded?.card ?? 0)),
+    loaded = first.loaded && { ...first.loaded, ...(most ? { card: most } : {}) },
     gb = loaded && (loaded.card ?? loaded.bytes) / 1e9;
   const figures: Figures = {
     usable: rateOf(list, s => s.usable),

@@ -19,18 +19,18 @@ function said(program: string, ...args: string[]) {
   }
 }
 
-/** What the models that are loaded take of the graphics card, in bytes, as the card counts it. Ollama's own figure leaves out
- *  most of a model that runs with a smaller one beside it. Undefined where the card can't be asked. */
-export function onTheCard(): number | undefined {
+/** How many models are on the graphics card, on any server, and what they take of it in bytes, as the card counts it. Ollama's
+ *  own figure leaves out most of a model that runs with a smaller one beside it. Undefined where the card can't be asked. */
+export type OnCard = { models: number; bytes: number };
+export function onTheCard(): OnCard | undefined {
   const all = said('nvidia-smi', '--query-compute-apps=process_name,used_memory', '--format=csv,noheader,nounits');
   return all ? takenBy(all) : undefined;
 }
 /** The part of that list that is Ollama's: it runs each model in a program of this name. */
-export const takenBy = (list: string) =>
-  list
-    .split('\n')
-    .map(line => /llama-server\b.*, *(\d+)$/.exec(line)?.[1])
-    .reduce((sum, mb) => sum + Number(mb ?? 0) * 1024 * 1024, 0);
+export function takenBy(list: string): OnCard {
+  const each = list.split('\n').flatMap(line => /llama-server\b.*, *(\d+)$/.exec(line)?.[1] ?? []);
+  return { models: each.length, bytes: each.reduce((sum, mb) => sum + Number(mb) * 1024 * 1024, 0) };
+}
 
 export async function startOf(host: Host, settings?: string): Promise<Start> {
   const [card = '', inUse = ''] = said(
