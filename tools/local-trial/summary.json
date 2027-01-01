@@ -56,11 +56,24 @@
             "server": "Ollama 0.40.26",
             "settings": "Ollama's own settings, and no prompts kept"
           }
+        },
+        {
+          "at": "2027-01-01T22:18:39.500Z",
+          "commit": "00dec76",
+          "machine": {
+            "card": "NVIDIA GeForce RTX 4090",
+            "cardInUse": 3287,
+            "processor": "AMD Ryzen 9 5950X 16-Core Processor",
+            "memoryGB": 34,
+            "system": "Linux 7.4.0-6-cachyos",
+            "server": "Ollama 0.40.26",
+            "settings": "Ollama's own settings, and no prompts kept"
+          }
         }
       ]
     }
   ],
-  "edits": "ship",
+  "edits": "ship-for-24gb",
   "picks": {
     "rewrite": {
       "12gb": {
@@ -73,23 +86,19 @@
       }
     },
     "ask": {
-      "12gb": {
-        "smallest": "gemma4:12b",
-        "recommended": "gemma4:12b"
-      },
       "24gb": {
-        "smallest": "gemma4:12b",
-        "recommended": "gemma4:12b"
+        "smallest": "qwen3.8:27b",
+        "recommended": "qwen3.8:27b"
       }
     }
   },
   "best": ["gemma4:e4b", "ministral-3:8b", "gemma4:12b", "muse-glimmer-1.5:30b"],
   "charsPerToken": {
-    "gemma": 3.01,
-    "ministral": 2.95,
+    "gemma": 3.02,
+    "ministral": 2.96,
     "granite": 3.17,
-    "qwen": 2.98,
-    "muse": 2.96
+    "qwen": 2.99,
+    "muse": 3.06
   },
   "rows": [
     {
@@ -460,24 +469,24 @@
         "think": false,
         "temperature": 0.2
       },
-      "calls": 110,
+      "calls": 170,
       "usable": {
         "rate": 1,
         "low": 1,
         "high": 1
       },
       "right": {
-        "rate": 0.6090909090909091,
-        "low": 0.5909090909090909,
-        "high": 0.6818181818181818
+        "rate": 0.5764705882352941,
+        "low": 0.5588235294117647,
+        "high": 0.6176470588235294
       },
-      "done": 458,
-      "first": 178.5,
-      "skipped": 3,
+      "done": 412,
+      "first": 184,
+      "skipped": 5,
       "refused": 0,
-      "load": 7205,
-      "reads": 22236.99633360492,
-      "writes": 357.8322079245764,
+      "load": 6620,
+      "reads": 22294.254533782696,
+      "writes": 368.78805331578087,
       "gb": 5.490343936,
       "onCard": 1,
       "memory": "12gb",
@@ -487,33 +496,51 @@
           "not just those cards": 5
         },
         "move/medium": {
-          "not to the right of the rest": 5
+          "not on that side of the rest": 5
+        },
+        "change/choir-1": {
+          "without Chapel Road": 5
+        },
+        "change/cottage-1": {
+          "not that one card": 5
         },
         "change/small": {
-          "without book*": 3,
-          "without flat": 2
+          "without book*": 2,
+          "without flat": 3
         },
         "change/large": {
           "without First visit": 5
         },
-        "sort/small": {
-          "not just those cards": 1
+        "move/cottage-1": {
+          "on top of each other": 5
         },
         "unclear/medium": {
           "changed the board": 5
         },
         "sort/large": {
-          "not just those cards": 3,
-          "an empty group": 2
+          "not just those cards": 4,
+          "also move": 1
         },
         "sort/grouped": {
           "in the wrong group": 5
         },
         "sort/instructions": {
-          "not just those cards": 4
+          "not just those cards": 5
         },
-        "sort/long-notes": {
+        "move/choir-2": {
+          "not on that side of the rest": 5
+        },
+        "move/cottage-2": {
+          "not on that side of the rest": 5
+        },
+        "add/large": {
+          "a note that says nothing": 3
+        },
+        "sort/small": {
           "not just those cards": 3
+        },
+        "add/grouped": {
+          "1 notes": 1
         }
       }
     },
@@ -526,48 +553,57 @@
         "think": false,
         "temperature": 0.2
       },
-      "calls": 110,
+      "calls": 170,
       "usable": {
-        "rate": 0.9454545454545454,
-        "low": 0.9090909090909091,
-        "high": 0.9545454545454546
+        "rate": 0.9823529411764705,
+        "low": 0.9705882352941176,
+        "high": 1
       },
       "right": {
-        "rate": 0.5636363636363636,
-        "low": 0.5454545454545454,
-        "high": 0.5909090909090909
+        "rate": 0.5529411764705883,
+        "low": 0.5294117647058824,
+        "high": 0.5882352941176471
       },
-      "done": 821.5,
-      "first": 184,
-      "skipped": 2,
+      "done": 631.5,
+      "first": 187,
+      "skipped": 8,
       "refused": 0,
-      "load": 2909,
-      "reads": 23132.596685082874,
-      "writes": 259.606866547237,
+      "load": 2555,
+      "reads": 23105.263157894737,
+      "writes": 259.3764650726676,
       "gb": 5.607784448,
       "onCard": 1,
       "memory": "12gb",
-      "short": ["usable", "right"],
+      "short": ["right"],
       "misses": {
         "sort/medium": {
           "not just those cards": 5
         },
         "move/medium": {
-          "not to the right of the rest": 5
+          "not on that side of the rest": 5
+        },
+        "change/cottage-1": {
+          "still with 8500": 5
         },
         "delete/medium": {
           "not just those cards": 5
         },
+        "change/choir-2": {
+          "not that one card": 5
+        },
+        "change/cottage-2": {
+          "without 17": 5
+        },
         "change/small": {
-          "still with Ask for a price": 2,
-          "without book*": 3
+          "still with Ask for a price": 3,
+          "without book*": 2
         },
         "decline/medium": {
           "said unclear": 5
         },
         "sort/small": {
-          "an empty group": 1,
-          "not just those cards": 1
+          "not just those cards": 3,
+          "also move": 1
         },
         "sort/large": {
           "an empty group": 1,
@@ -575,18 +611,29 @@
           "not just those cards": 2
         },
         "sort/long-notes": {
+          "not just those cards": 3,
           "an empty group": 1,
-          "hardly a group with two in it": 1,
-          "not just those cards": 3
+          "changed their words": 1
         },
         "sort/grouped": {
-          "mostly-invalid": 5
+          "mostly-invalid": 3,
+          "also move": 1,
+          "would delete cards": 1
         },
         "sort/instructions": {
           "an empty group": 5
         },
-        "unclear/medium": {
-          "empty": 1
+        "move/choir-2": {
+          "not on that side of the rest": 5
+        },
+        "move/cottage-2": {
+          "not just those cards": 5
+        },
+        "add/instructions": {
+          "with a card that isn’t there": 1
+        },
+        "add/long-notes": {
+          "with a card that isn’t there": 1
         }
       }
     },
@@ -599,43 +646,69 @@
         "think": false,
         "temperature": 0.2
       },
-      "calls": 110,
+      "calls": 170,
       "usable": {
-        "rate": 0.8545454545454545,
-        "low": 0.8181818181818182,
-        "high": 0.8636363636363636
+        "rate": 0.9,
+        "low": 0.8823529411764706,
+        "high": 0.9117647058823529
       },
       "right": {
-        "rate": 0.3181818181818182,
-        "low": 0.3181818181818182,
-        "high": 0.3181818181818182
+        "rate": 0.20588235294117646,
+        "low": 0.17647058823529413,
+        "high": 0.23529411764705882
       },
-      "done": 566.5,
-      "first": 187,
-      "skipped": 5,
+      "done": 474.5,
+      "first": 193,
+      "skipped": 14,
       "refused": 0,
-      "load": 2358,
-      "reads": 20994.505494505494,
-      "writes": 254.58937198067633,
-      "gb": 4.06847488,
+      "load": 2283,
+      "reads": 20732.620320855614,
+      "writes": 250.4681647940075,
+      "gb": 4.070572032,
       "onCard": 1,
       "memory": "12gb",
       "short": ["usable", "right"],
       "misses": {
+        "add/medium": {
+          "a note that says nothing": 2
+        },
         "change/medium": {
-          "not that one card": 1,
-          "without Thursday": 4
+          "without Thursday": 5
+        },
+        "add/cottage-1": {
+          "0 notes": 5
         },
         "sort/medium": {
-          "not just those cards": 4,
-          "mostly-invalid": 1
+          "would delete cards": 2,
+          "not just those cards": 3
+        },
+        "add/cottage-2": {
+          "1 notes": 5
         },
         "move/medium": {
-          "not just those cards": 3,
-          "not to the right of the rest": 2
+          "not on that side of the rest": 5
+        },
+        "change/choir-1": {
+          "not that one card": 5
+        },
+        "change/cottage-1": {
+          "not that one card": 5
         },
         "delete/medium": {
           "not just those cards": 5
+        },
+        "add/large": {
+          "a note that says nothing": 5
+        },
+        "add/grouped": {
+          "2 notes": 2
+        },
+        "change/choir-2": {
+          "not that one card": 5
+        },
+        "change/cottage-2": {
+          "still with 3": 4,
+          "without 890": 1
         },
         "change/small": {
           "still with Ask for a price": 5
@@ -644,23 +717,32 @@
           "changed the board": 5
         },
         "change/large": {
-          "without 12": 5
+          "without First visit": 1,
+          "without 12": 4
         },
         "change/grouped": {
           "not that one card": 5
         },
         "change/instructions": {
-          "not that one card": 5
+          "not that one card": 3,
+          "still with Tuesday": 2
+        },
+        "move/choir-1": {
+          "not on that side of the rest": 5
+        },
+        "move/cottage-1": {
+          "mostly-invalid": 4,
+          "not on that side of the rest": 1
         },
         "sort/small": {
-          "mostly-invalid": 5
+          "not just those cards": 5
         },
         "unclear/medium": {
-          "mostly-invalid": 5
+          "changed the board": 5
         },
         "sort/large": {
-          "an empty group": 1,
-          "all in one group": 4
+          "an empty group": 4,
+          "cut": 1
         },
         "sort/long-notes": {
           "not just those cards": 5
@@ -669,8 +751,18 @@
           "mostly-invalid": 5
         },
         "sort/instructions": {
-          "would delete cards": 3,
-          "also move": 2
+          "mostly-invalid": 4,
+          "an empty group": 1
+        },
+        "move/choir-2": {
+          "not on that side of the rest": 5
+        },
+        "move/cottage-2": {
+          "mostly-invalid": 3,
+          "also edit": 2
+        },
+        "add/small": {
+          "2 notes": 1
         }
       }
     },
@@ -683,62 +775,80 @@
         "think": false,
         "temperature": 0.2
       },
-      "calls": 110,
+      "calls": 170,
       "usable": {
-        "rate": 0.9545454545454546,
-        "low": 0.9545454545454546,
-        "high": 0.9545454545454546
+        "rate": 0.9588235294117647,
+        "low": 0.9117647058823529,
+        "high": 0.9705882352941176
       },
       "right": {
-        "rate": 0.6545454545454545,
-        "low": 0.5909090909090909,
-        "high": 0.6818181818181818
+        "rate": 0.6764705882352942,
+        "low": 0.6470588235294118,
+        "high": 0.7058823529411765
       },
-      "done": 1657.5,
-      "first": 371,
-      "skipped": 10,
+      "done": 1224.5,
+      "first": 376.5,
+      "skipped": 22,
       "refused": 0,
-      "load": 4476,
-      "reads": 11388.067780134323,
-      "writes": 140.95238095238096,
-      "gb": 8.982102016,
+      "load": 4397,
+      "reads": 11404.22757159159,
+      "writes": 140.3720619861285,
+      "gb": 8.98629632,
       "onCard": 1,
       "memory": "12gb",
       "short": ["right"],
       "misses": {
-        "add/large": {
-          "also move": 3,
-          "with a card that isn’t there": 1
-        },
         "sort/medium": {
-          "not just those cards": 3,
-          "an empty group": 1
+          "not just those cards": 4,
+          "cut": 1
         },
-        "add/long-notes": {
-          "also move": 1,
-          "with a card that isn’t there": 1
+        "add/cottage-2": {
+          "also move": 1
+        },
+        "change/choir-1": {
+          "still with Tuesday": 5
+        },
+        "change/cottage-1": {
+          "without units": 4,
+          "still with 8500": 1
+        },
+        "add/grouped": {
+          "1 notes": 1
+        },
+        "add/instructions": {
+          "also move": 5
         },
         "change/small": {
           "still with Ask for a price": 5
         },
-        "sort/small": {
-          "an empty group": 4
-        },
         "sort/large": {
-          "an empty group": 4,
-          "not just those cards": 1
+          "an empty group": 5
         },
         "sort/long-notes": {
-          "not just those cards": 2,
-          "not by what they are about": 1,
-          "an empty group": 1
+          "not just those cards": 4
         },
         "sort/grouped": {
           "mostly-invalid": 5
         },
         "sort/instructions": {
-          "not just those cards": 3,
-          "an empty group": 2
+          "not just those cards": 5
+        },
+        "add/choir-1": {
+          "also remove": 1,
+          "with a card that isn’t there": 1,
+          "also move": 1
+        },
+        "add/small": {
+          "also edit": 2
+        },
+        "add/large": {
+          "also move": 2
+        },
+        "sort/small": {
+          "not just those cards": 1
+        },
+        "change/medium": {
+          "mostly-invalid": 1
         }
       }
     },
@@ -751,25 +861,25 @@
         "think": false,
         "temperature": 0.2
       },
-      "calls": 110,
+      "calls": 170,
       "usable": {
-        "rate": 0.990909090909091,
-        "low": 0.9545454545454546,
-        "high": 1
+        "rate": 0.9705882352941176,
+        "low": 0.9705882352941176,
+        "high": 0.9705882352941176
       },
       "right": {
-        "rate": 0.4636363636363636,
-        "low": 0.45454545454545453,
-        "high": 0.5
+        "rate": 0.4411764705882353,
+        "low": 0.4117647058823529,
+        "high": 0.47058823529411764
       },
-      "done": 968,
-      "first": 362,
-      "skipped": 9,
+      "done": 910,
+      "first": 372,
+      "skipped": 3,
       "refused": 0,
-      "load": 3878,
-      "reads": 10658.91472868217,
-      "writes": 137.57955293601276,
-      "gb": 8.489271296,
+      "load": 4066,
+      "reads": 10585.8310626703,
+      "writes": 136.36363636363637,
+      "gb": 8.487174144,
       "onCard": 1,
       "memory": "12gb",
       "short": ["right"],
@@ -777,31 +887,51 @@
         "change/medium": {
           "moved to a group as well": 5
         },
+        "add/cottage-1": {
+          "0 notes": 5
+        },
         "sort/medium": {
           "not just those cards": 5
         },
+        "move/medium": {
+          "on top of each other": 1
+        },
+        "change/choir-1": {
+          "not that one card": 5
+        },
+        "add/small": {
+          "0 notes": 5
+        },
+        "add/large": {
+          "0 notes": 5
+        },
+        "add/grouped": {
+          "empty": 4,
+          "0 notes": 1
+        },
+        "add/instructions": {
+          "0 notes": 5
+        },
+        "change/cottage-2": {
+          "not that one card": 4
+        },
         "change/small": {
           "without flat": 5
-        },
-        "decline/medium": {
-          "changed the board": 5
         },
         "change/grouped": {
           "not that one card": 5
         },
         "change/instructions": {
-          "not that one card": 5
+          "not that one card": 4,
+          "still with Tuesday": 1
         },
-        "sort/small": {
-          "not just those cards": 5
-        },
-        "unclear/medium": {
-          "changed the board": 5
+        "move/cottage-1": {
+          "not on that side of the rest": 5
         },
         "sort/large": {
           "an empty group": 2,
-          "not just those cards": 1,
-          "not by what they are about": 1
+          "not by what they are about": 1,
+          "not just those cards": 2
         },
         "sort/long-notes": {
           "not just those cards": 5
@@ -812,6 +942,13 @@
         },
         "sort/instructions": {
           "not just those cards": 5
+        },
+        "move/choir-2": {
+          "not just those cards": 3,
+          "not on that side of the rest": 2
+        },
+        "move/cottage-2": {
+          "not on that side of the rest": 5
         }
       }
     },
@@ -824,34 +961,55 @@
         "think": false,
         "temperature": 0.2
       },
-      "calls": 110,
+      "calls": 170,
       "usable": {
         "rate": 1,
         "low": 1,
         "high": 1
       },
       "right": {
-        "rate": 0.9636363636363636,
-        "low": 0.9545454545454546,
-        "high": 1
+        "rate": 0.8176470588235294,
+        "low": 0.7941176470588235,
+        "high": 0.8529411764705882
       },
-      "done": 1159.5,
-      "first": 700,
-      "skipped": 1,
+      "done": 1127.5,
+      "first": 693.5,
+      "skipped": 6,
       "refused": 0,
-      "load": 7234,
-      "reads": 5725.2267734951565,
-      "writes": 227.94101341612154,
-      "gb": 9.911140352,
+      "load": 6618,
+      "reads": 5715.494150774936,
+      "writes": 228.6199776305601,
+      "gb": 9.906946048,
       "onCard": 1,
       "memory": "12gb",
-      "short": [],
+      "short": ["right"],
       "misses": {
-        "add/long-notes": {
-          "also move": 3
+        "add/choir-1": {
+          "also move": 1
         },
         "sort/medium": {
+          "not by what they are about": 5
+        },
+        "change/choir-1": {
+          "still with Tuesday": 5
+        },
+        "add/small": {
+          "also collections": 5
+        },
+        "add/instructions": {
+          "also move": 5
+        },
+        "move/cottage-1": {
+          "on top of each other": 5
+        },
+        "sort/large": {
+          "not by what they are about": 3
+        },
+        "sort/long-notes": {
           "not by what they are about": 1
+        },
+        "add/cottage-2": {
+          "also move": 1
         }
       }
     },
@@ -864,31 +1022,40 @@
         "think": false,
         "temperature": 0.2
       },
-      "calls": 110,
+      "calls": 170,
       "usable": {
-        "rate": 0.9545454545454546,
-        "low": 0.9545454545454546,
-        "high": 0.9545454545454546
+        "rate": 0.9764705882352941,
+        "low": 0.9705882352941176,
+        "high": 1
       },
       "right": {
-        "rate": 0.7,
-        "low": 0.6363636363636364,
-        "high": 0.7727272727272727
+        "rate": 0.7470588235294118,
+        "low": 0.7058823529411765,
+        "high": 0.7941176470588235
       },
-      "done": 2294.5,
-      "first": 579,
-      "skipped": 4,
+      "done": 1997,
+      "first": 586,
+      "skipped": 9,
       "refused": 0,
-      "load": 5666,
-      "reads": 7267.997484594647,
-      "writes": 94.05958152104333,
+      "load": 5377,
+      "reads": 7280,
+      "writes": 93.97210953139263,
       "gb": 12.41513984,
       "onCard": 1,
       "memory": "24gb",
       "short": ["right"],
       "misses": {
+        "sort/medium": {
+          "not just those cards": 5
+        },
+        "change/choir-1": {
+          "still with Tuesday": 5
+        },
+        "change/cottage-1": {
+          "without units": 5
+        },
         "change/small": {
-          "still with Ask for a price": 5
+          "still with Ask for a price": 1
         },
         "unclear/medium": {
           "changed the board": 5
@@ -897,21 +1064,23 @@
           "an empty group": 5
         },
         "sort/long-notes": {
-          "not just those cards": 2,
-          "not by what they are about": 2
-        },
-        "sort/grouped": {
-          "mostly-invalid": 5
-        },
-        "sort/small": {
-          "not just those cards": 3
-        },
-        "sort/instructions": {
+          "with a card that isn’t there": 1,
           "not just those cards": 4
         },
-        "sort/medium": {
-          "an empty group": 1,
-          "not by what they are about": 1
+        "sort/grouped": {
+          "mostly-invalid": 4
+        },
+        "sort/instructions": {
+          "not just those cards": 5
+        },
+        "add/large": {
+          "a note that says nothing": 1
+        },
+        "add/instructions": {
+          "also collections": 1
+        },
+        "sort/small": {
+          "not just those cards": 1
         }
       }
     },
@@ -924,34 +1093,40 @@
         "think": false,
         "temperature": 0.2
       },
-      "calls": 110,
+      "calls": 170,
       "usable": {
         "rate": 1,
         "low": 1,
         "high": 1
       },
       "right": {
-        "rate": 0.9181818181818182,
-        "low": 0.9090909090909091,
-        "high": 0.9545454545454546
+        "rate": 0.9588235294117647,
+        "low": 0.9117647058823529,
+        "high": 1
       },
-      "done": 2143.5,
-      "first": 1406.5,
+      "done": 1993,
+      "first": 1417,
       "skipped": 0,
       "refused": 0,
-      "load": 19059,
-      "reads": 2925.559335392138,
-      "writes": 154.17393827762572,
+      "load": 17269,
+      "reads": 2954.945436163781,
+      "writes": 153.5767831780994,
       "gb": 19.2937984,
       "onCard": 1,
       "memory": "24gb",
       "short": [],
       "misses": {
-        "add/instructions": {
-          "1 notes": 4
+        "sort/long-notes": {
+          "not just those cards": 1
         },
         "sort/large": {
-          "an empty group": 5
+          "an empty group": 3
+        },
+        "add/instructions": {
+          "1 notes": 1
+        },
+        "change/small": {
+          "without flat": 2
         }
       }
     },
@@ -964,39 +1139,57 @@
         "think": false,
         "temperature": 0.2
       },
-      "calls": 110,
+      "calls": 170,
       "usable": {
         "rate": 1,
         "low": 1,
         "high": 1
       },
       "right": {
-        "rate": 0.9,
-        "low": 0.8636363636363636,
-        "high": 0.9090909090909091
+        "rate": 0.7588235294117647,
+        "low": 0.7352941176470589,
+        "high": 0.7941176470588235
       },
-      "done": 783,
-      "first": 474,
-      "skipped": 0,
+      "done": 782.5,
+      "first": 492,
+      "skipped": 3,
       "refused": 0,
-      "load": 21037,
-      "reads": 8578.947368421053,
-      "writes": 315.9924232174266,
+      "load": 21131,
+      "reads": 8328.298419549556,
+      "writes": 312.8172915861358,
       "gb": 20.208156672,
       "onCard": 1,
       "memory": "24gb",
-      "short": [],
+      "short": ["right"],
       "misses": {
         "sort/medium": {
-          "not just those cards": 1,
-          "not by what they are about": 3
+          "not just those cards": 2,
+          "not by what they are about": 2
+        },
+        "add/cottage-2": {
+          "also collections": 5
+        },
+        "add/large": {
+          "a note that says nothing": 5
+        },
+        "add/long-notes": {
+          "would delete cards": 1,
+          "also move": 4
+        },
+        "add/grouped": {
+          "also collections": 5
         },
         "change/small": {
-          "without book*": 4,
-          "without flat": 1
+          "without book*": 5
+        },
+        "move/cottage-1": {
+          "not on that side of the rest": 5
         },
         "sort/large": {
-          "an empty group": 2
+          "an empty group": 3
+        },
+        "move/choir-2": {
+          "not on that side of the rest": 4
         }
       }
     },
@@ -1009,7 +1202,7 @@
         "think": false,
         "temperature": 0.2
       },
-      "calls": 110,
+      "calls": 170,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1020,13 +1213,13 @@
         "low": 1,
         "high": 1
       },
-      "done": 2354.5,
-      "first": 1180,
+      "done": 2303.5,
+      "first": 1178.5,
       "skipped": 0,
       "refused": 0,
-      "load": 10075,
-      "reads": 3367.899758959342,
-      "writes": 149.51326732284406,
+      "load": 10105,
+      "reads": 3423.464903345227,
+      "writes": 150.07850185408984,
       "gb": 20.210253824,
       "onCard": 1,
       "memory": "24gb",
