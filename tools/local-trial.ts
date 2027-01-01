@@ -11,17 +11,22 @@
 //   node tools/local-trial.ts pack <folder>          one compressed file of a run's folder, to attach to the issue
 //
 // The models are listed in tools/local-trial/models.json, or in the file after --models. What a run leaves is in
-// local-trial-runs/, which git ignores, in a folder named for its day and stage. A run that is stopped goes on where it was
-// when it is started again, and --fresh starts a new one. Stage 2 takes the best models from the summary of stage 1 when none
-// are named. Nothing is downloaded: a model that isn't there is named.
+// local-trial-runs/, which git ignores, or in the folder after --into, in one named for its day and stage. A run that is
+// stopped goes on where it was when it is started again, and --fresh starts a new one. Stage 2 takes the best models from the
+// summary of stage 1 when none are named. Nothing is downloaded: a model that isn't there is named.
+//
+// Add --serve <folder> to every run that counts, with the folder Ollama keeps its models in (/var/lib/ollama, or
+// ~/.ollama/models). It starts a server for the run with the settings Ollama comes with, whatever the one on this computer is
+// set to, and stops it afterwards. --server <address> uses one that is running.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { isRecord } from '../src/shared/model.ts';
 import { loadHost } from './local-trial/host.ts';
-import { startOf } from './local-trial/machine.ts';
+import { onTheCard, startOf } from './local-trial/machine.ts';
 import { type Call, pilot, readModels, reference, stage1, stage2 } from './local-trial/matrix.ts';
+import { SETTINGS, serve } from './local-trial/plainServer.ts';
 import { openRaw } from './local-trial/raw.ts';
 import { runReference } from './local-trial/reference.ts';
 import { installed, runCalls } from './local-trial/runner.ts';
@@ -29,7 +34,6 @@ import { sameAsked } from './local-trial/sent.ts';
 import { onlyOnce, type Row, rowsOf, summaryOf } from './local-trial/summary.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const RUNS = path.join(ROOT, 'local-trial-runs');
 const CLAUDE = 'sonnet';
 const SUMMARY = path.join(import.meta.dirname, 'local-trial', 'summary.json');
 
@@ -41,9 +45,12 @@ const { values: o, positionals } = parseArgs({
     best: { type: 'string', default: '' },
     models: { type: 'string', default: path.join(import.meta.dirname, 'local-trial', 'models.json') },
     server: { type: 'string', default: '' },
+    serve: { type: 'string', default: '' },
     fresh: { type: 'boolean', default: false },
+    into: { type: 'string', default: path.join(ROOT, 'local-trial-runs') },
   },
 });
+const RUNS = path.resolve(o.into);
 const say = (line: string) => console.log(line);
 
 // the newest folder of a stage, or a new one
@@ -62,22 +69,38 @@ function folderFor(stage: string) {
 }
 
 async function make(stage: string, callsOf: (host: Awaited<ReturnType<typeof loadHost>>) => Promise<Call[]>) {
+  if (o.serve && o.server)
+    throw new Error('Name a server with --server, or a folder of models with --serve, not both.');
   const dir = folderFor(stage),
-    host = await loadHost(path.join(dir, 'app-data')),
+    raw = openRaw(dir),
+    last = raw.about()?.starts.at(-1);
+  if (last && !!last.machine.settings !== !!o.serve)
+    throw new Error(
+      `This run was begun ${o.serve ? 'without' : 'with'} --serve, and its figures can't be mixed. Go on as it was begun, or add --fresh to start anew.`,
+    );
+  const host = await loadHost(path.join(dir, 'app-data')),
     stop = new AbortController();
-  if (o.server) await host.setServer(o.server);
-  // the call under way is lost, and the model is let go
-  process.once('SIGINT', () => stop.abort(new Error('Stopped. Start it again to go on from here.')));
-  const calls = await callsOf(host),
-    raw = openRaw(dir);
-  say(`Into ${path.relative(process.cwd(), dir)}`);
-  await (stage === 'reference' ? runReference : runCalls)(calls, {
-    host,
-    raw,
-    signal: stop.signal,
-    say,
-    begin: async () => raw.begin(stage, await startOf(host)),
-  });
+  // the call under way is lost, and the model is let go. However often it is told, since it is on its way already.
+  for (const how of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
+    process.on(how, () => stop.abort(new Error('Stopped. Start it again to go on from here.')));
+  const own = o.serve ? await serve(path.resolve(o.serve), path.join(dir, 'server'), stop.signal) : undefined,
+    address = own?.address ?? o.server;
+  try {
+    if (address) await host.setServer(address);
+    const calls = await callsOf(host);
+    say(`Into ${path.relative(process.cwd(), dir)}`);
+    await (stage === 'reference' ? runReference : runCalls)(calls, {
+      host,
+      raw,
+      signal: stop.signal,
+      say,
+      begin: async () => raw.begin(stage, await startOf(host, own && SETTINGS)),
+      onTheCard,
+      spilled: own?.spilled,
+    });
+  } finally {
+    await own?.stop();
+  }
   say('Done.');
 }
 
@@ -117,6 +140,7 @@ function report(r: Row) {
 
 async function main() {
   const [command, folder, ...more] = positionals;
+  if (command === 'reference' && o.serve) throw new Error('The reference runs on Claude, and needs no server.');
   if (command === 'reference') return make('reference', async () => reference(CLAUDE));
   if (command === 'run' && o.pilot) return make('pilot', async () => pilot(models()));
   if (command === 'run' && o.stage === '1') return make('stage-1', async () => stage1(models()));
@@ -151,7 +175,15 @@ async function main() {
   if (command === 'pack' && folder) {
     const dir = path.resolve(folder),
       out = `${dir}.tar.gz`;
-    execFileSync('tar', ['-czf', out, '--exclude=app-data', '-C', path.dirname(dir), path.basename(dir)]);
+    execFileSync('tar', [
+      '-czf',
+      out,
+      '--exclude=app-data',
+      '--exclude=server',
+      '-C',
+      path.dirname(dir),
+      path.basename(dir),
+    ]);
     return say(`${path.relative(process.cwd(), out)}, ${(fs.statSync(out).size / 1e6).toFixed(1)} MB`);
   }
   throw new Error(

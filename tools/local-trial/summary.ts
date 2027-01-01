@@ -13,12 +13,12 @@ import {
   type Rate,
   shortOf,
 } from './passMark.ts';
-import { type About, RELOADED, type Run } from './raw.ts';
+import { type About, isKept, RELOADED, type Run } from './raw.ts';
 import { type Score, scoreOf } from './score.ts';
 
 type Job = Exclude<Run['job'], 'line'>;
-/** One model, run one way, at one job. Times are the middle of its answers, in milliseconds, without the ones a
- *  model was loaded in. */
+/** One model, run one way, at one job. Times are the middle of its answers, in milliseconds, without the ones a model was
+ *  loaded in, and without the ones whose prompt the server still had: a person's first question is never one of those. */
 export type Row = Figures & {
   tag: string;
   job: Job;
@@ -31,7 +31,8 @@ export type Row = Figures & {
   /** Tokens read and written in a second, as the server counts them. */
   reads?: number;
   writes?: number;
-  /** In GB once loaded, and the share of it on the graphics card. Claude has none of the three. */
+  /** In GB once loaded, by the card's own count where it was asked, and the share on the card by Ollama's. Claude has none of
+   *  the three. */
   gb: number | undefined;
   onCard: number | undefined;
   memory: MemoryClass | undefined;
@@ -78,15 +79,16 @@ function missesOf(list: readonly Scored[]) {
 
 function rowOf(list: readonly Scored[], first: Judged): Row {
   const runs = list.map(({ run }) => run),
-    answers = answersIn(runs).filter(a => a.ms.load <= RELOADED),
-    { tag, job, window, prompt, think, temperature, loaded } = first,
-    gb = loaded && loaded.bytes / 1e9;
+    answers = answersIn(runs).filter(a => a.ms.load <= RELOADED && !isKept(a)),
+    { tag, job, window, prompt, think, temperature } = first,
+    most = Math.max(...runs.map(r => r.loaded?.card ?? 0)),
+    loaded = first.loaded && { ...first.loaded, ...(most ? { card: most } : {}) },
+    gb = loaded && (loaded.card ?? loaded.bytes) / 1e9;
   const figures: Figures = {
     usable: rateOf(list, s => s.usable),
     right: rateOf(list, s => s.right),
     done: median(answers.map(a => a.ms.total)),
-    // most of a prompt the server still had is read in no time, and a person's first question is never one of those
-    first: median(answers.filter(a => a.cached * 2 < a.read || !a.cached).map(a => a.ms.first)),
+    first: median(answers.map(a => a.ms.first)),
   };
   return {
     tag,

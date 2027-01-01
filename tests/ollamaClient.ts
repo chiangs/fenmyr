@@ -141,13 +141,17 @@ await c.check('a chat sends the model, the messages and its options, and never k
   const sent = chats(s).map(({ body }) => body);
   const body = (job: 'ask' | 'rewrite', num_predict: number) => ({
     model: tag,
-    messages,
+    // or Ollama adds the one the model's maker wrote
+    messages: [{ role: 'system', content: '' }, ...messages],
     stream: true,
     think: false,
     truncate: false,
     options: { num_ctx: 8_000, num_predict, temperature: LOCAL_FIGURES.jobs[job].temperature },
   });
   assert.deepStrictEqual(sent, [{ ...body('rewrite', 321), format }, body('ask', 55)]);
+  const own = [{ role: 'system' as const, content: 'Be brief.' }, ...messages];
+  await chat(new URL(s.address), model, own, { job: 'ask', cap: 55 });
+  assert.deepStrictEqual(chats(s).at(-1)?.body, { ...body('ask', 55), messages: own });
 });
 await c.check('the text is every piece together, with the server’s counts', async () => {
   const s = await standIn();

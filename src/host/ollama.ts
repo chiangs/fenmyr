@@ -184,6 +184,10 @@ async function isLoaded(at: URL, { id, context }: ModelEntry, signal?: AbortSign
 
 const number = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : 0);
 
+// Sent when a call has no system message of its own. Without one, some models get their maker's, which Ollama adds: who made
+// them and how to behave, in hundreds of tokens that no count of the prompt here knows of.
+const NO_SYSTEM: Message = { role: 'system', content: '' };
+
 const MOST_LINE = 1_000_000;
 async function* linesOf(res: http.IncomingMessage): AsyncGenerator<Record<string, unknown>> {
   const decoder = new TextDecoder();
@@ -249,7 +253,7 @@ async function chatNow(at: URL, model: ModelEntry, messages: readonly Message[],
       path: '/api/chat',
       body: {
         model: model.id,
-        messages,
+        messages: messages.some(m => m.role === 'system') ? messages : [NO_SYSTEM, ...messages],
         stream: true,
         think,
         // one that is too long is refused, and not cut without a word

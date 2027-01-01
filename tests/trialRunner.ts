@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { isRecord } from '../src/shared/model.ts';
 import { loadHost } from '../tools/local-trial/host.ts';
+import { type OnCard, takenBy } from '../tools/local-trial/machine.ts';
 import type { Call } from '../tools/local-trial/matrix.ts';
 import { openRaw, type Raw } from '../tools/local-trial/raw.ts';
 import { installed, runCalls } from '../tools/local-trial/runner.ts';
@@ -41,11 +42,12 @@ let folders = 0;
 const fresh = () => openRaw(path.join(work, `runs-${++folders}`));
 const start = { at: 'now', commit: 'abc', machine: { card: '', processor: '', memoryGB: 1, system: '', server: '' } };
 const WAITS = { plain: 5, thinking: 5, load: 5, unload: 5, other: 5 };
+type More = { signal?: AbortSignal; plain?: number; onTheCard?: () => OnCard | undefined; spilled?: () => boolean };
 const run = (
   raw: Raw,
   calls: Call[],
   after: (line: string) => void | Promise<void> = () => {},
-  { signal, plain = 5 }: { signal?: AbortSignal; plain?: number } = {},
+  { signal, plain = 5, onTheCard = () => undefined, spilled }: More = {},
 ) => {
   const from = server.sent().length,
     lines: string[] = [];
@@ -61,6 +63,8 @@ const run = (
       say,
       signal,
       begin: async () => raw.begin('stage-1', start),
+      onTheCard,
+      spilled,
       waits: { ...WAITS, plain },
     }),
     bodies: () =>
@@ -70,9 +74,20 @@ const run = (
         .flatMap(s => (s.path === '/api/chat' && isRecord(s.body) ? [s.body] : [])),
   };
 };
+// after the system message, which is empty
 const sentText = (b: Record<string, unknown>) =>
-  Array.isArray(b.messages) && isRecord(b.messages[0]) ? b.messages[0].content : undefined;
-const isWork = (b: Record<string, unknown>) => Array.isArray(b.messages) && b.messages.length > 0;
+  Array.isArray(b.messages) && isRecord(b.messages[1]) ? b.messages[1].content : undefined;
+const isWork = (b: Record<string, unknown>) => Array.isArray(b.messages) && b.messages.length > 1;
+const kinds = (bodies: Record<string, unknown>[]) =>
+  bodies.map(b =>
+    isWork(b)
+      ? 'ask'
+      : Array.isArray(b.messages) && b.messages.length
+        ? 'forget'
+        : b.keep_alive === 0
+          ? 'let go'
+          : 'load',
+  );
 
 const c = checks({
   after: async () => {
@@ -117,9 +132,12 @@ await c.check('a call is sent as the app sends it, and everything about its answ
 await c.check('a model is loaded before its calls and let go before the next window', async () => {
   const r = run(fresh(), [call('tone'), call('add/small'), call('tone', { window: 8_000 })]);
   await r.done;
+  // before each call another prompt, so that none finds its own still there
+  const once = ['forget', 'ask'];
+  assert.deepStrictEqual(kinds(r.bodies()), ['load', ...once, ...once, 'let go', 'load', ...once, 'let go']);
   assert.deepStrictEqual(
-    r.bodies().map(b => (isWork(b) ? 'ask' : b.keep_alive === 0 ? 'let go' : JSON.stringify(b.options))),
-    ['{"num_ctx":16000}', 'ask', 'ask', 'let go', '{"num_ctx":8000}', 'ask', 'let go'],
+    r.bodies().flatMap(b => (isRecord(b.options) ? [b.options.num_ctx] : [])),
+    [16_000, 16_000, 16_000, 16_000, 16_000, 8_000, 8_000, 8_000],
   );
 });
 
@@ -265,14 +283,12 @@ await c.check('a model that was deleted meanwhile is left out, and that isn’t 
 await c.check('a model that was loaded again inside a call is loaded apart, and the call is made again', async () => {
   const raw = fresh(),
     r = run(raw, [call('tone'), call('grammar')], line => {
-      if (line.startsWith('1 of')) server.free('small:4b');
+      if (line.startsWith('1 of')) server.replies({ text: 'Hi', goes: true });
     });
   await r.done;
   assert.ok(r.lines.some(l => /loaded again in the middle of grammar/.test(l)));
-  assert.deepStrictEqual(
-    r.bodies().map(b => (isWork(b) ? 'ask' : b.keep_alive === 0 ? 'let go' : 'load')),
-    ['load', 'ask', 'ask', 'let go', 'load', 'ask', 'let go'],
-  );
+  const once = ['forget', 'ask'];
+  assert.deepStrictEqual(kinds(r.bodies()), ['load', ...once, ...once, 'let go', 'load', ...once, 'let go']);
   assert.deepStrictEqual(
     raw.runs.map(k => k.outcome.kind === 'answered' && k.outcome.ms.load),
     [121, 121],
@@ -282,7 +298,7 @@ await c.check('a model that was loaded again inside a call is loaded apart, and 
 await c.check('an answer that never comes is kept as a failure, and the run goes on', async () => {
   const raw = fresh();
   // its first words come at once, and then nothing
-  server.replies({ text: 'Hello' }, { text: 'Hello there', pause: 5_000 });
+  server.replies({ text: 'Hi' }, { text: 'Hello' }, { text: 'Hi' }, { text: 'Hello there', pause: 5_000 });
   await run(raw, [call('tone'), call('grammar'), call('numbers')], () => {}, { plain: 0.3 }).done;
   assert.deepStrictEqual(
     raw.runs.map(k => k.outcome.kind),
@@ -323,6 +339,46 @@ await c.check('a run that is stopped lets its model go, and loses only the call 
   server.models(MODELS);
 });
 
+await c.check('the memory a model takes is what the card says, once whatever was there before is gone', async () => {
+  const raw = fresh(),
+    none = { models: 0, bytes: 0 },
+    one = (bytes: number) => ({ models: 1, bytes }),
+    // what was let go a moment ago, twice, and then the model, which takes more once it is asked
+    said = [one(5), one(5), none, one(7_000_000_000), one(8_000_000_000)];
+  await run(raw, [call('tone')], () => {}, { onTheCard: () => said.shift() }).done;
+  assert.strictEqual(raw.runs[0]?.loaded?.card, 8_000_000_000);
+  assert.deepStrictEqual(said, []);
+  const later = [none, one(7_000_000_000), one(7_000_000_000), { models: 2, bytes: 7_300_000_000 }],
+    two = fresh(),
+    during = run(two, [call('tone'), call('grammar')], () => {}, { onTheCard: () => later.shift() });
+  await assert.rejects(during.done, /Another Ollama has loaded a model/);
+  assert.strictEqual(two.runs.length, 1, 'and the figure it may have spoilt isn’t kept');
+  const beside = run(fresh(), [call('tone')], () => {}, { onTheCard: () => one(5) });
+  await assert.rejects(beside.done, /Another Ollama has a model on the graphics card/);
+  assert.deepStrictEqual(kinds(beside.bodies()), []);
+});
+
+await c.check('a model that doesn’t fit on the card is left out, and named', async () => {
+  const raw = fresh(),
+    answers = [true, false],
+    r = run(raw, [call('tone'), call('tone', { tag: 'other:4b' })], () => {}, {
+      spilled: () => answers.shift() ?? false,
+    });
+  await assert.rejects(r.done, /Not run: small:4b at 16000/);
+  assert.deepStrictEqual(
+    raw.runs.map(k => k.tag),
+    ['other:4b'],
+  );
+  assert.ok(r.lines.some(l => /small:4b doesn't fit on the graphics card/.test(l)));
+});
+
+await c.check('a server that keeps its prompts all the same is said to, once', async () => {
+  server.reply('Hello there', { read: 900, cached: 880 });
+  const r = run(fresh(), [call('tone'), call('grammar')]);
+  await r.done;
+  assert.strictEqual(r.lines.filter(l => /keeps the prompts.*--serve/.test(l)).length, 1);
+});
+
 await c.check('a server that is slow to list its models is asked again, and one that is off is named', async () => {
   let asked = 0;
   const slow = { ...host, listLocal: async () => (++asked < 3 ? [] : host.listLocal()) };
@@ -341,6 +397,12 @@ await c.check('each start is written down with what it ran on, and only once it 
   assert.deepStrictEqual(raw.about(), { v: 1, stage: 'stage-1', starts: [start] }, 'none for one with nothing to do');
   await run(raw, [call('grammar')]).done;
   assert.strictEqual(raw.about()?.starts.length, 2);
+});
+
+await c.check('of what is on the card only Ollama’s is counted', () => {
+  const list = '/usr/bin/shell, 1748\n/usr/lib/ollama/llama-server --model /a,b, 5226\n/opt/editor --type=gpu, 136';
+  assert.deepStrictEqual(takenBy(list), { models: 1, bytes: 5226 * 1024 * 1024 });
+  assert.deepStrictEqual(takenBy('/usr/bin/shell, 1748'), { models: 0, bytes: 0 });
 });
 
 await c.check('the calls are counted in the trial’s folder, and the host is loaded from no other', async () => {

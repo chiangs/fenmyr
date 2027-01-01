@@ -4,5 +4,8 @@
     "tests/colourCompare.ts",
     "tests/gitSafe.ts",
     "tests/sleepSwap.ts"
+  ],
+  "It puts stand-ins for programs on the path that Windows can't start, since they say what runs them in their first line": [
+    "tests/trialServer.ts"
   ]
 }

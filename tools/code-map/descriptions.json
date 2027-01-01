@@ -2293,6 +2293,8 @@
     "tools/local-trial/summary.ts": "Works out the trial's figures from every answer it kept: rates with their spread, times and memory for each way a model was run, and the models to recommend.",
     "tests/trialScore.ts": "Tests with no app what the trial of local models calls right: for each kind of task a right answer, and the wrong ones a small model gives in its place.",
     "tests/trialSummary.ts": "Tests with no app the trial's figures, from made-up runs worked out by hand: rates and times, the bar, and which model is then picked.",
-    "tools/local-trial/figures.ts": "The app's figures for local models as they were when the trial was made, so the answers it kept are always read against the board their model was shown."
+    "tools/local-trial/figures.ts": "The app's figures for local models as they were when the trial was made, so the answers it kept are always read against the board their model was shown.",
+    "tools/local-trial/plainServer.ts": "Starts an Ollama server for a run of the trial, with the settings Ollama comes with and no prompts kept, on models it only reads.",
+    "tests/trialServer.ts": "The trial of local models on a server of its own: started with nothing set for another, and gone when the run is over, however it ends."
   }
 }
