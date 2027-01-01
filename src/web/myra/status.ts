@@ -81,6 +81,14 @@ function restText() {
 
 // the local model being loaded, whose name the line of the question waiting for it says instead of Thinking
 let loading = '';
+const loadingHeard = new Set<(model: string) => void>();
+
+/** Calls `fn` with the name of a local model as it starts to load, and with nothing once it is ready, until the call this
+ *  returns is made. */
+export function onLoading(fn: (model: string) => void): () => void {
+  loadingHeard.add(fn);
+  return () => void loadingHeard.delete(fn);
+}
 
 /** Asks whether the local model's server is answering, for her status line, and only while a local model is chosen. */
 export async function lookForLocal() {
@@ -97,6 +105,7 @@ export async function lookForLocal() {
 export function localModelEvent(data: unknown) {
   if (!isRecord(data) || typeof data.model !== 'string') return;
   loading = data.state === 'loading' ? data.model : '';
+  for (const fn of loadingHeard) fn(loading);
   paintStatus();
 }
 

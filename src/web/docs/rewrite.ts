@@ -3,15 +3,18 @@ import { $ } from '../core/dom.ts';
 import { session, stillOn } from '../core/state.ts';
 import { claudeWhy } from '../myra/helpers.ts';
 import { GUIDE } from '../myra/links.ts';
-import { afterLocal, orLocal } from '../myra/localOffer.ts';
+import { afterLocal, nameOf, orLocal } from '../myra/localOffer.ts';
 import { localFor, type RunOn } from '../myra/runOn.ts';
 import { type SayAction, say } from '../myra/say.ts';
-import { startJob } from '../myra/status.ts';
+import { onLoading, startJob } from '../myra/status.ts';
+import { addStoppable } from '../myra/stop.ts';
+import { isStopKey } from '../myra/stopWork.ts';
 import { esc } from '../ui/dom.ts';
 import { mdToHTML } from './docText.ts';
 import { docCard, ed } from './editor.ts';
 import type { DocEditor } from './editorTypes.ts';
 import { hidePop } from './menus.ts';
+import { showRewriting } from './toolbar.ts';
 
 type Range = { from: number; to: number };
 // The doc can be typed in while she works, which moves the words she was given. Says where they are now, and nothing once
@@ -44,6 +47,50 @@ function replace(e: DocEditor, { from, to }: Range, out: string) {
   e.commands.setTextSelection({ from, to: e.state.selection.from });
 }
 
+// ends the rewrite she is making, if there is one: one at a time, since her button is Stop until it has ended
+let stopNow: (() => void) | null = null;
+
+/** Stops her rewriting, and leaves the doc as it is. */
+export const stopRewrite = () => stopNow?.();
+
+/** The doc she is rewriting is being closed, or another is taking its place in the editor. */
+export function leaveRewrite() {
+  if (!stopNow) return;
+  stopNow();
+  say('That doc was closed before I finished, so I left it as it was.', 6000);
+}
+
+/** The shortcut her button names, for as long as the button is Stop. */
+export function stopKey(e: KeyboardEvent) {
+  if (!stopNow || !isStopKey(e) || e.isComposing) return;
+  e.preventDefault();
+  e.stopPropagation();
+  stopNow();
+}
+
+// Shows her at work, and says when a local model has to load first, which can take a minute. Gives back what ends it.
+function showWork(board: string, stop: () => void) {
+  const foot = $('dvBusy'),
+    tell = (words: string) => {
+      // the chat's own line says it too, so where that shows a screen reader hears it alone
+      const inChat = $('mcStatusSay').checkVisibility({ visibilityProperty: true });
+      foot.setAttribute('aria-live', inChat ? 'off' : 'polite');
+      foot.textContent = words;
+    },
+    job = startJob({ kind: 'rewriting' }),
+    off = addStoppable({ board, stop }),
+    quiet = onLoading(model => tell(model ? `Loading ${model}…` : 'Myra is rewriting…'));
+  tell('Myra is rewriting…');
+  showRewriting(true);
+  return () => {
+    off();
+    quiet();
+    job.end();
+    foot.textContent = '';
+    showRewriting(false);
+  };
+}
+
 // ---------- Myra rewrites the words you selected ----------
 // `on`: the model an offer named, for this rewrite alone
 export async function rewrite(how: string, on?: RunOn) {
@@ -56,7 +103,13 @@ export async function rewrite(how: string, on?: RunOn) {
   if (from === to) return;
   const text = e.state.doc.textBetween(from, to, '\n'),
     size = e.state.doc.content.size;
-  const around = e.state.doc.textBetween(Math.max(0, from - 700), Math.min(size, to + 700), '\n');
+  const start = Math.max(0, from - 700),
+    end = Math.min(size, to + 700),
+    around = e.state.doc.textBetween(start, end, '\n'),
+    before = e.state.doc.textBetween(start, from, '\n'),
+    after = e.state.doc.textBetween(to, end, '\n');
+  // stopped or ended, and then she says and changes nothing more
+  let over = false;
   // read once, since the person can pick another model while this runs
   const local = localFor(on);
   // what an offer's button does: the same words again, if they are still there
@@ -71,14 +124,30 @@ export async function rewrite(how: string, on?: RunOn) {
   const connect = (label: string): SayAction => ({ label, run: () => Fenmyr.openURL(GUIDE) });
   const noClaude = async (why: string, button: SayAction) => {
     const or = await orLocal('rewrite', again);
+    if (over) return;
     say(or ? `${why} ${or.words}` : why, 0, [...(or?.acts ?? []), { ...button, quiet: !!or?.other }]);
   };
-  const words = follow(e, { from, to }, text);
-  $('docview').classList.add('myra-busy');
-  const job = startJob({ kind: 'rewriting' });
-  $('dvSaved').textContent = 'Myra is rewriting…';
+  stopRewrite();
+  const words = follow(e, { from, to }, text),
+    id = crypto.randomUUID();
+  const finish = () => {
+    if (over) return;
+    over = true;
+    stopNow = null;
+    words.end();
+    done();
+  };
+  const stop = () => {
+    finish();
+    // ignores on purpose: the person has stopped waiting, and the host logs a call that fails
+    Fenmyr.askStop(id).catch(() => {});
+  };
+  const done = showWork(boardId, stop);
+  stopNow = stop;
   try {
-    const out = ((await Fenmyr.rewrite(text, how, doc.title || '', around, local ?? on)) || '').trim();
+    const sides = { before, after, id },
+      out = ((await Fenmyr.rewrite(text, how, doc.title || '', around, sides, local ?? on)) || '').trim();
+    if (over) return;
     if (!out) throw new Error('Myra came back empty-handed');
     // the editor is shared by every doc, so once this one is closed its words would land in another, or nowhere
     if (docCard !== doc || !stillOn(boardId)) {
@@ -91,10 +160,12 @@ export async function rewrite(how: string, on?: RunOn) {
       return;
     }
     replace(e, at, out);
-    say('Rewritten ✦ Undo brings back your words.', 6000, [
+    const by = local ? ` by ${nameOf(local)}, on this computer` : '';
+    say(`Rewritten${by} ✦ Undo brings back your words.`, 6000, [
       { label: 'Undo', run: () => e.chain().focus().undo().run() },
     ]);
   } catch (err) {
+    if (over) return;
     const code = codeOf(err);
     const offer = afterLocal(err, again, local);
     if (offer) say(offer.words, 0, offer.acts);
@@ -116,9 +187,6 @@ export async function rewrite(how: string, on?: RunOn) {
         8000,
       );
   } finally {
-    words.end();
-    $('docview').classList.remove('myra-busy');
-    job.end();
-    $('dvSaved').textContent = '';
+    finish();
   }
 }

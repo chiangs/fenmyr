@@ -1,3 +1,4 @@
+import { LOCAL_FIGURES } from '../shared/localFigures.ts';
 import type { Ops } from '../shared/ops.ts';
 
 // How long the page waits for the host's answer to each op, counted from the moment the message goes out, before the call
@@ -27,6 +28,10 @@ const FIND_CLAUDE = 12; // claudePath.ts: two tries through the person's shell, 
 const MARGIN = 60;
 const after = (hostSeconds: number) => secs(hostSeconds + MARGIN);
 const claude = (runSeconds: number) => after(FIND_CLAUDE + runSeconds);
+
+// A rewrite on a local model: two tries, each with a load, a first word and the longest answer on the slowest computer.
+const { seconds: TRY, answer: MOST_TOKENS } = LOCAL_FIGURES.jobs.rewrite;
+const LOCAL_REWRITE = 2 * (TRY.load + TRY.first + TRY.done + MOST_TOKENS / LOCAL_FIGURES.slowest);
 
 // The files and folders of the app's own data: a read, a write, a reply built in memory.
 const LOCAL = secs(15);
@@ -85,7 +90,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
 
   // Claude Code: its own run limit in claude.ts, and in claudeCode.ts for the two that read or write code
   ask: claude(300),
-  rewrite: claude(180),
+  rewrite: Math.max(claude(180), after(LOCAL_REWRITE)),
   higgsQuote: claude(180),
   higgsMake: claude(1200),
   drawFill: claude(600),

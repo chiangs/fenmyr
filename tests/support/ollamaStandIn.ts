@@ -138,6 +138,7 @@ export async function ollamaStandIn() {
   let mode: Mode = 'ok';
   let list: StandInModel[] = [];
   let answer: Reply = { text: 'Hello there', cut: false, read: 18, wrote: 2 };
+  let first: Reply[] = [];
   let held: (() => void)[] = [];
   let most = 0;
   let hungUp = 0;
@@ -171,7 +172,7 @@ export async function ollamaStandIn() {
     const { res } = one;
     const tag = askedModel(body);
     // decided here, so a reply() or mode() made while this chat is held doesn't change it
-    const { text, cut, read, wrote } = answer;
+    const { text, cut, read, wrote } = first.shift() ?? answer;
     if (as === 'lost-model' || !list.some(m => m.tag === tag))
       return json(res, 404, { error: `model '${tag}' not found` });
     if (as === 'no-memory')
@@ -310,6 +311,10 @@ export async function ollamaStandIn() {
     },
     reply(text: string, { cut = false, read = 18, wrote = 2 }: { cut?: boolean; read?: number; wrote?: number } = {}) {
       answer = { text, cut, read, wrote };
+    },
+    /** What the next chats are answered with, one each, before the answer above. */
+    replies(...next: { text: string; cut?: boolean }[]) {
+      first = next.map(r => ({ cut: false, read: 18, wrote: 2, ...r }));
     },
     async mode(next: Mode) {
       mode = next;

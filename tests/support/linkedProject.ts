@@ -70,7 +70,18 @@ export async function openLinked(page: Page, repo: string) {
 }
 
 export const barSays = (page: Page, text: RegExp) =>
-  page.locator('#prGit.on .pg-state', { hasText: text }).waitFor({ timeout: 15000 });
+  page
+    .locator('#prGit.on .pg-state', { hasText: text })
+    .waitFor({ timeout: 15000 })
+    .catch(async (e: unknown) => {
+      // whether the press before it was lost, the commit failed or the bar was never drawn again shows only here
+      const seen = await page.evaluate(() => ({
+        bar: document.getElementById('prGit')?.innerText,
+        chat: [...document.querySelectorAll('#mcList .mc-msg')].slice(-3).map(m => m.textContent),
+        waits: window.__fenmyr.pendingOps(),
+      }));
+      throw new Error(`the bar never said ${text}: ${JSON.stringify(seen)}`, { cause: e });
+    });
 /** The buttons on the bar itself, in the order they show. */
 export const barButtons = (page: Page) =>
   page.evaluate(() => [...document.querySelectorAll('#prGit button')].map(b => b.textContent || 'More'));

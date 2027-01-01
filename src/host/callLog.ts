@@ -142,18 +142,20 @@ export function logCall(op: string, startedAt: number, failure?: { err: unknown 
 export type LocalCall = {
   provider: 'ollama';
   model: string;
+  estimate?: number;
   read: number;
   wrote: number;
   ms: { load: number; first: number; total: number };
 };
 /** What an answer from a local model leaves: how long it took to load, to its first word and in all, and the tokens it
- *  read and wrote. Only what is named here, so nothing it was asked or said can come along. */
-export const localFields = ({ provider, model, read, wrote, ms }: LocalCall): Fields => ({
+ *  read and wrote, beside what it was taken to be sent. Only what is named here, so nothing it was asked or said can come along. */
+export const localFields = ({ provider, model, estimate, read, wrote, ms }: LocalCall): Fields => ({
   provider,
   model: scrub(model, 80),
   load: ms.load,
   first: ms.first,
   ms: ms.total,
+  estimate,
   read,
   wrote,
 });

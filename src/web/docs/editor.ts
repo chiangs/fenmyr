@@ -23,6 +23,7 @@ import { copyPictures, keepPictures, swapInEditor } from './docPictures.ts';
 import { docHTML, fontsIn } from './docText.ts';
 import { initGuideBand, showGuide } from './guideBand.ts';
 import { hidePop, showPop } from './menus.ts';
+import { leaveRewrite, stopKey } from './rewrite.ts';
 import { buildTools, paintTools } from './toolbar.ts';
 
 // ---------- docs: a real document editor (styles, fonts, sizes, colors, lists, tables, images, Myra on any words), beside the board ----------
@@ -197,7 +198,10 @@ function forgetSteps(e: DocEditor) {
 
 export function openDoc(c: DocCard) {
   const other = docCard !== c;
-  if (docCard && other) syncDoc();
+  if (docCard && other) {
+    leaveRewrite();
+    syncDoc();
+  }
   docCard = c;
   titleField().value = c.title || '';
   $('dvWhere').textContent = `${session.board.name} › ${c.title || 'Untitled'}`;
@@ -221,6 +225,7 @@ export function openDoc(c: DocCard) {
 
 export function closeDoc() {
   if (!docCard) return;
+  leaveRewrite();
   syncDoc();
   hidePop();
   bubbleEl.style.display = 'none';
@@ -323,6 +328,9 @@ export function initDocEditor() {
       ed?.commands.focus('start');
     }
   };
+
+  // before the editor, which makes the same keys superscript
+  $('docview').addEventListener('keydown', stopKey, true);
 
   $('dvBack').onclick = closeDoc;
 

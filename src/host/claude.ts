@@ -3,6 +3,7 @@ import { HostError } from '../shared/hostError.ts';
 import type { ClaudeChoice } from '../shared/models.ts';
 import type {
   Chattiness,
+  HostEvents,
   MyraStyle,
   Ops,
   PlanAsk,
@@ -22,6 +23,8 @@ import {
 } from './askFiles.ts';
 import { claudePath, onlyNpmClaude } from './claudePath.ts';
 import { type Offer, offerArgs } from './connectors.ts';
+import { localRun } from './localModels.ts';
+import { localRewrite } from './localRewrite.ts';
 import { modelArgs, noteRan, parseChoice } from './models.ts';
 import * as prompts from './prompts.ts';
 import { noteUsage } from './usage.ts';
@@ -170,12 +173,23 @@ function parsePlan(x: unknown): PlanAsk | undefined {
 const NEED = 'I need Claude Code to think. Set it up (Settings → Connections shows how), then try again.';
 // the asks that can be stopped, by the id the window gave them, for as long as they run
 const asking = new Map<string, AbortController>();
-/** Kills the Claude Code behind the ask with this id. False when none is running. The ask itself still ends, with an
- *  error, because no answer came; the window drops what comes back for an ask it stopped. */
+/** Ends the question or the rewrite with this id: it kills its Claude Code, or hangs up on its local model. False when
+ *  none is running. The call itself still ends, with an error, because no answer came; the window drops what comes back for
+ *  one it stopped. */
 export function askStop(id: string): boolean {
   const stop = asking.get(id);
+  if (!stop) early.add(id);
   stop?.abort();
   return stop !== undefined;
+}
+// The page can hold a call back while it looks at the models, so a stop can get here first. Its call then begins stopped.
+const early = new Set<string>();
+// one that gave no id can't be stopped
+function listed(id: string): AbortController {
+  const stop = new AbortController();
+  if (id) asking.set(id, stop);
+  if (early.delete(id)) stop.abort();
+  return stop;
 }
 export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
   const added = parseFiles(a.files),
@@ -231,8 +245,7 @@ export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
   });
   // listed before the first wait, so a stop that comes while Claude Code is still being found takes it too
   const id = text(a.id),
-    stop = new AbortController();
-  if (id) asking.set(id, stop);
+    stop = listed(id);
   try {
     const model = await parseChoice(a.myraModel, 'ask');
     return await runClaude(prompt, offer, 300, {
@@ -247,10 +260,24 @@ export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
     if (written) fs.rmSync(written.dir, { recursive: true, force: true });
   }
 }
-export async function rewrite(a: Untrusted<Ops['rewrite']['args']>): Promise<string> {
-  const words = { text: text(a.text), how: text(a.how), title: text(a.title), around: text(a.around) };
-  const model = await parseChoice(a.myraModel, 'rewrite');
-  return (await runClaude(prompts.rewrite(words), NONE, 180, { need: NEED, model })).trim();
+export async function rewrite(
+  a: Untrusted<Ops['rewrite']['args']>,
+  tell?: (state: HostEvents['localModel']) => void,
+): Promise<string> {
+  const words = { text: text(a.text), how: text(a.how), title: text(a.title) };
+  // listed before the first wait, as a question is
+  const id = text(a.id),
+    { signal } = listed(id);
+  try {
+    const local = await localRun(a.myraModel, 'rewrite');
+    if (local)
+      return await localRewrite(local, { ...words, before: text(a.before), after: text(a.after) }, { signal, tell });
+    const model = await parseChoice(a.myraModel, 'rewrite');
+    const prompt = prompts.rewrite({ ...words, around: text(a.around) });
+    return (await runClaude(prompt, NONE, 180, { need: NEED, model, signal })).trim();
+  } finally {
+    asking.delete(id);
+  }
 }
 // Higgsfield in two steps: the quote only looks up the price and balance, and generating is only called after the person taps yes
 export const higgsQuote = async (a: Untrusted<Ops['higgsQuote']['args']>) =>

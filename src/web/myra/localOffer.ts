@@ -30,7 +30,8 @@ function button(label: string, on: RunOn, again: Again): SayAction {
 const onClaude = (again: Again): SayAction[] =>
   settings.ai && appState.haveClaude !== false ? [button('Run on Claude', 'claude', again)] : [];
 
-const nameOf = (model: LocalChoice) =>
+/** What people call a local model, or its id when it is no longer listed. */
+export const nameOf = (model: LocalChoice) =>
   modelLists()
     .find(l => l.provider === model.provider)
     ?.models.find(m => m.id === model.id)?.name ?? model.id;

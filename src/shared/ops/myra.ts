@@ -87,7 +87,18 @@ export type MyraOps = {
   // kills the Claude Code running the ask with this id; false when none is running. That ask still ends, with an error
   askStop: { args: { id: string }; result: boolean };
   rewrite: {
-    args: { text: string; how: string; title: string; around: string; myraModel?: ModelChoice };
+    // around: the selected words with some on each side, for Claude. before and after: each side alone, for a local model.
+    // id: the page's own, which askStop takes
+    args: {
+      text: string;
+      how: string;
+      title: string;
+      around: string;
+      before: string;
+      after: string;
+      id?: string;
+      myraModel?: ModelChoice;
+    };
     result: string;
   };
   // claudeWhy: why the Claude Code that is here can't be used, in words for the person

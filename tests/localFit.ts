@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { rankCards } from '../src/shared/contextFit.ts';
 import { checkEdits } from '../src/shared/localEdits.ts';
 import { LOCAL_FIGURES, type LocalFigures } from '../src/shared/localFigures.ts';
-import { localBoard, rewriteFits, roomForBoard } from '../src/shared/localFit.ts';
+import { localBoard, rewriteFits, rewriteSeconds, roomForBoard } from '../src/shared/localFit.ts';
 import { type Card, isRecord, type Wire } from '../src/shared/model.ts';
 import { checks } from './support/checks.ts';
 
@@ -65,6 +65,12 @@ await c.check('a rewrite fits when its prompt and answer fit the window and its 
   assert.strictEqual(fits(7_000, 5_401), false, 'a text a token longer than that');
 });
 
+await c.check('a longer selection is given longer to be rewritten', () => {
+  const { done } = LOCAL_FIGURES.jobs.rewrite.seconds,
+    { charsPerToken, slowest } = LOCAL_FIGURES;
+  assert.strictEqual(rewriteSeconds('', LOCAL_FIGURES), done);
+  assert.strictEqual(rewriteSeconds('a'.repeat(charsPerToken * slowest * 20), LOCAL_FIGURES), done + 20);
+});
 await c.check('a card is sent with only what the model is told of it', () => {
   const cards: Card[] = [
     { ...at('n1', 10.6, 20.4), type: 'note', title: 'Milk', color: 'mint', label: 'buy', due: '2027-01-02' },

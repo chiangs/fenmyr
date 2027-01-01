@@ -94,11 +94,14 @@ const whole = new Map([
   ['one with a field no version knows', 'm'],
   ['one that names a model of Claude’s', SONNET.id],
 ]);
-// what a local job says of a whole choice, by what the server does. Nothing runs on a local model yet, so a model that
-// is there ends in not-local too
-const code = (mode: Mode, id: string) => {
+// what a local job says of a whole choice, by what the server does. A question doesn't run on a local model yet, so one
+// for a model that is there ends in not-local. Undefined is a rewrite the model answers.
+const code = (mode: Mode, job: MyraJob, id: string) => {
   if (mode === 'off' || mode === 'hang') return 'no-server';
-  return id === 'm' ? 'not-local' : 'no-model';
+  if (id !== 'm') return 'no-model';
+  if (job !== 'rewrite') return 'not-local';
+  // in the list still, and gone by the time it is asked
+  return mode === 'lost-model' ? 'no-model' : undefined;
 };
 // the modes that don't answer come first, since a list that was answered is kept for a while
 for (const mode of ['off', 'hang', 'ok', 'lost-model'] as const)
@@ -109,22 +112,28 @@ for (const mode of ['off', 'hang', 'ok', 'lost-model'] as const)
       const from = server.sent().length;
       for (const [what, myraModel] of Object.entries(local)) {
         const e = await calls[job](myraModel).then(
-          () => assert.fail(`${what} was answered`),
+          said => ({ said }),
           (e: unknown) => e,
         );
-        assert.ok(e instanceof HostError, `${what}: ${String(e)}`);
         const id = whole.get(what);
-        const expected = !isLocalJob(job) ? 'not-local' : id === undefined ? 'no-model' : code(mode, id);
+        const expected = !isLocalJob(job) ? 'not-local' : id === undefined ? 'no-model' : code(mode, job, id);
+        if (expected === undefined) {
+          assert.deepStrictEqual(e, { said: 'Hello there' }, `${what}: the local model's own answer`);
+          continue;
+        }
+        assert.ok(e instanceof HostError, `${what}: ${String(e)}`);
         assert.strictEqual(e.code, expected, what);
       }
       assert.ok(!fs.existsSync(started), 'nothing went to Claude');
       assert.strictEqual(git('status', '--porcelain'), '', 'and nothing was written in the repo');
       if (!isLocalJob(job)) assert.strictEqual(server.sent().length, from, 'nor was the server asked');
-      assert.deepStrictEqual(
-        server.sent().filter(one => one.path === '/api/chat'),
-        [],
-        'nor was anything sent to a local model',
-      );
+      const chats = server
+        .sent()
+        .slice(from)
+        .filter(one => one.path === '/api/chat').length;
+      if (job !== 'rewrite' || mode === 'off' || mode === 'hang')
+        assert.strictEqual(chats, 0, 'nor was anything sent to a local model');
+      else assert.ok(chats > 0, 'the rewrite went to the local model');
     });
 await server.close();
 fs.rmSync(work, { recursive: true, force: true });

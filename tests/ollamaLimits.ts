@@ -18,6 +18,7 @@ process.env.HOME = work;
 process.env.USERPROFILE = work;
 process.env.XDG_DATA_HOME = work;
 const { chat, get, post } = await import('../src/host/ollama.ts');
+const { localRewrite } = await import('../src/host/localRewrite.ts');
 
 const opened: http.Server[] = [];
 async function serve(answer: (req: http.IncomingMessage, res: http.ServerResponse) => void) {
@@ -51,6 +52,9 @@ const address = await serve((req, res) => {
   chats++;
   onChat(res);
 });
+
+fs.mkdirSync(path.join(work, 'fenmyr'), { recursive: true });
+fs.writeFileSync(path.join(work, 'fenmyr', 'local-server.json'), JSON.stringify({ address }));
 
 const model: ModelEntry = { id: 'm', name: 'm', efforts: [], context: 8_000 };
 type Options = Parameters<typeof chat>[3];
@@ -119,6 +123,56 @@ await c.check('a first word and then silence past done is failed', () =>
     assert.ok(took > 600 && took < 2_500, `${took} ms`);
   }),
 );
+await c.check('a call that may take longer than its job usually does is waited for', () =>
+  short(async () => {
+    onChat = res => {
+      head(res);
+      res.write(line('Hel', false));
+      // sleeps on purpose: the answer has to end after the job's own limit
+      setTimeout(() => res.end(line('lo', true)), 1_200);
+    };
+    const { text } = await within(ask({ finish: 5 }), 8_000);
+    assert.strictEqual(text, 'Hello');
+  }),
+);
+// the rewrite itself, on this server, whose answer begins and then takes its time
+const rewriteLong = (signal?: AbortSignal) =>
+  localRewrite(
+    model,
+    { text: 'Some words. '.repeat(60), how: 'shorter', title: '', before: '', after: '' },
+    { signal },
+  );
+const SHORTER = 'Far fewer words than that, but enough of them to be an answer.';
+await c.check('a rewrite of a long selection is given the longer time', async () => {
+  const kept = LOCAL_FIGURES.jobs.rewrite.seconds;
+  LOCAL_FIGURES.jobs.rewrite.seconds = { load: 2, first: 2, done: 0.3 };
+  onChat = res => {
+    head(res);
+    res.write(line(SHORTER, false));
+    // sleeps on purpose: the answer has to end after the time a short one is given
+    setTimeout(() => res.end(line('', true)), 1_000);
+  };
+  try {
+    assert.strictEqual(await within(rewriteLong(), 8_000), SHORTER);
+  } finally {
+    LOCAL_FIGURES.jobs.rewrite.seconds = kept;
+  }
+});
+await c.check('a rewrite stopped while it answers hangs up, and is not tried again', async () => {
+  const stop = new AbortController(),
+    from = chats;
+  let hungUp = false;
+  onChat = res => {
+    res.on('close', () => {
+      hungUp = !res.writableEnded;
+    });
+    head(res);
+    res.write(line('Far fewer', false), () => stop.abort());
+  };
+  await assert.rejects(within(rewriteLong(stop.signal), 8_000), coded('failed'));
+  await eventually(() => hungUp, true, { label: 'the server was hung up on' });
+  assert.strictEqual(chats - from, 1);
+});
 await c.check('an answer of 200 that isn’t JSON is failed', async () => {
   onChat = res => {
     head(res);
