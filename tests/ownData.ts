@@ -7,7 +7,8 @@ import path from 'node:path';
 import { withOwnData } from '../tools/own-data.ts';
 import { checks } from './support/checks.ts';
 
-const paths = path.join(import.meta.dirname, '..', 'src', 'host', 'paths.ts');
+// an address, since Windows' own paths are not ones `import` takes
+const paths = new URL('../src/host/paths.ts', import.meta.url).href;
 const c = checks();
 
 await c.check('the host’s files are in the folder it is given, and what was written is named', async () => {
