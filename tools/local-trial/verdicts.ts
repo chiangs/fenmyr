@@ -1,5 +1,5 @@
 // What the judge's scores come to for each model, and whether the judge can be trusted: what it made of the answers put there
-// to be failed, how far its two rounds agree, whether length alone pleased it, and how often the maintainer agreed.
+// to be failed, how far its two rounds agree, whether its scores go with length, and how often the maintainer agreed.
 import {
   type Answer,
   answerOf,
@@ -40,10 +40,11 @@ type JudgedRow = {
   tag: string;
   job: Judged;
   calls: number;
-  /** The share of its answers that are right by rule and that the judge would keep, with the lowest and highest round. */
+  /** The share of its answers that are right by rule and that the judge would keep, with the lowest and highest of the
+   *  times each task was run. */
   kept: { rate: number; low: number; high: number };
-  /** The middle score of the ones that are right by rule. */
-  score: number;
+  /** The middle score of the ones that are right by rule, when there are any. */
+  score?: number;
   /** Each task with answers the judge wouldn't keep, and what it said of the worst. */
   short: Record<string, { answers: number; why: string }>;
 };
@@ -51,9 +52,9 @@ export type JudgedFigures = {
   rows: JudgedRow[];
   /** Answers put there to be failed, and how many of them passed. */
   planted: { answers: number; passed: number };
-  /** The share of answers that both rounds would keep, or both wouldn't. */
+  /** The share of the models' answers that both rounds would keep, or both wouldn't. */
   steady: number;
-  lengthPull: number;
+  lengthPull: Record<Judged, number>;
 };
 
 function rowOf(
@@ -69,6 +70,7 @@ function rowOf(
       return { run, a, score, kept: score !== undefined && score >= KEPT };
     }),
     rates = [...Map.groupBy(read, r => r.run.run).values()].map(round => mean(round.map(r => Number(r.kept)))),
+    scored = read.flatMap(r => r.score ?? []),
     short = Map.groupBy(
       read.filter(r => r.a && !r.kept),
       r => r.run.task,
@@ -80,7 +82,7 @@ function rowOf(
     job,
     calls: runs.length,
     kept: { rate: mean(read.map(r => Number(r.kept))), low: Math.min(...rates), high: Math.max(...rates) },
-    score: mean(read.flatMap(r => r.score ?? [])),
+    ...(scored.length ? { score: mean(scored) } : {}),
     short: Object.fromEntries(
       [...short].map(([task, of]) => [task, { answers: of.length, why: whyOf(new Set(of.map(r => r.a?.id))) }]),
     ),
@@ -94,6 +96,11 @@ export function judgedFigures(runs: readonly Run[], tags: Tags, verdicts: readon
     given = all.filter(a => !planted.has(a.id)),
     kept = (id: string) => (scores.get(id) ?? 0) >= KEPT,
     rounds = Map.groupBy(verdicts, v => v.answer);
+  const pull = (job: Judged) =>
+    lengthPull(
+      given.filter(a => a.job === job),
+      scores,
+    );
   const rows = (['rewrite', 'ask'] as const).flatMap(job =>
     tags[job].map(tag => {
       const own = runs.filter(r => r.tag === tag && r.job === job && isJudged(r));
@@ -101,11 +108,11 @@ export function judgedFigures(runs: readonly Run[], tags: Tags, verdicts: readon
       return rowOf(tag, job, own, scores, verdicts);
     }),
   );
-  const agree = all.filter(a => new Set(rounds.get(a.id)?.map(v => v.score >= KEPT)).size === 1);
+  const agree = given.filter(a => new Set(rounds.get(a.id)?.map(v => v.score >= KEPT)).size === 1);
   return {
     rows,
     planted: { answers: planted.size, passed: [...planted].filter(kept).length },
-    steady: agree.length / all.length,
-    lengthPull: lengthPull(given, scores),
+    steady: agree.length / given.length,
+    lengthPull: { rewrite: pull('rewrite'), ask: pull('ask') },
   };
 }

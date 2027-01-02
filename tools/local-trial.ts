@@ -178,25 +178,40 @@ const judgedTags = (): Tags => {
     throw new Error('Name the models to judge: --rewrites <tag>,<tag> --notes <tag>,<tag>');
   return tags;
 };
-async function judge(runs: readonly Run[]) {
+const FIGURES = 'figures.json';
+// as the judge left them, since Claude's own answers are among them and a summary is made of the local models' alone
+function figuresIn(dir: string): unknown {
+  return JSON.parse(fs.readFileSync(path.join(dir, FIGURES), 'utf8'));
+}
+async function judge({ runs, old }: ReturnType<typeof keptIn>) {
   const tags = judgedTags(),
+    nobody = [...tags.rewrite, ...tags.ask].filter(tag => !runs.some(r => r.tag === tag));
+  if (nobody.length) throw new Error(`There are no answers of ${nobody.join(', ')} in these folders.`);
+  if (old.length) say(`Left out, since what is asked changed since they were answered: ${old.join(', ')}`);
+  const answers = answersOf(runs, tags),
     dir = folderFor('judge'),
     host = await loadHost(path.join(dir, 'app-data')),
     stop = new AbortController();
   process.on('SIGINT', () => stop.abort(new Error('Stopped. Start it again to go on from here.')));
   say(`Into ${path.relative(process.cwd(), dir)}`);
-  await runJudge(answersOf(runs, tags), { host, dir, signal: stop.signal, say });
-  const { rows, planted, steady, lengthPull, byHand } = judgedIn(dir, runs, tags);
+  await runJudge(answers, { host, dir, signal: stop.signal, say });
+  const figures = judgedIn(dir, runs, tags),
+    { rows, planted, steady, lengthPull, byHand } = figures;
+  fs.writeFileSync(path.join(dir, FIGURES), `${JSON.stringify(figures, null, 2)}\n`);
   for (const { tag, job, calls, kept, score, short } of rows) {
-    say(`\n${tag}, ${job === 'ask' ? 'new notes' : 'rewrites'}: ${calls} answers, score ${score.toFixed(1)} of 5`);
+    say(
+      `\n${tag}, ${job === 'ask' ? 'new notes' : 'rewrites'}: ${calls} answers, score ${score?.toFixed(1) ?? 'none'} of 5`,
+    );
     say(`  right and worth keeping ${percent(kept.rate)} (${percent(kept.low)} to ${percent(kept.high)})`);
     for (const [task, { answers, why }] of Object.entries(short)) say(`  ${task} (${answers}): ${why}`);
   }
   say(`\nPut there to be failed: ${planted.answers}, and ${planted.passed} passed.`);
-  say(`Both rounds agree on ${percent(steady)}. Score against length: ${lengthPull.toFixed(2)}, from -1 to 1.`);
+  say(
+    `Both rounds agree on ${percent(steady)}. Score against length, from -1 to 1: ${lengthPull.rewrite.toFixed(2)} for rewrites, ${lengthPull.ask.toFixed(2)} for notes.`,
+  );
   if (byHand)
     say(
-      `Marked by hand: ${byHand.marked}, the judge agrees on ${byHand.agreed}, is milder on ${byHand.judgeMilder} and stricter on ${byHand.judgeStricter}.`,
+      `Marked by hand: ${byHand.marked}, the judge agrees on ${byHand.agreed}, is milder on ${byHand.judgeMilder} and stricter on ${byHand.judgeStricter}. Half of these are ones it wouldn't keep.`,
     );
 }
 
@@ -211,7 +226,10 @@ async function main() {
       const thinks = (await installed(host)).filter(m => m.thinks).map(m => m.id),
         best = o.best ? tagsIn(o.best) : bestSoFar();
       if (!best.length) throw new Error('Write the summary of stage 1 first, or name the models: --best <tag>,<tag>');
-      return stage2(models(), best, new Set(thinks), new Set(tagsIn(o['think-once'])));
+      const once = tagsIn(o['think-once']),
+        other = once.filter(tag => !best.includes(tag));
+      if (other.length) throw new Error(`${other.join(', ')} isn't one of the models this runs.`);
+      return stage2(models(), best, new Set(thinks), new Set(once));
     });
   if ((command === 'score' || command === 'summary') && folder) {
     const { kept, runs, old } = keptIn([folder, ...more]);
@@ -226,15 +244,14 @@ async function main() {
         runs,
         models(),
       ),
-      ...(o.judged ? { judged: judgedIn(o.judged, runs, judgedTags()) } : {}),
+      ...(o.judged ? { judged: figuresIn(o.judged) } : {}),
     };
     fs.writeFileSync(SUMMARY, `${JSON.stringify(summary, null, 2)}\n`);
     // it is committed, and check:fast holds it to the repo's formatter like any other JSON
     execFileSync(path.join(ROOT, 'node_modules', '.bin', 'biome'), ['format', '--write', SUMMARY], { stdio: 'pipe' });
     return say(`Edits: ${summary.edits}. Best of each size: ${summary.best.join(', ') || 'none yet'}.`);
   }
-  // an answer to an older prompt is only left out here, since Claude's own are there to be compared with
-  if (command === 'judge' && folder) return judge(keptIn([folder, ...more]).runs);
+  if (command === 'judge' && folder) return judge(keptIn([folder, ...more]));
   if (command === 'sample' && folder) {
     const file = path.join(folder, SAMPLE);
     if (fs.existsSync(file)) throw new Error(`${file} is there already, and may have marks in it.`);

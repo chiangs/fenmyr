@@ -1,5 +1,6 @@
 // A few judged answers for the maintainer to mark by hand, to see whether the judge can be believed. The file says neither
 // what the judge thought nor which model wrote an answer.
+import type { Card } from '../../src/shared/model.ts';
 import { KEPT, plantedFor, type Verdict } from './judge.ts';
 import { askedOf, editOf, rewriteOf } from './sent.ts';
 import { BOARDS } from './tasks.ts';
@@ -7,12 +8,32 @@ import { scoresOf } from './verdicts.ts';
 
 const markOf = (v: Pick<Verdict, 'answer'>) => v.answer.slice(0, 6);
 
+// What a card says, for a person who can't see the board.
+function cardText(c: Card) {
+  switch (c.type) {
+    case 'note':
+      return [c.title, c.body].filter(Boolean).join(': ');
+    case 'checklist':
+      return [c.title, ...(c.items ?? []).map(item => item.t)].filter(Boolean).join('; ');
+    default:
+      return '';
+  }
+}
+const boardText = (task: string) =>
+  (BOARDS[editOf({ task }).board].cards ?? [])
+    .map(cardText)
+    .filter(Boolean)
+    .map(text => `- ${text.replaceAll('\n', ' ')}`)
+    .join('\n');
+// nobody reads 300 notes to mark three, and without the board they can't be marked
+const READABLE = 3_500;
+
 /** Which answers are marked: half of them ones the judge wouldn't keep when there are that many, since agreeing on good
  *  answers alone shows little. Always the same ones for the same scores. */
 export function pickFor(verdicts: readonly Verdict[], count: number): Verdict[] {
   const planted = new Set(verdicts.map(v => plantedFor(v.job, v.task).id)),
     each = [...new Map(verdicts.map(v => [v.answer, v])).values()]
-      .filter(v => !planted.has(v.answer))
+      .filter(v => !planted.has(v.answer) && (v.job === 'rewrite' || boardText(v.task).length <= READABLE))
       .sort((a, b) => (askedOf(`sample ${a.answer}`) < askedOf(`sample ${b.answer}`) ? -1 : 1)),
     scores = scoresOf(
       each.map(v => ({ ...v, id: v.answer })),
@@ -22,7 +43,10 @@ export function pickFor(verdicts: readonly Verdict[], count: number): Verdict[] 
     short = each.filter(v => !kept.includes(v)),
     half = Math.floor(count / 2),
     fromShort = Math.min(short.length, Math.max(half, count - kept.length));
-  return [...short.slice(0, fromShort), ...kept.slice(0, count - fromShort)];
+  return [...short.slice(0, fromShort), ...kept.slice(0, count - fromShort)].sort((a, b) =>
+    // in an order that doesn't say which the judge would keep
+    `${a.task} ${a.answer}` < `${b.task} ${b.answer}` ? -1 : 1,
+  );
 }
 
 const quoted = (text: string) =>
@@ -35,16 +59,14 @@ function headOf({ job, task }: Verdict) {
     const { how, text } = rewriteOf({ task });
     return `## ${how}\n\nThe words:\n\n${quoted(text)}`;
   }
-  const { ask, board } = editOf({ task });
-  return `## ${ask}\n\nNew notes on the board "${BOARDS[board].name}".`;
+  const { ask, board } = editOf({ task }),
+    cards = boardText(task);
+  return `## ${ask}\n\nNew notes on the board "${BOARDS[board].name}", which says:\n\n${cards}`;
 }
 
 export function sampleText(picked: readonly Verdict[]): string {
   const tasks = [...Map.groupBy(picked, v => v.task).values()].map(of => {
-    // by their marks, so the order doesn't say which the judge would keep
-    const answers = of
-      .sort((a, b) => (a.answer < b.answer ? -1 : 1))
-      .map(v => `${quoted(v.text)}\n\nKeep ${markOf(v)}? `);
+    const answers = of.map(v => `${quoted(v.text)}\n\nKeep ${markOf(v)}? `);
     return [of[0] && headOf(of[0]), ...answers].join('\n\n');
   });
   return `# Would you keep these?
@@ -70,6 +92,8 @@ export function readMarks(text: string, verdicts: readonly Verdict[]): Map<strin
   return marks;
 }
 
+/** How often the judge and the person agree on the sample. Half of that is what the judge wouldn't keep, so it isn't how
+ *  often they would on all of the answers. */
 export type Agreement = { marked: number; agreed: number; judgeMilder: number; judgeStricter: number };
 export function agreementOf(marks: ReadonlyMap<string, boolean>, verdicts: readonly Verdict[]): Agreement {
   const scores = scoresOf(

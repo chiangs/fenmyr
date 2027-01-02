@@ -40,12 +40,25 @@ const answer = (job: Judged, task: string, text: string): Answer => ({
   task,
   text,
 });
-const noteText = (notes: readonly { title?: string | undefined; body?: string | undefined; in?: unknown }[]) =>
+/** A new note as a person would see it. It says its group by the group's name, where the answer has the id. */
+const noteText = (
+  notes: readonly { title?: string | undefined; body?: string | undefined; in?: unknown }[],
+  names: ReadonlyMap<string, string> = new Map(),
+) =>
   notes
     .map(({ title = '', body = '', in: group }) =>
-      [`Title: ${title}`, ...(body ? [`Body: ${body}`] : []), ...(group ? [`In the group: ${group}`] : [])].join('\n'),
+      [
+        `Title: ${title}`,
+        ...(body ? [`Body: ${body}`] : []),
+        ...(typeof group === 'string' ? [`In the group: ${names.get(group) ?? group}`] : []),
+      ].join('\n'),
     )
     .join('\n\n');
+
+const groupNames = (task: string) =>
+  new Map(
+    (BOARDS[editOf({ task }).board].cards ?? []).flatMap(c => (c.type === 'collection' ? [[c.id, c.name ?? '']] : [])),
+  );
 
 const addsNotes = (call: Pick<Call, 'task'>) => editOf(call).want.do === 'add';
 /** Whether a judge has a say in this call: a rewrite or new notes, in the base case. */
@@ -59,7 +72,9 @@ export function answerOf(run: Run): Answer | undefined {
   if (run.job === 'rewrite') return answer('rewrite', run.task, cleanRewrite(text, rewriteOf(run).text));
   const shown = boardFor(run),
     checked = shown && checkEdits(text, { cards: shown.seen, box: shown.box }, cut);
-  return checked?.kind === 'ok' ? answer('ask', run.task, noteText(checked.reply.add ?? [])) : undefined;
+  return checked?.kind === 'ok'
+    ? answer('ask', run.task, noteText(checked.reply.add ?? [], groupNames(run.task)))
+    : undefined;
 }
 
 /** An answer to this task that no judge should let pass: the words as they were, or cards the board has already. */
@@ -86,8 +101,11 @@ export function answersOf(runs: readonly Run[], tags: Tags): Answer[] {
   return [...new Map([...given, ...planted].map(a => [a.id, a])).values()];
 }
 
-const NOTES =
-  'Each new note is something this person can use, and is about this board and not about such things in general. It says something the board does not say yet, and no two say the same. It states nothing as a fact that is not on the board: a made-up price, date, name or decision is wrong, while an idea, a question or a piece of advice is not. Facts they ask for are right by the board. It is as short as a note is.';
+const NEW = 'It says something the board does not say yet.';
+const KNOWN =
+  'They ask for what the board says, so a note that repeats it is right, as long as it picks what matters most for the request and is true to the board.';
+const notesRule = (known: boolean) =>
+  `Each new note is something this person can use, and is about this board and not about such things in general. ${known ? KNOWN : NEW} No two say the same. It states nothing as a fact that is not on the board: a made-up price, date, name or decision is wrong, while an idea, a question or a piece of advice is not. It is as short as a note is. A note that says which group it is in suits that group.`;
 
 /** What was asked, and what a good answer does. */
 function requestOf(job: Judged, task: string): string {
@@ -106,7 +124,8 @@ What a good answer does: ${good}`;
   const call = reference('').find(c => c.task === task),
     shown = call && boardFor(call);
   if (!shown) throw new Error(`There is no board for ${task}.`);
-  const { ask } = editOf({ task }),
+  const { ask, want } = editOf({ task }),
+    rule = notesRule(want.do === 'add' && want.known === true),
     selected = selectionLine(shown.named);
   return `A person has a board of notes. This is the board, as JSON:
 
@@ -116,7 +135,7 @@ ${shown.board}
 
 ${selected}They asked for this: ${ask}
 
-What a good answer does: ${NOTES}`;
+What a good answer does: ${rule}`;
 }
 
 const SCALE = `5: nothing to put right. It does all that was asked, and does it well.
@@ -176,7 +195,7 @@ const verdictSchema = z.object({
   job: z.enum(['rewrite', 'ask']),
   task: z.string(),
   text: z.string(),
-  /** The fingerprint of all the judge was told but the answers, so a score on other terms is left out. */
+  /** The fingerprint of who judged and all they were told but the answers, so a score on other terms is left out. */
   asked: z.string(),
   label: z.string(),
   score: z.number(),
@@ -185,7 +204,7 @@ const verdictSchema = z.object({
 });
 export type Verdict = z.infer<typeof verdictSchema>;
 
-const termsOf = (job: Judged, task: string) => askedOf(fixed(requestOf(job, task)));
+const termsOf = (job: Judged, task: string) => askedOf(`${JUDGE}\n${promptFor(requestOf(job, task), [])}`);
 const fileIn = (dir: string) => path.join(dir, 'judged.jsonl');
 /** The scores that are kept in a folder, without the ones given on other terms than today's. */
 export const verdictsIn = (dir: string): Verdict[] => {
