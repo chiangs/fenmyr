@@ -71,16 +71,21 @@ const parsed = <T>(schema: z.ZodMiniType<T>, text: string): T => {
   return z.parse(schema, json);
 };
 
-export function openRaw(dir: string) {
-  const file = path.join(dir, 'runs.jsonl'),
-    about = path.join(dir, 'about.json');
-  fs.mkdirSync(dir, { recursive: true });
+/** The lines of a file that is only ever added to, none when it isn't there. */
+export function readLines<T>(file: string, schema: z.ZodMiniType<T>): T[] {
   // the power can go in the middle of a line, and the next one must not be joined to it
   const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '',
     whole = text.slice(0, text.lastIndexOf('\n') + 1);
   // shortened in place: a kill while the whole of it is written again could lose a night's answers
   if (whole !== text) fs.truncateSync(file, Buffer.byteLength(whole));
-  const every = whole.split('\n').flatMap(line => (line ? [parsed(runSchema, line)] : [])),
+  return whole.split('\n').flatMap(line => (line ? [parsed(schema, line)] : []));
+}
+
+export function openRaw(dir: string) {
+  const file = path.join(dir, 'runs.jsonl'),
+    about = path.join(dir, 'about.json');
+  fs.mkdirSync(dir, { recursive: true });
+  const every = readLines(file, runSchema),
     // one to a prompt that has changed since says nothing of today's, and its call is made again
     runs = every.filter(sameAsked),
     done = new Set(runs.map(keyOf));
