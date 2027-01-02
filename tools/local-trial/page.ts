@@ -189,7 +189,7 @@ ${table(['Model', 'Graphics memory', 'Changes right', 'Time for one', 'Rewrites 
 
 Each score rests on 34 changes or 6 rewrites, mostly answered alike each time, so a few points between two models mean nothing.${spread} Where two are that close, the one that takes less memory is recommended.
 
-The times are the middle ones, once the model is loaded. Loading took from a few seconds to half a minute, and takes longer from a slow disk.
+The times are the middle ones, once the model is loaded. Loading mostly took from 2 to 25 seconds, and takes longer from a slow disk.
 
 ## A bigger window, or thinking first
 

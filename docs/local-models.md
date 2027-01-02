@@ -38,7 +38,7 @@ Each model was asked for 34 changes to made-up boards and for 6 rewrites, five t
 
 Each score rests on 34 changes or 6 rewrites, mostly answered alike each time, so a few points between two models mean nothing. `qwen3.8:27b` got between 91% and 100% of the changes right from one time to the next. Where two are that close, the one that takes less memory is recommended.
 
-The times are the middle ones, once the model is loaded. Loading took from a few seconds to half a minute, and takes longer from a slow disk.
+The times are the middle ones, once the model is loaded. Loading mostly took from 2 to 25 seconds, and takes longer from a slow disk.
 
 ## A bigger window, or thinking first
 
