@@ -30,8 +30,8 @@ export type LocalFigures = {
   listSeconds: number;
 };
 
-/** Every figure of the trial's of local models that the app uses. `tools/local-models-doc.ts --check` holds them to what the
- *  trial found. */
+/** Every figure of the trial's of local models that the app uses. `tools/local-models-doc.ts --check` holds the sizes,
+ *  temperatures, limits on an answer's time, classes and length of a token to what it found. The rest are choices. */
 export const LOCAL_FIGURES: LocalFigures = {
   jobs: {
     rewrite: {

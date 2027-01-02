@@ -215,7 +215,7 @@ Going back to Stable keeps the beta you have until a newer stable release arrive
 
 Everything Fenmyr connects to is in **Settings → Connections**.
 
-**Claude Code.** Myra thinks with [Claude Code](https://docs.claude.com/en/docs/claude-code) on your computer. Without it, the canvas still works, but Myra can't do the AI parts. The one thing she can do without it is rewrite words in a doc, with [a model on your own computer](docs/local-models.md).
+**Claude Code.** Myra thinks with [Claude Code](https://docs.claude.com/en/docs/claude-code) on your computer. Without it, the canvas still works, but Myra can't do the AI parts. The one AI part she can do without it is rewriting words in a doc, with [a model on your own computer](docs/local-models.md).
 
 1. Install it: `curl -fsSL https://claude.ai/install.sh | bash`, or `irm https://claude.ai/install.ps1 | iex` in PowerShell on Windows, or see the [setup guide](https://docs.claude.com/en/docs/claude-code/setup).
 2. Run `claude` once in a terminal and sign in with your Claude account.

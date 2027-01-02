@@ -502,6 +502,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.5,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -589,6 +590,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.5166666666666667,
       "usable": {
         "rate": 0.9823529411764705,
         "low": 0.9705882352941176,
@@ -686,6 +688,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.08333333333333333,
       "usable": {
         "rate": 0.9,
         "low": 0.8823529411764706,
@@ -818,6 +821,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.6833333333333333,
       "usable": {
         "rate": 0.9588235294117647,
         "low": 0.9117647058823529,
@@ -907,6 +911,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.43333333333333335,
       "usable": {
         "rate": 0.9705882352941176,
         "low": 0.9705882352941176,
@@ -1010,6 +1015,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.7166666666666667,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1074,6 +1080,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.75,
       "usable": {
         "rate": 0.9764705882352941,
         "low": 0.9705882352941176,
@@ -1148,6 +1155,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 1,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1194,6 +1202,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.7666666666666667,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1257,6 +1266,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 1,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1290,6 +1300,7 @@
         "temperature": 0
       },
       "calls": 170,
+      "later": 0.5,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1402,6 +1413,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.75,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1535,6 +1547,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.4166666666666667,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1657,6 +1670,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.5,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1777,6 +1791,7 @@
         "temperature": 0
       },
       "calls": 170,
+      "later": 1,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1843,6 +1858,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 1,
       "usable": {
         "rate": 0.9941176470588236,
         "low": 0.9705882352941176,
@@ -1949,6 +1965,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 1,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -2025,6 +2042,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 1,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -2101,6 +2119,7 @@
         "temperature": 0
       },
       "calls": 170,
+      "later": 0.75,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -2189,6 +2208,7 @@
         "temperature": 0.2
       },
       "calls": 34,
+      "later": 0.5,
       "usable": {
         "rate": 0.5882352941176471,
         "low": 0.5882352941176471,
@@ -2341,6 +2361,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.7166666666666667,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -2432,6 +2453,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.7333333333333333,
       "usable": {
         "rate": 0.9882352941176471,
         "low": 0.9705882352941176,

@@ -282,7 +282,7 @@
     "src/shared/guides.ts": "A prototype board’s own rules and design: read from its doc cards by role for a build, and from what the window sent where the host receives it.",
     "src/shared/ignoreTag.ts": "The tag that keeps a note or a Doc out of a build, #ignore in any case, the check for a card that has it, and the words a build says of the cards it left out.",
     "src/shared/hostError.ts": "The codes an error carries over the bridge, the HostError that holds one, the reply the host sends for a failure, and the page’s reading of it.",
-    "src/shared/localFigures.ts": "Every figure a local model is held to: each job's smallest window, limits, times and sizes. Stand-ins until the trial of local models has run.",
+    "src/shared/localFigures.ts": "Every figure a local model is held to: each job's smallest window, limits, times and recommended size, from the trial of local models.",
     "src/shared/localFit.ts": "Fits what a local model is sent to its window: the room left for a job, the board in a compact form, and whether a rewrite fits.",
     "src/shared/localJobs.ts": "Which of the calls that carry Myra's model a local model can take, and whether a given one may: its window, and what the trial cleared.",
     "src/shared/localOffer.ts": "What Myra says when the model a call was to run on can’t take it, and which local model could stand in for Claude.",

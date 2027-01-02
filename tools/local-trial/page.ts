@@ -26,7 +26,8 @@ const summarySchema = z.object({
       job: z.enum(['rewrite', 'ask']),
       way: z.object({ window: z.number(), think: z.boolean(), temperature: z.number() }),
       calls: z.number(),
-      right: z.object({ rate: z.number() }),
+      right: z.object({ rate: z.number(), low: z.number(), high: z.number() }),
+      later: z.optional(z.number()),
       done: z.optional(z.number()),
       gb: z.optional(z.number()),
       short: z.array(z.string()),
@@ -51,11 +52,17 @@ export function disagreements(figures: LocalFigures, trial: Trialled, models: re
   const found: string[] = [];
   for (const job of ['rewrite', 'ask'] as const) {
     const pick = pickOf(trial, job),
-      { recommended, cleared, temperature } = figures.jobs[job];
+      { recommended, cleared, temperature, seconds } = figures.jobs[job];
+    // the app gives up when the trial would have called it too slow
+    for (const limit of ['first', 'done'] as const)
+      if (seconds[limit] !== BAR[job][limit])
+        found.push(`jobs.${job}.seconds.${limit} is ${seconds[limit]}, and the trial's bar is ${BAR[job][limit]}`);
     if (!pick) {
       if (cleared) found.push(`jobs.${job}.cleared is true, and no model reached the bar`);
       continue;
     }
+    // small edits wait for the app, which can't send one to a local model yet (#1231)
+    if (!cleared && job === 'rewrite') found.push(`jobs.rewrite.cleared is false, and ${pick.tag} does it well enough`);
     const params = Math.floor(models.find(m => m.tag === pick.tag)?.params ?? 0),
       { window } = figures.classes[pick.on];
     if (recommended !== params) found.push(`jobs.${job}.recommended is ${recommended}, and ${pick.tag} has ${params}`);
@@ -79,7 +86,9 @@ export function disagreements(figures: LocalFigures, trial: Trialled, models: re
   return found;
 }
 
-const percent = (r: Row | undefined) => (r ? `${Math.round(r.right.rate * 100)}%` : 'not tried');
+const share = (n: number) => `${Math.round(n * 100)}%`;
+const percent = (r: Row | undefined) => (r ? share(r.right.rate) : 'not tried');
+const tokens = (n: number) => n.toLocaleString('en-GB');
 const seconds = (r: Row | undefined) => (r?.done === undefined ? 'not tried' : `${(r.done / 1000).toFixed(1)} s`);
 const memory = (r: Row | undefined) => (r?.gb === undefined ? 'not known' : `${r.gb.toFixed(1)} GB`);
 const table = (head: readonly string[], rows: readonly (readonly string[])[]) =>
@@ -130,6 +139,22 @@ export function pageOf(trial: Trialled, figures: LocalFigures, models: readonly 
       `${percent(rowAt(tag, 'ask', 16_000, true))}, in ${seconds(rowAt(tag, 'ask', 16_000, true))}`,
     ]);
 
+  const later = more.flatMap(({ tag }) => {
+      const on = rowAt(tag, 'ask')?.later;
+      return on === undefined ? [] : [`\`${tag}\` got ${share(on)}`];
+    }),
+    laterWords = later.length ? ` Of those alone, ${new Intl.ListFormat('en-GB').format(later)}.` : '',
+    picked = editing && rowAt(editing.tag, 'ask')?.right,
+    spread = picked
+      ? ` \`${editing.tag}\` got between ${share(picked.low)} and ${share(picked.high)} of the changes right from one time to the next.`
+      : '',
+    windows = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format([
+      ...new Set(Object.values(figures.classes).map(c => tokens(c.window))),
+    ]);
+
+  const small = '**Below the recommended size** means that it can be used, and gets more wrong.',
+    menu = edits ? small : `**Rewrites only** is what any model that does well enough says today. ${small}`;
+
   const start = trial.runs[0]?.starts[0],
     day = start ? DAY.format(new Date(start.at)) : '',
     machine = start?.machine;
@@ -142,7 +167,7 @@ export function pageOf(trial: Trialled, figures: LocalFigures, models: readonly 
 
 # Models on your own computer
 
-Myra can do some of her work with a model that runs on your computer, through [Ollama](https://ollama.com), and what the model is sent stays there. ${now} For anything else she needs Claude Code.
+Myra can do some of her work with a model that runs on your computer, through [Ollama](https://ollama.com), and what the model is sent stays there. ${now} The rest of what she does with AI needs Claude Code.
 
 ## Which model to use
 
@@ -150,31 +175,33 @@ ${table(['What for', 'Model', 'Graphics memory it takes', 'Graphics card'], choi
 
 1. Install Ollama and get the model in a terminal, such as \`ollama pull ${rewriting?.tag ?? 'the model'}\`.
 2. Check that Settings → Myra → Local models finds the server.
-3. Choose the model in the menu in Myra's chat.
+3. In Myra's chat, open the menu with her model and choose it under **More models**.
 
-Other models work too. One that is smaller than the one recommended is marked **Below the recommended size** in the menu: it can be used, and gets more wrong.
+The menu says what a model is good for. ${menu}
 
 Take what a local model gives you as a first draft to read and put right. The trial below checked that facts are kept and that only the cards you asked about change. It didn't settle how well the words read.
 
 ## How each model did
 
-Each model was asked for 34 changes to made-up boards and for 6 rewrites, five times each. A change is right when it does what was asked and touches nothing else. A rewrite is right when every name and number is still there. To be recommended, a model has to get ${BAR.ask.right * 100}% of the changes right, or ${BAR.rewrite.right * 100}% of the rewrites.
+Each model was asked for 34 changes to made-up boards and for 6 rewrites, five times each. A change is right when it does what was asked and touches nothing else. A rewrite is right when every name and number is still there, and when it is a list only if it should be one. To be recommended, a model has to get ${BAR.ask.right * 100}% of the changes right, or ${BAR.rewrite.right * 100}% of the rewrites.
 
 ${table(['Model', 'Graphics memory', 'Changes right', 'Time for one', 'Rewrites right', 'Time for one'], triedRows)}
 
-The times are the middle ones, once the model is loaded. Loading takes from a few seconds to half a minute, and longer from a slow disk.
+Each score rests on 34 changes or 6 rewrites, mostly answered alike each time, so a few points between two models mean nothing.${spread} Where two are that close, the one that takes less memory is recommended.
+
+The times are the middle ones, once the model is loaded. Loading took from a few seconds to half a minute, and takes longer from a slow disk.
 
 ## A bigger window, or thinking first
 
 ${table(['Changes right', '8,000 tokens', '16,000', '32,000', '16,000, thinking first'], moreRows)}
 
-A bigger window lets a model see more of a big board at once. It didn't make these answers better. Thinking first takes longer. It helped the smallest of these most, though not enough, and \`gemma4:12b\`, which was tried that way once and not five times, often ran out of room before it answered. So Fenmyr runs models with 8,000 or 16,000 tokens, by their size, and without thinking.
+A bigger window lets a model see more of a big board at once. It didn't make these answers better. Thinking first takes longer, and its room comes out of what the board is given. It helped the smallest of these most, though not enough, and \`gemma4:12b\`, which was tried that way once and not five times, often ran out of room before it answered. So Fenmyr runs models with ${windows} tokens, by their size, and without thinking.
 
 ## How it was tried
 
-- On ${day}, with ${machine?.server ?? 'Ollama'} as it comes, on an ${machine?.card ?? 'unknown card'}. An ordinary graphics card is taken to be three times as slow.
+- It began on ${day}, with ${machine?.server ?? 'Ollama'}'s own settings and no prompts kept between calls. The graphics card was: ${machine?.card ?? 'not known'}. An ordinary graphics card is taken to be three times as slow.
 - All of the models are in 4 bits, which is what Ollama gives you unless you ask for another.
-- What the models are told was improved while they were being tried, so the figures may be a little kind to them. To see how kind, 12 of the 34 changes were written later by somebody who hadn't read it.
+- What the models are told was improved while they were being tried, so the figures may be a little kind to them. To see how kind, 12 of the 34 changes were written later by somebody who hadn't read it.${laterWords}
 - A Mac with Apple silicon wasn't tried. Its memory is shared, so a model needs about as much of it free as the table says.
 - The tasks, every rule and the figures are in the repo, under \`tools/local-trial/\`.
 `;

@@ -15,6 +15,7 @@ import {
 } from './passMark.ts';
 import { type About, isKept, RELOADED, type Run } from './raw.ts';
 import { type Score, scoreOf } from './score.ts';
+import { UNSEEN } from './unseen.ts';
 
 type Job = Exclude<Run['job'], 'line'>;
 /** One model, run one way, at one job. Times are the middle of its answers, in milliseconds, without the ones a model was
@@ -24,6 +25,8 @@ export type Row = Figures & {
   job: Job;
   way: Pick<Run, 'window' | 'prompt' | 'think' | 'temperature'>;
   calls: number;
+  /** The share that is right of the edits written by somebody who hadn't read the prompt. */
+  later?: number;
   /** Answers of which the app left a part out, and prompts that were too long. */
   skipped: number;
   refused: number;
@@ -77,8 +80,10 @@ function missesOf(list: readonly Scored[]) {
   return misses;
 }
 
+const LATER = new Set(UNSEEN.map(t => t.id));
 function rowOf(list: readonly Scored[], first: Judged): Row {
   const runs = list.map(({ run }) => run),
+    later = list.filter(({ run }) => LATER.has(run.task)),
     answers = answersIn(runs).filter(a => a.ms.load <= RELOADED && !isKept(a)),
     { tag, job, window, prompt, think, temperature } = first,
     most = Math.max(...runs.map(r => r.loaded?.card ?? 0)),
@@ -95,6 +100,7 @@ function rowOf(list: readonly Scored[], first: Judged): Row {
     job,
     way: { window, prompt, think, temperature },
     calls: list.length,
+    ...(later.length ? { later: share(later, s => s.right) } : {}),
     ...figures,
     skipped: list.filter(({ score }) => score.skipped).length,
     refused: runs.filter(r => r.outcome.kind === 'refused').length,

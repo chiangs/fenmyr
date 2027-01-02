@@ -1,8 +1,8 @@
 import type { LocalFigures } from '../../src/shared/localFigures.ts';
 
 /** The app's figures as they were when the trial was made, which decide what each call sends. The trial's result changes the
- *  app's own, and the answers it kept are read against the board their model was shown, so these stay as they are. Before a
- *  new trial, take the app's again. */
+ *  app's own, and the answers it kept are read against the board their model was shown, so what
+ *  a prompt or a board is made from stays as it is here. Before a new trial, take the app's again. */
 export const FIGURES: LocalFigures = {
   jobs: {
     rewrite: {
