@@ -52,8 +52,9 @@ export type JudgedFigures = {
   rows: JudgedRow[];
   /** Answers put there to be failed, and how many of them passed. */
   planted: { answers: number; passed: number };
-  /** The share of the models' answers that both rounds would keep, or both wouldn't. */
-  steady: number;
+  /** The share of the models' answers that both rounds would keep, or both wouldn't, when there are any. Two judgings
+   *  of the same answers differ by more: up to 10 points for one model on 2 January 2027. */
+  steady?: number;
   lengthPull: Record<Judged, number>;
 };
 
@@ -112,7 +113,7 @@ export function judgedFigures(runs: readonly Run[], tags: Tags, verdicts: readon
   return {
     rows,
     planted: { answers: planted.size, passed: [...planted].filter(kept).length },
-    steady: agree.length / given.length,
+    ...(given.length ? { steady: agree.length / given.length } : {}),
     lengthPull: { rewrite: pull('rewrite'), ask: pull('ask') },
   };
 }

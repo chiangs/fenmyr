@@ -202,12 +202,15 @@ async function judge({ runs, old }: ReturnType<typeof keptIn>) {
     say(
       `\n${tag}, ${job === 'ask' ? 'new notes' : 'rewrites'}: ${calls} answers, score ${score?.toFixed(1) ?? 'none'} of 5`,
     );
-    say(`  right and worth keeping ${percent(kept.rate)} (${percent(kept.low)} to ${percent(kept.high)})`);
+    const spread = runs.some(r => r.tag === tag && r.run > 1)
+      ? `${percent(kept.low)} to ${percent(kept.high)}`
+      : 'run once';
+    say(`  right and worth keeping ${percent(kept.rate)} (${spread})`);
     for (const [task, { answers, why }] of Object.entries(short)) say(`  ${task} (${answers}): ${why}`);
   }
   say(`\nPut there to be failed: ${planted.answers}, and ${planted.passed} passed.`);
   say(
-    `Both rounds agree on ${percent(steady)}. Score against length, from -1 to 1: ${lengthPull.rewrite.toFixed(2)} for rewrites, ${lengthPull.ask.toFixed(2)} for notes.`,
+    `Both rounds agree on ${steady === undefined ? 'nothing' : percent(steady)}. Score against length, from -1 to 1: ${lengthPull.rewrite.toFixed(2)} for rewrites, ${lengthPull.ask.toFixed(2)} for notes.`,
   );
   if (byHand)
     say(

@@ -274,12 +274,12 @@ await c.check('what the judge can’t be believed on is counted', () => {
 });
 
 await c.check('a model with nothing right has no score, and not one that can’t be read', () => {
-  const [row] = judgedFigures(
+  const { rows, steady } = judgedFigures(
     [runOf('secret-a:4b', 'grammar', 1, 'No.')],
     { rewrite: ['secret-a:4b'], ask: [] },
     [],
-  ).rows;
-  assert.deepStrictEqual([row?.kept.rate, row?.score], [0, undefined]);
+  );
+  assert.deepStrictEqual([rows[0]?.kept.rate, rows[0]?.score, steady], [0, undefined, undefined]);
 });
 
 await c.check('the reason given is of the worst answer to that task', () => {
