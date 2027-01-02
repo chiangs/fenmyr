@@ -3,60 +3,70 @@
     "tag": "gemma4:e4b",
     "family": "gemma",
     "class": "4b",
-    "quant": "4bit"
+    "quant": "4bit",
+    "params": 7.5
   },
   {
     "tag": "ministral-3:3b",
     "family": "ministral",
     "class": "4b",
-    "quant": "4bit"
+    "quant": "4bit",
+    "params": 3.8
   },
   {
     "tag": "granite4.2:3b",
     "family": "granite",
     "class": "4b",
-    "quant": "4bit"
+    "quant": "4bit",
+    "params": 3.7
   },
   {
     "tag": "ministral-3:8b",
     "family": "ministral",
     "class": "8b",
-    "quant": "4bit"
+    "quant": "4bit",
+    "params": 8.9
   },
   {
     "tag": "granite4.2:8b",
     "family": "granite",
     "class": "8b",
-    "quant": "4bit"
+    "quant": "4bit",
+    "params": 8.8
   },
   {
     "tag": "gemma4:12b",
     "family": "gemma",
     "class": "14b",
-    "quant": "4bit"
+    "quant": "4bit",
+    "params": 11.9
   },
   {
     "tag": "ministral-3:14b",
     "family": "ministral",
     "class": "14b",
-    "quant": "4bit"
+    "quant": "4bit",
+    "params": 13.9
   },
   {
     "tag": "qwen3.8:27b",
     "family": "qwen",
     "class": "32b",
-    "quant": "4bit"
+    "quant": "4bit",
+    "params": 27.3
   },
   {
     "tag": "gemma4:26b",
     "family": "gemma",
     "class": "32b",
-    "quant": "4bit"
+    "quant": "4bit",
+    "params": 25.2
   },
   {
     "tag": "muse-glimmer-1.5:30b",
     "family": "muse",
     "class": "32b",
-    "quant": "4bit"
+    "quant": "4bit",
+    "params": 27.9
   }
 ]

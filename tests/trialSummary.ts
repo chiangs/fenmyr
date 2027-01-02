@@ -205,6 +205,14 @@ await c.check('a computer with 24 GB can run what one with 12 can, and is offere
   assert.deepStrictEqual(better.picks.ask['24gb'], { smallest: 'small', recommended: 'big' });
 });
 
+await c.check('what today’s prompt for Claude scored is no part of a summary, since it asks for another answer', () => {
+  const rows = sumOf(runsOf('small', [10]), runsOf('small', [0], { prompt: 'full' })).rows;
+  assert.deepStrictEqual(
+    rows.map(r => r.way.prompt),
+    ['short'],
+  );
+});
+
 await c.check('nothing is decided from a stage that isn’t finished, or from a call that is there twice', () => {
   const list = models.slice(0, 1),
     all = stage1(list).map(call => ({ ...runOf('small', 1, true), ...call }));

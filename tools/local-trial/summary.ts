@@ -199,7 +199,9 @@ export function summaryOf(
   calls: readonly Call[] = stage1(models),
 ): Summary {
   refuse(runs, calls);
-  const rows = rowsOf(runs),
+  // today's prompt for Claude asks for an answer of another shape than the one every answer was held to, so what it scored
+  // says nothing of it
+  const rows = rowsOf(runs.filter(r => r.prompt !== 'full')),
     in4 = new Set(models.filter(m => m.quant === '4bit').map(m => m.tag)),
     base = rows.filter(r => in4.has(r.tag) && isBase({ ...r.way, job: r.job }));
   const picks = (job: Job) => ({ '12gb': picksFor(base, job, '12gb'), '24gb': picksFor(base, job, '24gb') });

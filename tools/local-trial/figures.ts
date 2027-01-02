@@ -11,7 +11,7 @@ export const FIGURES: LocalFigures = {
       answer: 1_500,
       seconds: { load: 120, first: 5, done: 10 },
       temperature: 0.5,
-      size: { smallest: 4, recommended: 8 },
+      recommended: 7,
       cleared: true,
     },
     ask: {
@@ -20,7 +20,7 @@ export const FIGURES: LocalFigures = {
       answer: 2_000,
       seconds: { load: 120, first: 5, done: 30 },
       temperature: 0.2,
-      size: { smallest: 8, recommended: 14 },
+      recommended: 27,
       cleared: false,
     },
   },

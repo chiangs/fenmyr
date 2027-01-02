@@ -215,7 +215,7 @@ Going back to Stable keeps the beta you have until a newer stable release arrive
 
 Everything Fenmyr connects to is in **Settings → Connections**.
 
-**Claude Code.** Myra thinks with [Claude Code](https://docs.claude.com/en/docs/claude-code) on your computer. Without it, the canvas still works, but Myra can't do the AI parts.
+**Claude Code.** Myra thinks with [Claude Code](https://docs.claude.com/en/docs/claude-code) on your computer. Without it, the canvas still works, but Myra can't do the AI parts. The one thing she can do without it is rewrite words in a doc, with [a model on your own computer](docs/local-models.md).
 
 1. Install it: `curl -fsSL https://claude.ai/install.sh | bash`, or `irm https://claude.ai/install.ps1 | iex` in PowerShell on Windows, or see the [setup guide](https://docs.claude.com/en/docs/claude-code/setup).
 2. Run `claude` once in a terminal and sign in with your Claude account.
@@ -284,6 +284,7 @@ Then commit now and then. For a backup off your computer, add a private remote, 
 |---|---|
 | [Keyboard shortcuts](docs/shortcuts.md) | Every key, written from the app's own tables |
 | [Installing Fenmyr](docs/install.md) | Every way in, the installer's options, updates and uninstalling |
+| [Models on your own computer](docs/local-models.md) | Which local models do well enough for Myra, and how they were tried |
 | [Follow your Caelestia theme](docs/caelestia.md) | What Fenmyr takes from Caelestia, and what it follows |
 | [Troubleshooting](docs/troubleshooting.md) | NVIDIA, Wayland and X11, Claude Code or whisper.cpp not found, updates |
 | [What's new](WHATSNEW.md) | Each version's changes |

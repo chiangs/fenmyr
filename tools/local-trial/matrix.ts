@@ -12,6 +12,8 @@ const modelSchema = z.object({
   family: z.string(),
   class: z.enum(CLASSES),
   quant: z.enum(['4bit', '8bit']),
+  /** Billions of parameters, as `ollama show` gives them. The number in a tag can be another. */
+  params: z.optional(z.number()),
   /** For one in 8 bits: the tag of the same model in 4. */
   of: z.optional(z.string()),
 });

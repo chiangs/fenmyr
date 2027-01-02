@@ -10,9 +10,9 @@ type JobFigures = {
   /** The longest a model may take to load, to its first token once loaded, and to a finished answer of a usual length. */
   seconds: { load: number; first: number; done: number };
   temperature: number;
-  /** Billions of parameters: the smallest worth using, and the size to recommend. */
-  size: { smallest: number; recommended: number };
-  /** Whether the trial found a local model that does it well enough to offer. */
+  /** Billions of parameters, of the smallest model the trial recommends for it. */
+  recommended: number;
+  /** Whether it is offered: the trial found a local model that does it well enough, and the app can send it to one. */
   cleared: boolean;
 };
 
@@ -30,10 +30,8 @@ export type LocalFigures = {
   listSeconds: number;
 };
 
-/** Whether the figures below were measured. Until the trial of local models has run (#1227) they are stand-ins. */
-export const TRIALLED = false;
-
-/** Every figure of the trial's that the app uses, in one place, so its result changes values and no code. */
+/** Every figure of the trial's of local models that the app uses. `tools/local-models-doc.ts --check` holds them to what the
+ *  trial found. */
 export const LOCAL_FIGURES: LocalFigures = {
   jobs: {
     rewrite: {
@@ -42,7 +40,7 @@ export const LOCAL_FIGURES: LocalFigures = {
       answer: 1_500,
       seconds: { load: 120, first: 5, done: 10 },
       temperature: 0.5,
-      size: { smallest: 4, recommended: 8 },
+      recommended: 7,
       cleared: true,
     },
     ask: {
@@ -51,7 +49,8 @@ export const LOCAL_FIGURES: LocalFigures = {
       answer: 2_000,
       seconds: { load: 120, first: 5, done: 30 },
       temperature: 0.2,
-      size: { smallest: 8, recommended: 14 },
+      recommended: 27,
+      // small edits can't be sent to a local model yet (#1231)
       cleared: false,
     },
   },

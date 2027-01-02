@@ -48,12 +48,13 @@ export function localVerdict(job: MyraJob, entry: Pick<ModelEntry, 'context'>, f
 
 type Note = { words: string; usable: boolean };
 /** What the menu says of a local model beside its name, or undefined when it does everything a local model can. One that
- *  can do none of the jobs isn't `usable`. A model that doesn't say its size is judged by its window alone. */
+ *  can do none of the jobs isn't `usable`. One that is smaller than is recommended for what it would be used for says so,
+ *  and a model that doesn't say its size is judged by its window alone. */
 export function noteFor(entry: Pick<ModelEntry, 'context' | 'params'>, figures: LocalFigures): Note | undefined {
   const runs = (job: LocalJob) => localVerdict(job, entry, figures) === 'runs';
-  if (!runs('ask'))
-    return runs('rewrite') ? { words: 'Rewrites only', usable: true } : { words: 'Too small for Myra', usable: false };
-  return entry.params !== undefined && entry.params < figures.jobs.ask.size.recommended
-    ? { words: 'Below the recommended size', usable: true }
-    : undefined;
+  if (!runs('rewrite')) return { words: 'Too small for Myra', usable: false };
+  const job = runs('ask') ? 'ask' : 'rewrite';
+  if (entry.params !== undefined && entry.params < figures.jobs[job].recommended)
+    return { words: 'Below the recommended size', usable: true };
+  return job === 'ask' ? undefined : { words: 'Rewrites only', usable: true };
 }

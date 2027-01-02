@@ -98,7 +98,7 @@ try {
       const note = (name: string) => row(name).locator('.mm-note').textContent();
       assert.deepStrictEqual(
         [await note(LONG), await note('small:4b'), await note('tiny:270m')],
-        ['Rewrites only', 'Rewrites only', 'Too small for Myra'],
+        ['Rewrites only', 'Below the recommended size', 'Too small for Myra'],
       );
       assert.strictEqual(await row(LONG).getAttribute('data-tip'), `${LONG}\nQ4_K_M · 19 GB`);
       assert.strictEqual(await row('small:4b').getAttribute('data-tip'), 'small:4b\nQ4_0 · 3.3 GB');
