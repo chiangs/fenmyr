@@ -29,6 +29,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { isRecord } from '../src/shared/model.ts';
+import { agreementOf, pickFor, readMarks, sampleText } from './local-trial/handMarks.ts';
 import { loadHost } from './local-trial/host.ts';
 import { answersOf, runJudge, type Tags, verdictsIn } from './local-trial/judge.ts';
 import { onTheCard, startOf } from './local-trial/machine.ts';
@@ -37,7 +38,6 @@ import { SETTINGS, serve } from './local-trial/plainServer.ts';
 import { openRaw, type Run } from './local-trial/raw.ts';
 import { runReference } from './local-trial/reference.ts';
 import { installed, runCalls } from './local-trial/runner.ts';
-import { agreementOf, pickFor, readMarks, sampleText } from './local-trial/sample.ts';
 import { onlyOnce, type Row, rowsOf, summaryOf } from './local-trial/summary.ts';
 import { judgedFigures } from './local-trial/verdicts.ts';
 
