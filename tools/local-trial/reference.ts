@@ -3,9 +3,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { atOnce } from './atOnce.ts';
 import { wordsOf } from './host.ts';
 import type { Call } from './matrix.ts';
+import { atOnce } from './pool.ts';
 import type { Run } from './raw.ts';
 import type { Running } from './runner.ts';
 import { askedOf, sentFor } from './sent.ts';

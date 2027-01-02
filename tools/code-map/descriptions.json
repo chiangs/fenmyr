@@ -2284,7 +2284,7 @@
     "tools/local-trial/raw.ts": "Keeps every answer of the trial of local models as a line in a folder git ignores, and reads them back, so a stopped run goes on where it was.",
     "tools/local-trial/host.ts": "Loads the app's host code for the trial of local models with a data folder of the trial's, so its calls are not counted as the person's.",
     "tools/local-trial/runner.ts": "Makes the calls of the trial of local models one at a time through the app's client: loads and lets go of each model, keeps each answer with its times and memory, and stops beside another model.",
-    "tools/local-trial/atOnce.ts": "Does something for each of a list, a few at once, and begins no more once one has failed.",
+    "tools/local-trial/pool.ts": "Does something for each of a list, a few at once, and begins no more once one has failed.",
     "tools/local-trial/judge.ts": "Has Claude score how good the trial's right answers are: each twice, under a label and without its model's name, among answers put there to be failed.",
     "tools/local-trial/verdicts.ts": "What the judge's scores come to for each model of the trial, and whether the judge can be trusted.",
     "tools/local-trial/handMarks.ts": "Writes a few judged answers of the trial for the maintainer to mark by hand, and counts how often the judge agrees.",

@@ -4,7 +4,6 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { atOnce } from '../tools/local-trial/atOnce.ts';
 import { agreementOf, pickFor, readMarks, sampleText } from '../tools/local-trial/handMarks.ts';
 import {
   answerOf,
@@ -16,6 +15,7 @@ import {
   type Verdict,
   verdictsIn,
 } from '../tools/local-trial/judge.ts';
+import { atOnce } from '../tools/local-trial/pool.ts';
 import type { Run } from '../tools/local-trial/raw.ts';
 import { rewriteOf } from '../tools/local-trial/sent.ts';
 import { BOARDS } from '../tools/local-trial/tasks.ts';
