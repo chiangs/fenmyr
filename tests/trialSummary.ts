@@ -205,6 +205,30 @@ await c.check('a computer with 24 GB can run what one with 12 can, and is offere
   assert.deepStrictEqual(better.picks.ask['24gb'], { smallest: 'small', recommended: 'big' });
 });
 
+await c.check('the edits written later have a share of their own', () => {
+  const at = (task: string, right: boolean) => ({
+      ...runOf('small', 1, right),
+      task,
+      outcome: { ...runOf('small', 1, right).outcome, text: right ? adds : '{}' },
+    }),
+    adds = JSON.stringify({ add: ['Hall', 'Tent'].map(title => ({ title })) }),
+    later = [
+      at('add/cottage-2', true),
+      { ...at('add/cottage-2', false), run: 2 },
+      { ...at('add/cottage-2', false), run: 3 },
+    ];
+  assert.strictEqual(rowOf([...later, runOf('small', 1, true), runOf('small', 2, true)]).later, 1 / 3);
+  assert.strictEqual(rowOf([runOf('small', 1, true)]).later, undefined);
+});
+
+await c.check('what today’s prompt for Claude scored is no part of a summary, since it asks for another answer', () => {
+  const rows = sumOf(runsOf('small', [10]), runsOf('small', [0], { prompt: 'full' })).rows;
+  assert.deepStrictEqual(
+    rows.map(r => r.way.prompt),
+    ['short'],
+  );
+});
+
 await c.check('nothing is decided from a stage that isn’t finished, or from a call that is there twice', () => {
   const list = models.slice(0, 1),
     all = stage1(list).map(call => ({ ...runOf('small', 1, true), ...call }));

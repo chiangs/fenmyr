@@ -1,6 +1,6 @@
 // Which of Myra's jobs a local model may take, by what the job needs, the model's window and what the trial cleared.
 import assert from 'node:assert';
-import { LOCAL_FIGURES, type LocalFigures, TRIALLED } from '../src/shared/localFigures.ts';
+import { LOCAL_FIGURES, type LocalFigures } from '../src/shared/localFigures.ts';
 import { LOCAL_JOBS, localVerdict, type MyraJob, noteFor } from '../src/shared/localJobs.ts';
 import { checks } from './support/checks.ts';
 
@@ -37,11 +37,8 @@ await c.check('each class of computer is run with a window its jobs can use', ()
   for (const [memory, { window }] of Object.entries(classes))
     for (const [job, { window: least }] of Object.entries(jobs)) assert.ok(window >= least, `${job} on ${memory}`);
 });
-await c.check('no local model is given a board to edit before the trial has run', () => {
-  assert.ok(TRIALLED || !LOCAL_FIGURES.jobs.ask.cleared);
-});
 await c.check('the menu says what a model is held to, and nothing of one that does it all', () => {
-  const least = ask.size.recommended,
+  const least = ask.recommended,
     note = (context: number, params?: number, cleared = true) => {
       const all = figures(true),
         jobs = { ...all.jobs, ask: { ...all.jobs.ask, cleared } };
@@ -52,6 +49,9 @@ await c.check('the menu says what a model is held to, and nothing of one that do
   assert.deepStrictEqual(note(8_000, least - 1), { words: 'Below the recommended size', usable: true });
   assert.deepStrictEqual(note(4_000, least), { words: 'Rewrites only', usable: true }, 'too small a window to ask');
   assert.deepStrictEqual(note(8_000, least, false), { words: 'Rewrites only', usable: true }, 'asking not cleared');
+  const small = rewrite.recommended - 1;
+  assert.deepStrictEqual(note(4_000, small), { words: 'Below the recommended size', usable: true }, 'even to rewrite');
+  assert.deepStrictEqual(note(4_000, rewrite.recommended), { words: 'Rewrites only', usable: true });
   assert.deepStrictEqual(note(3_999, least), { words: 'Too small for Myra', usable: false });
 });
 c.done();

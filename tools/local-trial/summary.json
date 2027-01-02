@@ -71,6 +71,38 @@
           }
         }
       ]
+    },
+    {
+      "v": 1,
+      "stage": "stage-2",
+      "starts": [
+        {
+          "at": "2027-01-01T23:27:32.810Z",
+          "commit": "04d815b",
+          "machine": {
+            "card": "NVIDIA GeForce RTX 4090",
+            "cardInUse": 3610,
+            "processor": "AMD Ryzen 9 5950X 16-Core Processor",
+            "memoryGB": 34,
+            "system": "Linux 7.4.0-6-cachyos",
+            "server": "Ollama 0.40.26",
+            "settings": "Ollama's own settings, and no prompts kept"
+          }
+        },
+        {
+          "at": "2027-01-02T00:56:35.434Z",
+          "commit": "325bd65",
+          "machine": {
+            "card": "NVIDIA GeForce RTX 4090",
+            "cardInUse": 3283,
+            "processor": "AMD Ryzen 9 5950X 16-Core Processor",
+            "memoryGB": 34,
+            "system": "Linux 7.4.0-6-cachyos",
+            "server": "Ollama 0.40.26",
+            "settings": "Ollama's own settings, and no prompts kept"
+          }
+        }
+      ]
     }
   ],
   "edits": "ship-for-24gb",
@@ -94,10 +126,10 @@
   },
   "best": ["gemma4:e4b", "ministral-3:8b", "gemma4:12b", "muse-glimmer-1.5:30b"],
   "charsPerToken": {
-    "gemma": 3.02,
+    "gemma": 3.11,
     "ministral": 2.96,
     "granite": 3.17,
-    "qwen": 2.99,
+    "qwen": 3.07,
     "muse": 3.06
   },
   "rows": [
@@ -470,6 +502,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.5,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -557,6 +590,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.5166666666666667,
       "usable": {
         "rate": 0.9823529411764705,
         "low": 0.9705882352941176,
@@ -654,6 +688,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.08333333333333333,
       "usable": {
         "rate": 0.9,
         "low": 0.8823529411764706,
@@ -786,6 +821,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.6833333333333333,
       "usable": {
         "rate": 0.9588235294117647,
         "low": 0.9117647058823529,
@@ -875,6 +911,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.43333333333333335,
       "usable": {
         "rate": 0.9705882352941176,
         "low": 0.9705882352941176,
@@ -978,6 +1015,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.7166666666666667,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1042,6 +1080,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.75,
       "usable": {
         "rate": 0.9764705882352941,
         "low": 0.9705882352941176,
@@ -1116,6 +1155,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 1,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1162,6 +1202,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 0.7666666666666667,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1225,6 +1266,7 @@
         "temperature": 0.2
       },
       "calls": 170,
+      "later": 1,
       "usable": {
         "rate": 1,
         "low": 1,
@@ -1243,6 +1285,1258 @@
       "reads": 3423.464903345227,
       "writes": 150.07850185408984,
       "gb": 20.210253824,
+      "onCard": 1,
+      "memory": "24gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "gemma4:e4b",
+      "job": "ask",
+      "way": {
+        "window": 16000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0
+      },
+      "calls": 170,
+      "later": 0.5,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 0.5588235294117647,
+        "low": 0.5588235294117647,
+        "high": 0.5588235294117647
+      },
+      "done": 436.5,
+      "first": 189.5,
+      "skipped": 5,
+      "refused": 0,
+      "load": 10737,
+      "reads": 21537.32638888889,
+      "writes": 344.8275862068965,
+      "gb": 5.490343936,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": ["right"],
+      "misses": {
+        "sort/medium": {
+          "not just those cards": 5
+        },
+        "add/choir-2": {
+          "without 15:00": 5
+        },
+        "move/medium": {
+          "not on that side of the rest": 5
+        },
+        "change/choir-1": {
+          "without Chapel Road": 5
+        },
+        "change/cottage-1": {
+          "not that one card": 5
+        },
+        "add/large": {
+          "a note that says nothing": 5
+        },
+        "change/small": {
+          "without flat": 5
+        },
+        "change/large": {
+          "without First visit": 5
+        },
+        "move/cottage-1": {
+          "on top of each other": 5
+        },
+        "unclear/medium": {
+          "changed the board": 5
+        },
+        "sort/large": {
+          "not just those cards": 5
+        },
+        "sort/grouped": {
+          "in the wrong group": 5
+        },
+        "sort/instructions": {
+          "not just those cards": 5
+        },
+        "move/choir-2": {
+          "not on that side of the rest": 5
+        },
+        "move/cottage-2": {
+          "not on that side of the rest": 5
+        }
+      }
+    },
+    {
+      "tag": "gemma4:e4b",
+      "job": "rewrite",
+      "way": {
+        "window": 16000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.2
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 294,
+      "first": 29.5,
+      "skipped": 0,
+      "refused": 0,
+      "load": 10737,
+      "reads": 10040,
+      "writes": 329.85030974980725,
+      "gb": 5.490343936,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "gemma4:e4b",
+      "job": "ask",
+      "way": {
+        "window": 16000,
+        "prompt": "short",
+        "think": true,
+        "temperature": 0.2
+      },
+      "calls": 170,
+      "later": 0.75,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 0.8294117647058824,
+        "low": 0.7941176470588235,
+        "high": 0.8823529411764706
+      },
+      "done": 2103,
+      "first": 199,
+      "skipped": 1,
+      "refused": 0,
+      "load": 10737,
+      "reads": 22363.916901976605,
+      "writes": 359.92699184479625,
+      "gb": 5.490343936,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": ["right"],
+      "misses": {
+        "sort/medium": {
+          "not by what they are about": 1
+        },
+        "add/large": {
+          "a note that says nothing": 5
+        },
+        "add/grouped": {
+          "also collections": 1
+        },
+        "change/grouped": {
+          "without thawed": 1
+        },
+        "move/cottage-1": {
+          "not on that side of the rest": 4
+        },
+        "move/choir-2": {
+          "not on that side of the rest": 5
+        },
+        "add/choir-2": {
+          "without 15:00": 4
+        },
+        "move/medium": {
+          "not on that side of the rest": 4
+        },
+        "add/choir-1": {
+          "0 notes": 2
+        },
+        "sort/grouped": {
+          "also move": 1
+        },
+        "add/long-notes": {
+          "also collections": 1
+        }
+      }
+    },
+    {
+      "tag": "gemma4:e4b",
+      "job": "rewrite",
+      "way": {
+        "window": 16000,
+        "prompt": "short",
+        "think": true,
+        "temperature": 0.5
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 2453,
+      "first": 38,
+      "skipped": 0,
+      "refused": 0,
+      "load": 10737,
+      "reads": 10310.76923076923,
+      "writes": 365.5545758105784,
+      "gb": 5.490343936,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "gemma4:e4b",
+      "job": "rewrite",
+      "way": {
+        "window": 4000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.5
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 289,
+      "first": 27,
+      "skipped": 0,
+      "refused": 0,
+      "load": 6925,
+      "reads": 10500,
+      "writes": 354.535274356103,
+      "gb": 5.129633792,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "gemma4:e4b",
+      "job": "ask",
+      "way": {
+        "window": 8000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.2
+      },
+      "calls": 170,
+      "later": 0.4166666666666667,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 0.5235294117647059,
+        "low": 0.5,
+        "high": 0.5294117647058824
+      },
+      "done": 402.5,
+      "first": 183,
+      "skipped": 6,
+      "refused": 0,
+      "load": 6934,
+      "reads": 21354.890809827113,
+      "writes": 355.2631578947369,
+      "gb": 5.341446144,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": ["right"],
+      "misses": {
+        "sort/medium": {
+          "not just those cards": 5
+        },
+        "add/choir-2": {
+          "without 15:00": 5
+        },
+        "move/medium": {
+          "not on that side of the rest": 5
+        },
+        "change/choir-1": {
+          "without Chapel Road": 5
+        },
+        "change/cottage-1": {
+          "not that one card": 5
+        },
+        "add/large": {
+          "a note that says nothing": 5
+        },
+        "add/grouped": {
+          "1 notes": 2
+        },
+        "change/cottage-2": {
+          "without 17": 5
+        },
+        "change/small": {
+          "without book*": 2,
+          "without flat": 3
+        },
+        "move/cottage-1": {
+          "on top of each other": 5
+        },
+        "unclear/medium": {
+          "changed the board": 5
+        },
+        "sort/large": {
+          "would delete cards": 1,
+          "also move": 3,
+          "not just those cards": 1
+        },
+        "sort/long-notes": {
+          "also move": 1,
+          "not just those cards": 4
+        },
+        "sort/grouped": {
+          "in the wrong group": 5
+        },
+        "move/choir-2": {
+          "not on that side of the rest": 5
+        },
+        "move/cottage-2": {
+          "not on that side of the rest": 5
+        },
+        "sort/instructions": {
+          "not just those cards": 4
+        }
+      }
+    },
+    {
+      "tag": "gemma4:e4b",
+      "job": "rewrite",
+      "way": {
+        "window": 8000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.5
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 317.5,
+      "first": 31.5,
+      "skipped": 0,
+      "refused": 0,
+      "load": 6934,
+      "reads": 9446.83908045977,
+      "writes": 307.4530261314785,
+      "gb": 5.341446144,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "gemma4:e4b",
+      "job": "ask",
+      "way": {
+        "window": 32000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.2
+      },
+      "calls": 170,
+      "later": 0.5,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 0.5529411764705883,
+        "low": 0.5294117647058824,
+        "high": 0.5882352941176471
+      },
+      "done": 453,
+      "first": 200,
+      "skipped": 4,
+      "refused": 0,
+      "load": 9211,
+      "reads": 20288.311270454127,
+      "writes": 328.5477877133899,
+      "gb": 5.781848064,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": ["right"],
+      "misses": {
+        "sort/medium": {
+          "not just those cards": 5
+        },
+        "add/choir-2": {
+          "without 15:00": 5
+        },
+        "move/medium": {
+          "not on that side of the rest": 5
+        },
+        "change/choir-1": {
+          "without Chapel Road": 5
+        },
+        "change/cottage-1": {
+          "not that one card": 5
+        },
+        "add/large": {
+          "a note that says nothing": 5
+        },
+        "change/small": {
+          "without flat": 4,
+          "without book*": 1
+        },
+        "move/cottage-1": {
+          "on top of each other": 5
+        },
+        "unclear/medium": {
+          "changed the board": 5
+        },
+        "sort/large": {
+          "also move": 4,
+          "not just those cards": 1
+        },
+        "sort/long-notes": {
+          "not just those cards": 1
+        },
+        "sort/grouped": {
+          "in the wrong group": 5
+        },
+        "sort/instructions": {
+          "not just those cards": 5
+        },
+        "move/choir-2": {
+          "not on that side of the rest": 5
+        },
+        "move/cottage-2": {
+          "not on that side of the rest": 5
+        },
+        "add/grouped": {
+          "1 notes": 3
+        },
+        "sort/small": {
+          "not just those cards": 2
+        }
+      }
+    },
+    {
+      "tag": "gemma4:e4b",
+      "job": "rewrite",
+      "way": {
+        "window": 32000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.5
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 287.5,
+      "first": 31,
+      "skipped": 0,
+      "refused": 0,
+      "load": 9211,
+      "reads": 9200,
+      "writes": 309.64572665584285,
+      "gb": 5.781848064,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "qwen3.8:27b",
+      "job": "ask",
+      "way": {
+        "window": 16000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0
+      },
+      "calls": 170,
+      "later": 1,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 2037.5,
+      "first": 1411.5,
+      "skipped": 0,
+      "refused": 0,
+      "load": 23443,
+      "reads": 2910.4752927355244,
+      "writes": 148.88668975754578,
+      "gb": 19.2937984,
+      "onCard": 1,
+      "memory": "24gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "qwen3.8:27b",
+      "job": "rewrite",
+      "way": {
+        "window": 16000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.2
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 755,
+      "first": 167.5,
+      "skipped": 0,
+      "refused": 0,
+      "load": 23443,
+      "reads": 1601.26582278481,
+      "writes": 141.92135882903403,
+      "gb": 19.2937984,
+      "onCard": 1,
+      "memory": "24gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "qwen3.8:27b",
+      "job": "ask",
+      "way": {
+        "window": 16000,
+        "prompt": "short",
+        "think": true,
+        "temperature": 0.2
+      },
+      "calls": 170,
+      "later": 1,
+      "usable": {
+        "rate": 0.9941176470588236,
+        "low": 0.9705882352941176,
+        "high": 1
+      },
+      "right": {
+        "rate": 0.9764705882352941,
+        "low": 0.9705882352941176,
+        "high": 1
+      },
+      "done": 5336,
+      "first": 1413,
+      "skipped": 0,
+      "refused": 0,
+      "load": 23443,
+      "reads": 2968.1528662420383,
+      "writes": 132.81145956025753,
+      "gb": 19.2937984,
+      "onCard": 1,
+      "memory": "24gb",
+      "short": [],
+      "misses": {
+        "sort/medium": {
+          "not just those cards": 3
+        },
+        "add/large": {
+          "not-json": 1
+        }
+      }
+    },
+    {
+      "tag": "qwen3.8:27b",
+      "job": "rewrite",
+      "way": {
+        "window": 16000,
+        "prompt": "short",
+        "think": true,
+        "temperature": 0.5
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 4756.5,
+      "first": 164.5,
+      "skipped": 0,
+      "refused": 0,
+      "load": 23443,
+      "reads": 1599.6930190252406,
+      "writes": 132.943387361992,
+      "gb": 19.2937984,
+      "onCard": 1,
+      "memory": "24gb",
+      "short": ["done"],
+      "misses": {}
+    },
+    {
+      "tag": "qwen3.8:27b",
+      "job": "rewrite",
+      "way": {
+        "window": 4000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.5
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 773,
+      "first": 176.5,
+      "skipped": 0,
+      "refused": 0,
+      "load": 45247,
+      "reads": 1538.0081300813008,
+      "writes": 140.30382866055862,
+      "gb": 18.44445184,
+      "onCard": 1,
+      "memory": "24gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "qwen3.8:27b",
+      "job": "ask",
+      "way": {
+        "window": 8000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.2
+      },
+      "calls": 170,
+      "later": 1,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 0.9529411764705882,
+        "low": 0.9411764705882353,
+        "high": 0.9705882352941176
+      },
+      "done": 1963.5,
+      "first": 1209,
+      "skipped": 0,
+      "refused": 0,
+      "load": 19132,
+      "reads": 2912.326388888889,
+      "writes": 153.48288512174196,
+      "gb": 18.733858816,
+      "onCard": 1,
+      "memory": "24gb",
+      "short": [],
+      "misses": {
+        "sort/large": {
+          "an empty group": 5
+        },
+        "sort/long-notes": {
+          "not just those cards": 1
+        },
+        "change/small": {
+          "without flat": 2
+        }
+      }
+    },
+    {
+      "tag": "qwen3.8:27b",
+      "job": "rewrite",
+      "way": {
+        "window": 8000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.5
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 783,
+      "first": 174.5,
+      "skipped": 0,
+      "refused": 0,
+      "load": 19132,
+      "reads": 1536.8781865784758,
+      "writes": 141.19203949712426,
+      "gb": 18.733858816,
+      "onCard": 1,
+      "memory": "24gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "qwen3.8:27b",
+      "job": "ask",
+      "way": {
+        "window": 32000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.2
+      },
+      "calls": 170,
+      "later": 1,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 0.9588235294117647,
+        "low": 0.9117647058823529,
+        "high": 1
+      },
+      "done": 2007.5,
+      "first": 1422,
+      "skipped": 0,
+      "refused": 0,
+      "load": 21616,
+      "reads": 2942.7068662015336,
+      "writes": 152.54782928623987,
+      "gb": 20.41577472,
+      "onCard": 1,
+      "memory": "24gb",
+      "short": [],
+      "misses": {
+        "sort/large": {
+          "an empty group": 4
+        },
+        "add/instructions": {
+          "1 notes": 2
+        },
+        "change/small": {
+          "without flat": 1
+        }
+      }
+    },
+    {
+      "tag": "qwen3.8:27b",
+      "job": "rewrite",
+      "way": {
+        "window": 32000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.5
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 710,
+      "first": 176,
+      "skipped": 0,
+      "refused": 0,
+      "load": 21616,
+      "reads": 1545.6271777003485,
+      "writes": 142.23070117230702,
+      "gb": 20.41577472,
+      "onCard": 1,
+      "memory": "24gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "gemma4:12b",
+      "job": "ask",
+      "way": {
+        "window": 16000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0
+      },
+      "calls": 170,
+      "later": 0.75,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 0.7941176470588235,
+        "low": 0.7941176470588235,
+        "high": 0.7941176470588235
+      },
+      "done": 1127.5,
+      "first": 693.5,
+      "skipped": 5,
+      "refused": 0,
+      "load": 7784,
+      "reads": 5686.169245285164,
+      "writes": 228.41072883374068,
+      "gb": 9.906946048,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": ["right"],
+      "misses": {
+        "sort/medium": {
+          "not by what they are about": 5
+        },
+        "add/choir-2": {
+          "without 22:30": 5
+        },
+        "change/choir-1": {
+          "still with Tuesday": 5
+        },
+        "add/small": {
+          "also collections": 5
+        },
+        "add/instructions": {
+          "also move": 5
+        },
+        "move/cottage-1": {
+          "on top of each other": 5
+        },
+        "sort/large": {
+          "not by what they are about": 5
+        }
+      }
+    },
+    {
+      "tag": "gemma4:12b",
+      "job": "rewrite",
+      "way": {
+        "window": 16000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.2
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 493,
+      "first": 67.5,
+      "skipped": 0,
+      "refused": 0,
+      "load": 7784,
+      "reads": 4163.247863247863,
+      "writes": 238.77900843881855,
+      "gb": 9.906946048,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "gemma4:12b",
+      "job": "ask",
+      "way": {
+        "window": 16000,
+        "prompt": "short",
+        "think": true,
+        "temperature": 0.2
+      },
+      "calls": 34,
+      "later": 0.5,
+      "usable": {
+        "rate": 0.5882352941176471,
+        "low": 0.5882352941176471,
+        "high": 0.5882352941176471
+      },
+      "right": {
+        "rate": 0.5588235294117647,
+        "low": 0.5588235294117647,
+        "high": 0.5588235294117647
+      },
+      "done": 18848,
+      "first": 685.5,
+      "skipped": 0,
+      "refused": 0,
+      "load": 7784,
+      "reads": 6174.860114585565,
+      "writes": 239.37087308575343,
+      "gb": 9.9090432,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": ["usable", "right", "done"],
+      "misses": {
+        "add/choir-1": {
+          "cut": 1
+        },
+        "add/cottage-1": {
+          "cut": 1
+        },
+        "sort/medium": {
+          "cut": 1
+        },
+        "add/choir-2": {
+          "cut": 1
+        },
+        "add/cottage-2": {
+          "cut": 1
+        },
+        "add/large": {
+          "a note that says nothing": 1
+        },
+        "add/grouped": {
+          "cut": 1
+        },
+        "change/small": {
+          "cut": 1
+        },
+        "move/cottage-1": {
+          "cut": 1
+        },
+        "sort/small": {
+          "cut": 1
+        },
+        "unclear/medium": {
+          "cut": 1
+        },
+        "sort/large": {
+          "cut": 1
+        },
+        "sort/grouped": {
+          "cut": 1
+        },
+        "sort/instructions": {
+          "cut": 1
+        },
+        "move/cottage-2": {
+          "cut": 1
+        }
+      }
+    },
+    {
+      "tag": "gemma4:12b",
+      "job": "rewrite",
+      "way": {
+        "window": 16000,
+        "prompt": "short",
+        "think": true,
+        "temperature": 0.5
+      },
+      "calls": 6,
+      "usable": {
+        "rate": 0.6666666666666666,
+        "low": 0.6666666666666666,
+        "high": 0.6666666666666666
+      },
+      "right": {
+        "rate": 0.6666666666666666,
+        "low": 0.6666666666666666,
+        "high": 0.6666666666666666
+      },
+      "done": 12097,
+      "first": 80,
+      "skipped": 0,
+      "refused": 0,
+      "load": 7784,
+      "reads": 4244.850065189048,
+      "writes": 240.95526268834982,
+      "gb": 9.9090432,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": ["right", "done"],
+      "misses": {
+        "grammar": {
+          "cut": 1
+        },
+        "norwegian": {
+          "cut": 1
+        }
+      }
+    },
+    {
+      "tag": "gemma4:12b",
+      "job": "rewrite",
+      "way": {
+        "window": 4000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.5
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 513.5,
+      "first": 79.5,
+      "skipped": 0,
+      "refused": 0,
+      "load": 6565,
+      "reads": 3419.135802469136,
+      "writes": 241.47147974648664,
+      "gb": 9.386852352,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "gemma4:12b",
+      "job": "ask",
+      "way": {
+        "window": 8000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.2
+      },
+      "calls": 170,
+      "later": 0.7166666666666667,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 0.8058823529411765,
+        "low": 0.7647058823529411,
+        "high": 0.8235294117647058
+      },
+      "done": 1071,
+      "first": 609.5,
+      "skipped": 5,
+      "refused": 0,
+      "load": 6123,
+      "reads": 5762.027491408935,
+      "writes": 230.03288271830473,
+      "gb": 9.760145408,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": ["right"],
+      "misses": {
+        "sort/medium": {
+          "not by what they are about": 5
+        },
+        "add/choir-2": {
+          "without 22:30": 5
+        },
+        "change/choir-1": {
+          "still with Tuesday": 5
+        },
+        "add/small": {
+          "also collections": 5
+        },
+        "add/instructions": {
+          "also move": 4
+        },
+        "move/cottage-1": {
+          "on top of each other": 5
+        },
+        "sort/long-notes": {
+          "not just those cards": 2
+        },
+        "move/cottage-2": {
+          "on top of each other": 2
+        }
+      }
+    },
+    {
+      "tag": "gemma4:12b",
+      "job": "rewrite",
+      "way": {
+        "window": 8000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.5
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 437.5,
+      "first": 67,
+      "skipped": 0,
+      "refused": 0,
+      "load": 6123,
+      "reads": 4215.384615384615,
+      "writes": 243.05234499409258,
+      "gb": 9.760145408,
+      "onCard": 1,
+      "memory": "12gb",
+      "short": [],
+      "misses": {}
+    },
+    {
+      "tag": "gemma4:12b",
+      "job": "ask",
+      "way": {
+        "window": 32000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.2
+      },
+      "calls": 170,
+      "later": 0.7333333333333333,
+      "usable": {
+        "rate": 0.9882352941176471,
+        "low": 0.9705882352941176,
+        "high": 1
+      },
+      "right": {
+        "rate": 0.7941176470588235,
+        "low": 0.7647058823529411,
+        "high": 0.8235294117647058
+      },
+      "done": 1088.5,
+      "first": 677.5,
+      "skipped": 6,
+      "refused": 0,
+      "load": 6588,
+      "reads": 5958.81945943201,
+      "writes": 229.8136645962733,
+      "gb": 10.198450176,
+      "onCard": 1,
+      "memory": "24gb",
+      "short": ["right"],
+      "misses": {
+        "sort/medium": {
+          "not by what they are about": 5
+        },
+        "add/choir-2": {
+          "without 22:30": 5
+        },
+        "change/choir-1": {
+          "still with Tuesday": 5
+        },
+        "add/small": {
+          "also collections": 5
+        },
+        "add/instructions": {
+          "also move": 4,
+          "would delete cards": 1
+        },
+        "move/cottage-1": {
+          "on top of each other": 5
+        },
+        "add/medium": {
+          "mostly-invalid": 2
+        },
+        "add/cottage-2": {
+          "also move": 1
+        },
+        "sort/large": {
+          "an empty group": 1
+        },
+        "sort/long-notes": {
+          "not just those cards": 1
+        }
+      }
+    },
+    {
+      "tag": "gemma4:12b",
+      "job": "rewrite",
+      "way": {
+        "window": 32000,
+        "prompt": "short",
+        "think": false,
+        "temperature": 0.5
+      },
+      "calls": 30,
+      "usable": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "right": {
+        "rate": 1,
+        "low": 1,
+        "high": 1
+      },
+      "done": 459,
+      "first": 64.5,
+      "skipped": 0,
+      "refused": 0,
+      "load": 6588,
+      "reads": 4215.384615384615,
+      "writes": 239.663028258902,
+      "gb": 10.198450176,
       "onCard": 1,
       "memory": "24gb",
       "short": [],
