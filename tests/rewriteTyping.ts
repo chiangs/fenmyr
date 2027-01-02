@@ -40,6 +40,12 @@ const selected = () => page.evaluate(() => getSelection()?.toString() ?? '');
 const press = async (...keys: string[]) => {
   for (const k of keys) await page.keyboard.press(k);
 };
+// A click and then Home, not Ctrl+Home: for 200 ms after the doc gets the focus, ProseMirror takes a cursor that jumps to
+// its very start for a browser's slip and puts it back, unless there was a click.
+const toLine = async (nth: number) => {
+  await page.locator('#dvBody .ProseMirror > p').nth(nth).click();
+  await press('Home');
+};
 const c = checks();
 let n = 0;
 // opens the next doc, selects its second line and asks for it shorter
@@ -51,8 +57,8 @@ const asked = (name: string, run: () => Promise<void>) =>
     await page.locator(`#cards [data-id="d${n}"]`).dblclick();
     await page.locator('#docview.on .ProseMirror').waitFor();
     await quiet(page);
-    await page.locator('#dvBody .ProseMirror').focus();
-    await press('Control+Home', 'ArrowDown', 'Home', 'Shift+End');
+    await toLine(1);
+    await press('Shift+End');
     assert.strictEqual(await selected(), WORDS);
     await page.locator('#dvTools .dt-myra').click();
     await page.locator('#dvPop [data-how]').first().click();
@@ -67,7 +73,7 @@ await asked('nothing typed: the words are replaced and her answer is selected', 
   assert.strictEqual(await selected(), 'A fox jumps.');
 });
 await asked('typed above: the same words are replaced, and the next key goes where the person was', async () => {
-  await press('Control+Home');
+  await toLine(0);
   await page.keyboard.type('Typed above. ');
   await answer('A fox jumps.');
   assert.deepStrictEqual(await lines(), [`Typed above. ${FIRST}`, 'A fox jumps.', LAST]);

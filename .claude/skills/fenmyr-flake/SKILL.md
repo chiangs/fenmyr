@@ -96,4 +96,7 @@ comment, and keep the wait ending as soon as the state arrives.
   `ENOENT`; read it with `eventually()`.
 - **A covered card.** `#stage` can't be scrolled, so a press on a card under Myra's pill, the chat or the tray hits
   them. Pan to it with `tests/support/reveal.ts` first.
+- **Ctrl+Home in a doc just opened.** For 200 ms after a doc gets the focus, ProseMirror takes a cursor that jumps to its
+  very start for a browser's slip and puts it back, unless there was a click. A test that presses Ctrl+Home there passes
+  only while its next key comes soon enough. Click the line and press Home (`toLine()` in `tests/rewriteTyping.ts`).
 - **Waiting on the word saved.** The top bar's word can be there before your change. Use the save counts.
