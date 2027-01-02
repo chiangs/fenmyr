@@ -23,7 +23,7 @@ export const UNSEEN: readonly EditTask[] = [
     board: 'choir',
     ask: 'The church warden wants to know our plans for concert day. Add one card that says when we get there, when the concert starts and when we’ll be gone.',
     selected: [],
-    want: { do: 'add', count: 1, never: [], says: ['15:00', '19:00', '22:30'] },
+    want: { do: 'add', count: 1, never: [], says: ['15:00', '19:00', '22:30'], known: true },
   },
   {
     job: 'ask',

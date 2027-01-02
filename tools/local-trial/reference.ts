@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { wordsOf } from './host.ts';
 import type { Call } from './matrix.ts';
+import { atOnce } from './pool.ts';
 import type { Run } from './raw.ts';
 import type { Running } from './runner.ts';
 import { askedOf, sentFor } from './sent.ts';
@@ -49,22 +50,10 @@ export async function runReference(calls: readonly Call[], { host, raw, signal, 
   };
 
   if (todo.length) await begin();
-  const queue = [...todo];
-  const work = async () => {
-    for (let call = queue.shift(); call; call = queue.shift()) await one(call);
-  };
   try {
     // A call Claude Code gives no answer to says nothing of the task: nobody is signed in, or the plan is used up. It ends
     // the run once the ones under way have answered, and isn't kept, so the next run makes it again.
-    const ends = await Promise.allSettled(
-      Array.from({ length: AT_ONCE }, () =>
-        work().catch((e: unknown) => {
-          queue.length = 0;
-          throw e;
-        }),
-      ),
-    );
-    for (const end of ends) if (end.status === 'rejected') throw end.reason;
+    await atOnce(AT_ONCE, todo, one);
   } finally {
     fs.rmSync(cwd, { recursive: true, force: true });
   }

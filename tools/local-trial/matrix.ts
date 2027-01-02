@@ -86,12 +86,12 @@ export const stage1 = (models: readonly TrialModel[]): Call[] =>
 
 /** The ways the chosen model of each class is run besides the base case, each with the tasks it is for. What needs the same
  *  window stands together, so the model is loaded once for it. */
-function variations(m: TrialModel, models: readonly TrialModel[], thinks: boolean): Call[] {
+function variations(m: TrialModel, models: readonly TrialModel[], thinking: number): Call[] {
   // none is listed today: in 8 bits the best model for a card of 12 GB no longer fits on one
   const in8 = models.find(o => o.of === m.tag);
   return [
     ...callsFor(m.tag, { ...BASE, temperatures: { ...BASE.temperatures, rewrite: 0.2, ask: 0 } }, ALL),
-    ...(thinks ? callsFor(m.tag, { ...BASE, think: true }, ALL) : []),
+    ...callsFor(m.tag, { ...BASE, think: true }, ALL, thinking),
     // at 4k there is room for about four notes, so no edits
     ...callsFor(m.tag, { ...BASE, window: 4_000 }, REWRITES),
     ...callsFor(m.tag, { ...BASE, window: 8_000 }, ALL),
@@ -101,12 +101,18 @@ function variations(m: TrialModel, models: readonly TrialModel[], thinks: boolea
   ];
 }
 
-/** The variations, on the model of each class that did best in stage 1. `thinks`: the tags that can think first. */
-export const stage2 = (models: readonly TrialModel[], best: readonly string[], thinks: ReadonlySet<string>): Call[] =>
+/** The variations, on the model of each class that did best in stage 1. `thinks`: the tags that can think first.
+ *  `once`: the ones of them that do so for one round and not five, since a small model can think until it is cut off. */
+export const stage2 = (
+  models: readonly TrialModel[],
+  best: readonly string[],
+  thinks: ReadonlySet<string>,
+  once: ReadonlySet<string> = new Set(),
+): Call[] =>
   best.flatMap(tag => {
     const m = models.find(o => o.tag === tag && o.quant === '4bit');
     if (!m) throw new Error(`${tag} isn't one of the models in 4 bits.`);
-    return variations(m, models, thinks.has(tag));
+    return variations(m, models, thinks.has(tag) ? (once.has(tag) ? 1 : RUNS) : 0);
   });
 
 const PILOT = ['numbers', 'norwegian', 'add/small', 'change/small', 'sort/small'];

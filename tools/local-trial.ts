@@ -7,14 +7,19 @@
 //   node tools/local-trial.ts run --stage 1          every model in the base case: about 4 hours with ten models
 //   node tools/local-trial.ts run --stage 2 [--best <tag>,<tag>]   the variations, on the best model of each class
 //   node tools/local-trial.ts score <folder>...      how each model did, and what was wrong with what it got wrong
-//   node tools/local-trial.ts summary <folder>...    writes tools/local-trial/summary.json, which says what to recommend
+//   node tools/local-trial.ts summary <folder>... [--judged <judge folder>]
+//                                                    writes tools/local-trial/summary.json, which says what to recommend
+//   node tools/local-trial.ts judge <folder>... --rewrites <tag>,<tag> --notes <tag>,<tag>
+//                                                    whether the right answers of these models are any good, by Claude, and
+//                                                    what that comes to. Started again, it asks only what is left
+//   node tools/local-trial.ts sample <judge folder>  sample.md in that folder, for a person to mark. judge then counts it
 //   node tools/local-trial.ts pack <folder>          one compressed file of a run's folder, to attach to the issue
 //
 // The models are listed in tools/local-trial/models.json, or in the file after --models. What a run leaves is in
 // local-trial-runs/, which git ignores, or in the folder after --into, in one named for its day and stage. A run that is
 // stopped goes on where it was when it is started again, as is one that asked something that has changed since, and --fresh
-// starts a new one. Stage 2 takes the best models from the summary of stage 1 when none are named. Nothing is downloaded: a
-// model that isn't there is named.
+// starts a new one. Stage 2 takes the best models from the summary of stage 1 when none are named, and a model after
+// --think-once thinks for one round and not five. Nothing is downloaded: a model that isn't there is named.
 //
 // Add --serve <folder> to every run that counts, with the folder Ollama keeps its models in (/var/lib/ollama, or
 // ~/.ollama/models). It starts a server for the run with the settings Ollama comes with, whatever the one on this computer is
@@ -24,14 +29,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { isRecord } from '../src/shared/model.ts';
+import { agreementOf, pickFor, readMarks, sampleText } from './local-trial/handMarks.ts';
 import { loadHost } from './local-trial/host.ts';
+import { answersOf, runJudge, type Tags, verdictsIn } from './local-trial/judge.ts';
 import { onTheCard, startOf } from './local-trial/machine.ts';
 import { type Call, pilot, readModels, reference, stage1, stage2 } from './local-trial/matrix.ts';
 import { SETTINGS, serve } from './local-trial/plainServer.ts';
-import { openRaw } from './local-trial/raw.ts';
+import { openRaw, type Run } from './local-trial/raw.ts';
 import { runReference } from './local-trial/reference.ts';
 import { installed, runCalls } from './local-trial/runner.ts';
 import { onlyOnce, type Row, rowsOf, summaryOf } from './local-trial/summary.ts';
+import { judgedFigures } from './local-trial/verdicts.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const CLAUDE = 'sonnet';
@@ -43,6 +51,10 @@ const { values: o, positionals } = parseArgs({
     stage: { type: 'string' },
     pilot: { type: 'boolean', default: false },
     best: { type: 'string', default: '' },
+    'think-once': { type: 'string', default: '' },
+    rewrites: { type: 'string', default: '' },
+    notes: { type: 'string', default: '' },
+    judged: { type: 'string', default: '' },
     models: { type: 'string', default: path.join(import.meta.dirname, 'local-trial', 'models.json') },
     server: { type: 'string', default: '' },
     serve: { type: 'string', default: '' },
@@ -52,6 +64,7 @@ const { values: o, positionals } = parseArgs({
 });
 const RUNS = path.resolve(o.into);
 const say = (line: string) => console.log(line);
+const tagsIn = (list: string) => list.split(',').filter(Boolean);
 
 // the newest folder of a stage, or a new one
 function folderFor(stage: string) {
@@ -138,6 +151,73 @@ function report(r: Row) {
     );
 }
 
+// the answers in these folders, all to what is asked today
+function keptIn(folders: readonly string[]) {
+  const kept = folders.map(dir => {
+      if (!fs.existsSync(path.join(dir, 'runs.jsonl'))) throw new Error(`${dir} has no runs in it.`);
+      return openRaw(dir);
+    }),
+    runs = kept.flatMap(raw => raw.runs);
+  onlyOnce(runs);
+  return { kept, runs, old: [...new Set(kept.flatMap(raw => raw.outdated()))] };
+}
+
+const SAMPLE = 'sample.md';
+function judgedIn(dir: string, runs: readonly Run[], tags: Tags) {
+  const verdicts = verdictsIn(dir),
+    sample = path.join(dir, SAMPLE),
+    marks = fs.existsSync(sample) ? readMarks(fs.readFileSync(sample, 'utf8'), verdicts) : undefined;
+  return {
+    ...judgedFigures(runs, tags, verdicts),
+    ...(marks?.size ? { byHand: agreementOf(marks, verdicts) } : {}),
+  };
+}
+const judgedTags = (): Tags => {
+  const tags = { rewrite: tagsIn(o.rewrites), ask: tagsIn(o.notes) };
+  if (!tags.rewrite.length && !tags.ask.length)
+    throw new Error('Name the models to judge: --rewrites <tag>,<tag> --notes <tag>,<tag>');
+  return tags;
+};
+const FIGURES = 'figures.json';
+// as the judge left them, since Claude's own answers are among them and a summary is made of the local models' alone
+function figuresIn(dir: string): unknown {
+  return JSON.parse(fs.readFileSync(path.join(dir, FIGURES), 'utf8'));
+}
+async function judge({ runs, old }: ReturnType<typeof keptIn>) {
+  const tags = judgedTags(),
+    nobody = [...tags.rewrite, ...tags.ask].filter(tag => !runs.some(r => r.tag === tag));
+  if (nobody.length) throw new Error(`There are no answers of ${nobody.join(', ')} in these folders.`);
+  if (old.length) say(`Left out, since what is asked changed since they were answered: ${old.join(', ')}`);
+  const answers = answersOf(runs, tags),
+    dir = folderFor('judge'),
+    host = await loadHost(path.join(dir, 'app-data')),
+    stop = new AbortController();
+  process.on('SIGINT', () => stop.abort(new Error('Stopped. Start it again to go on from here.')));
+  say(`Into ${path.relative(process.cwd(), dir)}`);
+  await runJudge(answers, { host, dir, signal: stop.signal, say });
+  const figures = judgedIn(dir, runs, tags),
+    { rows, planted, steady, lengthPull, byHand } = figures;
+  fs.writeFileSync(path.join(dir, FIGURES), `${JSON.stringify(figures, null, 2)}\n`);
+  for (const { tag, job, calls, kept, score, short } of rows) {
+    say(
+      `\n${tag}, ${job === 'ask' ? 'new notes' : 'rewrites'}: ${calls} answers, score ${score?.toFixed(1) ?? 'none'} of 5`,
+    );
+    const spread = runs.some(r => r.tag === tag && r.run > 1)
+      ? `${percent(kept.low)} to ${percent(kept.high)}`
+      : 'run once';
+    say(`  right and worth keeping ${percent(kept.rate)} (${spread})`);
+    for (const [task, { answers, why }] of Object.entries(short)) say(`  ${task} (${answers}): ${why}`);
+  }
+  say(`\nPut there to be failed: ${planted.answers}, and ${planted.passed} passed.`);
+  say(
+    `Both rounds agree on ${steady === undefined ? 'nothing' : percent(steady)}. Score against length, from -1 to 1: ${lengthPull.rewrite.toFixed(2)} for rewrites, ${lengthPull.ask.toFixed(2)} for notes.`,
+  );
+  if (byHand)
+    say(
+      `Marked by hand: ${byHand.marked}, the judge agrees on ${byHand.agreed}, is milder on ${byHand.judgeMilder} and stricter on ${byHand.judgeStricter}. Half of these are ones it wouldn't keep.`,
+    );
+}
+
 async function main() {
   const [command, folder, ...more] = positionals;
   if (command === 'reference' && o.serve) throw new Error('The reference runs on Claude, and needs no server.');
@@ -147,32 +227,39 @@ async function main() {
   if (command === 'run' && o.stage === '2')
     return make('stage-2', async host => {
       const thinks = (await installed(host)).filter(m => m.thinks).map(m => m.id),
-        best = o.best ? o.best.split(',').filter(Boolean) : bestSoFar();
+        best = o.best ? tagsIn(o.best) : bestSoFar();
       if (!best.length) throw new Error('Write the summary of stage 1 first, or name the models: --best <tag>,<tag>');
-      return stage2(models(), best, new Set(thinks));
+      const once = tagsIn(o['think-once']),
+        other = once.filter(tag => !best.includes(tag));
+      if (other.length) throw new Error(`${other.join(', ')} isn't one of the models this runs.`);
+      return stage2(models(), best, new Set(thinks), new Set(once));
     });
   if ((command === 'score' || command === 'summary') && folder) {
-    const kept = [folder, ...more].map(dir => {
-        if (!fs.existsSync(path.join(dir, 'runs.jsonl'))) throw new Error(`${dir} has no runs in it.`);
-        return openRaw(dir);
-      }),
-      runs = kept.flatMap(raw => raw.runs),
-      old = [...new Set(kept.flatMap(raw => raw.outdated()))];
+    const { kept, runs, old } = keptIn([folder, ...more]);
     if (old.length)
       throw new Error(
         `What is asked in ${old.join(', ')} changed since this was run. Start the newest run again to ask only that, or add --fresh to ask everything.`,
       );
-    onlyOnce(runs);
     if (command === 'score') return rowsOf(runs).forEach(report);
-    const summary = summaryOf(
-      kept.flatMap(raw => raw.about() ?? []),
-      runs,
-      models(),
-    );
+    const summary = {
+      ...summaryOf(
+        kept.flatMap(raw => raw.about() ?? []),
+        runs,
+        models(),
+      ),
+      ...(o.judged ? { judged: figuresIn(o.judged) } : {}),
+    };
     fs.writeFileSync(SUMMARY, `${JSON.stringify(summary, null, 2)}\n`);
     // it is committed, and check:fast holds it to the repo's formatter like any other JSON
     execFileSync(path.join(ROOT, 'node_modules', '.bin', 'biome'), ['format', '--write', SUMMARY], { stdio: 'pipe' });
     return say(`Edits: ${summary.edits}. Best of each size: ${summary.best.join(', ') || 'none yet'}.`);
+  }
+  if (command === 'judge' && folder) return judge(keptIn([folder, ...more]));
+  if (command === 'sample' && folder) {
+    const file = path.join(folder, SAMPLE);
+    if (fs.existsSync(file)) throw new Error(`${file} is there already, and may have marks in it.`);
+    fs.writeFileSync(file, sampleText(pickFor(verdictsIn(folder), 40)));
+    return say(file);
   }
   if (command === 'pack' && folder) {
     const dir = path.resolve(folder),
@@ -189,7 +276,7 @@ async function main() {
     return say(`${path.relative(process.cwd(), out)}, ${(fs.statSync(out).size / 1e6).toFixed(1)} MB`);
   }
   throw new Error(
-    'Say what to do: reference, run --pilot, run --stage 1, run --stage 2, score, summary or pack <folder>.',
+    'Say what to do: reference, run --pilot, run --stage 1, run --stage 2, score, summary, judge, sample or pack <folder>.',
   );
 }
 
