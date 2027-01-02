@@ -39,7 +39,7 @@ const NAMED: Record<string, string> = {
 };
 
 // The keys a shortcut lists, in Mac symbols, as the chord a test presses: ⇧⌘Z is Control+Shift+z.
-function chordOf(keys: string) {
+export function chordOf(keys: string) {
   const held = ['Control', 'Alt', 'Shift'].filter(m => [...keys].some(c => MODIFIERS[c] === m)),
     rest = keys.replace(/[⌃⌥⇧⌘]/g, ''),
     key = NAMED[rest] ?? (/^\d$/.test(rest) ? `Digit${rest}` : rest.length === 1 ? rest.toLowerCase() : rest);

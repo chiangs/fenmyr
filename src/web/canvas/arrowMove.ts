@@ -13,6 +13,7 @@ import { settings } from '../settings/settings.ts';
 import { drawOn } from '../tools/draw.ts';
 import { penT } from '../tools/pen.ts';
 import { vec } from '../tools/penEdit.ts';
+import { onBoard } from '../ui/cover.ts';
 import { cardEl } from '../ui/dom.ts';
 import { moving } from './press.ts';
 import { renderWires } from './wires.ts';
@@ -58,7 +59,7 @@ function nudge(dx: number, dy: number) {
 }
 
 export function initArrowMove() {
-  addEventListener('keydown', e => {
+  onBoard('keydown', e => {
     const way = WAYS[e.key];
     // not e.defaultPrevented: panels/tray.ts prevents every arrow so the page never scrolls, and busy() names the modes
     // that have the keys

@@ -6,6 +6,7 @@ import { capture } from '../features/focus.ts';
 import { nestBoard } from '../library/nesting.ts';
 import { refreshBoards } from '../library/rowMenu.ts';
 import { addAtCenter, centerWorld } from '../panels/zoomMenu.ts';
+import { onBoard } from '../ui/cover.ts';
 import { closestTo, isTyping } from '../ui/dom.ts';
 import { initPlainPaste, isPlainPaste } from '../ui/plainPaste.ts';
 import { lastClip, pasteCards } from './clipboard.ts';
@@ -14,7 +15,7 @@ import { overTray } from './pointerKit.ts';
 export function initDrop() {
   // ---------- paste and drop ----------
   initPlainPaste();
-  addEventListener('paste', e => {
+  onBoard('paste', e => {
     const plain = isPlainPaste(e);
     appState.pendingPaste = false; // a real paste arrived, so Ctrl+V's fallback (pasting the cards you last copied) must stand down, whichever way this paste goes
     // pictures never go inside a card's text: a note gets a connected picture card, anything else you were typing in gets one on the board

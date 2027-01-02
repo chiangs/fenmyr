@@ -4,6 +4,7 @@ import { renderTray, takeFromTray } from '../canvas/tray.ts';
 import { $ } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { homeAt } from '../library/home.ts';
+import { onBoard } from '../ui/cover.ts';
 import { closestTo } from '../ui/dom.ts';
 import { dragLoop } from '../ui/dragLoop.ts';
 import { openVaultPicker } from '../vault/ask.ts';
@@ -69,7 +70,7 @@ export function initTray() {
   // no system beep: keys pressed on the board (not while typing) are Myra's own, so tell the system they were handled.
   // Otherwise Delete, Escape, arrows and the letter shortcuts fall through to the window, and macOS beeps.
   // Alt+N: a note from a vault (the letter shortcuts below ignore Alt)
-  addEventListener('keydown', e => {
+  onBoard('keydown', e => {
     if (!e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || e.code !== 'KeyN' || homeAt || !Fenmyr.native) return;
     if (
       closestTo(e.target, 'input, textarea, select, [contenteditable="true"]') ||

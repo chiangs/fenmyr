@@ -1,0 +1,104 @@
+{
+  "allowed": [
+    {
+      "file": "src/web/canvas/offViewTab.ts",
+      "reason": "Draws the card Tab is about to reach, so the focus has somewhere to land. It changes nothing on the board, and Tab leaving a cover is #1428."
+    },
+    {
+      "file": "src/web/canvas/pointer.ts",
+      "reason": "Keeps track of whether Ctrl or Cmd is held, for the wheel. It has to hear the key let go under a cover too, and changes nothing by itself."
+    },
+    {
+      "file": "src/web/input/shortcuts.ts",
+      "reason": "Asks covered() itself before anything of the board's, because the tour's, setup's and Settings' own keys are in the same handler. Its keyup ends a pan when Space is let go, under a cover too."
+    },
+    {
+      "file": "src/web/myra/idle.ts",
+      "reason": "Notes when a key was last pressed. It changes nothing on the board."
+    },
+    {
+      "file": "src/web/myra/pasted.ts",
+      "reason": "A dialog's own Esc and Tab."
+    },
+    {
+      "file": "src/web/myra/stopWork.ts",
+      "reason": "Stops Myra while she works, which is wanted wherever you are."
+    },
+    {
+      "file": "src/web/panels/tray.ts",
+      "reason": "Tells the system a key was handled so it doesn't beep. It changes nothing on the board."
+    },
+    {
+      "file": "src/web/proto/rail.ts",
+      "reason": "Esc closes a prototype's open widget, and leaves Settings' and a dialog's Esc to them. It changes nothing on the board."
+    },
+    {
+      "file": "src/web/selbar/barKit.ts",
+      "reason": "Esc closes the bar's open dropdown. It changes nothing on the board."
+    },
+    {
+      "file": "src/web/selbar/opacity.ts",
+      "reason": "Esc in the opacity field puts its shown value back, so nothing typed lands. It changes nothing on the board."
+    },
+    {
+      "file": "src/web/selbar/pieceSize.ts",
+      "reason": "Esc in a size field puts its shown value back, so nothing typed lands. It changes nothing on the board."
+    },
+    {
+      "file": "src/web/selbar/pieceType.ts",
+      "reason": "Esc in the text size or line height field puts its shown value back, so nothing typed lands. It changes nothing on the board."
+    },
+    {
+      "file": "src/web/settings/cardStyleKey.ts",
+      "reason": "Switches the card style, a setting, and is wanted with Settings open."
+    },
+    {
+      "file": "src/web/settings/licenses.ts",
+      "reason": "The licences' own Esc, which closes them and leaves Settings open."
+    },
+    {
+      "file": "src/web/settings/matteKey.ts",
+      "reason": "Switches the matte finish, a setting, and is wanted with Settings open."
+    },
+    {
+      "file": "src/web/settings/settingsField.ts",
+      "reason": "Settings' own keys for its search field."
+    },
+    {
+      "file": "src/web/settings/themeKey.ts",
+      "reason": "Switches the theme, which is the app's look and not the board's, and is wanted with Settings open."
+    },
+    {
+      "file": "src/web/settings/widgets.ts",
+      "reason": "Esc during a widget's drag in Settings, heard only while the drag lasts."
+    },
+    {
+      "file": "src/web/tools/sketchNudge.ts",
+      "reason": "Esc hides the offer to name a sketch. It changes nothing on the board."
+    },
+    {
+      "file": "src/web/ui/dropdown.ts",
+      "reason": "Keeps the keys pressed in a select's open list from everything else, in Settings, setup and dialogs too."
+    },
+    {
+      "file": "src/web/ui/menuKeys.ts",
+      "reason": "Notes that the last move was a key. It changes nothing."
+    },
+    {
+      "file": "src/web/ui/plainPaste.ts",
+      "reason": "Marks a paste as plain when Shift was held. It pastes nothing itself."
+    },
+    {
+      "file": "src/web/ui/seg.ts",
+      "reason": "A segmented control's own arrows, heard only from a button inside it, wherever it is, Settings included."
+    },
+    {
+      "file": "src/web/ui/tipLayer.ts",
+      "reason": "Shows a focused control's tooltip once a key is pressed. It changes nothing on the board."
+    },
+    {
+      "file": "src/web/wireframe/tilt.ts",
+      "reason": "Esc closes the open tilt popup or a row's menu. It changes nothing on the board."
+    }
+  ]
+}

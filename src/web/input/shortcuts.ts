@@ -28,6 +28,7 @@ import { addCard, drawVec, endVec, refit, vec, vecCard } from '../tools/penEdit.
 import { placing, startPlacing, stopPlacing } from '../tools/place.ts';
 import { startScreen } from '../tools/screenTool.ts';
 import { closeColor } from '../ui/colorPicker.ts';
+import { covered } from '../ui/cover.ts';
 import { clickIn, closestTo, copiesText, isTyping } from '../ui/dom.ts';
 import { pickerOpen } from '../ui/pickers.ts';
 import { toPointer } from '../ui/toolbar.ts';
@@ -60,8 +61,16 @@ function setClean(on: boolean) {
 // the board mustn't grab presses on the pill
 
 export const openSettingsKey = () => {
-  if (!$('settings').classList.contains('on') && !$('onboard').classList.contains('on')) $('gearBtn').click();
+  if (!covered()) $('gearBtn').click();
 };
+
+// The keys a cover keeps: the tour's, setup's own, and Esc for Settings
+function coverKeys(e: KeyboardEvent) {
+  if (tourKeys(e)) return;
+  if ($('onboard').classList.contains('on')) return obKeys(e);
+  if (e.key === 'Escape' && $('settings').classList.contains('on')) closeSettings();
+}
+
 export function initShortcuts() {
   // ---------- just the board: every panel tucks away (Ctrl+\, like Figma), and comes back with Ctrl+\ or Esc ----------
   CLEAN_EL = [
@@ -79,20 +88,14 @@ export function initShortcuts() {
   addEventListener('keydown', e => {
     // Space and Enter press a button the keyboard is on, so Enter on the crop bar's Cancel cancels
     if ((e.key === ' ' || e.key === 'Enter') && !e.metaKey && !e.ctrlKey && !e.altKey && keyedButton(e.target)) return;
+    if (covered()) return coverKeys(e);
     const typing = isTyping(e.target);
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       capture(true);
       return;
     }
-    if (
-      (e.metaKey || e.ctrlKey) &&
-      !e.shiftKey &&
-      !e.altKey &&
-      e.key.toLowerCase() === 'f' &&
-      !homeAt &&
-      !$('settings').classList.contains('on')
-    ) {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f' && !homeAt) {
       e.preventDefault();
       startFind();
       return;
@@ -164,11 +167,6 @@ export function initShortcuts() {
       return;
     }
     if (tourKeys(e)) return;
-    if ($('onboard').classList.contains('on')) return obKeys(e); // setup has its own keys
-    if (e.key === 'Escape' && $('settings').classList.contains('on')) {
-      closeSettings();
-      return;
-    }
     if (e.key === 'Escape' && cropping) {
       endCrop('cancel');
       return;
@@ -260,15 +258,8 @@ export function initShortcuts() {
       return zoomFit();
     }
     // ⇧⌘L locks or unlocks the selection. Only on the board: a doc has Mod-Shift-L for align left (the open doc is the
-    // doc's whether or not its page has the keyboard), and Settings and dialogs have their own keys
-    if (
-      (e.metaKey || e.ctrlKey) &&
-      e.shiftKey &&
-      !e.altKey &&
-      e.key.toLowerCase() === 'l' &&
-      !docCard &&
-      !document.querySelector('.settings.on, .tdlg-wrap')
-    ) {
+    // doc's whether or not its page has the keyboard)
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'l' && !docCard) {
       if (session.sel.size) {
         e.preventDefault();
         toggleLock(lockSet([...session.sel]));

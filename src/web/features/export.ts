@@ -21,6 +21,7 @@ import { selCards } from '../selbar/selected.ts';
 import { applyColors } from '../settings/colors.ts';
 import { addCard } from '../tools/penEdit.ts';
 import { placing, stopPlacing } from '../tools/place.ts';
+import { covered } from '../ui/cover.ts';
 import { cardEl, closestTo } from '../ui/dom.ts';
 import { menuKeys } from '../ui/menuKeys.ts';
 import { tintPicker } from '../ui/palette.ts';
@@ -136,6 +137,7 @@ export const cardName = (cs: Card[]) => {
 };
 export function initContextMenus() {
   const onMenu = (e: MouseEvent) => {
+    if (covered()) return; // the browser sends this itself for Shift+F10 on a card that kept the focus
     // holding something (a sticker, a note to place, a shape) or a picker is open: a right-click just puts it down, like Esc
     if (placing || pickerOpen()) {
       e.preventDefault();
